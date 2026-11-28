@@ -69,6 +69,13 @@ die Antwort und wird notiert.
    Modus-Begründung*) — und ist damit für alles **unter** 3× der einzige Leser; keine Treffer sind
    dort ebenfalls eine Antwort und werden notiert.
 
+   Ändert ein Slice eine Ausgabe oder ein Verhalten des Prozesses, sucht der Plan vor dem Block der
+   Größenmarke deren Leser (`grep` nach den Suchtermen unter `tests/`, `src/`, `harness/vertraege/`)
+   und nennt sie in Block und Plan  (seit welle-betrieb).
+
+   Eine Sendung an den Nehmer nennt jede Nummer des Vertrags, die dem Aufrufer eine Pflicht
+   auferlegt, und wird gegen den Vertrag gebildet, nicht aus der Erinnerung  (seit welle-betrieb).
+
 ## Welle-Plan per cp anlegen und füllen (der Kern-Schritt)
 
 7. **`cp` aus `.harness/baseline/<tag>/templates/docs/plan/planning/welle.template.md` nach

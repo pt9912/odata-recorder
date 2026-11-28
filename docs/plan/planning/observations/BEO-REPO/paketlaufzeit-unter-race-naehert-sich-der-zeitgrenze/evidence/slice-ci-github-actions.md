@@ -1,0 +1,2 @@
+**Vorgang:** slice-ci-github-actions
+**Fund:** Zwei Vorproben vor dem ersten Push (alle Pakete in einem Aufruf, 4 CPUs, 4 GiB, ohne Netz, leerer Bau-Cache, je ein Lauf) maßen `src/bootstrap` mit 519,6 s und 513,4 s von 600 s je Paket, über der Schwelle von 450 s. Auf dem Runner mit 4 Kernen war die Stufe `race` in zwei Läufen an verschiedenen Ständen grün (954,0 s und 593,9 s gesamt); das Log nennt keine Zeit je Paket, der Abstand zur Zeitgrenze ist dort unbekannt. Beleg: Plan §3 und §6.

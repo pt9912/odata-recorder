@@ -1,0 +1,2 @@
+**Vorgang:** slice-ci-github-actions
+**Fund:** Die Gate-Läufe des Implementers bezogen die Stufen `build`, `test` und `race` (nach der Übernahme von `main` auch `lint`) aus dem Schicht-Cache und belegten für sie keinen neuen Lauf; der Plan nennt das je Lauf, und der Verifier stützt diese Stufen auf den Lauf der CI auf einem Runner ohne früheren Cache. Beleg: Plan §3 und §7, Report `2026-11-28-slice-ci-github-actions-verifikation` (*Gate-Lauf und Cache*).

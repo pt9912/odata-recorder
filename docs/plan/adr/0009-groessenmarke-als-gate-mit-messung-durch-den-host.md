@@ -1,6 +1,6 @@
 # ADR-0009: Die Größenmarke ist ein Gate, der Host misst, ein Programm im Container urteilt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-10-30
 
@@ -61,3 +61,9 @@ Wenn das Gate an einem Stand rot ist, an dem kein Fehler vorliegt (zweimal in ei
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-30 | Proposed | Entwurf des Architect; die Annahme steht beim Nutzer aus |
+| 2026-11-28 | Accepted | Entscheidung des Users vom 2026-11-28 (Antwort „b“: die vorgelegten Empfehlungen angenommen) |
+
+Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
+Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
+`Supersedes ADR-0009` (Baseline-Regelwerk `modul-04-adrs.md`
+§Hard Rule für Accepted-ADRs).

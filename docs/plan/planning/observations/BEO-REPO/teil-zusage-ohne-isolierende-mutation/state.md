@@ -1,1 +1,1 @@
-**Stand:** offen; Schwelle 3x erreicht. Lese-Schritt der Closure von `welle-betrieb`: Vorschlag *verkörpern* in `.claude/agents/implementer.md`, Wortlaut in [welle-betrieb](../../../welle-betrieb.md) §7 (V4); die Antwort des Users steht aus. Zähler: die Dateien unter `evidence/`.
+**Stand:** verkörpert in `.claude/agents/implementer.md`, Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V4 in [welle-betrieb](../../../welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.

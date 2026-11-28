@@ -95,7 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/ports/outbound/outboundtest/` | update | Vertrag des `MetadataCodec` (A1 bis A4), Fall der Version 2.0 (A5) |
 | `src/hexagon/model/entity.go` | update | `model.Erweiterung`, `Entity.Erweiterungen` (`SPEC-266`) |
 | `src/adapters/driven/odata/jsoncodec/`, `src/adapters/driven/odata/jsoncodecv2/` | update | Schreiber und Ablehnung (Zeilen B1 bis B9) |
-| `spec/spezifikation.md` | update (Architect, vor dem Start) | Vertrag `SPEC-264`, `SPEC-266` ist geschrieben; offen ist allein die Randform aus §6 |
+| `spec/spezifikation.md` | update (Architect, vor dem Start) | Vertrag `SPEC-264`, `SPEC-266` ist geschrieben, die Randform aus §6 eingeschlossen |
 
 **Bestehende Tests, die mitziehen** (geprüft am Stand `40546730`): `model.NavigationProperty` ist mit dem Listenfeld nicht mehr vergleichbar; `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go` vergleicht zwei Listen davon mit `slices.Equal` und übersetzt dann nicht. Die Anpassung prüft mindestens so streng wie vorher (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). Bricht eine Testdatei außerhalb der Pfade des Blocks, trägt der Plan sie in diese Tabelle ein und meldet sie dem Planner (§6).
 
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | A8 | Zielmenge nur über genau ein Binding auf ein Entity-Set passenden Typs, sonst `501` (`SPEC-264` Nr. 3 a) | `TestBeziehungenBinding`: kein, zwei gleiche, zwei verschiedene, `Singleton`, unbekanntes Set, fremder Typ, Basistyp des Ziels, abgeleiteter Typ, Pfad mit Cast | Ohne Binding gilt das einzige Set des Zieltyps | andere |
 | A9 | Jede untaugliche Bedingung ist `501`: keine, zu wenige, zu viele, doppelter Schlüssel, unbekannte, nicht unterstützte oder verschieden typisierte Property (`SPEC-264` Nr. 3 b, d) | `TestBeziehungenUntauglich`: Schleife über alle Formen × `Quelle` und `Ziel` | Gleichheit der Schlüsselmenge wird Teilmenge | andere |
 | A10 | Jeder untaugliche `Partner` ist `501`: leer, mit `/`, unbekannt, Collection, anderes `Target`, ohne Bedingung, widersprechendes Binding; ohne Binding des Partners gültig (`SPEC-264` Nr. 3 c) | `TestBeziehungenPartnerUntauglich` | Die Prüfung des Bindings von *P* entfällt | andere |
-| A11 | Das erste nicht auflösbare Element entscheidet mit `ExpandFehler` `navigation_nicht_unterstuetzt`; Programmfehler sind `ErrUngueltig`; Argumente bleiben unverändert (`SPEC-264` Nr. 4) | `TestBeziehungenFehler`: Stellen 1 bis 3 × Verstoß; Programmfehler je Art | Das Ergebnis lässt das untaugliche Element aus | andere |
+| A11 | Das erste nicht auflösbare Element entscheidet mit `ExpandFehler` `navigation_nicht_unterstuetzt`; Programmfehler sind `ErrUngueltig` und gehen jedem nicht auflösbaren Element vor, auch einem früheren; Argumente bleiben unverändert (`SPEC-264` Nr. 4) | `TestBeziehungenFehler`: Stellen 1 bis 3 × Verstoß; Programmfehler je Art; je Programmfehler am Element (leerer Name, `*`, doppelter Name, Name ohne Navigation) vor und hinter einem nicht auflösbaren | Das Ergebnis lässt das untaugliche Element aus · Der Programmfehler wird erst beim Erreichen seines Elements festgestellt | andere |
 | B1 | Ein Mitglied je Erweiterung hinter den Properties in der Folge der Navigationen des Typs: Array, `[]`, Objekt, `null`, in Entity und Collection (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungForm`: Sammlung und Einzel × 0, 1, 2 × Reihenfolge der Übergabe | Die Folge ist die der Übergabe | andere |
 | B2 | Verknüpfte Entity: `@odata.id` mit ihrem Set, `@odata.type` und `@odata.etag` wie ein Element, kein Kontext; Stufe `none` ohne Annotationen mit den Mitgliedern (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungAnnotationen`: Stufen × abgeleiteter Typ × ETag | `@odata.id` mit dem Set der Anfrage | andere |
 | B3 | Zahlform und Escape von `[REDACTED]` gelten in verknüpften Entities (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungWerte` | Die Zahlform wird nicht durchgereicht | andere |
@@ -154,7 +154,7 @@ fakes: 0
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Vertrag `SPEC-264` bis `SPEC-266` liegt auf `main`, `slice-expand-parser` und `slice-expand-validator` liegen in `done/`, die offene Randform aus §6 (Rang zweier Verstöße von `model.Beziehungen`) ist in der Spezifikation entschieden, und der Planner hat dem User die Frage zum Umfang (§6) vorgelegt.
+**Start** (`next` → `in-progress`): Der Vertrag `SPEC-264` bis `SPEC-266` liegt auf `main`, `slice-expand-parser` und `slice-expand-validator` liegen in `done/`. Der Rang zweier Verstöße von `model.Beziehungen` ist entschieden (`SPEC-264` Nr. 4), die Frage zum Umfang beantwortet (§6).
 
 - **Voraussetzungen, geprüft am Stand `40546730`:** `welle-mock` liegt in `done/` (Trigger der Welle; Metadatenleser und Schreiber vorhanden); Knoten `ExpandOption`, `PruefeExpand` und `ExpandFehler` vorhanden.
 - **Was der Slice nicht braucht — und warum:** `MockUseCase`, Coverage, Workspace, HTTP-Adapter, Composition Root (die Funktionen sehen Modell und Werte, nichts ruft sie); `slice-batch-parser`, `slice-batch-validator`, `slice-batch-changesets`.
@@ -182,8 +182,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Randform ohne Ort: `model.Beziehungen` bei einem nicht auflösbaren Element und, an späterer Stelle, einem Namen ohne Navigation von *T* — `SPEC-264` Nr. 4 nennt das erste nicht auflösbare Element und den Programmfehler, nicht den Rang zwischen beiden (`SPEC-263` Nr. 4 stellt seine Programmfehler dem ganzen Knoten voran, den Namen ohne Navigation nennt es nicht darunter) — **Ausgang:** offen; Adresse: Architect, vor dem Start (`AGENTS.md` §3.12, §3.16).
-- Der unterstützte Umfang ist eng (Datenbasis `SPEC-264` Nr. 1), und dieser Slice baut ihn; die Frage an den fachlichen Owner, ob er für `LH-FA-16` reicht, steht mit der Empfehlung des Architect in [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6 — **Ausgang:** offen; Adresse: User; der Planner legt sie vor dem Start dieses Slice vor.
+- Randform ohne Ort: `model.Beziehungen` bei einem nicht auflösbaren Element und, an späterer Stelle, einem Namen ohne Navigation von *T* — **Ausgang:** entfallen: entschieden (Architect, 2026-11-28, vor dem Start): der Programmfehler wird für den ganzen Knoten zuerst festgestellt und geht jedem nicht auflösbaren Element vor (`SPEC-264` Nr. 4); Zeile `A11` führt den Fall.
+- Der unterstützte Umfang ist eng (Datenbasis `SPEC-264` Nr. 1), und dieser Slice baut ihn — **Ausgang:** entfallen: beantwortet am 2026-11-28 vom fachlichen Owner: der Umfang reicht für `LH-FA-16` (Frage und Antwort in [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6).
 - Die Formen der Beziehungen sind unbeschränkt (beliebige Modelle) — **Ausgang:** offen; Generator über Schlüsselteile, Reihenfolge, Selbstbezug und abgeleitete Typen (Zeilen `A6`, `A7`); Prüfgrenze zwei Schlüsselteile (die Zahl der Bedingungen führt Zeile `A3`).
 - `model.NavigationProperty` erhält ein Feld mit Liste und ist damit nicht mehr mit `==` vergleichbar; `model.Entity` erhält `Erweiterungen` — **Ausgang:** offen; der Compiler meldet jede Stelle (§3 *Bestehende Tests*).
 - Die Bausteine haben bis zum Nehmer keinen Aufrufer im Binary; bleibt `slice-expand-ausfuehrung` liegen, steht Code ohne sichtbare Wirkung im Repo — **Ausgang:** offen; Planner beim Start des Nehmers.
@@ -203,7 +203,7 @@ dasteht.
 | Paar oder Modus | Ergebnis | Fänger |
 |---|---|---|
 | zwei nicht auflösbare Elemente, Stellen 1 bis 3 | das erste entscheidet (`SPEC-264` Nr. 4) | `A11` |
-| nicht auflösbares Element vor einem Namen ohne Navigation | offen, Architect (erstes Risiko oben) | `A11` nach der Entscheidung |
+| nicht auflösbares Element und ein Programmfehler an anderer Stelle (etwa ein Name ohne Navigation dahinter) | `ErrUngueltig`, gleich wo beide stehen (`SPEC-264` Nr. 4) | `A11` |
 | zwei ungültige Erweiterungen | `ErrUngueltig`, nichts geschrieben; ein Rang ist nicht beobachtbar (`SPEC-266` Nr. 2) | `B5` |
 | Stufe `none` | Mitglieder der Navigationen ohne Annotationen | `B2` |
 | Version 2.0 | Leser setzt keine Angabe, Schreiber lehnt ab | `A5`, `B8` |
