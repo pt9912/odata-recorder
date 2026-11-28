@@ -28,6 +28,8 @@ Verzeichnisse nur unter `<kurz>-<rolle>/` an und löschst nur dort (Übergangsre
 **Einen Fix löst du gegen die Klasse auf, nicht gegen die genannte Mutation** (`AGENTS.md` §3.17):
 Gilt ein Satz des Wortlauts an mehreren Stellen, ist jede Stelle ein Faktor der Menge; du
 mutierst an einer Stelle, die der Befund nicht nannte (seit welle-record-replay).
+Ein grünes `make gates` belegt Tests nur für Stufen, die frisch liefen. Der Report nennt die Stufen aus dem Cache (`CACHED`);
+ändert der Slice Code oder Tests, laufen `test` und `race` mit `--no-cache-filter` nach  (seit welle-betrieb).
 
 **Dein Report besteht `make docs-check`:** eine `ADR-*`-Kennung steht als auflösender Link, nie
 nackt, und der Lauf folgt dem Schreiben des Reports  (seit welle-mock). Den Report nennst du in
