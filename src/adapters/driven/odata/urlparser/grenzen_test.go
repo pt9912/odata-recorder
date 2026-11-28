@@ -3,6 +3,7 @@ package urlparser_test
 import (
 	"errors"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -150,18 +151,14 @@ func gesamtZuteilung(f func()) uint64 {
 	return b.TotalAlloc - a.TotalAlloc
 }
 
-// kleinsteZuteilung misst f mit gesamtZuteilung, bis eine Messung höchstens grenze liefert, höchstens fünfmal, und liefert die
-// kleinste; eine fremde Zuteilung in höchstens vier der Messungen zählt so nicht. Vor jeder Wiederholung leeren zwei Läufe der
-// Speicherbereinigung jeden sync.Pool. Grenze: eine Zuteilung von f, die nicht in jeder Messung anfällt (nur beim ersten
-// Aufruf, ein über die Aufrufe gehaltener Puffer außerhalb von sync.Pool), zählt ebenfalls nicht.
-func kleinsteZuteilung(grenze uint64, f func()) uint64 {
-	z := gesamtZuteilung(f)
-	for i := 1; i < 5 && z > grenze; i++ {
-		runtime.GC()
-		runtime.GC()
-		z = min(z, gesamtZuteilung(f))
-	}
-	return z
+// ruhigeZuteilung misst f einmal mit gesamtZuteilung bei GOMAXPROCS(1) und abgeschalteter Speicherbereinigung und setzt beides
+// zurück. Zweck: nach dem ersten Lesen des Zählers startet die Laufzeit keinen Thread für einen weiteren Prozessor. Kopplung:
+// beide Einstellungen gelten für den ganzen Prozess; kein Test dieses Pakets ruft t.Parallel. Grenze: jede andere fremde
+// Zuteilung während der Messung zählt mit.
+func ruhigeZuteilung(f func()) uint64 {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	return gesamtZuteilung(f)
 }
 
 // textsumme ist die Summe der Längen aller Texte des Ergebnisses.
@@ -292,7 +289,7 @@ func TestWaechterGemischt(t *testing.T) {
 }
 
 // TestUeberlangeEingabe (Zeile 17): eine Eingabe über der Grenze endet mit `zu_lang`, ohne gelesen zu werden: höchstens
-// 4096 Bytes Zuteilung für 1 MiB, gemessen nach kleinsteZuteilung. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes
+// 4096 Bytes Zuteilung für 1 MiB, gemessen mit ruhigeZuteilung. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes
 // (kostet die Dekodierung) und einmal aus Segmenten (kostet die Zerlegung).
 func TestUeberlangeEingabe(t *testing.T) {
 	gross := 1 << 20
@@ -303,7 +300,7 @@ func TestUeberlangeEingabe(t *testing.T) {
 		{pfad: "/S", query: "x=1" + wiederhole("&a", gross/2), u: model.URLZuLang, ort: "query"},
 	} {
 		p := parserNeu()
-		if z := kleinsteZuteilung(4096, func() { _, _ = p.ParseURL(f.pfad, f.query) }); z > 4096 {
+		if z := ruhigeZuteilung(func() { _, _ = p.ParseURL(f.pfad, f.query) }); z > 4096 {
 			t.Errorf("%s: Zuteilung %d", f.ort, z)
 		}
 		pruefeFall(t, p, f)
