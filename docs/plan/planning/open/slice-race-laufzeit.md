@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-06` (Reproduzierbarkeit der Prüfläufe), `LH-RB-03` (Entwicklung und Ausführung in Docker-basierten CI-Umgebungen), [ADR-0007](../../adr/0007-race-detektor-im-gate.md) (Race-Detektor als Gate; Re-Evaluierungs-Trigger: ein Paket erreicht die 10 Minuten), [ADR-0001](../../adr/0001-implementierungssprache-go.md), Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
 
-**Berührte Spec-Stellen:** `SPEC-122` Nr. 1 (Ausgabe ohne Befund) und Nr. 5 (Zeitgrenze, bleibt) · `SPEC-102` (Fälle 34 bis 36) · `SPEC-217` Nr. 5 (Laufzeit auf dem Runner) · bei einer Aufteilung des Pakets `SPEC-041` und `SPEC-042` (die Treiber rufen Tests aus `bootstrap.test` beim Namen). Die Änderungen an den Verträgen schreibt der Architect (§6).
+**Berührte Spec-Stellen:** `SPEC-122` Nr. 1 (Ausgabe ohne Befund), Nr. 5 (Zeitgrenze bleibt; Abstand), Nr. 6, 9, 10 und 11 (Aufteilung) · `SPEC-102` (Fall 34) · `SPEC-217` Nr. 5 d · `SPEC-048` Nr. 1 und `SPEC-049` Nr. 1 (Ablage: ein Testpaket des Composition Root statt allein `src/bootstrap/`) · wandern die Tests `TestVertrag…`, zieht der liefernde Commit `SPEC-042` nach (`SPEC-122` Nr. 11 g). Vom Architect vor dem Code geschrieben (§6).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -51,7 +51,7 @@ Die Zeit je Paket fehlt, weil `pruefung race` die Ausgabe von `go test` bei grü
 - Die drei unter Last roten Tests außerhalb von `src/bootstrap` — [slice-test-flackern](../in-progress/slice-test-flackern.md).
 - Die Nullprobe des Mutationslaufs und die Modulwurzel — [slice-mutationslauf-modulwurzel](slice-mutationslauf-modulwurzel.md).
 - Laufzeit und Eichung von `make gegenproben` — [slice-gegenproben-eichung](slice-gegenproben-eichung.md).
-- Eine Änderung am Verhalten des Produkts — der Slice ändert Tests, das Gate-Programm und Verträge. Ob eine Naht im Produktcode für schnellere Tests erlaubt ist, steht als Frage 5 in §6.
+- Eine Änderung am Verhalten des Produkts — der Slice ändert Tests, das Gate-Programm und Verträge. Eine Naht im Produktcode für schnellere Tests ist ausgeschlossen (§6, Frage 5).
 
 ## 2. Definition of Done
 
@@ -79,25 +79,70 @@ nicht die Antwort.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `harness/vertraege/SPEC-122-test-race.md`, `harness/vertraege/SPEC-102-gegenproben.md` | update (Architect, vor dem Code) | Ausgabe ohne Befund samt Randformen; Fall der Gegenprobe |
-| `tools/pruefung/main.go`, `tools/pruefung/main_test.go` | update | `pruefung race` reicht die Zeilen je Paket durch |
-| `tools/gegenproben/faelle.go` (samt Test) | update | der Fall ohne Rennen verlangt die Zeile des Pakets |
-| `src/bootstrap/*_test.go`, ggf. neue Test-Verzeichnisse | update / refactor | Beschleunigung oder Aufteilung, nach der Messung je Test |
-| `Dockerfile` (Stufen `contract`, `security`), `tools/harness/test-contract.sh`, `tools/harness/test-security.sh`, `.a-check.yml`, `.golangci.yml` | update, **nur bei Aufteilung** | sie übersetzen oder nennen `src/bootstrap` |
+| `harness/vertraege/SPEC-122-test-race.md`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/vertraege/SPEC-217-ci.md`, `spec/spezifikation.md` | update (Architect, vor dem Code); *Stand*-Zeilen „Nicht geliefert“ nimmt der liefernde Commit heraus | Ausgabe ohne Befund samt Randformen; Regeln der Aufteilung; Fall 34; Ablage |
+| `tools/pruefung/main.go`, `tools/pruefung/main_test.go` | update | `pruefung race` reicht die Ausgabe von `go test` bei Exit 0 durch (`SPEC-122` Nr. 1, 10) |
+| `tools/gegenproben/faelle.go` (samt Test) | update | Fall 34 verlangt die Zeile des Pakets |
+| `src/bootstrap/*_test.go`, neue Verzeichnisse unter `src/bootstrap/`, ggf. ein Hilfspaket dort | move (kein Umbau) | Aufteilung nach `SPEC-122` Nr. 11 |
+| `Dockerfile` (Stufe `contract`), `tools/harness/test-contract.sh`, `harness/vertraege/SPEC-042-test-contract.md` | update, **nur wenn `TestVertrag…` wandert** | `SPEC-122` Nr. 11 g; die Stufe `security`, ihr Treiber und `SPEC-041` bleiben |
+| `spec/spezifikation.md` (Pfad `src/bootstrap/absturz_test.go` bei `SPEC-048`), Verträge, die einen umgezogenen Pfad nennen | update | beim Umzug neu suchen (`grep -rn 'src/bootstrap' spec harness`; `AGENTS.md` §3.9) |
+| `.a-check.yml`, `.golangci.yml`, Produktcode unter `src/bootstrap/` | **unverändert** | `SPEC-122` Nr. 11 a, b |
 | `harness/README.md`, `harness/mk/go-gates.mk` | update | Zeile und Hilfetext von `make test-race` |
 
 **Reihenfolge der Arbeit:**
 
-1. Die Ausgabe je Paket, als eigener Commit: sie liefert die Messgrundlage und steht damit auch dann, wenn die Beschleunigung nicht reicht.
-2. Messung je Test in `src/bootstrap` unter dem Detektor (`-v` oder `-json`), außerhalb des Gates in einem eigenen Container (`--memory`, ohne Netz; Image-Falle der Übergangsregeln Nr. 8). Die zehn längsten Tests mit Zeit stehen hier, bevor ein Test geändert wird.
-3. Änderung an den Tests, dann die Messung nach DoD Punkt 2.
+1. Die Ausgabe je Paket, als eigener Commit: sie liefert die Messgrundlage und steht damit auch dann, wenn die Aufteilung nicht reicht.
+2. Messung vor der Änderung: je Test liegt sie vor (unten); die Liste der Namen nach `SPEC-122` Nr. 11 h entsteht vor dem ersten Umzug.
+3. Aufteilung, dann Nachweis (Nr. 11 h) und Messung nach DoD Punkt 2.
+
+**Messung je Test** (Architect, 2026-11-28, ein Lauf, Stand `f5ea0b74`): `go test -race -count=1 -trimpath -buildvcs=false -json ./src/bootstrap`, allein, Container mit 4 CPUs, `--memory=4g --memory-swap=4g`, ohne Netz, leerer Bau-Cache, unter der Sperre der schweren Läufe; Load Average (1 Minute) 7,8 vor und 3,4 nach dem Lauf, 20 Kerne. Paket **419,4 s**, grün, 387 Testfunktionen nacheinander, kein `SKIP`; Summe der Tests 417,0 s. Je ein Lauf und eine Größenordnung (`AGENTS.md` §3.10).
+
+| Test | s |
+|---|---|
+| `TestODataCodecVertrag` | 30,5 |
+| `TestAnlageAbweichungJeDienst` | 24,7 |
+| `TestRestoreGegenRestore` | 13,1 |
+| `TestRestoreGegenReset` | 12,6 |
+| `TestBuildVersionLeer` | 12,4 |
+| `TestAdminTokenPfadformen` | 12,4 |
+| `TestAbnahmeIsolation` | 10,8 |
+| `TestAdminTokenVerstoss` | 10,4 |
+| `TestEtagGleichzeitigSQLite` | 9,5 |
+| `TestAdminWegJeModus` | 9,2 |
+
+8 Tests brauchen ab 10 s (zusammen 127 s), 72 zwischen 1 und 10 s (zusammen 247 s). Testdateien ohne Namen aus `export_test.go` tragen zusammen 205 s (133 Tests), die übrigen 212 s (254 Tests), die damit beim Paket bleiben (Nr. 11 b).
+
+**Möglicher Schnitt** (Vorschlag, durch Textsuche, nicht übersetzt; der Implementer wählt): die Abnahme (`abnahme_*`) mit den Dateien, die ihre Hilfen nutzen (`absturz`, `etag_ende_zu_ende`, `if_match_ende_zu_ende`, `prefer_ende_zu_ende`, `vertrag_http`; zusammen rund 98 s), dazu `snapshot_sqlite` (48,9 s) und `odata_codec` (30,5 s), in ein oder zwei Verzeichnisse. Damit blieben rund 240 s allein im Paket; mit dem Verhältnis der Vorproben (rund 1,23 zwischen „alle Pakete“ und „allein“, aus Läufen verschiedener Stände) rund 300 s. `audit_betrieb` bleibt (Hilfen mit `export_test.go`). Kleine Hilfen aus bleibenden Dateien (etwa für Telemetrie und Warten) brauchen nach Nr. 11 d ein Hilfspaket oder eine Kopie.
+
+**Zusage · Fänger** (`AGENTS.md` §3.15; Spalten nach `SPEC-128` Nr. 3; „Nr.“ meint `SPEC-122`; vom Architect vorgegeben, der Implementer führt sie fort und trägt die gesehenen Mutationen ein):
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| Z1 | Bei Exit 0 steht stdout von `go` vollständig und unverändert auf stdout (Nr. 1) | Test in `tools/pruefung/`: der Ersatz für `go` schreibt mehrere Zeilen (`ok`, `?`, eine fremde, mit Tabulatoren); Vergleich des ganzen stdout | stdout verworfen (heutiger Stand); nur Zeilen mit `ok` | andere |
+| Z2 | stderr von `go` steht auf stderr, nicht auf stdout (Nr. 1) | derselbe Test, Vergleich des ganzen stderr | stderr verworfen; stderr nach stdout | andere |
+| Z3 | `pruefung race: ok` steht hinter der Ausgabe, nichts davor eingefügt (Nr. 1, 10 c) | derselbe Test, ganzer Vergleich; ein Fall ohne Zeilenumbruch am Ende der Ausgabe | die Zeile vor der Ausgabe; ein eingefügter Zeilenumbruch | andere |
+| Z4 | leere Ausgabe und ein einzelner Strom sind kein Befund (Nr. 10 a, b) | Fälle: beide leer, nur stdout, nur stderr; je Exit 0 | Exit 1 ohne Zeile des Pakets; stderr bei Exit 0 als Befund | andere |
+| Z5 | bei Befund unverändert alles nach stderr, nichts nach stdout (Nr. 1, 10 f) | `TestRaceBefund`, `TestRaceBefundDurchSignal`, dazu der Fall mit leerer Ausgabe | stdout von `go` auch nach stdout; bei leerer Ausgabe Exit 0 | andere |
+| Z6 | Argumente mit `-` gehen an `go`, `ok` folgt auch dann; die festen Argumente bleiben, ohne `-timeout` (Nr. 1, 5, 10 d) | `TestRaceMuster` (ganze Aufrufzeile) | ein `-timeout=20m` oder `-v` in den festen Argumenten; ein Argument verschluckt | andere |
+| Z7 | das echte `go` schreibt je Paket die Zeile mit Zeit, und `pruefung race` reicht sie durch (Nr. 1) | Fall 34 von `SPEC-102` | die Ausgabe verworfen: Fall 34 rot | andere |
+| Z8 | `pruefung test` gibt bei grünem Lauf weiter allein `pruefung test: ok` aus (Nr. 1) | Test in `tools/pruefung/` mit Vergleich des ganzen stdout (fehlt er, kommt er dazu) | `pruefung test` reicht die Ausgabe durch | andere |
+| Z9 | ein frischer grüner Lauf der Stufe zeigt je Paket mit Testdatei eine Zeile mit Zeit (Nr. 1, 6, 9) | Beleg: Log von `make test-race` mit `--no-cache-filter race`; Zahl der `ok`-Zeilen gleich der Zahl der Pakete mit Testdatei | ohne dauerhaften Fänger (Nr. 9) | andere |
+| Z10 | jedes Paket mit Tests des heutigen `src/bootstrap` liegt unter 350 s (DoD Punkt 2) | drei Läufe in der Form von `SPEC-217` Nr. 5 c, jeder Lauf zählt; Last und Messender | kein Gate (Nr. 9, benanntes Negativ) | andere |
+| Z11 | Namen und Ergebnisse aller Tests und Untertests sind vorher und nachher gleich (Nr. 11 h) | Vergleich der zwei Listen | eine Datei beim Umzug ausgelassen: Liste weicht ab | andere |
+| Z12 | die Tests ziehen unverändert um (Nr. 11 c) | Review des Diffs mit Umbenennungs-Erkennung je Datei | ohne Test; ein geändertes Orakel fällt allein dem Review auf | andere |
+| Z13 | ein umgezogener Test, der Dateien liest, prüft weiter (Nr. 11 e) | je solchem Test eine Mutation, rot gesehen; die Menge nennt der Bericht (`grep` nach `Glob`, `ReadDir`, `WalkDir`, `ParseFile`, `ReadFile` auf Quellen) | `t.Skip` in der umgezogenen Datei, die `TestAbnahmeKeinSkip` am ehesten verliert | andere |
+| Z14 | kein Produktcode ändert sich, nichts wird zusätzlich exportiert (Nr. 11 b) | `git diff --stat` über die Nicht-Test-Dateien unter `src/`: allein die Dateien eines Hilfspakets | ein Export in `bootstrap.go`: fällt allein dem Review auf | andere |
+| Z15 | den Helfer importiert kein Produktcode, eine Hilfe mit Orakel steht einmal (Nr. 11 d) | `make a-check` für Importe von außerhalb des Composition Root; innerhalb: Review | Import des Hilfspakets in einem Adapter: `a-check` rot; in `bootstrap.go`: Review | andere |
+| Z16 | die Treiber fahren ihre Tests beim Namen (Nr. 11 g) | `make test-contract`, `make test-security` | wandert `TestVertrag…` und die Stufe baut das alte Verzeichnis: Exit 2 „nicht gefunden“ | andere |
+| Z17 | keine Regel von `a-check` und Lint ändert sich (Nr. 11 a) | `make a-check`, `make lint`, Diff der zwei Konfigurationen leer | ein Verzeichnis unter `tests/` statt `src/bootstrap/`: `a-check` rot | andere |
+| Z18 | ein umgezogener Test bindet keine feste Adresse und schreibt nichts Geteiltes (Nr. 11 f) | Review; die drei Läufe aus Z10 sind grün | ohne Fänger: ein Zusammenstoß ist nur unter gleichzeitigem Lauf sichtbar | andere |
+| Z19 | Texte nachgezogen (`AGENTS.md` §3.9): Zeile und Hilfetext von `make test-race`, umgezogene Pfade, die *Stand*-Zeilen | Review; `make docs-check` für Pfade unter `docs/`, `harness/`, `spec/` | ein alter Pfad unter `src/` bleibt stehen: nur Review | andere |
+
+**Maß der Negative:** ohne dauerhaften Fänger nach der Lieferung sind Z9 bis Z15 (Z15 zur Hälfte), Z18 und Z19; sie hält der Beleg des Slice oder das Review. Grund: sie betreffen den Übergang einmal oder eine Laufzeit, die an Maschine und Last hängt (`SPEC-122` Nr. 9, 11 i).
 
 **Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu zu suchen:
 
 - *Ausgabe `pruefung race`:* `tools/pruefung/main_test.go` (`TestRaceOhneBefund` und die Tabelle der Ausgänge verlangen `pruefung race: ok`), `tools/gegenproben/faelle.go` (Fall `race/ohne-rennen`, `WantText`), `SPEC-122` Nr. 1, `SPEC-102` (Fälle 34 bis 36), `SPEC-217` (Vorprobe, Beleg eines Laufs). Unter `tests/` und `src/` liest kein Treffer die Ausgabe; die Fundstellen dort nennen `make test-race` als Fänger.
 - *Paket `src/bootstrap` und seine Testnamen:* `Dockerfile` (`go test -c ./src/bootstrap` in zwei Stufen), `tools/harness/test-contract.sh` und `tools/harness/test-security.sh` (rufen `bootstrap.test` mit Testnamen), `SPEC-041`, `SPEC-042` und weitere Verträge, die `src/bootstrap` nennen (`grep -rl 'src/bootstrap' harness/vertraege`), die Spezifikation (10 Zeilen mit dem Pfad), `.a-check.yml`, `.golangci.yml`, `tools/katalog/quellen.go` (liest `konfig*.go`, keine Tests), die Fänger-Spalten geschlossener Pläne (bleiben stehen).
-
-Die Tabelle *Zusage · Fänger* trägt der Implementer vor dem Handoff ein, nachdem der Architect den Vertrag geschrieben hat (`AGENTS.md` §3.15).
 
 ## 4. Trigger
 
@@ -112,6 +157,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 4. Kein anderer Slice in `in-progress/` ändert Tests in `src/bootstrap/` (Vergleich der Pfade beim Start).
 
 Die Größenmarke setzt der Planner beim Start nach `SPEC-128` Nr. 1, oder er nennt den Grund, ohne Block zu führen (Geltungsgrenze in Nr. 2: überwiegend Messläufe und Ausgaben eines Gates als Fänger).
+
+**Größe** (Einschätzung des Architect, 2026-11-28): 19 Zeilen, *a* = 0, *b* = 19, *f* = 0, *p* rund 15 (Gate-Programm): *S* = 1535, Marke 2100 nach `SPEC-128` Nr. 1, **unter der Schnittgrenze**. Vorschlag: kein Block. Grund: die Aufteilung ist ein Umzug, den die Messung mit `--no-renames` als Löschung und Einfügung jeder umgezogenen Zeile zählt (mehrere tausend), und die Hälfte der Zeilen fängt ein Beleg, ein Gate oder das Review; die Formel sagt über diese Zahl nichts. Ein vorab benannter Schnitt ist Schritt 1 (die Ausgabe je Paket, `tools/`), eigener Commit und für sich lieferbar.
 
 **Rückführungen — vorab benannt:**
 
@@ -134,35 +181,47 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
 **einen** Ausgang.
 
-### Fragen an den Architect (vor dem Start; jede offen)
+### Fragen an den Architect (beantwortet vor dem Start; Architect, 2026-11-28)
 
-1. **Form der Ausgabe** (`SPEC-122` Nr. 1; der Satz „Ohne Befund: Text `pruefung race: ok`“ ändert sich). Die ganze Ausgabe von `go test` bei Exit 0 oder allein die Zeilen je Paket? Welche Ströme, welche Reihenfolge gegenüber `pruefung race: ok`, was bei Paketen ohne Testdatei? — **Ausgang:** offen, Adresse Architect.
-2. **`make test`.** Der User hat die Zeit je Paket für `make test-race` verlangt. Bleibt `pruefung test` unverändert (Empfehlung des Planners: ja)? — **Ausgang:** offen, Adresse Architect.
-3. **Zielwert und Messform.** Genügt „unter 450 s in der Vorprobe“ (`SPEC-217` Nr. 5 c), oder verlangt der Abstand auf dem Runner einen kleineren Wert? Die Stufe `race` brauchte dort in einem Lauf 954,0 s gegen 721 bis 733 s in den Vorproben; ein Faktor je Paket folgt daraus nicht. Und: gilt der Wert als Abnahme dieses Slice allein, oder bekommt er einen Ort im Vertrag? — **Ausgang:** offen, Adresse Architect.
-4. **Zulässige Mittel.** Parallele Tests (`t.Parallel`; Teile der Tests setzen Umgebungsvariablen), geteilte Fixtures (Zertifikate, gebaute Dienste), Aufteilung in weitere Test-Verzeichnisse unter `src/bootstrap/` oder unter `tests/` (Wirkung auf die Schichten von `a-check`, `export_test.go` gilt nur in seinem Verzeichnis, die Treiber von `test-contract` und `test-security`)? Was ist ausgeschlossen? — **Ausgang:** offen, Adresse Architect.
-5. **Naht im Produktcode.** Darf `src/bootstrap` eine Naht bekommen (etwa eine injizierbare Wartezeit), wenn ein Test sonst nicht schneller wird, und welcher Vertrag ist dann berührt? — **Ausgang:** offen, Adresse Architect.
-6. **Nachweis „kein Fänger entfallen“.** Genügt die Liste der Testfunktionen (`go test -list`) und die Mutationen je geändertem Aufbau (DoD Punkt 3), oder braucht es mehr, etwa eine Abdeckung vorher und nachher als Vergleich? — **Ausgang:** offen, Adresse Architect.
-7. **ADR.** Empfehlung des Planners: keine; der Re-Evaluierungs-Trigger von [ADR-0007](../../adr/0007-race-detektor-im-gate.md) ist nicht eingetreten, und keine Schwelle ändert sich. — **Ausgang:** offen, Adresse Architect.
+Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7). „Nr.“ meint `SPEC-122`.
+
+1. **Form der Ausgabe.** — **Ausgang:** entschieden (Nr. 1 und 10): bei Exit 0 die ganze Ausgabe von `go test`, unverändert und je Strom auf demselben Strom, danach `pruefung race: ok`; kein Filter, kein eigener Leser. Bei einem grünen Paket sind das die Zeilen je Paket mit Zeit, ein Paket ohne Testdatei mit `[no test files]` ohne Zeit (gemessen, Nr. 10). Eine Reihenfolge zwischen den Strömen ist nicht zugesagt.
+2. **`make test`.** — **Ausgang:** entschieden (Nr. 1): `pruefung test` bleibt unverändert.
+3. **Zielwert und Messform.** — **Ausgang:** entschieden: Abnahme dieses Slice ist **unter 350 s** je Paket mit Tests des heutigen `src/bootstrap`, in der Form von `SPEC-217` Nr. 5 c, jeder von drei Läufen. Grund: die Stufe `race` brauchte auf dem Runner bis zum 1,32-fachen der Vorprobe (954,0 s gegen 721 s, verschiedene Stände); 350 s ergeben damit rund 460 s von 600 s, und das Paket wächst mit jedem Slice. Ein Faktor je Paket ist daraus nicht belegt; die erste Zahl vom Runner liefert die neue Ausgabe. Im Vertrag steht allein die dauerhafte Marke: mehr als 450 s in einer Zeile ist ein Befund an den Planner, kein Rot (Nr. 5, 9).
+4. **Zulässige Mittel.** — **Ausgang:** entschieden (Nr. 11): allein die **Aufteilung** in Verzeichnisse unter `src/bootstrap/`, mit unverändert umziehenden Tests. Ausgeschlossen: `t.Parallel`, neu geteilte Fixtures, geänderte Fristen oder Wartezeiten, Verzeichnisse unter `tests/`, jede Änderung an `.a-check.yml` und `.golangci.yml`. Dateien mit Namen aus `export_test.go` bleiben, damit auch `TestSicherheit…`; `TestVertrag…` darf mit der Abnahme wandern, dann ziehen Stufe `contract`, ihr Treiber und `SPEC-042` mit (Nr. 11 g). Die Rückführung „zu groß“ (§4) trifft das nicht: es ist einer der beiden Treiber.
+5. **Naht im Produktcode.** — **Ausgang:** entschieden (Nr. 11 b): keine. Die Zeit liegt in der Zahl der Tests, nicht in Wartezeiten (Messung in §3); eine Naht brächte wenig und berührte Verträge des Produkts.
+6. **Nachweis.** — **Ausgang:** entschieden (Nr. 11 e und h): die Namen aller Tests **und Untertests** mit Ergebnis vorher und nachher gleich, ohne neues `SKIP`, dazu je umgezogenem Test, der Dateien liest, eine rot gesehene Mutation. Keine Abdeckung: die Tests ziehen unverändert um, und ein Muster, das nach dem Umzug weniger trifft, zeigt die Liste der Untertests oder die Mutation. Da kein Aufbau geändert wird, entfällt die Mutation je geändertem Aufbau aus DoD Punkt 3.
+7. **ADR.** — **Ausgang:** entschieden: keine. [ADR-0007](../../adr/0007-race-detektor-im-gate.md) gilt unverändert, ihr Re-Evaluierungs-Trigger ist nicht eingetreten, keine Schwelle ändert sich, und die Regeln stehen in `SPEC-122` (`AGENTS.md` §3.8).
+
+**An den Planner zurück** (`AGENTS.md` §3.13):
+
+- DoD Punkt 2 verlangt drei Läufe je Seite. Die Abnahme ist ein absoluter Wert und kein Gewinn; für „vorher“ liegen zwei Vorproben und die Messung in §3 vor. Vorschlag: drei Läufe allein „nachher“. — **Ausgang:** offen, Adresse Planner.
+- `SPEC-122` Nr. 5 nennt den Integrationsschritt als Leser der Zeilen je Paket; Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) nennt dort allein den Zustand des Laufs. — **Ausgang:** offen, Adresse Planner.
+- Start-Bedingung 3: technisch braucht der Slice [slice-gegenproben-eichung](slice-gegenproben-eichung.md) nicht. Er ändert von den Gegenproben allein Fall 34, dessen Ergebnis auch ein Lauf zeigt, der an `lint/*` rot ist. Die Bedingung ist die Entscheidung des Users; ist der Lauf auf ruhigem Host noch nicht gefahren, legt der Planner aus, ob sie hält. — **Ausgang:** offen, Adresse Planner.
 
 ### Randformen (Raster, `AGENTS.md` §3.16)
 
-Die Zellen mit Frage-Nummer sind **offen**; vor dem ersten Code-Commit trägt jede einen Ort im Vertrag oder „gilt nicht“ mit Grund.
+„Nr.“ meint `SPEC-122`. Die Operationen melden höchstens ein Urteil je Lauf; eine Zusatztabelle für Paare von Verstößen oder Modi entfällt (es gibt keinen Modus).
 
 | Operation | fehlend oder leer | unbekannt oder fremd | Abbruch | Wiederholung |
 |---|---|---|---|---|
-| Lauf ohne Befund, Ausgabe | Paket ohne Testdatei, Quellstand ohne Paket (heute Befund, `SPEC-122` Nr. 2): Frage 1 | Ausgabe eines grünen Testbinary neben der Zeile des Pakets: Frage 1 | gilt nicht: ein beendeter Lauf | Stufe aus dem Schicht-Cache zeigt keine Zeiten (`SPEC-122` Nr. 6): Frage 1 |
-| Lauf mit Befund, Ausgabe | leere Ausgabe von `go test`: Frage 1 | Rennen, roter Test, Baufehler: ganze Ausgabe wie heute (`SPEC-122` Nr. 1, 3) | Zeitgrenze, Signal: `SPEC-122` Nr. 3, 5 | gilt nicht: jeder Lauf berichtet für sich |
-| Muster auf der Aufrufzeile | ohne Muster `./...` (`SPEC-122` Nr. 1) | Argument mit `-` (`-v`, `-json`) ändert die Ausgabe: Frage 1 | gilt nicht | gilt nicht |
-| Aufteilung des Pakets | neues Verzeichnis ohne Eintrag fährt mit (`SPEC-122` Nr. 2) | ein Treiber findet einen Testnamen nicht: Prüfung der Namen in den Treibern (`SPEC-041`, `SPEC-042`), Frage 4 | gilt nicht | zwei Pakete bauen dieselbe teure Fixture je Prozess: Frage 4 |
+| Lauf ohne Befund, Ausgabe | Paket ohne Testdatei: Nr. 2; Quellstand ohne Paket: Befund, Nr. 2; `go` schreibt nichts oder nur einen Strom: Nr. 10 a, b | Meldungen von `go` oder dem Compiler auf stderr: Nr. 1 (kein Befund); Ausgabe eines grünen Testbinary: Nr. 10 e; ohne Zeilenumbruch am Ende: Nr. 10 c | gilt nicht: der Lauf ist beendet; ein abgebrochener Bau: Nr. 5 | Stufe aus dem Cache: Nr. 6 |
+| Lauf mit Befund, Ausgabe | leere Ausgabe: Nr. 10 f | Rennen, roter Test, Baufehler: Nr. 1, 3 | Zeitgrenze, Signal, Speicher: Nr. 3, 5 | gilt nicht: ein Befund wird nicht zwischengespeichert, Docker fährt den gescheiterten Schritt neu |
+| Argumente auf der Aufrufzeile | ohne Muster `./...`: Nr. 1 | `-v`, `-json`: Nr. 10 d; `-timeout`: Nr. 1, 5; leeres Argument: Nr. 10 (Aufruf) | gilt nicht: Prüfung vor dem Start von `go` | gilt nicht: kein Zustand zwischen Aufrufen (Nr. 5) |
+| Zeit je Paket und Marke | Paket ohne Testdatei hat keine Zeit: Nr. 1 | Form der Zeile ändert sich mit `go`: Nr. 1 (Fall 34 rot) | Paket über der Grenze: kein `ok`, Befund, Nr. 5 | verschiedene Werte desselben Stands: Nr. 5 (Marke), Nr. 9 (kein Gate) |
+| Aufteilung, Verzeichnisse | Hilfspaket ohne Testdatei: Nr. 11 d, Nr. 2 | Datei mit Namen aus `export_test.go`: Nr. 11 b; Test, der relativ Dateien liest: Nr. 11 e; feste Adresse oder geteilter Pfad: Nr. 11 f | ein Paket der Aufteilung rot: die übrigen laufen zu Ende, Nr. 3 | Fixture je Prozess neu gebaut: gilt nicht als Befund, ihre Zeit zählt in ihrem Paket (Nr. 11, Entscheidung, *Folge*) |
+| Treiber nach der Aufteilung | Testname nicht gefunden: Nr. 11 g, `SPEC-041`, `SPEC-042` (Exit 2) | gilt nicht: die Namen stehen fest im Treiber | wie bisher, `SPEC-211` | gilt nicht: je Aufruf ein frischer Container |
+| Nachweis der Liste | ein Test fehlt nachher: Nr. 11 h | Name, der je Lauf wechselt: Nr. 11 h | roter oder abgebrochener Lauf: gilt nicht als Beleg (Nr. 11 h verlangt Ergebnisse je Name) | gilt nicht: je Seite ein Lauf, die Menge hängt nicht an der Last |
 
 ### Risiken
 
 - Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 2×; ein weiteres Auftreten erreicht die Schwelle). — **Ausgang:** offen.
-- Parallele Tests werden unter Last rot oder grün nur im Glück (`BEO-REPO/test-fremden-pakets-flackert-unter-last`, `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen`). — **Ausgang:** offen.
+- Gleichzeitig laufende Tests werden unter Last rot oder grün nur im Glück (`BEO-REPO/test-fremden-pakets-flackert-unter-last`, `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen`); `t.Parallel` ist ausgeschlossen (`SPEC-122` Nr. 11 c), es bleibt die Gleichzeitigkeit der neuen Pakete. — **Ausgang:** offen.
 - Eine Zeit aus einem Lauf je Seite wird als Gewinn gelesen; die Werte desselben Stands schwanken mit der Last (`AGENTS.md` §3.10). — **Ausgang:** offen.
 - Der Runner bleibt trotz lokaler Verbesserung näher an der Grenze als gedacht; lokal ist er nicht nachzustellen. — **Ausgang:** offen.
 - Ein Paket erreicht die 10 Minuten, bevor der Slice liefert; `make gates` wird dann dort rot. Kein stilles Rot: Befund an den Planner, Carveout oder Vorziehen. — **Ausgang:** offen.
 - Der Slice wartet auf den CI-Slice und gegebenenfalls auf die Eichung; er ist eine Bedingung von M7. — **Ausgang:** offen, Adresse Planner.
+- Die Hilfen, die umziehende Dateien aus bleibenden brauchen, sind mehr als die Textsuche zeigt, und weniger lässt sich umziehen als nötig; auch verlangt Lint an einem Hilfspaket (Nicht-Test-Datei) mehr als an Testdateien. — **Ausgang:** offen, Adresse Implementer: erreicht kein Schnitt nach Nr. 11 die 350 s, gilt die Rückführung `in-progress` → `open` mit den Zahlen; keine Ausnahme im Lint.
 
 ## 7. Closure-Notiz
 
