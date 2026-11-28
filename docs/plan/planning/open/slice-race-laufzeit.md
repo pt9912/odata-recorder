@@ -151,7 +151,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-1. [slice-ci-github-actions](../done/slice-ci-github-actions.md) liegt in `done/` und ist in `main`; er hält die Gate-Kette (Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und sein Lauf auf dem Runner ist die Umgebung, in der die neue Ausgabe gelesen wird.
+1. [slice-ci-github-actions](../done/slice-ci-github-actions.md) liegt in `done/` und ist in `main` (er gibt damit die Gate-Kette frei, Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und sein Lauf auf dem Runner ist die Umgebung, in der die neue Ausgabe gelesen wird.
 2. Die Fragen aus §6 sind beantwortet, `SPEC-122` und `SPEC-102` sind auf `main` geändert, das Raster hat keine offene Zelle (`AGENTS.md` §3.12, §3.16).
 3. Der Lauf von `make gegenproben`, den der User am 2026-11-28 entschieden hat ([welle-betrieb](../welle-betrieb.md) §4, F4), ist **vor dem Start gefahren und gelesen**: einmal, an `main`, nach den laufenden Merges (zuletzt dem von `slice-test-flackern`), auf ruhigem Host (alle anderen schweren Läufe pausiert). Ihn fährt der Integrationsschritt; es kann der Lauf sein, den Nr. 2 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) nach diesem Merge ohnehin verlangt. Der Planner trägt beim Start Stand, Ergebnis und Last hier ein. Der Ausgang:
    - grün: die Bedingung ist erfüllt;
@@ -216,12 +216,12 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 
 ### Risiken
 
-- Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 2×; ein weiteres Auftreten erreicht die Schwelle). — **Ausgang:** offen.
+- Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 3×; gefunden wurde es zuletzt durch dieselbe Mutation am Stand vorher und nachher, [slice-test-flackern](../in-progress/slice-test-flackern.md) §7, Steering-Loop 1). — **Ausgang:** offen.
 - Gleichzeitig laufende Tests werden unter Last rot oder grün nur im Glück (`BEO-REPO/test-fremden-pakets-flackert-unter-last`, `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen`); `t.Parallel` ist ausgeschlossen (`SPEC-122` Nr. 11 c), es bleibt die Gleichzeitigkeit der neuen Pakete. — **Ausgang:** offen.
 - Die Zahlen von davor (Einzelläufe) neben den drei Läufen danach werden als Gewinn gelesen; die Werte desselben Stands schwanken mit der Last (`AGENTS.md` §3.10), und DoD Punkt 2 schließt die Aussage aus. — **Ausgang:** offen.
 - Der Runner bleibt trotz lokaler Verbesserung näher an der Grenze als gedacht; lokal ist er nicht nachzustellen. — **Ausgang:** offen.
 - Ein Paket erreicht die 10 Minuten, bevor der Slice liefert; `make gates` wird dann dort rot. Kein stilles Rot: Befund an den Planner, Carveout oder Vorziehen. — **Ausgang:** offen.
-- Der Slice wartet auf den Lauf aus Start-Bedingung 3, damit auf `slice-test-flackern` und einen ruhigen Host, und gegebenenfalls auf die Eichung (die einen Termin des Users braucht); er ist eine Bedingung von M7. — **Ausgang:** offen, Adresse Planner.
+- Der Slice wartet auf den Lauf aus Start-Bedingung 3, damit auf den Merge von `slice-test-flackern` und einen ruhigen Host, und gegebenenfalls auf die Eichung (die einen Termin des Users braucht); er ist eine Bedingung von M7. — **Ausgang:** offen, Adresse Planner.
 - Die Hilfen, die umziehende Dateien aus bleibenden brauchen, sind mehr als die Textsuche zeigt, und weniger lässt sich umziehen als nötig; auch verlangt Lint an einem Hilfspaket (Nicht-Test-Datei) mehr als an Testdateien. — **Ausgang:** offen, Adresse Implementer: erreicht kein Schnitt nach Nr. 11 die 350 s, gilt die Rückführung `in-progress` → `open` mit den Zahlen; keine Ausnahme im Lint.
 
 ## 7. Closure-Notiz
@@ -241,6 +241,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Vorgelagert — offene Beobachtungen sichten** (Planner, 2026-11-28; Zähler: Dateien unter `evidence/`):
 
 - `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (4×): Gegenstand dieses Slice (Ausgang *geplant*).
-- `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (2×): Risiko in §6; offen unter der Schwelle.
+- `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (3×): Risiko in §6; offen, den Ausgang weist die nächste Welle-Closure zu.
 - `zeitbudget-der-kette-ohne-messung-nach-neuem-ziel` (1×), `test-nicht-wiederholbar-im-selben-container` (1×): Hinweis für die Wiederholläufe der Messung.
-- Ab der Schwelle mit Träger: `test-fremden-pakets-flackert-unter-last` (geplant in `slice-test-flackern`), `nebenlaeufiger-lauf-nur-im-glueck-gruen` und `laufzeitmessung-widerspricht-sich-unter-last` (verkörpert in `AGENTS.md` §3.10), `nullprobe-grenze-unter-der-paketlaufzeit` (geplant in `slice-mutationslauf-modulwurzel`), `gate-lauf-stufen-aus-dem-schicht-cache` (verkörpert, seit welle-betrieb).
+- Ab der Schwelle mit Träger: `test-fremden-pakets-flackert-unter-last` (geplant in `slice-test-flackern`, dort geliefert), `nebenlaeufiger-lauf-nur-im-glueck-gruen` und `laufzeitmessung-widerspricht-sich-unter-last` (verkörpert in `AGENTS.md` §3.10), `nullprobe-grenze-unter-der-paketlaufzeit` (geplant in `slice-mutationslauf-modulwurzel`), `gate-lauf-stufen-aus-dem-schicht-cache` (verkörpert, seit welle-betrieb).

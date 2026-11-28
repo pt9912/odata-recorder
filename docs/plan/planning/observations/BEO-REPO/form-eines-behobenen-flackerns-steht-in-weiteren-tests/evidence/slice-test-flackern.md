@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-flackern
+**Fund:** Nach der Behebung von drei Tests stehen: eine Gesamtfrist von 10 s je Request über einer Antwort von 8 MiB in `TestAntwortBytes` (`httpodata`), dieselbe feste Frist über Bodies von 1 MiB in fünf Tests (`httpodata`, `admin`) und Grenzen über `TotalAlloc` außerhalb der drei Dateien (jede mindestens 64 KiB). Keiner ist als rot festgehalten, keine Laufzeit unter Last ist gemessen. Beleg: Plan §6.
