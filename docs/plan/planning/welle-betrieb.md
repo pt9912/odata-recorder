@@ -79,7 +79,7 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 | Handbuch deckt die Welle ab, Kataloge-Gate grün | die drei benannten Punkte sind gedeckt (gelesen): Schlüssel `LISTEN_TLS_CERT` und `LISTEN_TLS_KEY` (Kapitel *Einstellungen*, *TLS*), Kapitel *Container-Image*, Tabelle *Fehlercodes*; welche Vorgänge `audit.jsonl` festhält, beschreibt es nicht, ein Kapitel dazu verlangt diese Welle nicht (User, 2026-11-28, §4) | `make katalog-check` im Gate-Lauf |
 | Messung der fünf Container-Tests (`SPEC-211` Nr. 4; Sendung von `slice-container-image`) | erfüllt: Soll eingehalten, höchstens 103,7 s von 120 s (§7) | – |
 | `welle-betrieb-results.md` mit Steering-Loop-Einträgen | Bausteine in §7; die Datei entsteht bei der Closure | Planner |
-| Trigger-Audit (Carveout, Gate-Stufen, ADR, Hard Rules) | erfüllt (§7); F1b, F7 und F8 sind beantwortet | den Status von [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md) trägt der Architect in der ADR und im Index ein |
+| Trigger-Audit (Carveout, Gate-Stufen, ADR, Hard Rules) | erfüllt (§7); F1b, F7 und F8 sind beantwortet | der Status `Accepted` von [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md) steht auf dem Zweig `entscheidungen-vor-accepted` (`e8706d0f`, Architect), auf `main` mit dessen Merge |
 | Lese-Schritt des Registers und Bestand in `open/` | erfüllt (§7): V1 bis V4 verkörpert, die Paketlaufzeit geplant in [slice-race-laufzeit](open/slice-race-laufzeit.md) | – |
 | Archivierung (`make archive-welle WELLE=welle-betrieb`), Move der Welle-Datei, die drei Paarungen, Zeile in der Roadmap | fehlt; vor der Archivierung nennen 84 Evidence-Dateien Review-Reports von Slices dieser Welle mit Dateinamen (`grep`, Stand 2026-11-28), die Vorprüfung sperrt dafür mit `[haenger]` | Planner |
 
@@ -195,7 +195,7 @@ Wirkung je Antwort: **a** das Lastenheft bleibt unverändert, sein Satz nennt ke
 - **F1b, Gegenproben:** sie bleiben außerhalb von `make gates`.
 - **F2, Handbuch:** kein Kapitel zum Audit-Log für diese Welle.
 - **F4, `make gegenproben`:** einmal auf ruhigem Host nach den laufenden Merges. Wird allein `lint/*` durch Zeitüberschreitung rot, wird [slice-gegenproben-eichung](open/slice-gegenproben-eichung.md) vorgezogen: die Parallelität wird begrenzt, die Frist nicht angehoben.
-- **F8:** [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md) ist angenommen; den Eintrag in der ADR und im Index schreibt der Architect.
+- **F8:** [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md) ist angenommen; ADR und Index trägt der Architect ein (Zweig `entscheidungen-vor-accepted`, `e8706d0f`).
 - **V1 bis V4 und F7:** eingetragen mit Zustimmung des Users (Commit `03430518`, §7).
 
 **Offen, vom User nicht beantwortet** (Stand 2026-11-28; kein Closure-Kriterium dieser Welle, Teil von M7):
@@ -271,7 +271,7 @@ Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer A
   - [ADR-0006](../adr/0006-sqlite-bibliothek-ohne-native-abhaengigkeit.md): nicht eingetreten; der Ausfall im Lasttest lag im Dienst, nicht in der Bibliothek, und p95 liegt unter dem Ziel.
   - [ADR-0007](../adr/0007-race-detektor-im-gate.md): nicht eingetreten, nahe: `src/bootstrap` allein 422,4 s von 600 s, in der Vorprobe der CI mit allen Paketen 513,4 s und 519,6 s (`paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`, F3: [slice-race-laufzeit](open/slice-race-laufzeit.md)).
   - [ADR-0008](../adr/0008-blob-bereinigung-im-betrieb-waechter-und-zurueckstellen.md): nicht eingetreten.
-  - [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md): vom User angenommen (F8; der Status in der ADR ist Sache des Architect); nicht eingetreten: `make groessenmarke` lief in 2,8 s (2026-11-28, Last 9,7, Image im Cache; Grenze 10 s); ein zweimaliges Rot ohne Fehler in einem Slice ist nicht erschöpfend gesucht.
+  - [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md): vom User angenommen (F8; der Status `Accepted` kommt mit dem Merge von `e8706d0f`); nicht eingetreten: `make groessenmarke` lief in 2,8 s (2026-11-28, Last 9,7, Image im Cache; Grenze 10 s); ein zweimaliges Rot ohne Fehler in einem Slice ist nicht erschöpfend gesucht.
   - [ADR-0010](../adr/0010-groesse-der-guide-dateien-als-gate.md): nicht eingetreten; die letzte Verschiebung (2026-11-20) senkte die Summe.
   - [ADR-0011](../adr/0011-versionierter-adapter-fuer-odata-v2.md), [ADR-0012](../adr/0012-pruefpakete-unter-tests-als-eigene-schicht-des-architektur-gates.md): nicht eingetreten.
   - [ADR-0013](../adr/0013-zeitbudget-der-gegenproben-als-soll-mit-messvorschrift.md): nicht eingetreten; seit der ADR gibt es keine drei gültigen Läufe über 120 s.
