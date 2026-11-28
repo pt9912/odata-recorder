@@ -194,8 +194,8 @@ func textsumme(u model.ODataURL) int {
 
 // TestWaechterZuteilung (Zeile 16): sechs Zeichenfamilien in `pfad` und in `rawQuery`, jeweils auf der Grenze: die Gesamtzuteilung
 // bleibt unter 64 · n + 65536 Bytes, die Textsumme des Ergebnisses unter n. Familien ohne Zeitpunkt: kein Zuwachs, darum ohne
-// Zuschlag (SPEC-160 Nr. 6 b). Menge 12 (gemessen nach kleinsteZuteilung), dazu die 8 dichten Formen von `zuteilungDicht`
-// (Menge V-3 B bis D) und die 2 gültigen, dichten `$select` von `zuteilungDichtSelect` (Q5a, Q5b).
+// Zuschlag (SPEC-160 Nr. 6 b). Menge 12, dazu die 8 dichten Formen von `zuteilungDicht` (Menge V-3 B bis D) und die 2 gültigen,
+// dichten `$select` von `zuteilungDichtSelect` (Q5a, Q5b).
 func TestWaechterZuteilung(t *testing.T) {
 	zuteilungDicht(t)
 	zuteilungDichtSelect(t)
@@ -222,8 +222,8 @@ func TestWaechterZuteilung(t *testing.T) {
 			laenge := len(args[0]) + len(args[1])
 			var u model.ODataURL
 			var err error
-			grenze := uint64(64*laenge + 65536)
-			if z := kleinsteZuteilung(grenze, func() { u, err = parse(args[0], args[1]) }); z > grenze {
+			z := gesamtZuteilung(func() { u, err = parse(args[0], args[1]) })
+			if grenze := uint64(64*laenge + 65536); z > grenze {
 				t.Errorf("Familie %s Argument %d: Zuteilung %d über %d", f.name, i, z, grenze)
 			}
 			if err == nil && textsumme(u) > laenge {
@@ -261,9 +261,8 @@ func gemischt(zeichen, stellung string, n int) string {
 }
 
 // TestWaechterGemischt (Zeile 16, Klasse „Eingabe aus rohen Bytes und Escapes in jedem Verhältnis und jeder Stellung“, SPEC-160
-// Nr. 6 c): die Gesamtzuteilung (kleinsteZuteilung) bleibt unter 64 · n + 65536 Bytes für `pfad` (rund 2000 Bytes) und
-// `rawQuery` (rund 8000 Bytes), jeweils aus einem rohen Zeichen (`a`, `ä` als zwei rohe Bytes) und Escapes in sechs
-// Stellungen. Menge 24.
+// Nr. 6 c): die Gesamtzuteilung bleibt unter 64 · n + 65536 Bytes für `pfad` (rund 2000 Bytes) und `rawQuery` (rund 8000 Bytes),
+// jeweils aus einem rohen Zeichen (`a`, `ä` als zwei rohe Bytes) und Escapes in sechs Stellungen. Menge 24.
 func TestWaechterGemischt(t *testing.T) {
 	n := 0
 	for _, zeichen := range []string{"a", "\xc3\xa4"} {
@@ -276,8 +275,8 @@ func TestWaechterGemischt(t *testing.T) {
 					query = "x=" + gemischt(zeichen, stellung, 8000)
 				}
 				var err error
-				grenze := uint64(64*(len(pfad)+len(query)) + 65536)
-				if z := kleinsteZuteilung(grenze, func() { _, err = parse(pfad, query) }); z > grenze {
+				z := gesamtZuteilung(func() { _, err = parse(pfad, query) })
+				if grenze := uint64(64*(len(pfad)+len(query)) + 65536); z > grenze {
 					t.Errorf("%q %s %s: Zuteilung %d über %d", zeichen, stellung, arg, z, grenze)
 				}
 				if err != nil && arg == "query" {

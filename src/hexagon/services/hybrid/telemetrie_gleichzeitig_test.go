@@ -110,17 +110,25 @@ func szenarioVon(ctx context.Context) int {
 	return id % szenarien
 }
 
+// Die zwei Zeitpunkte, an denen eine Runde die 16 Anfragen des Szenarios Abbruch abbricht.
+const (
+	nebenReplay   = iota // unmittelbar nach der Freigabe der Stufe Replay, neben deren Antworten
+	nebenUpstream        // unmittelbar vor der Freigabe der Stufe Upstream, neben deren Antworten und Fehlern
+)
+
 // gleichzeitigeRunde ruft den Dienst mit 16 Goroutinen je Szenario. Die Stufen halten an, bis alle 96 Aufrufe der ersten
-// Welle (48 an Replay, 48 an Upstream) offen sind. Die Abbrüche folgen unmittelbar der Freigabe der Stufe Replay, neben
-// deren Antworten. Die Stufe Upstream fällt erst, wenn jeder abgebrochene Aufruf zurückgekehrt ist: bis dahin ist für ihn in
-// schranke.warte allein ctx.Done() bereit, nicht auch frei.
-func gleichzeitigeRunde(t *testing.T) {
+// Welle (48 an Replay, 48 an Upstream) offen sind. Die Anfragen des Szenarios Abbruch warten am Upstream an einer eigenen
+// Schranke, die der Ablauf nicht freigibt: in schranke.warte ist für sie nach dem Abbruch allein ctx.Done() bereit, an jedem
+// Zeitpunkt. Mit nebenReplay folgen die Abbrüche der Freigabe der Stufe Replay, und die Stufe Upstream fällt erst, wenn jeder
+// abgebrochene Aufruf zurückgekehrt ist. Mit nebenUpstream bricht die Runde ab, wenn auch die 16 Aufrufe der Kette am Upstream
+// offen sind, und gibt die Stufe Upstream frei, ohne auf die abgebrochenen zu warten.
+func gleichzeitigeRunde(t *testing.T, zeitpunkt int) {
 	t.Helper()
 	f := fehlerCodes(t, "ODR-E6001", "ODR-E6003", "ODR-E5003", "ODR-E5001")
 	e6001, e6003, e5003, miss := f[0], f[1], f[2], f[3]
 	j := neuesJournal()
 	g := neuesRigJ(t, polK(t), zielH, j)
-	sR, sU := neueSchranke(3*proSzenario), neueSchranke(4*proSzenario)
+	sR, sU, sA := neueSchranke(3*proSzenario), neueSchranke(3*proSzenario), neueSchranke(proSzenario)
 	g.m.fn = func(_ int, ctx context.Context, _ inbound.Anfrage) (inbound.Antwort, error) {
 		if szenarioVon(ctx) < szUpstreamAntwort {
 			return inbound.Antwort{}, e6003
@@ -140,7 +148,11 @@ func gleichzeitigeRunde(t *testing.T) {
 		return inbound.Antwort{}, miss
 	}
 	g.u.fn = func(_ int, ctx context.Context, _ outbound.UpstreamAnfrage) (outbound.UpstreamAntwort, error) {
-		if err := sU.warte(ctx, t); err != nil {
+		s := sU
+		if szenarioVon(ctx) == szAbbruch {
+			s = sA
+		}
+		if err := s.warte(ctx, t); err != nil {
 			return outbound.UpstreamAntwort{}, err
 		}
 		if szenarioVon(ctx) == szUpstreamFehler {
@@ -167,18 +179,31 @@ func gleichzeitigeRunde(t *testing.T) {
 	}
 	defer sR.gib()
 	defer sU.gib()
-	if sR.erwarte(t, 3*proSzenario) && sU.erwarte(t, 3*proSzenario) {
-		sR.gib()
+	defer sA.gib()
+	brichAb := func() {
 		for id, cancel := range cancels {
 			if id%szenarien == szAbbruch {
 				cancel()
 			}
 		}
+	}
+	if sR.erwarte(t, 3*proSzenario) && sU.erwarte(t, 2*proSzenario) && sA.erwarte(t, proSzenario) {
+		sR.gib()
+		if zeitpunkt == nebenReplay {
+			brichAb()
+		}
 		if sU.erwarte(t, proSzenario) {
-			zurueck := endet(&abgebrochene)
+			zurueck := true
+			if zeitpunkt == nebenUpstream {
+				brichAb()
+			} else {
+				zurueck = endet(&abgebrochene)
+			}
 			sU.gib()
+			zurueck = zurueck && endet(&abgebrochene)
 			if !zurueck {
 				// Erst die Aufrufe abwarten, dann abbrechen: ein wartender meldet seine Frist an t.
+				sA.gib()
 				warteAufEnde(t, &wg)
 				t.Fatalf("die abgebrochenen Aufrufe endeten nicht innerhalb der Frist")
 			}
@@ -233,13 +258,14 @@ func pruefeGleichzeitig(t *testing.T, j *journal, fehler []error) {
 
 // TestGleichzeitigeSpans hält D16 (SPEC-321 Nr. 9 a): 16 Goroutinen mal 6 Szenarien (Replay antwortet, Replay scheitert, Kette
 // mit Antwort des Upstream, Upstream antwortet, Upstream scheitert, Abbruch), alle in ihrer Stufe offen, bis der Test sie
-// freigibt; je Anfrage trägt jeder Span Art und Ergebnis seiner Stufe, kein Span endet zweimal oder nie, und die Summen der
-// Zähler stimmen (48, 48 und 16). Fünf Runden je Prozess. Einen geteilten Zustand ohne Ordnung fängt der Detektor von make test-race, einen geordnet geteilten
-// dieser Test nur in einem Teil der Läufe (gemessen 0 von 20 Prozessen bei einem Prozessor); die Zusage „kein Zustand, keine Goroutine“ tragen
-// TestQuelltext und TestVerteilerFelder.
+// freigibt oder abbricht; je Anfrage trägt jeder Span Art und Ergebnis seiner Stufe, kein Span endet zweimal oder nie, und die Summen der
+// Zähler stimmen (48, 48 und 16). Zehn Runden je Prozess, je fünf mit Abbruch neben dem Ende der Replay- und der
+// Upstream-Stufen; die erste gescheiterte Runde ist die letzte. Einen geteilten Zustand ohne Ordnung fängt der Detektor von
+// make test-race, einen geordnet geteilten dieser Test nur in einem Teil der Läufe (gemessen 0 von 20 Prozessen bei einem
+// Prozessor); die Zusage „kein Zustand, keine Goroutine“ tragen TestQuelltext und TestVerteilerFelder.
 func TestGleichzeitigeSpans(t *testing.T) {
-	for range 5 {
-		gleichzeitigeRunde(t)
+	for i := 0; i < 10 && !t.Failed(); i++ {
+		gleichzeitigeRunde(t, []int{nebenReplay, nebenUpstream}[i%2])
 	}
 }
 
