@@ -82,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
 der Closure-Trigger unerreichbar wird.
 
-- Eine CI (Server, Pipeline, Runner) — die Welle liefert den Arbeitscontainer für Entwickler und ihre Rollen, nicht die Pipeline des Projekts; `harness/README.md` führt „eine CI gibt es noch nicht“.
+- Eine CI (Server, Pipeline, Runner) — die Welle liefert den Arbeitscontainer für Entwickler und ihre Rollen, nicht die Pipeline des Projekts; die CI des Repos (`SPEC-217`, [slice-ci-github-actions](done/slice-ci-github-actions.md)) fährt `make gates`, und diese Welle ändert sie nicht.
 - Das Container-Image des Recorders als Auslieferung (`LH-QA-06`, Dienst als Container) — Produkt, Folgewelle mit dem Betrieb; der Arbeitscontainer baut das Produkt, er ist nicht dessen Image.
 - Der Betrieb des Containers über `u-boot` hinaus (andere Hosts, macOS, Windows, Cloud) — nicht gefordert; ein anderer Host ist eine eigene Entscheidung.
 - Die Orchestrierung der Agenten-Rollen im Container (Planner bis Verifier laufen darin, Aufträge, Berichte) — die Welle stellt den Ort bereit, nicht den Ablauf; die Rollen-Typen unter `.claude/agents/` bleiben, wie sie sind.

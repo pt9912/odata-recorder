@@ -1,0 +1,2 @@
+**Vorgang:** slice-ci-github-actions
+**Fund:** Die Aufzählung dessen, was am Workflow ohne Fänger bleibt, ließ Zusagen des Vertrags aus: `container:`, `services:` und `${{ }}` in `run` (Review F-2, im Slice in den Vertrag und die Tabelle aufgenommen), dann die Installation einer Toolchain und den Wiederholungs-Schritt (Verifikation V-3, bei der Closure als Zeilen 22 und 23 in §3; die Aufzählung in `SPEC-217` Nr. 11 c nennt beide weiter nicht, ihr Eingangssatz deckt sie). Beleg: die zwei Reports des Slice, Plan §3 und §6.

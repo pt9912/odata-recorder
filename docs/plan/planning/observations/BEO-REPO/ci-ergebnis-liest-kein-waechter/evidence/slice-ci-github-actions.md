@@ -1,0 +1,2 @@
+**Vorgang:** slice-ci-github-actions
+**Fund:** Mit der CI entsteht ein Ergebnis, an dem nichts hängt: `main` ist nach dem Review ohne Schutz, `SPEC-217` Nr. 11 e und f führen das ungelesene Rot und den ausbleibenden Lauf als Negative, die Branch-Protection ist nicht entschieden, und ein Lauf auf `main` war bei der Closure noch nicht gelesen. Beleg: Plan §6 und §7, Report `2026-11-28-slice-ci-github-actions-review` (F-4).

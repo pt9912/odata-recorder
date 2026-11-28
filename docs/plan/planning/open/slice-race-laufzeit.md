@@ -35,10 +35,12 @@ ist einzeln lieferbar.
 | Messung | Wert | Quelle |
 |---|---|---|
 | `src/bootstrap` allein, 4 CPUs | 422,4 s | `slice-betrieb-spans-nachweis` ([Plan](../done/slice-betrieb-spans-nachweis.md) §3) |
-| `src/bootstrap` im Lauf über alle Pakete, 4 CPUs und 4 GiB, leerer Bau-Cache | 519,6 s und 513,4 s (Lauf gesamt 733 s und 721 s) | Vorproben von [slice-ci-github-actions](../in-progress/slice-ci-github-actions.md) §3 (Zweig, beim Anlegen nicht in `main`) |
+| `src/bootstrap` im Lauf über alle Pakete, 4 CPUs und 4 GiB, leerer Bau-Cache | 519,6 s und 513,4 s (Lauf gesamt 733 s und 721 s) | Vorproben von [slice-ci-github-actions](../done/slice-ci-github-actions.md) §3 (Zweig, beim Anlegen nicht in `main`) |
 | Stufe `race` gesamt auf dem Runner mit 4 Kernen | 954,0 s ([Lauf 46163874945](https://github.com/pt9912/odata-recorder/actions/runs/46163874945)) und 593,9 s ([Lauf 46170747049](https://github.com/pt9912/odata-recorder/actions/runs/46170747049)) | ebenda; das Log nennt **keine** Zeit je Paket |
 
 Die Zeit je Paket fehlt, weil `pruefung race` die Ausgabe von `go test` bei grünem Lauf verwirft und allein `pruefung race: ok` schreibt (`SPEC-122` Nr. 1). Der Abstand zur Zeitgrenze auf dem Runner ist damit unbekannt.
+
+**Übernimmt:** von [slice-ci-github-actions](../done/slice-ci-github-actions.md) (§6, *Paketlaufzeit*): `src/bootstrap` liegt in zwei Vorproben über der Schwelle von 450 s (`SPEC-217` Nr. 5 c), und der Abstand zu den zehn Minuten je Paket auf dem Runner ist unbekannt. Gelesen wird er aus dem Log eines Laufs der CI, sobald die Ausgabe je Paket geliefert ist (§5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -104,7 +106,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
-1. [slice-ci-github-actions](../in-progress/slice-ci-github-actions.md) liegt in `done/` und ist in `main`; er hält die Gate-Kette (Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und sein Lauf auf dem Runner ist die Umgebung, in der die neue Ausgabe gelesen wird.
+1. [slice-ci-github-actions](../done/slice-ci-github-actions.md) liegt in `done/` und ist in `main`; er hält die Gate-Kette (Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und sein Lauf auf dem Runner ist die Umgebung, in der die neue Ausgabe gelesen wird.
 2. Die Fragen aus §6 sind beantwortet, `SPEC-122` und `SPEC-102` sind auf `main` geändert, das Raster hat keine offene Zelle (`AGENTS.md` §3.12, §3.16).
 3. War der Lauf von `make gegenproben` (Entscheidung des Users vom 2026-11-28, [welle-betrieb](../welle-betrieb.md) §4) allein durch `lint/*` mit `Zeit überschritten` rot, liegt [slice-gegenproben-eichung](slice-gegenproben-eichung.md) in `done/`; er ist dann vorgezogen und läuft in der Kette davor.
 4. Kein anderer Slice in `in-progress/` ändert Tests in `src/bootstrap/` (Vergleich der Pfade beim Start).
