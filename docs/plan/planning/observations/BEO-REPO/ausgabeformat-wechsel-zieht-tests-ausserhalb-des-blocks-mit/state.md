@@ -1,1 +1,1 @@
-**Stand:** offen; Schwelle 3x erreicht. Lese-Schritt der Closure von `welle-betrieb`: Vorschlag *verkörpern* in `.claude/commands/plan-welle.md`, Wortlaut in [welle-betrieb](../../../welle-betrieb.md) §7 (V2); die Antwort des Users steht aus. Zähler: die Dateien unter `evidence/`.
+**Stand:** verkörpert in `.claude/commands/plan-welle.md` (Schritt 6), Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V2 in [welle-betrieb](../../../welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.
