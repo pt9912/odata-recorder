@@ -40,6 +40,8 @@ ist einzeln lieferbar.
 
 Die Zeit je Paket fehlt, weil `pruefung race` die Ausgabe von `go test` bei grünem Lauf verwirft und allein `pruefung race: ok` schreibt (`SPEC-122` Nr. 1). Der Abstand zur Zeitgrenze auf dem Runner ist damit unbekannt.
 
+**Übernimmt:** von [slice-ci-github-actions](../in-progress/slice-ci-github-actions.md) (§6, *Paketlaufzeit*): `src/bootstrap` liegt in zwei Vorproben über der Schwelle von 450 s (`SPEC-217` Nr. 5 c), und der Abstand zu den zehn Minuten je Paket auf dem Runner ist unbekannt. Gelesen wird er aus dem Log eines Laufs der CI, sobald die Ausgabe je Paket geliefert ist (§5).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Anhebung der Zeitgrenze (`-timeout`), ein ausgenommenes Paket oder ein ausgelassener Test — Entscheidung des Users vom 2026-11-28 („Zeitgrenze nicht erhöhen“) und `AGENTS.md` §3.6.

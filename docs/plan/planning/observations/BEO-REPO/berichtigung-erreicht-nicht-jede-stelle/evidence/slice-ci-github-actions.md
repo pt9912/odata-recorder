@@ -1,0 +1,2 @@
+**Vorgang:** slice-ci-github-actions
+**Fund:** Nach der Entscheidung des Users gegen einen Pull Request führten die Zeile 2 der Tabelle und §3 den Auslöser `pull_request` als benanntes Negativ, die Summenzeile *Maß der Negative* zählte dieselbe Zeile weiter unter „einmal am Beleg gesehen“ (Verifikation V-2, LOW; bei der Closure berichtigt). Beleg: Report `2026-11-28-slice-ci-github-actions-verifikation`, Plan §3.
