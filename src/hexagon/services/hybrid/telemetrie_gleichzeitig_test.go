@@ -55,9 +55,8 @@ func (s *schranke) erwarte(t *testing.T, n int) bool {
 
 func (s *schranke) gib() { s.einmal.Do(func() { close(s.frei) }) }
 
-// warteAufEnde wartet auf die Goroutinen der Gruppe, höchstens die Frist.
-func warteAufEnde(t *testing.T, wg *sync.WaitGroup) {
-	t.Helper()
+// endet wartet auf die Goroutinen der Gruppe, höchstens die Frist, und meldet, ob sie endeten.
+func endet(wg *sync.WaitGroup) bool {
 	fertig := make(chan struct{})
 	go func() {
 		wg.Wait()
@@ -65,7 +64,16 @@ func warteAufEnde(t *testing.T, wg *sync.WaitGroup) {
 	}()
 	select {
 	case <-fertig:
+		return true
 	case <-time.After(frist):
+		return false
+	}
+}
+
+// warteAufEnde wartet auf die Goroutinen der Gruppe, höchstens die Frist, und bricht sonst den Test ab.
+func warteAufEnde(t *testing.T, wg *sync.WaitGroup) {
+	t.Helper()
+	if !endet(wg) {
 		t.Fatalf("die Aufrufe endeten nicht innerhalb der Frist")
 	}
 }
@@ -102,8 +110,10 @@ func szenarioVon(ctx context.Context) int {
 	return id % szenarien
 }
 
-// gleichzeitigeRunde ruft den Dienst mit 16 Goroutinen je Szenario, die alle in ihrer Stufe offen bleiben, bis der Test sie
-// freigibt: so ist jeder Span beim Beginn aller anderen noch offen.
+// gleichzeitigeRunde ruft den Dienst mit 16 Goroutinen je Szenario. Die Stufen halten an, bis alle 96 Aufrufe der ersten
+// Welle (48 an Replay, 48 an Upstream) offen sind. Die Abbrüche folgen unmittelbar der Freigabe der Stufe Replay, neben
+// deren Antworten. Die Stufe Upstream fällt erst, wenn jeder abgebrochene Aufruf zurückgekehrt ist: bis dahin ist für ihn in
+// schranke.warte allein ctx.Done() bereit, nicht auch frei.
 func gleichzeitigeRunde(t *testing.T) {
 	t.Helper()
 	f := fehlerCodes(t, "ODR-E6001", "ODR-E6003", "ODR-E5003", "ODR-E5001")
@@ -138,15 +148,20 @@ func gleichzeitigeRunde(t *testing.T) {
 		}
 		return outbound.UpstreamAntwort{Status: 200}, nil
 	}
-	var wg sync.WaitGroup
+	var wg, abgebrochene sync.WaitGroup
 	cancels := make([]context.CancelFunc, szenarien*proSzenario)
 	fehler := make([]error, szenarien*proSzenario)
 	for id := range cancels {
 		ctx, cancel := anfrageCtx(id)
 		cancels[id] = cancel
+		ende := wg.Done
+		if id%szenarien == szAbbruch {
+			abgebrochene.Add(1)
+			ende = func() { abgebrochene.Done(); wg.Done() }
+		}
 		wg.Add(1)
 		go func() {
-			defer wg.Done()
+			defer ende()
 			_, fehler[id] = g.v.Hybrid(ctx, anfrage("GET"))
 		}()
 	}
@@ -154,13 +169,19 @@ func gleichzeitigeRunde(t *testing.T) {
 	defer sU.gib()
 	if sR.erwarte(t, 3*proSzenario) && sU.erwarte(t, 3*proSzenario) {
 		sR.gib()
-		if sU.erwarte(t, proSzenario) {
-			for id, cancel := range cancels {
-				if id%szenarien == szAbbruch {
-					cancel()
-				}
+		for id, cancel := range cancels {
+			if id%szenarien == szAbbruch {
+				cancel()
 			}
+		}
+		if sU.erwarte(t, proSzenario) {
+			zurueck := endet(&abgebrochene)
 			sU.gib()
+			if !zurueck {
+				// Erst die Aufrufe abwarten, dann abbrechen: ein wartender meldet seine Frist an t.
+				warteAufEnde(t, &wg)
+				t.Fatalf("die abgebrochenen Aufrufe endeten nicht innerhalb der Frist")
+			}
 		}
 	}
 	warteAufEnde(t, &wg)

@@ -140,12 +140,28 @@ func TestGrenzenAnzahl(t *testing.T) {
 	})
 }
 
+// gesamtZuteilung liefert den Zuwachs von TotalAlloc während eines Aufrufs von f. Der Zähler gilt für den ganzen Prozess: er
+// zählt auch, was die Laufzeit nebenher zuteilt, etwa für einen neuen Thread.
 func gesamtZuteilung(f func()) uint64 {
 	var a, b runtime.MemStats
 	runtime.ReadMemStats(&a)
 	f()
 	runtime.ReadMemStats(&b)
 	return b.TotalAlloc - a.TotalAlloc
+}
+
+// kleinsteZuteilung misst f mit gesamtZuteilung, bis eine Messung höchstens grenze liefert, höchstens fünfmal, und liefert die
+// kleinste; eine fremde Zuteilung in höchstens vier der Messungen zählt so nicht. Vor jeder Wiederholung leeren zwei Läufe der
+// Speicherbereinigung jeden sync.Pool. Grenze: eine Zuteilung von f, die nicht in jeder Messung anfällt (nur beim ersten
+// Aufruf, ein über die Aufrufe gehaltener Puffer außerhalb von sync.Pool), zählt ebenfalls nicht.
+func kleinsteZuteilung(grenze uint64, f func()) uint64 {
+	z := gesamtZuteilung(f)
+	for i := 1; i < 5 && z > grenze; i++ {
+		runtime.GC()
+		runtime.GC()
+		z = min(z, gesamtZuteilung(f))
+	}
+	return z
 }
 
 // textsumme ist die Summe der Längen aller Texte des Ergebnisses.
@@ -178,8 +194,8 @@ func textsumme(u model.ODataURL) int {
 
 // TestWaechterZuteilung (Zeile 16): sechs Zeichenfamilien in `pfad` und in `rawQuery`, jeweils auf der Grenze: die Gesamtzuteilung
 // bleibt unter 64 · n + 65536 Bytes, die Textsumme des Ergebnisses unter n. Familien ohne Zeitpunkt: kein Zuwachs, darum ohne
-// Zuschlag (SPEC-160 Nr. 6 b). Menge 12, dazu die 8 dichten Formen von `zuteilungDicht` (Menge V-3 B bis D) und die 2 gültigen,
-// dichten `$select` von `zuteilungDichtSelect` (Q5a, Q5b).
+// Zuschlag (SPEC-160 Nr. 6 b). Menge 12 (gemessen nach kleinsteZuteilung), dazu die 8 dichten Formen von `zuteilungDicht`
+// (Menge V-3 B bis D) und die 2 gültigen, dichten `$select` von `zuteilungDichtSelect` (Q5a, Q5b).
 func TestWaechterZuteilung(t *testing.T) {
 	zuteilungDicht(t)
 	zuteilungDichtSelect(t)
@@ -206,8 +222,8 @@ func TestWaechterZuteilung(t *testing.T) {
 			laenge := len(args[0]) + len(args[1])
 			var u model.ODataURL
 			var err error
-			z := gesamtZuteilung(func() { u, err = parse(args[0], args[1]) })
-			if grenze := uint64(64*laenge + 65536); z > grenze {
+			grenze := uint64(64*laenge + 65536)
+			if z := kleinsteZuteilung(grenze, func() { u, err = parse(args[0], args[1]) }); z > grenze {
 				t.Errorf("Familie %s Argument %d: Zuteilung %d über %d", f.name, i, z, grenze)
 			}
 			if err == nil && textsumme(u) > laenge {
@@ -245,8 +261,9 @@ func gemischt(zeichen, stellung string, n int) string {
 }
 
 // TestWaechterGemischt (Zeile 16, Klasse „Eingabe aus rohen Bytes und Escapes in jedem Verhältnis und jeder Stellung“, SPEC-160
-// Nr. 6 c): die Gesamtzuteilung bleibt unter 64 · n + 65536 Bytes für `pfad` (rund 2000 Bytes) und `rawQuery` (rund 8000 Bytes),
-// jeweils aus einem rohen Zeichen (`a`, `ä` als zwei rohe Bytes) und Escapes in sechs Stellungen. Menge 24.
+// Nr. 6 c): die Gesamtzuteilung (kleinsteZuteilung) bleibt unter 64 · n + 65536 Bytes für `pfad` (rund 2000 Bytes) und
+// `rawQuery` (rund 8000 Bytes), jeweils aus einem rohen Zeichen (`a`, `ä` als zwei rohe Bytes) und Escapes in sechs
+// Stellungen. Menge 24.
 func TestWaechterGemischt(t *testing.T) {
 	n := 0
 	for _, zeichen := range []string{"a", "\xc3\xa4"} {
@@ -259,8 +276,8 @@ func TestWaechterGemischt(t *testing.T) {
 					query = "x=" + gemischt(zeichen, stellung, 8000)
 				}
 				var err error
-				z := gesamtZuteilung(func() { _, err = parse(pfad, query) })
-				if grenze := uint64(64*(len(pfad)+len(query)) + 65536); z > grenze {
+				grenze := uint64(64*(len(pfad)+len(query)) + 65536)
+				if z := kleinsteZuteilung(grenze, func() { _, err = parse(pfad, query) }); z > grenze {
 					t.Errorf("%q %s %s: Zuteilung %d über %d", zeichen, stellung, arg, z, grenze)
 				}
 				if err != nil && arg == "query" {
@@ -276,8 +293,8 @@ func TestWaechterGemischt(t *testing.T) {
 }
 
 // TestUeberlangeEingabe (Zeile 17): eine Eingabe über der Grenze endet mit `zu_lang`, ohne gelesen zu werden: höchstens
-// 4096 Bytes Zuteilung für 1 MiB. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes (kostet die Dekodierung) und einmal aus
-// Segmenten (kostet die Zerlegung).
+// 4096 Bytes Zuteilung für 1 MiB, gemessen nach kleinsteZuteilung. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes
+// (kostet die Dekodierung) und einmal aus Segmenten (kostet die Zerlegung).
 func TestUeberlangeEingabe(t *testing.T) {
 	gross := 1 << 20
 	for _, f := range []fall{
@@ -287,8 +304,7 @@ func TestUeberlangeEingabe(t *testing.T) {
 		{pfad: "/S", query: "x=1" + wiederhole("&a", gross/2), u: model.URLZuLang, ort: "query"},
 	} {
 		p := parserNeu()
-		z := gesamtZuteilung(func() { _, _ = p.ParseURL(f.pfad, f.query) })
-		if z > 4096 {
+		if z := kleinsteZuteilung(4096, func() { _, _ = p.ParseURL(f.pfad, f.query) }); z > 4096 {
 			t.Errorf("%s: Zuteilung %d", f.ort, z)
 		}
 		pruefeFall(t, p, f)

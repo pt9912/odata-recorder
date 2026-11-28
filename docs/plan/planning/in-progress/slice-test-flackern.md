@@ -72,9 +72,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/services/hybrid/telemetrie_gleichzeitig_test.go` | update | Haltepunkt: auf die Rückkehr der abgebrochenen Aufrufe warten |
-| `src/adapters/driven/odata/urlparser/grenzen_test.go` | update | Messung von `TestUeberlangeEingabe` nach Befund |
-| `src/adapters/driving/httpodata/anfrage_test.go` | update | Frist von `TestAnfrageBodyBytes` nach Befund; ein eigener Klient steht in dieser Datei, `u.client()` bleibt für die übrigen Tests |
+| `src/hexagon/services/hybrid/telemetrie_gleichzeitig_test.go` | update | Haltepunkt: die Abbrüche folgen unmittelbar der Freigabe der Stufe Replay, die Stufe Upstream fällt erst nach der Rückkehr der 16 abgebrochenen Aufrufe |
+| `src/adapters/driven/odata/urlparser/grenzen_test.go` | update | `kleinsteZuteilung`: bis zu fünf Messungen, vor jeder Wiederholung zwei Läufe der Speicherbereinigung; sie tragen `TestUeberlangeEingabe`, `TestWaechterZuteilung` und `TestWaechterGemischt` |
+| `src/adapters/driving/httpodata/anfrage_test.go` | update | `TestAnfrageBodyBytes`: statt `Client.Timeout` eine Uhr je Request, die jedes Read des Dienstes auf 10 s zurückstellt (`stillstand`); der Klient steht in dieser Datei, `u.client()` bleibt für die übrigen Tests |
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Planner beim Start, 2026-11-28; kein Architect-Lauf, weil der Slice keinen neuen Vertrag liefert und keine Entscheidung offen ist: er ändert Tests, ihre Zusagen stehen in den Spec-Stellen im Kopf). Spalten nach `SPEC-128` Nr. 3 a. Zwei Arten von Zeilen: das Urteil hängt nicht mehr an der Störung (Nachstellung), und der Test fängt weiter, was er vorher fing (Mutation). Nachstellung und Mutation laufen nur in einer Wegwerfkopie im Container, nie als Änderung im Zweig.
 
@@ -90,6 +90,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | FK8 | (`SPEC-136` Nr. 4 e) Alle acht Größen an beiden Bindungen kommen unverändert und ohne Grenze beim Dienst an | `TestAnfrageBodyBytes` | der Adapter kürzt bei 8 MiB; er ändert ein Byte | andere |
 
 Der Bericht nennt je Zeile Mutation und roten Lauf; wird eine nur mit Wahrscheinlichkeit rot, steht die Rate mit Zahl der Prozesse, Last und Messendem (`AGENTS.md` §3.10), und der Absatz steht auch hier in §3. Für die unveränderten drei Tests mit Behebung nennt er die Läufe ohne und mit Detektor (Zahl, Last, Messender).
+
+**Befund der Ursachen** (Implementer, 2026-11-28; Wegwerfkopien in einem eigenen Container mit `--network none --memory=4g --memory-swap=4g --cpus=4`, Image `race`, Go 1.27.1; Last sind Rechenschleifen im selben Container; Host mit 20 Prozessoren, geteilt; Läufe unter `flock /tmp/odata-recorder-heavy.lock`; je Prozess `-test.count=1`; „P“ ist `GOMAXPROCS`, „Detektor“ ist `-race`):
+
+- `TestGleichzeitigeSpans`, natürlich nachgestellt: vor der Behebung ohne Detektor, P 4, 8 Schleifen 4 von 1000 Prozessen rot mit der Meldung des Registers („Szenario 5: Spans [upstream=antwort], erwartet [upstream=abgebrochen]“); P 1 ohne und mit Detektor je 0 von 1000; Last des Hosts 2,2 bis 5,4. Nach der Behebung P 4 ohne Detektor 0 von 2000, mit Detektor 0 von 200, P 1 ohne 0 von 1000; Last 2,5 bis 7,5.
+- `TestUeberlangeEingabe`, natürlich nachgestellt: vor der Behebung ohne Detektor 2 von 2000 und 6 von 6000 Prozessen rot („pfad: Zuteilung 5352“), mit Detektor 2 von 400 und 1 von 600 (5608); 4 Schleifen, Last 3,4 bis 10,8. Ursache, an einem Heap-Profil (`MemProfileRate=1`, 12 000 Messungen) gelesen: die Laufzeit startet nach `ReadMemStats` einen neuen Thread (`wakep`, `startm`, `newm`, `allocm`: 2048 + 480 + 480 + 1152 + 1152 + 8 = 5320 Bytes); dazu 224 Bytes eines `sudog` der Speicherbereinigung. 5320 und die 32 Bytes der Abweisung sind die 5352, mit dem `sudog` die im Register beobachteten 5576. Nach der Behebung ohne Detektor 0 von 6000, mit Detektor 0 von 600.
+- `TestAnfrageBodyBytes`, natürlich **nicht** nachgestellt: der Request von 8 MiB dauerte mit Detektor 52 bis 63 ms ohne Last, 0,3 bis 0,9 s mit 16 und 0,05 bis 2,3 s mit 64 Schleifen (je 5 Läufe, 0 von 15 rot; Last 2,4 bis 5,5); mit 32 Schleifen vor und nach der Behebung je 0 von 8 mit und 0 von 8 ohne Detektor rot (längster Lauf des Tests mit Detektor 29 s vorher und 21 s nachher, Last 9 bis 18). Nachgestellt allein deterministisch (FK6), mit der Meldung des Registers (`Client.Timeout exceeded while awaiting headers`).
+
+**Ergebnis je Zeile** (Messender: Implementer). Jede Mutation lief nur in der Wegwerfkopie.
+
+| Nr. | Nachstellung oder Mutation | Ergebnis |
+|---|---|---|
+| FK1 | 200 ms zwischen Ankunft und `select`, nur Szenario Abbruch: Stand vor der Behebung · mit ihr · ohne `warteAufEnde(t, &abgebrochene)` | rot · grün · rot („Szenario 5: Spans [upstream=antwort]“) |
+| FK2 | Abbruch endet als `antwort`; zweites `End`; Zählung für `ODR-E5001` fehlt | je 20 von 20 Prozessen rot bei P 1 und P 4, ohne und mit Detektor, vorher wie nachher |
+| FK3 | der Fake des Upstream ruft `warte` mit `context.WithoutCancel(ctx)`; zusätzlich: abgebrochene Aufrufe hängen ohne eigene Frist an `sU.frei` | beide rot nach 20 bis 21 s mit „die abgebrochenen Aufrufe endeten nicht innerhalb der Frist“, die Runde gibt vorher frei und wartet auf alle Aufrufe |
+| FK4 | fremde Zuteilung von 5576 Bytes in der Messung Nr. 0, 1, 2 oder 3 (je eine der vier Formen); in 4 und in 5 Messungen in Folge; Behebung entfernt (`gesamtZuteilung` statt `kleinsteZuteilung`) | vorher je Form rot, nachher je Form grün; 4 in Folge grün, 5 rot; ohne Behebung rot |
+| FK5 | vor der Prüfung der Länge: `dekodiere(pfad)`, `strings.Split(pfad, "/")`, `dekodiere(rawQuery)`, `model.QuerySegmente(rawQuery)`; ein Puffer aus `sync.Pool`; derselbe ohne `runtime.GC()` in `kleinsteZuteilung` | die vier je rot in genau ihrer Form (1,4 bis 16,8 MB); Pool rot; ohne `runtime.GC()` grün |
+| FK5 (Wächter) | `ParseURL` teilt `64 · n + 70000` Bytes zusätzlich zu | `TestWaechterZuteilung` und `TestWaechterGemischt` rot |
+| FK6 | der Dienst liest den größten Body in Stücken von höchstens 64 KiB mit je 100 ms Pause: vor der Behebung · mit ihr · ohne `uhr.Reset` · mit `Client.Timeout`; eine Pause von 9 s und von 11 s | rot · grün · rot · rot; 9 s grün, 11 s rot („Stillstand“) |
+| FK7 | der Dienst liest alles und kehrt nicht zurück; er liest nie; ersteres und die Uhr bricht nicht ab (`-timeout=60s`) | rot nach 11 s mit „Stillstand“ · ebenso · `panic: test timed out` (Zeitgrenze des Pakets) |
+| FK8 | `anfrageAus` kürzt bei 8 MiB; kippt ein Byte an der Stelle 0, 4096, 65536, 8388608 | je rot („erwartet gleiche Bytes“) |
+
+**Raten der Klasse *nebenläufig*** (ein Prozess je Lauf, ohne und mit Detektor gleich; 4 oder 10 Prozesse zugleich; Last des Hosts 2,4 bis 6,2; Messender: Implementer): FK1 vor der Behebung und ohne Warten 20 von 20 rot, mit ihr 0 von 20; FK2 siehe unten; FK3 20 von 20 rot mit der eigenen Meldung, 0 von 20 mit `panic`; FK6 vor der Behebung und ohne `uhr.Reset` 20 von 20 rot, mit ihr 0 von 10; FK7 20 von 20 rot. Die Zeilen FK4, FK5 und FK8 liefen je einmal (kein Zufall in der Eingabe).
+
+**Der Fang gegen geteilten Zustand** (D16 des Hybrid-Dienstes, §6): 11 Mutationen an `span.go`, je 20 Prozesse; Spalten P 1 ohne · P 1 mit Detektor · P 4 ohne · P 4 mit; Last des Hosts 1,8 bis 4,4. „Vor“ ist `b13d85e9`, „nach“ dieser Slice (gemessen vor der letzten Änderung am Fehlerweg der Wartestelle; der grüne Weg ist derselbe).
+
+| Mutation | vor | nach |
+|---|---|---|
+| Abbruch als `antwort`; zweites `End`; Zählung fehlt; Span geteilt; `End` jeder zweite; Zählung jede zweite; Ergebnis „abgebrochen“ bleibt für alle folgenden | je 20 · 20 · 20 · 20 | je 20 · 20 · 20 · 20 |
+| Ergebnis aus geteilter Variable ohne Ordnung | 0 · 20 · 0 · 20 | 0 · 20 · 0 · 20 |
+| Ergebnis unter einer Sperre geteilt, Schreiben und Lesen getrennt | 0 · 0 · 16 · 20 | 0 · 0 · 20 · 20 |
+| Ergebnis über `atomic.Value` | 0 · 0 · 14 · 20 | 0 · 0 · 15 · 20 |
+| „der letzte war ein Abbruch“ gilt auch für diese Anfrage (`atomic.Bool`, `Gosched`) | 0 · 4 · 13 · 20 | 20 · 20 · 20 · 20 |
+
+Bleibt der Abbruch, wie zuvor, hinter der Ankunft der Kette und wird allein auf die Rückkehr gewartet, sinken zwei Raten (`atomic.Value` bei P 4 ohne Detektor 7 von 20; die letzte Zeile 0 · 0 · 1 · 0); deshalb folgen die Abbrüche der Freigabe der Stufe Replay.
 
 **Randformen:** Das Raster nach `AGENTS.md` §3.16 entfällt: es gibt keinen neuen Vertrag und keine neue Operation.
 
@@ -129,11 +163,12 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- Eine Ursache lässt sich nicht nachstellen — **Ausgang:** weiter offen; dann trägt der zweite Liefer-Punkt ein Negativ mit der gemessenen Zahl der Läufe.
-- Eine wiederholte Messung (etwa das Minimum) verdeckt eine Zuteilung des Parsers, die nicht in jedem Aufruf anfällt (Puffer aus einem Pool) — **Ausgang:** offen, Adresse Implementer: FK5 an jeder Form; was bleibt, ist ein Negativ mit Grund und Folge. Dasselbe gilt für fremde Zuteilungen, die in jeder Wiederholung anfallen.
-- Für `TestAnfrageBodyBytes` bleibt keine Behebung außer einer höheren Grenze (§1) — **Ausgang:** offen, Adresse Implementer: dann akzeptiertes Negativ mit Grund, Folge und gemessener Rate; FK6 und FK7 stehen als Negativ.
-- Dieselbe Form steht in weiteren Tests (Freigabe einer Schranke nach `cancel()` ohne Warten; Zuteilung mit absoluter Grenze; Gesamtfrist je Request über großen Bodies) — **Ausgang:** offen, Adresse Implementer: er nennt die Menge je Form mit Zahl der Elemente (`AGENTS.md` §3.17) und behebt, was in den Dateien aus §3 liegt; der Rest geht an den Planner.
-- `TestGleichzeitigeSpans` wird nach der Behebung seltener rot gegen einen geteilten Zustand, weil die Abbrüche nicht mehr mit den Antworten überlappen — **Ausgang:** offen, Adresse Reviewer: der Kommentar des Tests nennt nur, was er fängt (`AGENTS.md` §3.11).
+- Eine Ursache lässt sich nicht nachstellen — **Ausgang:** weiter offen; dann trägt der zweite Liefer-Punkt ein Negativ mit der gemessenen Zahl der Läufe. Stand (Implementer, 2026-11-28): `TestGleichzeitigeSpans` und `TestUeberlangeEingabe` sind natürlich nachgestellt, `TestAnfrageBodyBytes` nicht (§3, *Befund der Ursachen*); die Behebung dort ruht auf der Meldung des Registers und FK6.
+- Eine wiederholte Messung verdeckt eine Zuteilung des Parsers, die nicht in jedem Aufruf anfällt — **Ausgang:** offen, Adresse Planner (Closure): akzeptiertes Negativ (N1). *Zusage, die fehlt:* eine Zuteilung, die nicht in jeder von bis zu fünf Messungen anfällt, bleibt ungefangen; Grund: nach Bytes ist sie von einer einmaligen fremden Zuteilung nicht zu unterscheiden, die FK4 dulden muss. Folge: ein Parser, der vor der Prüfung der Länge in einen über die Aufrufe gehaltenen Puffer liest, einmal je Prozess oder nur jedes zweite Mal zuteilt, fällt durch diese Tests nicht auf. Maß: 3 von 3 gefahrenen Formen (gehaltener Puffer, einmal je Prozess, jeder zweite Aufruf) nachher grün, vorher rot. Ein Puffer aus `sync.Pool` ist rot, vorher wie nachher allein in der Form, die ihn als erste kalt füllt (1 von 4); ohne die zwei Läufe der Speicherbereinigung ist er grün. Fremde Zuteilungen in allen fünf Messungen in Folge färben rot (FK4); beobachtet 0 von 6600 Prozessen.
+- (N2) `TestAnfrageBodyBytes` bleibt rot, wenn der Dienst 10 s lang kein Byte liest, auch wenn die Ursache allein die Last ist — **Ausgang:** offen, Adresse Planner (Closure): akzeptiertes Negativ. Grund: die Schutzfrist gegen Hängen (FK7) misst den Stillstand und braucht eine Zahl; 10 s ist die Zahl der früheren Gesamtfrist. Folge: ein Prozess ohne Rechenzeit über 10 s färbt den Lauf rot. Maß: eine Pause von 11 s rot, von 9 s grün; 0 von 16 Läufen mit 32 Schleifen rot.
+- Für `TestAnfrageBodyBytes` bleibt keine Behebung außer einer höheren Grenze (§1) — **Ausgang:** offen, Adresse Planner (Closure). Stand (Implementer): nicht eingetreten; die Uhr des Stillstands ersetzt die Gesamtfrist (FK6, FK7).
+- Dieselbe Form steht in weiteren Tests (Freigabe einer Schranke nach `cancel()` ohne Warten; Zuteilung mit absoluter Grenze; Gesamtfrist je Request über großen Bodies) — **Ausgang:** offen, Adresse Planner: ob die Reste einen Folge-Slice bekommen (`AGENTS.md` §3.17; Implementer, 2026-11-28, durch Suchen und Lesen). (a) `select` mit Freigabe-Kanal und `ctx.Done()` in Test-Fakes: 8 Stellen; Freigabe unmittelbar nach `cancel()`: 1 davon (`schranke.warte` in `hybrid`), behoben; Rest 0. (b) Grenze über `TotalAlloc`: außerhalb der drei Dateien 3 Aufrufe von `gesamtZuteilung` (`dicht_test.go` 2, `expand_vertrag_test.go` 1) und 11 eigene Messstellen (`urlparser/filter_grenzen_test.go`; `urlparserv2` 2; `model` 3; `jsoncodec` 2; `batchcodec` 1; `outboundtest` 1; `tests/lasttest` 1); jede Grenze ist mindestens 64 KiB, nicht geändert, kein Flackern beobachtet. In den drei Dateien: `TestUeberlangeEingabe` (4096 Bytes) und die zwei Aufrufe der Wächter in `grenzen_test.go` (kleinste gemessene Reserve 65 608 Bytes, also über zwölf neue Threads; mitgezogen). (c) Gesamtfrist über Bodies über 1 MiB: `TestAntwortBytes` (`httpodata/antwort_test.go`, Antwort von 8 MiB + 1, `u.client()` 10 s), 1 Test, nicht geändert; mit genau 1 MiB und fester Frist: `TestAngehaltenDreiNullDrei` und `TestLaufenderRequestEndet` in `httpodata` und `admin`, `TestSchliessenFrueh` in `httpodata` (5 Tests).
+- `TestGleichzeitigeSpans` wird nach der Behebung seltener rot gegen einen geteilten Zustand, weil die Abbrüche nicht mehr mit den Antworten überlappen — **Ausgang:** offen, Adresse Reviewer: der Kommentar des Tests nennt nur, was er fängt (`AGENTS.md` §3.11). Stand (Implementer): bei Warten allein trat es ein; mit den Abbrüchen unmittelbar nach der Freigabe der Stufe Replay sinkt keine der 11 gemessenen Raten (§3, *Der Fang gegen geteilten Zustand*).
 
 ## 7. Closure-Notiz
 
