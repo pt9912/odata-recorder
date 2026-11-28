@@ -277,28 +277,70 @@ func TestAnfrageBodyForm(t *testing.T) {
 	}
 }
 
-// A9: Der Request-Body kommt ungelesen, unverändert und ohne Grenze an.
+// stillstand ist die längste Zeit, in der der Dienst keine stillstandBytes Bytes des Bodys liest, bevor TestAnfrageBodyBytes den
+// Request abbricht; sie läuft ab dem Beginn des Requests und umfasst die Zeit vor, während und nach dem Lesen. Ein Body unter
+// stillstandBytes stellt die Uhr nicht zurück: sein Request dauert höchstens stillstand.
+const (
+	stillstand      = 10 * time.Second
+	stillstandBytes = 64 * 1024
+)
+
+// fortschritt stellt die Uhr auf stillstand zurück, sobald der Dienst seit dem letzten Zurückstellen stillstandBytes Bytes
+// gelesen hat.
+type fortschritt struct {
+	r    io.Reader
+	uhr  *time.Timer
+	seit int
+}
+
+func (f *fortschritt) Read(p []byte) (int, error) {
+	n, err := f.r.Read(p)
+	if f.seit += n; f.seit >= stillstandBytes {
+		f.seit = 0
+		f.uhr.Reset(stillstand)
+	}
+	return n, err
+}
+
+// A9: Der Request-Body kommt ungelesen, unverändert und ohne Grenze an. Die Gesamtdauer eines Requests mit einem Body ab
+// stillstandBytes begrenzt keine Frist; ein Request endet als Fehler des Tests, wenn der Dienst stillstand lang keine
+// stillstandBytes Bytes liest und er nicht endet.
 func TestAnfrageBodyBytes(t *testing.T) {
 	groessen := []int{1, 4095, 4096, 4097, 65535, 65536, 65537, 8*1024*1024 + 1}
 	for _, b := range bindungen() {
 		var mu sync.Mutex
 		var gelesen []byte
 		var fehler error
+		var uhr *time.Timer
 		u := neuUmgebung(t, b, func(_ context.Context, a inbound.Anfrage) (inbound.Antwort, error) {
-			got, err := io.ReadAll(a.Body)
+			mu.Lock()
+			laeuft := uhr
+			mu.Unlock()
+			got, err := io.ReadAll(&fortschritt{r: a.Body, uhr: laeuft})
 			mu.Lock()
 			gelesen, fehler = got, err
 			mu.Unlock()
 			return inbound.Antwort{Status: 200, Body: leer()}, nil
 		})
+		kunde := u.client()
+		kunde.Timeout = 0 // die Frist je Request ist die Uhr des Stillstands
 		for i, n := range groessen {
 			soll := muster(n, uint64(i+1))
-			req, _ := http.NewRequest("POST", "http://"+u.addr+"/p", bytes.NewReader(soll))
-			resp, err := u.client().Do(req)
+			ctx, abbrechen := context.WithCancelCause(context.Background())
+			neu := time.AfterFunc(stillstand, func() {
+				abbrechen(errors.New("Stillstand: der Dienst liest keine stillstandBytes Bytes in stillstand"))
+			})
+			mu.Lock()
+			uhr = neu
+			mu.Unlock()
+			req, _ := http.NewRequestWithContext(ctx, "POST", "http://"+u.addr+"/p", bytes.NewReader(soll))
+			resp, err := kunde.Do(req)
 			if err != nil {
-				t.Fatalf("%s %d: %v", b, n, err)
+				t.Fatalf("%s %d: %v (Ursache: %v)", b, n, err, context.Cause(ctx))
 			}
 			_ = resp.Body.Close()
+			neu.Stop()
+			abbrechen(nil)
 			mu.Lock()
 			if fehler != nil || !bytes.Equal(gelesen, soll) {
 				t.Errorf("%s %d Bytes: gelesen %d Bytes, Fehler %v; erwartet gleiche Bytes", b, n, len(gelesen), fehler)

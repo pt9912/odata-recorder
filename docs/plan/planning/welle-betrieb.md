@@ -282,7 +282,7 @@ Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer A
 | Eintrag | Ausgang |
 |---|---|
 | `nullprobe-grenze-unter-der-paketlaufzeit` | geplant: [slice-mutationslauf-modulwurzel](open/slice-mutationslauf-modulwurzel.md) |
-| `test-fremden-pakets-flackert-unter-last` | geplant: [slice-test-flackern](in-progress/slice-test-flackern.md) |
+| `test-fremden-pakets-flackert-unter-last` | geplant: [slice-test-flackern](done/slice-test-flackern.md), geliefert |
 | `allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle` | verkörpert: `AGENTS.md` §3.15, keine neue Regel |
 | `sperrfenster-zwischen-sammlungen-ohne-faenger` | verkörpert: `AGENTS.md` §3.10, keine neue Regel |
 | `zusage-ueber-verzweigungen-reicher-als-die-funktionsliste` | verkörpert: Reviewer-Skill (§3.11), keine neue Regel |
@@ -293,6 +293,8 @@ Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer A
 | `sendung-nennt-nicht-alle-pflichten-des-vertrags` | verkörpert: V3 |
 | `teil-zusage-ohne-isolierende-mutation` | verkörpert: V4 |
 | `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` | geplant: [slice-race-laufzeit](open/slice-race-laufzeit.md) (F3) |
+
+Nach diesem Lese-Schritt hat `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` 3× erreicht ([slice-test-flackern](done/slice-test-flackern.md) §7, Steering-Loop 1, mit dem Wortlaut der vorgeschlagenen Regel); den Ausgang weist die Closure dieser Welle zu.
 
 **Steering-Loop-Einträge für die Results-Notiz** (verkörpert mit Zustimmung des Users vom 2026-11-28, Commit `03430518`; jede Regel trägt `seit welle-betrieb`; den Wortlaut trägt der Zielort):
 

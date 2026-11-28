@@ -3,6 +3,7 @@ package urlparser_test
 import (
 	"errors"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -140,12 +141,24 @@ func TestGrenzenAnzahl(t *testing.T) {
 	})
 }
 
+// gesamtZuteilung liefert den Zuwachs von TotalAlloc während eines Aufrufs von f. Der Zähler gilt für den ganzen Prozess: er
+// zählt auch, was die Laufzeit nebenher zuteilt, etwa für einen neuen Thread.
 func gesamtZuteilung(f func()) uint64 {
 	var a, b runtime.MemStats
 	runtime.ReadMemStats(&a)
 	f()
 	runtime.ReadMemStats(&b)
 	return b.TotalAlloc - a.TotalAlloc
+}
+
+// ruhigeZuteilung misst f einmal mit gesamtZuteilung bei GOMAXPROCS(1) und abgeschalteter Speicherbereinigung und setzt beides
+// zurück. Zweck: nach dem ersten Lesen des Zählers startet die Laufzeit keinen Thread für einen weiteren Prozessor. Kopplung:
+// beide Einstellungen gelten für den ganzen Prozess; kein Test dieses Pakets ruft t.Parallel. Grenze: jede andere fremde
+// Zuteilung während der Messung zählt mit.
+func ruhigeZuteilung(f func()) uint64 {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	return gesamtZuteilung(f)
 }
 
 // textsumme ist die Summe der Längen aller Texte des Ergebnisses.
@@ -276,8 +289,8 @@ func TestWaechterGemischt(t *testing.T) {
 }
 
 // TestUeberlangeEingabe (Zeile 17): eine Eingabe über der Grenze endet mit `zu_lang`, ohne gelesen zu werden: höchstens
-// 4096 Bytes Zuteilung für 1 MiB. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes (kostet die Dekodierung) und einmal aus
-// Segmenten (kostet die Zerlegung).
+// 4096 Bytes Zuteilung für 1 MiB, gemessen mit ruhigeZuteilung. Menge 4: `pfad` und `rawQuery`, je einmal aus Escapes
+// (kostet die Dekodierung) und einmal aus Segmenten (kostet die Zerlegung).
 func TestUeberlangeEingabe(t *testing.T) {
 	gross := 1 << 20
 	for _, f := range []fall{
@@ -287,8 +300,7 @@ func TestUeberlangeEingabe(t *testing.T) {
 		{pfad: "/S", query: "x=1" + wiederhole("&a", gross/2), u: model.URLZuLang, ort: "query"},
 	} {
 		p := parserNeu()
-		z := gesamtZuteilung(func() { _, _ = p.ParseURL(f.pfad, f.query) })
-		if z > 4096 {
+		if z := ruhigeZuteilung(func() { _, _ = p.ParseURL(f.pfad, f.query) }); z > 4096 {
 			t.Errorf("%s: Zuteilung %d", f.ort, z)
 		}
 		pruefeFall(t, p, f)
