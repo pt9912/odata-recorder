@@ -48,7 +48,7 @@ Die Zeit je Paket fehlt, weil `pruefung race` die Ausgabe von `go test` bei grü
 - Die Pakete unter dem Detektor nacheinander fahren oder ein größerer Runner — die beiden anderen Wege aus `SPEC-217` Nr. 5 d; der User hat die Beschleunigung oder Aufteilung gewählt. Reicht sie nicht, gilt die Rückführung (§4).
 - Ein Fänger mit kleinerer Menge (weniger Wiederholungen, kürzere Prüfgrenze, weniger Fälle), damit ein Test schneller wird — eine Lockerung des Fängers (`AGENTS.md` §3.10 und §3.15).
 - Die Laufzeit der übrigen Pakete (in den Vorproben `hexagon/model` rund 224 s, `driven/odata/csdlv2` rund 180 s) — sie liegen unter der Schwelle von 450 s (`SPEC-217` Nr. 5 c); ihre Zeit steht mit der Ausgabe aus diesem Slice in jedem frischen Log.
-- Die drei unter Last roten Tests außerhalb von `src/bootstrap` — [slice-test-flackern](../in-progress/slice-test-flackern.md).
+- Die drei unter Last roten Tests außerhalb von `src/bootstrap` — [slice-test-flackern](../done/slice-test-flackern.md).
 - Die Nullprobe des Mutationslaufs und die Modulwurzel — [slice-mutationslauf-modulwurzel](slice-mutationslauf-modulwurzel.md).
 - Laufzeit und Eichung von `make gegenproben` — [slice-gegenproben-eichung](slice-gegenproben-eichung.md).
 - Eine Änderung am Verhalten des Produkts — der Slice ändert Tests, das Gate-Programm und Verträge. Eine Naht im Produktcode für schnellere Tests ist ausgeschlossen (§6, Frage 5).
@@ -216,7 +216,7 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 
 ### Risiken
 
-- Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 3×; gefunden wurde es zuletzt durch dieselbe Mutation am Stand vorher und nachher, [slice-test-flackern](../in-progress/slice-test-flackern.md) §7, Steering-Loop 1). — **Ausgang:** offen.
+- Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 3×; gefunden wurde es zuletzt durch dieselbe Mutation am Stand vorher und nachher, [slice-test-flackern](../done/slice-test-flackern.md) §7, Steering-Loop 1). — **Ausgang:** offen.
 - Gleichzeitig laufende Tests werden unter Last rot oder grün nur im Glück (`BEO-REPO/test-fremden-pakets-flackert-unter-last`, `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen`); `t.Parallel` ist ausgeschlossen (`SPEC-122` Nr. 11 c), es bleibt die Gleichzeitigkeit der neuen Pakete. — **Ausgang:** offen.
 - Die Zahlen von davor (Einzelläufe) neben den drei Läufen danach werden als Gewinn gelesen; die Werte desselben Stands schwanken mit der Last (`AGENTS.md` §3.10), und DoD Punkt 2 schließt die Aussage aus. — **Ausgang:** offen.
 - Der Runner bleibt trotz lokaler Verbesserung näher an der Grenze als gedacht; lokal ist er nicht nachzustellen. — **Ausgang:** offen.
