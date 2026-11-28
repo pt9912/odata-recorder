@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
 ist einzeln lieferbar.
 
-**Ziel:** Ein grüner Lauf von `make test-race` nennt im Log die Laufzeit je Paket, und die Tests, die heute das Paket `src/bootstrap` bilden, bleiben auch im Lauf über alle Pakete mit Abstand unter der Zeitgrenze von 10 Minuten je Paket, weil sie beschleunigt oder auf Pakete aufgeteilt sind.
+**Ziel:** Ein grüner Lauf von `make test-race` nennt im Log die Laufzeit je Paket, und die Tests, die heute das Paket `src/bootstrap` bilden, bleiben auch im Lauf über alle Pakete mit Abstand unter der Zeitgrenze von 10 Minuten je Paket, weil sie auf Pakete aufgeteilt sind (§6, Frage 4).
 
 **Ausgangslage** (Zahlen aus den Läufen anderer Vorgänge, je Einzelwert und Größenordnung, kein fester Wert):
 
@@ -61,8 +61,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ein grüner Lauf von `make test-race`, der die Stufe frisch fährt, nennt je Paket die Laufzeit, in der Form, die `SPEC-122` dann sagt; ein roter Lauf zeigt weiter die ganze Ausgabe von `go test`. Fänger: Tests unter `tools/pruefung/` und ein Fall der Gegenprobe.
-- [ ] Jedes Paket, das Tests des heutigen `src/bootstrap` trägt, liegt im Lauf über alle Pakete in der Form von `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, ohne Netz, leerer Bau-Cache) unter 450 s oder unter dem Wert, den der Architect nach Frage 3 festlegt; gemessen mit mindestens drei Läufen je Seite (vorher, nachher), Last vor und nach jedem Lauf und Messendem (`AGENTS.md` §3.10), die Zahlen stehen in §3.
-- [ ] Die Menge der Tests und ihrer Fänger ist unverändert: die Liste der Testfunktionen vorher und nachher ist gleich (Umbenennungen und Verschiebungen je Zeile genannt), die Treiber von `make test-contract` und `make test-security` fahren ihre Tests weiter beim Namen, und für jede Änderung am Aufbau eines Tests (Parallelität, geteilte Fixture, Warten) ist je betroffenem Fänger eine Mutation rot gesehen.
+- [ ] Jedes Paket, das Tests des heutigen `src/bootstrap` trägt, liegt im Lauf über alle Pakete in der Form von `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, ohne Netz, leerer Bau-Cache) **unter 350 s** (§6, Frage 3), in jedem von drei Läufen nach der Änderung; je Lauf stehen die Zeit jedes dieser Pakete, die Last vor und nach dem Lauf und der Messende in §3. Läufe der Seite „vorher“ verlangt der Punkt nicht, und kein Text des Slice (Plan, Closure, Commit, Bericht) nennt die Änderung einen Gewinn oder Verlust an Laufzeit; die Zahlen von davor stehen allein als Ausgangslage (§1, §3). Wer einen Gewinn nennen will, braucht mehrere Läufe je Seite (`AGENTS.md` §3.10).
+- [ ] Die Menge der Tests und ihrer Fänger ist unverändert: die Namen aller Tests und Untertests mit ihrem Ergebnis sind vorher und nachher gleich (`SPEC-122` Nr. 11 h), die Tests ziehen unverändert um (Nr. 11 c), die Treiber von `make test-contract` und `make test-security` fahren ihre Tests weiter beim Namen, und für jeden umgezogenen Test, der Dateien liest, ist eine Mutation rot gesehen (Nr. 11 e).
 - [ ] `make gates` grün; der Report nennt die Stufen aus dem Cache, `test` und `race` liefen frisch.
 - [ ] Review und Verifikation durchgeführt, Reports unter `docs/reviews/` (kein Self-Review).
 - [ ] Doku-Update: die Zeile von `make test-race` in `harness/README.md` und der Hilfetext des Ziels, soweit sie nach der Änderung zu wenig oder zu viel sagen.
@@ -91,7 +91,7 @@ nicht die Antwort.
 **Reihenfolge der Arbeit:**
 
 1. Die Ausgabe je Paket, als eigener Commit: sie liefert die Messgrundlage und steht damit auch dann, wenn die Aufteilung nicht reicht.
-2. Messung vor der Änderung: je Test liegt sie vor (unten); die Liste der Namen nach `SPEC-122` Nr. 11 h entsteht vor dem ersten Umzug.
+2. Messung vor der Änderung: je Test liegt sie vor (unten), weitere Läufe der Zeit vor der Änderung entfallen (DoD Punkt 2); die Liste der Namen nach `SPEC-122` Nr. 11 h entsteht vor dem ersten Umzug.
 3. Aufteilung, dann Nachweis (Nr. 11 h) und Messung nach DoD Punkt 2.
 
 **Messung je Test** (Architect, 2026-11-28, ein Lauf, Stand `f5ea0b74`): `go test -race -count=1 -trimpath -buildvcs=false -json ./src/bootstrap`, allein, Container mit 4 CPUs, `--memory=4g --memory-swap=4g`, ohne Netz, leerer Bau-Cache, unter der Sperre der schweren Läufe; Load Average (1 Minute) 7,8 vor und 3,4 nach dem Lauf, 20 Kerne. Paket **419,4 s**, grün, 387 Testfunktionen nacheinander, kein `SKIP`; Summe der Tests 417,0 s. Je ein Lauf und eine Größenordnung (`AGENTS.md` §3.10).
@@ -153,17 +153,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 1. [slice-ci-github-actions](../done/slice-ci-github-actions.md) liegt in `done/` und ist in `main`; er hält die Gate-Kette (Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und sein Lauf auf dem Runner ist die Umgebung, in der die neue Ausgabe gelesen wird.
 2. Die Fragen aus §6 sind beantwortet, `SPEC-122` und `SPEC-102` sind auf `main` geändert, das Raster hat keine offene Zelle (`AGENTS.md` §3.12, §3.16).
-3. War der Lauf von `make gegenproben` (Entscheidung des Users vom 2026-11-28, [welle-betrieb](../welle-betrieb.md) §4) allein durch `lint/*` mit `Zeit überschritten` rot, liegt [slice-gegenproben-eichung](slice-gegenproben-eichung.md) in `done/`; er ist dann vorgezogen und läuft in der Kette davor.
+3. Der Lauf von `make gegenproben`, den der User am 2026-11-28 entschieden hat ([welle-betrieb](../welle-betrieb.md) §4, F4), ist **vor dem Start gefahren und gelesen**: einmal, an `main`, nach den laufenden Merges (zuletzt dem von `slice-test-flackern`), auf ruhigem Host (alle anderen schweren Läufe pausiert). Ihn fährt der Integrationsschritt; es kann der Lauf sein, den Nr. 2 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) nach diesem Merge ohnehin verlangt. Der Planner trägt beim Start Stand, Ergebnis und Last hier ein. Der Ausgang:
+   - grün: die Bedingung ist erfüllt;
+   - rot allein durch Fälle `lint/*` mit `Zeit überschritten`: [slice-gegenproben-eichung](slice-gegenproben-eichung.md) wird vorgezogen, und dieser Slice startet erst, wenn er in `done/` liegt;
+   - anderes Rot, auch neben `lint/*`: die Entscheidung deckt es nicht und zieht die Eichung dafür nicht vor; es ist ein Befund an den Planner, der vor dem Start hier einträgt, was daraus folgt.
 4. Kein anderer Slice in `in-progress/` ändert Tests in `src/bootstrap/` (Vergleich der Pfade beim Start).
 
-Die Größenmarke setzt der Planner beim Start nach `SPEC-128` Nr. 1, oder er nennt den Grund, ohne Block zu führen (Geltungsgrenze in Nr. 2: überwiegend Messläufe und Ausgaben eines Gates als Fänger).
-
-**Größe** (Einschätzung des Architect, 2026-11-28): 19 Zeilen, *a* = 0, *b* = 19, *f* = 0, *p* rund 15 (Gate-Programm): *S* = 1535, Marke 2100 nach `SPEC-128` Nr. 1, **unter der Schnittgrenze**. Vorschlag: kein Block. Grund: die Aufteilung ist ein Umzug, den die Messung mit `--no-renames` als Löschung und Einfügung jeder umgezogenen Zeile zählt (mehrere tausend), und die Hälfte der Zeilen fängt ein Beleg, ein Gate oder das Review; die Formel sagt über diese Zahl nichts. Ein vorab benannter Schnitt ist Schritt 1 (die Ausgabe je Paket, `tools/`), eigener Commit und für sich lieferbar.
+**Größe und Block** (Planner, 2026-11-28, vor dem Code): **kein Block** der Größenmarke; `make groessenmarke` misst diesen Plan nicht. Grund ist die Geltungsgrenze in `SPEC-128` Nr. 2: von den 19 Zeilen der Tabelle in §3 tragen 8 einen Test mit Code oder einen Fall der Gegenprobe als Fänger (Z1 bis Z8), 11 einen Lauf von Hand, die Ausgabe eines Gates oder das Review (Z9 bis Z19). Die Fänger sind damit überwiegend keine Tests mit Code; der Slice liefert keinen Messpunkt. Hinzu kommt, ohne eigenes Gewicht: die Messung fährt mit `--no-renames` und zählte jede umgezogene Zeile als Löschung und Einfügung (mehrere tausend), sagte also über die Größe der Arbeit nichts. Zur Einschätzung der Größe bleibt die Rechnung des Architect: *a* = 0, *b* = 19, *f* = 0, *p* rund 15 (Gate-Programm), *S* = 1535, nach `SPEC-128` Nr. 1 wäre die Marke 2100, **unter der Schnittgrenze**; vor dem Code wird nicht geschnitten. Ein Schnitt beim Handoff ist nicht vorab benannt, da ohne Block keine Marke reißt (`AGENTS.md` §3.14). Schritt 1 (die Ausgabe je Paket, `tools/`) ist eigener Commit und für sich lieferbar; darauf baut die erste Rückführung.
 
 **Rückführungen — vorab benannt:**
 
 - `in-progress` → `next` (zu groß): die Aufteilung zieht Treiber und Verträge von `test-contract` oder `test-security` mit und der Slice trägt mehr als einen davon. Dann wird die Ausgabe je Paket (Schritt 1) allein geliefert, und die Aufteilung wird ein eigener Slice.
-- `in-progress` → `open` (blockiert): weder Beschleunigung noch Aufteilung erreicht den Wert aus DoD Punkt 2, ohne einen Fänger zu verkleinern. Dann geht die Frage mit den Zahlen an den User (`SPEC-217` Nr. 5 d, die beiden anderen Wege); die Zeitgrenze bleibt.
+- `in-progress` → `open` (blockiert): kein Schnitt nach `SPEC-122` Nr. 11 erreicht den Wert aus DoD Punkt 2, ohne einen Fänger zu verkleinern. Dann geht die Frage mit den Zahlen an den User (`SPEC-217` Nr. 5 d, die beiden anderen Wege); die Zeitgrenze bleibt.
 
 ## 5. Closure-Trigger
 
@@ -172,7 +173,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Hauptbaum nach dem Merge, Closure-Notiz in §7 mit Lerneintrag.
-Nach dem nächsten Push auf Anweisung des Users liest der Integrationsschritt den Lauf der CI und trägt die Zeit der längsten Pakete mit Adresse des Laufs in §7 ein; wird vor der Closure nicht gepusht, steht das als benanntes Negativ mit Adresse in §6.
+Nach dem nächsten Push auf Anweisung des Users liest der Integrationsschritt den Lauf der CI (Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)) und trägt die Zeit der längsten Pakete mit Adresse des Laufs in §7 ein; wird vor der Closure nicht gepusht, steht das als benanntes Negativ mit Adresse in §6.
 `harness/gegenproben.stempel` ist danach veraltet (`tools/` und `src/` sind Eingabe); ihn schreibt der Integrationsschritt (Nr. 2 der Übergangsregeln).
 
 ## 6. Risiken und offene Punkte
@@ -195,9 +196,9 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 
 **An den Planner zurück** (`AGENTS.md` §3.13):
 
-- DoD Punkt 2 verlangt drei Läufe je Seite. Die Abnahme ist ein absoluter Wert und kein Gewinn; für „vorher“ liegen zwei Vorproben und die Messung in §3 vor. Vorschlag: drei Läufe allein „nachher“. — **Ausgang:** offen, Adresse Planner.
-- `SPEC-122` Nr. 5 nennt den Integrationsschritt als Leser der Zeilen je Paket; Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) nennt dort allein den Zustand des Laufs. — **Ausgang:** offen, Adresse Planner.
-- Start-Bedingung 3: technisch braucht der Slice [slice-gegenproben-eichung](slice-gegenproben-eichung.md) nicht. Er ändert von den Gegenproben allein Fall 34, dessen Ergebnis auch ein Lauf zeigt, der an `lint/*` rot ist. Die Bedingung ist die Entscheidung des Users; ist der Lauf auf ruhigem Host noch nicht gefahren, legt der Planner aus, ob sie hält. — **Ausgang:** offen, Adresse Planner.
+- DoD Punkt 2 verlangte drei Läufe je Seite. Die Abnahme ist ein absoluter Wert und kein Gewinn; für „vorher“ liegen zwei Vorproben und die Messung in §3 vor. Vorschlag: drei Läufe allein „nachher“. — **Ausgang:** entschieden (Planner, 2026-11-28): angenommen, DoD Punkt 2 so gefasst. `AGENTS.md` §3.10 verlangt mehrere Läufe je Seite für eine Laufzeit, die als Gewinn oder Verlust steht; der Slice nennt keinen, und die Abnahme liest allein den Stand nach der Änderung. Einen Vergleich je Paket gäbe es ohnehin nicht (die neuen Pakete gibt es vorher nicht, die Summe der Zeit sinkt nicht, `SPEC-122` Nr. 11), und drei Läufe vorher hielten die Sperre für drei Läufe über alle Pakete (die Vorproben dauerten 733 s und 721 s) ohne Leser der Zahlen.
+- `SPEC-122` Nr. 5 nennt den Integrationsschritt als Leser der Zeilen je Paket; Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) nannte dort allein den Zustand des Laufs. — **Ausgang:** entschieden (Planner, 2026-11-28): Nr. 5 dort trägt das Lesen der Zeiten im Log der CI.
+- Start-Bedingung 3: technisch braucht der Slice [slice-gegenproben-eichung](slice-gegenproben-eichung.md) nicht. Er ändert von den Gegenproben allein Fall 34, dessen Ergebnis auch ein Lauf zeigt, der an `lint/*` rot ist. Die Bedingung ist die Entscheidung des Users. — **Ausgang:** entschieden (Planner, 2026-11-28): Bedingung 3 neu gefasst; der Lauf liegt vor dem Start. Erst sein Ergebnis sagt, ob die Eichung in der Kette vor diesem Slice läuft (Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); Drift-Log der [Roadmap](../in-progress/roadmap.md), 2026-11-28); nach dem Start wäre das Vorziehen nicht mehr möglich, ohne diesen Slice zurückzuführen.
 
 ### Randformen (Raster, `AGENTS.md` §3.16)
 
@@ -217,10 +218,10 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 
 - Die Beschleunigung lockert einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, 2×; ein weiteres Auftreten erreicht die Schwelle). — **Ausgang:** offen.
 - Gleichzeitig laufende Tests werden unter Last rot oder grün nur im Glück (`BEO-REPO/test-fremden-pakets-flackert-unter-last`, `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen`); `t.Parallel` ist ausgeschlossen (`SPEC-122` Nr. 11 c), es bleibt die Gleichzeitigkeit der neuen Pakete. — **Ausgang:** offen.
-- Eine Zeit aus einem Lauf je Seite wird als Gewinn gelesen; die Werte desselben Stands schwanken mit der Last (`AGENTS.md` §3.10). — **Ausgang:** offen.
+- Die Zahlen von davor (Einzelläufe) neben den drei Läufen danach werden als Gewinn gelesen; die Werte desselben Stands schwanken mit der Last (`AGENTS.md` §3.10), und DoD Punkt 2 schließt die Aussage aus. — **Ausgang:** offen.
 - Der Runner bleibt trotz lokaler Verbesserung näher an der Grenze als gedacht; lokal ist er nicht nachzustellen. — **Ausgang:** offen.
 - Ein Paket erreicht die 10 Minuten, bevor der Slice liefert; `make gates` wird dann dort rot. Kein stilles Rot: Befund an den Planner, Carveout oder Vorziehen. — **Ausgang:** offen.
-- Der Slice wartet auf den CI-Slice und gegebenenfalls auf die Eichung; er ist eine Bedingung von M7. — **Ausgang:** offen, Adresse Planner.
+- Der Slice wartet auf den Lauf aus Start-Bedingung 3, damit auf `slice-test-flackern` und einen ruhigen Host, und gegebenenfalls auf die Eichung (die einen Termin des Users braucht); er ist eine Bedingung von M7. — **Ausgang:** offen, Adresse Planner.
 - Die Hilfen, die umziehende Dateien aus bleibenden brauchen, sind mehr als die Textsuche zeigt, und weniger lässt sich umziehen als nötig; auch verlangt Lint an einem Hilfspaket (Nicht-Test-Datei) mehr als an Testdateien. — **Ausgang:** offen, Adresse Implementer: erreicht kein Schnitt nach Nr. 11 die 350 s, gilt die Rückführung `in-progress` → `open` mit den Zahlen; keine Ausnahme im Lint.
 
 ## 7. Closure-Notiz
