@@ -80,7 +80,7 @@ Die CI kommt zum lokalen Lauf hinzu und ersetzt ihn nicht: `AGENTS.md` §6, der 
    d) *Pull Request:* ein Lauf zu einem Pull Request, wenn der User dem Anlegen zustimmt; sonst steht der Auslöser als ungeprüft im Plan.
    Gepusht wird nur auf Anweisung des Users.
 10. **Nicht Teil der CI.**
-    a) *Gegenproben* (`make gegenproben`): nicht in der CI. Sie gehören nicht zu `make gates` ([ADR-0005](../../docs/plan/adr/0005-gegenproben-ausserhalb-der-gate-kette.md)); ihr Lauf reißt schon auf dem Entwicklungs-Host an der Last, die seine `lint`-Fälle selbst erzeugen (`SPEC-102` Randform 6), auf wenigen Kernen eher mehr. Die CI ersetzt die Eichung nach `SPEC-102` *Zeitbudget* Nr. 7 nicht und setzt sie nicht voraus; ein grüner Lauf der CI sagt nichts über die Gegenproben und ihren Stempel. Gegenproben in der CI wären ein eigener Vorgang nach einem gültigen grünen Lauf.
+    a) *Gegenproben* (`make gegenproben`): nicht in der CI. Sie gehören nicht zu `make gates` ([ADR-0005](../../docs/plan/adr/0005-gegenproben-ausserhalb-der-gate-kette.md)); Frist je Fall und Zahl gleichzeitiger speicherschwerer Fälle sind auf den Entwicklungs-Host bemessen (`SPEC-102` *Begrenzung*, Randform 6), auf wenigen Kernen mit wenig Speicher reißt ihr Lauf eher. Die CI ersetzt die Eichung nach `SPEC-102` *Zeitbudget* Nr. 7 nicht und setzt sie nicht voraus; ein grüner Lauf der CI sagt nichts über die Gegenproben und ihren Stempel. Gegenproben in der CI wären ein eigener Vorgang nach einem gültigen grünen Lauf.
     b) *Lasttest, Mutationsläufe:* kein Teil von `make gates`.
     c) *Registry, Release, Ablage von Artefakten, Branch-Protection, Einstellungen des Repos:* nicht im Repo oder mit Schreibrechten verbunden.
 11. **Ungeprüft und akzeptierte Negative.** Je Punkt Grund und Folge.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-gegenproben-eichung
+**Fund:** Die Fix-Runde zu F-1 und F-2 machte die zwei genannten Mutationen rot (zweite Frist in `starteStroeme`; Kapazität aus den Gesamtplätzen), die Klasse „jede weitere Frist, jede Ableitung der Zahl“ aber nur zum Teil: sechs eigene Mutationen des Verifiers an der Deklaration der Werte und an einem Weg um die Plätze blieben mit der ganzen Test-Suite des Moduls grün (A1). Beleg: `2026-11-29-slice-gegenproben-eichung-verifikation`.

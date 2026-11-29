@@ -1,0 +1,2 @@
+**Vorgang:** slice-gegenproben-eichung
+**Fund:** Das Negativ zur festen Zahl der speicherschweren Fälle nannte als ungefangen allein ein Überschreiben der Kapazität an anderer Stelle (F-2) und nach der Fix-Runde allein einen Aufbau um den einen Aufruf in `run` (A2); die Klasse ist jeder Weg, Fälle an den Plätzen vorbei zu fahren. Beleg: `2026-11-29-slice-gegenproben-eichung-review`, `2026-11-29-slice-gegenproben-eichung-verifikation`.

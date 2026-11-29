@@ -107,9 +107,22 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 **Stand der Vorbereitung** (Planner, 2026-11-29; ohne Gate-Lauf, ohne Move; die Welle ist nicht geschlossen):
 
 - `make gates` auf `main` bei `15ba4862` ist grün (CI [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), frischer Runner; gelesen ist das Ergebnis des Jobs, nicht sein Log). Darin laufen die Kriterien M6-Test, Sicherheitsnachweis, `LH-FA-18` ohne Token, Begrenzung (`TestAdminAbweisenBegrenzt`) und Kataloge-Gate. Der Stand der Closure braucht seinen eigenen Lauf.
-- `make gegenproben` grün: nicht erfüllt, derselbe Träger wie bei [welle-betrieb](welle-betrieb.md) §2 ([slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md)).
+- `make gegenproben` grün: erfüllt für den Stand `37a793e0` (Planner, 2026-11-29: 236 Fälle, 0 rot, Stempel `d5b7dae7`; [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) §7); ändert ein Merge vor der Closure eine Eingabe der Prüfsumme, braucht der Stand der Closure einen neuen Lauf.
 - Archivierung: die Sperre `[haenger]` ist aufgelöst (92 Evidence-Dateien nennen ihre Reports mit Kennung ohne Pfad und Endung); `archive-welle --vorschau welle-admin-api` meldet danach allein `[ergebnisnotiz]` und `[kein-plan]`. Vorschau: 24 Mitglieder, 10 wellenlose Slices, 69 Review-Reports. Die wellenlosen nimmt die Welle, die zuerst schließt.
 - Bausteine der Results-Notiz: §7.
+
+**Stand je Kriterium** (Planner, 2026-11-29, nach der Closure von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md); gelesen, kein eigener Lauf):
+
+| Kriterium (§3) | Stand | Was fehlt |
+|---|---|---|
+| Alle Slices in `done/` | erfüllt | – |
+| `make gates` grün | belegt für `15ba4862` (CI, oben) | Lauf am Stand der Closure |
+| `make gegenproben` grün | erfüllt für `37a793e0` | neuer Lauf nur, wenn sich eine Eingabe ändert |
+| M6-Test, Sicherheitsnachweis, Import ohne Autorisierung | in `make gates` am Stand `15ba4862` | Gate-Lauf am Stand der Closure |
+| Einträge des Abweisens begrenzt | erfüllt | Gate-Lauf am Stand der Closure |
+| Handbuch und Kataloge-Gate | Handbuch gelesen, Gate in `make gates` | Gate-Lauf am Stand der Closure |
+| Frage zur Ausnahme für Teil B | beantwortet | – |
+| Closure-Notiz mit `liegt in` je verkörperter Regel | fehlt | Planner, nach [welle-betrieb](welle-betrieb.md) |
 
 ## 4. Slices in dieser Welle
 
@@ -207,4 +220,4 @@ Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis
 
 **Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in §7 von [welle-betrieb](welle-betrieb.md) (2026-11-28); die Admin-Welle fügt keine ADR hinzu.
 
-**Lese-Schritt des Registers** (Vorstand): am 2026-11-29 tragen zwei Einträge mit drei Belegen keinen Ausgang, `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` und `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`. Beide liest die Closure, die zuerst läuft (nach der Reihenfolge in §3 die von [welle-betrieb](welle-betrieb.md)); diese Welle liest danach nur, was seither drei Belege erreicht.
+**Lese-Schritt des Registers** (Vorstand): am 2026-11-29 tragen drei Einträge mit drei Belegen keinen Ausgang, `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` und `BEO-REPO/risiko-ausgang-ausserhalb-der-drei-werte`. Alle liest die Closure, die zuerst läuft (nach der Reihenfolge in §3 die von [welle-betrieb](welle-betrieb.md)); diese Welle liest danach nur, was seither drei Belege erreicht.
