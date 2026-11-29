@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-fake-uhr
+**Fund:** Die Behebung eines Flackerns in `TestFakeUhr` wartete auf den Eintrag des Wartenden, bevor sie die Uhr vorstellte, und verlor damit den Fang eines erst in der Goroutine berechneten Zeitpunkts der Frist (alt 20 von 20 rot, neu 0 von 20; alle Läufe des unveränderten Programms grün). Gefunden durch dieselbe Mutation alt gegen neu im Review; die Fix-Runde stellte den Fang her, eine weitere Form bleibt als Negativ. Beleg: Reports `2026-11-29-slice-test-fake-uhr-review` (F-1) und `2026-11-29-slice-test-fake-uhr-verifikation` (V-1).

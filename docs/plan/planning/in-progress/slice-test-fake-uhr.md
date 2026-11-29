@@ -52,16 +52,16 @@ ist einzeln lieferbar.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] Die Ursache ist **vor** der Änderung nachgestellt: eine erzwungene Form macht den unveränderten Test mit der Meldung der CI rot (Wegwerfkopie im Container); mit der Behebung ist dieselbe Form grün. Trifft die gelesene Ursache nicht zu, steht die belegte hier, bevor Code entsteht.
-- [ ] Kein Fänger wird schwächer und der unwirksame wird wirksam: je geänderter Aussage dieselbe Mutation **alt gegen neu** (FU2 bis FU5), mit Zahl der Prozesse, Last und Messendem; keine Zeitgrenze erhöht.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Die Ursache ist **vor** der Änderung nachgestellt: eine erzwungene Form macht den unveränderten Test mit der Meldung der CI rot (Wegwerfkopie im Container); mit der Behebung ist dieselbe Form grün. Trifft die gelesene Ursache nicht zu, steht die belegte hier, bevor Code entsteht.
+- [x] Kein Fänger wird schwächer und der unwirksame wird wirksam: je geänderter Aussage dieselbe Mutation **alt gegen neu** (FU2 bis FU5), mit Zahl der Prozesse, Last und Messendem; keine Zeitgrenze erhöht. *Eine Ausnahme:* eine Form (Befund V-1 der Verifikation) war alt rot und ist neu grün; sie steht als akzeptiertes Negativ in §3 (1, zweite Form).
+- [x] `make gates` grün (auf dem Zweig bei `092a5287`, §7; der Lauf im Hauptbaum folgt im Integrationsschritt).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -132,7 +132,7 @@ FU6: der Diff ändert keine Zeile der übrigen Abschnitte und keine Anweisung vo
 
 **Unverändertes Programm:** 4 Prozesse zugleich: alt 0 von 2000 ohne und 0 von 1000 det, neu 0 von 2000 ohne und 0 von 1000 det. 20 Prozesse zugleich (det): **alt 14 von 2000 rot** mit der Meldung der CI (natürliche Rate, Größenordnung, lastabhängig), **neu 0 von 2000**.
 
-**Fix-Runde nach dem Review** (Implementer, 2026-11-29; Befund F-1): dieselben Messbedingungen, Image mit dem Stand von `odata-recorder:race` zur Zeit der Fix-Runde (Go 1.27.1), 4 zugleich. *Vor* ist der Stand `ec7fdf1e`. Menge (`AGENTS.md` §3.17): „Zeitpunkt, an dem die Frist festgelegt wird“ mit zwei Achsen, *wo* er entsteht (Goroutine, Stelle) und *welcher Wert* wartet (*Beginn + Frist*, gerundet, um 1 ns daneben). Der Beginn steht in der Zeile FU3, nicht in einer eigenen: eine Zeile mehr änderte die Marke, die der Planner vor dem Code setzt (§6). „Rot ohne / det“ je 20 Prozesse; Meldung neu, wo nichts anderes steht: „mitFrist wartet bis …, erwartet …: die Frist beginnt mit dem Aufruf“.
+**Fix-Runde nach dem Review** (Implementer, 2026-11-29; Befund F-1): dieselben Messbedingungen, Image mit dem Stand von `odata-recorder:race` zur Zeit der Fix-Runde (Go 1.27.1), 4 zugleich. *Vor* ist der Stand `ec7fdf1e`. Menge (`AGENTS.md` §3.17): „Zeitpunkt, an dem die Frist festgelegt wird“ mit zwei Achsen, *wo* er entsteht (Goroutine, Stelle) und *welcher Wert* wartet (*Beginn + Frist*, gerundet, um 1 ns daneben). Der Beginn steht in der Zeile FU3, nicht in einer eigenen (§6). „Rot ohne / det“ je 20 Prozesse; Meldung neu, wo nichts anderes steht: „mitFrist wartet bis …, erwartet …: die Frist beginnt mit dem Aufruf“.
 
 | Zeile | Mutation in `mitFrist` | alt | vor | neu |
 |---|---|---|---|---|
@@ -156,7 +156,9 @@ Am selben Stand nachgemessen, je 20 ohne und det, jede 20 / 20 mit der Meldung d
 
 **Akzeptierte Negative:**
 
-1. Endet der Kontext vor der Frist auf einem zweiten Weg, während der Wartende von `mitFrist` auf den richtigen Zeitpunkt wartet, bleibt `TestFakeUhr` grün (Befund F-2 des Reviews; 2 von 2 gemessenen Formen ungefangen: die Goroutine beendet mit `errFrist` vor ihrem `WarteBis`; ein Ticker über die halbe Frist beendet mit `errFrist`). Grund: die Prüfungen lesen den Eintrag in der Uhr und den Zeitpunkt, auf den gewartet wird, nicht den Kontext vor der Frist. Folge: für diese Klasse trägt allein der Rest des Pakets (Review: beide Formen rot, je ein Lauf ohne Detektor); alt wie neu, zuständig für eine Prüfung am Kontext ist der Planner.
+1. Endet der Kontext vor der Frist auf einem zweiten Weg, während der Wartende von `mitFrist` auf den richtigen Zeitpunkt wartet, bleibt `TestFakeUhr` grün (Befund F-2 des Reviews; 2 von 2 gemessenen Formen ungefangen: die Goroutine beendet mit `errFrist` vor ihrem `WarteBis`; ein Ticker über die halbe Frist beendet mit `errFrist`). Grund: die Prüfungen lesen den Eintrag in der Uhr und den Zeitpunkt, auf den gewartet wird, nicht den Kontext vor der Frist. Folge: für diese Klasse trägt allein der Rest des Pakets (Review: beide Formen rot, je ein Lauf ohne Detektor); alt wie neu.
+   *Zweite Form* (Befund V-1 der Verifikation `2026-11-29-slice-test-fake-uhr-verifikation`): das Ende der Frist hängt an einem anderen Aufruf der Uhr als dem `WarteBis`, dessen Zeitpunkt der Test liest. `mitFrist` legt das Ende in der Goroutine über `uhr.Ticker(d)` fest und ruft daneben `WarteBis` mit dem richtigen Zeitpunkt ohne Wirkung; die Frist beginnt dann mit dem Lauf der Goroutine, nicht mit dem Aufruf (`SPEC-216` Nr. 4 c). Maß: 1 Form gemessen, neu 0 von 20 rot ohne und mit Detektor, **alt 20 von 20 rot** (Verifier, Wiederholungen in einem Prozess); mit dem Ticker allein, ohne `WarteBis`, ist neu 20 von 20 rot; am ganzen Paket ist die Form nicht gemessen. Grund: der Test prüft den Wartenden von `mitFrist` (§1) und den Zeitpunkt des ersten `WarteBis`; ein Fänger für diese Form müsste auch `Ticker` nach Goroutine verschieben und am Kontext lesen, was ihn beendet, und die Form braucht zwei Änderungen, von denen eine (das `WarteBis` ohne Wirkung) keinen Zweck hat. Folge: ein solcher Umbau von `mitFrist` bliebe in `TestFakeUhr` grün; gegenüber dem Stand `f3c3a949` ist das ein Verlust an dieser Form.
+   Entschieden (Planner, Closure) für beide Formen: kein Folge-Slice; Auslöser und Adresse im Register `BEO-REPO/fristtest-liest-den-wartenden-nicht-das-ende-des-kontexts`.
 2. Der Satz „Grenze: … bleibt sein Eintrag und zählt mit“ im Kommentar an `wartende()` hat keinen Test: mit Entfernen des Eintrags beim Ende des Kontexts bleibt das Paket grün (ein Lauf ohne Detektor), ebenso, wenn die Uhr bei schon beendetem Kontext nichts einträgt (Review, F-3). Grund: ein Test darauf legte die Zählweise fest, die §1 ausschließt. Folge: ändert jemand die Zählung, wird nichts rot, und der Kommentar an `wartende()` sowie der an `vorher` sind von Hand nachzuziehen.
 3. Der Abschnitt mit `aufrufUhr` unterscheidet nach Goroutine, nicht nach Zeitpunkt: liest `mitFrist` die Zeit auf einer anderen Goroutine, auf die sie vor ihrer Rückkehr wartet, ist er rot, obwohl die Frist mit dem Aufruf begänne; ein Lesen auf der Goroutine des Aufrufs gilt als Zeit des Aufrufs, an welcher Stelle vor der Rückkehr es auch steht. Grund: die Schnittstelle `Uhr` hat keinen anderen Haltepunkt an `Jetzt`. Folge: ein Umbau der ersten Form zieht den Test nach.
 
@@ -185,8 +187,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Kein neuer Vertrag; ein Raster der Randformen entfällt (`AGENTS.md` §3.12 gilt für Slices mit neuem Vertrag).
 
-- Die Ursache ist nur gelesen. Bestätigt die Nachstellung sie nicht, sind §1, die Tabelle und die Marke vor dem Code nachzuziehen (`AGENTS.md` §3.9) oder der Slice geht zurück (§4). Stand Implementer: nachgestellt und bestätigt (§3 *Nachstellung*), keine Rückführung — **Ausgang:** offen; Adresse Planner (Closure).
-- Dieselbe Form kann in weiteren Tests stehen: `wartende()` zählt abgebrochene Einträge mit, und `auswertung_test.go`, `prozess_test.go` und `takt_test.go` warten auf diese Zahl oder lesen `warter`. Der Planner hat die Stellen gesucht, ihr Urteil nicht geprüft. Der Implementer nennt hier je Stelle, ob ein abgebrochener Eintrag die Bedingung erfüllen kann (Menge: jeder Leser von `wartende()` und `warter`) — **Ausgang:** offen; Adresse Planner (Closure: Register `BEO-REPO/form-eines-behobenen-flackerns-steht-in-weiteren-tests`).
+- Die Ursache ist nur gelesen. Bestätigt die Nachstellung sie nicht, sind §1, die Tabelle und die Marke vor dem Code nachzuziehen (`AGENTS.md` §3.9) oder der Slice geht zurück (§4). Stand Implementer: nachgestellt und bestätigt (§3 *Nachstellung*), keine Rückführung — **Ausgang:** entfallen; die Ursache ist vor der Änderung nachgestellt, und der Verifier hat die zwei erzwungenen Formen selbst nachgestellt (alt 10 von 10 rot mit der Meldung der CI, neu 0 von 10).
+- Dieselbe Form kann in weiteren Tests stehen: `wartende()` zählt abgebrochene Einträge mit, und `auswertung_test.go`, `prozess_test.go` und `takt_test.go` warten auf diese Zahl oder lesen `warter`. Der Planner hat die Stellen gesucht, ihr Urteil nicht geprüft. Der Implementer nennt hier je Stelle, ob ein abgebrochener Eintrag die Bedingung erfüllen kann (Menge: jeder Leser von `wartende()` und `warter`) — **Ausgang:** entfallen; die Form steht an keiner weiteren Stelle der Menge (Urteil (a) bis (g) unten, am Quelltext gelesen, nicht gemessen; der Verifier hat die Menge gegen eine Suche in `tests/lasttest/` als vollständig gelesen). `BEO-REPO/form-eines-behobenen-flackerns-steht-in-weiteren-tests` bekommt deshalb keinen Beleg.
   Urteil des Implementers (gelesen am Quelltext, 2026-11-29, nicht gemessen). Ein abgebrochener Eintrag entsteht nur, wenn vor dem Warten auf derselben Uhr ein `WarteBis` über seinen Kontext zurückkehrte. Je Stelle:
   (a) `uhr_test.go`, erste Schleife `wartende() < 1`: neue Uhr, nichts davor — nein.
   (b) `uhr_test.go`, Abschnitt `mitFrist`: ja; in diesem Slice behoben.
@@ -196,16 +198,68 @@ Kein neuer Vertrag; ein Raster der Randformen entfällt (`AGENTS.md` §3.12 gilt
   (f) `prozess_test.go`, `TestBeendeBinaer` (`wartende() >= 1`): neue Uhr je Schleifendurchlauf — nein.
   (g) `takt_test.go`, `TestVerspaetung` (`wartende() >= 1` und Zahl der Rückkehren): neue Uhr, `context.Background` — nein.
   Dieselbe Form steht damit an keiner weiteren dieser Stellen.
-- Review F-2 (INFO, „zuständig: Planner“): `TestFakeUhr` prüft den Kontext vor der Frist nicht, ein zweiter Weg, der ihn beendet, bleibt dort grün (§3 *Akzeptierte Negative* 1) — **Ausgang:** offen; Adresse Planner (Closure).
-- Fix-Runde: die Zeile FU3 trägt zwei Zusagen (Beginn und Ablauf der Frist). Ob der Beginn eine eigene Zeile samt neuer Marke bekommt, ist nicht Sache des Implementers (`AGENTS.md` §3.14) — **Ausgang:** offen; Adresse Planner (Closure).
-- Bis zum Merge kann jeder Lauf von `make test`, `make test-race`, `make gates` und der CI an diesem Test rot werden, auch die des parallelen [slice-race-laufzeit](../in-progress/slice-race-laufzeit.md) — **Ausgang:** offen; Adresse Planner (Integrationsschritt: diesen Slice zuerst mergen, sobald Review und Verifikation vorliegen).
+- Review F-2 (INFO, „zuständig: Planner“): `TestFakeUhr` prüft den Kontext vor der Frist nicht, ein zweiter Weg, der ihn beendet, bleibt dort grün (§3 *Akzeptierte Negative* 1) — **Ausgang:** weiter offen; Register `BEO-REPO/fristtest-liest-den-wartenden-nicht-das-ende-des-kontexts`. Entscheidung (Planner): kein Test und kein Folge-Slice. Grund: der Stand `f3c3a949` fing die zwei gemessenen Formen ebenso nicht, und das Paket war mit jeder rot (Review). Auslöser: ein Slice, der `mitFrist` in `tests/lasttest/uhr.go` ändert, nimmt eine Prüfung am Kontext vor der Frist mit.
+- Fix-Runde: die Zeile FU3 trägt zwei Zusagen (Beginn und Ablauf der Frist). Ob der Beginn eine eigene Zeile bekommt, ist nicht Sache des Implementers (`AGENTS.md` §3.14) — **Ausgang:** entfallen; keine eigene Zeile. Grund (Planner): FU3 nennt den Beginn im Wortlaut, Menge und Fänger stehen in §3 *Fix-Runde*, und eine Zeile nach dem Code änderte die Marke nicht (`SPEC-128` Nr. 5 c: ein Hinweis, die Marke steht fest).
+- Bis zum Merge kann jeder Lauf von `make test`, `make test-race`, `make gates` und der CI an diesem Test rot werden, auch die des parallelen [slice-race-laufzeit](../in-progress/slice-race-laufzeit.md) — **Ausgang:** weiter offen; Register `BEO-REPO/test-fremden-pakets-flackert-unter-last` (`state.md`: der Fix liegt noch nicht in `main`). Das Risiko endet mit dem Merge; Adresse Integrationsschritt: diesen Slice vor `slice-race-laufzeit` mergen.
+
+**Benanntes Negativ (§5): kein Lauf der CI zum Stand dieses Slice.** Der Zweig ist nicht gepusht. Grund: gepusht wird nur auf Anweisung des Users. Folge: die Behebung ist allein auf dem Host der Rollen belegt, nicht auf dem Runner, auf dem das Rot auftrat. Adresse: Integrationsschritt, der nach dem nächsten Push auf `main` den Lauf zum Spitzencommit liest (Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)).
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(bei der Closure)*
+**Closure** (Planner, 2026-11-29; Zweig `slice-test-fake-uhr`; `main` bei `30bb1c9f` ist mit `2d5b6343` aufgenommen, `make docs-check` danach: 1549 Dateien, 0 Befunde). Start `e19674a5`, Code und Plan `ec7fdf1e`, Review-Report `bf9f3cfb`, Fix-Runde `092a5287`, Verifikations-Report `325ef682`. Review (`2026-11-29-slice-test-fake-uhr-review`: 0 HIGH, 1 MEDIUM, 0 LOW, 2 INFO) und Verifikation (`2026-11-29-slice-test-fake-uhr-verifikation`: bestanden, 1 LOW, 2 INFO) liefen je einmal. F-1 ist mit der Fix-Runde behoben und vom Verifier gegen seine Klasse geprüft; F-2 ist als Risiko entschieden (§6); F-3 und V-2 ohne Aktion; V-1 steht als Negativ in §3; V-3 sind die offenen Punkte, die diese Closure schließt. Roadmap und Register sind abweichend von Nr. 4 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) mit dieser Closure im Zweig geschrieben (Auftrag an den Planner über den Orchestrator).
+
+**Was geliefert ist:** eine Testdatei, `tests/lasttest/uhr_test.go` (54 Einfügungen, 5 Löschungen gegen `f3c3a949`), kein Produktcode, kein Gate, keine Spezifikation, keine Zeitgrenze geändert. `TestFakeUhr` wartet auf den Eintrag über die vorhandenen hinaus statt auf eine Zahl, die ein früherer Abschnitt schon erfüllt, und prüft in einem eigenen Abschnitt (`aufrufUhr`), dass die Frist mit dem Aufruf von `mitFrist` beginnt.
+
+**Was funktioniert hat:** die Ursache war aus dem Quelltext richtig gelesen und ließ sich in zwei erzwungenen Formen nachstellen; am Host zeigte sie sich auch natürlich (Implementer 14 von 2000 mit Detektor, Review 5 von 2000, neu je 0 von 2000). **Was anders lief:** die erste Fassung (`ec7fdf1e`) nahm einen Fang weg, den der alte Test hatte (F-1); die Verifikation fand danach eine weitere Form (V-1).
+
+**Größe** (`SPEC-128` Nr. 9). Stand *Ende*, Zeile des Programms (`make groessenmarke`, 2026-11-29, Plan in `in-progress/`, nach dem Merge `2d5b6343`): `Messpunkt slice-test-fake-uhr.md: zeilen=7 nebenlaeufig=5 fakes=0 produktcode=0 schaetzung=585 marke=800 messung=59`. Produktcode von Hand: 0. Stand *Handoff*: keine Zeile des Programms eingetragen; von Hand `git diff --numstat f3c3a949..ec7fdf1e` über den Pfad des Blocks: 14 (9 und 5). Auslastung 59 ÷ 800 = **0,07**, Ende ÷ *S* (585) = 0,10, Ende ÷ Handoff = 4,2 (der Zuwachs ist die Fix-Runde). Fremde Zeilen 0. Kein Eintrag `ueberschreitung`. **Meldung an den Architect** (Auslastung unter 0,45): er rechnet die Faktoren aus allen Messpunkten neu (`SPEC-128` Nr. 2 und 9); der Punkt ist `zeilen=7`, `nebenlaeufig=5`, `fakes=0`, `produktcode=0`, *S* 585, *M* 800, Ende 59. *Ursache:* die sieben Zeilen der Tabelle sind Zusagen eines bestehenden Tests; geändert ist sein Abschnitt zu `mitFrist`, hinzugekommen ist einer, und FU4, FU6 und FU7 brauchten keine neue Zeile Code.
+
+**Mutationen** (§3 und Reports): Implementer je Zeile alt gegen neu (§3, zwei Tabellen); das Review fand mit M1 (`bis` erst in der Goroutine) alt 20 von 20 rot, neu 0 von 20; nach der Fix-Runde 20 von 20, dazu 500 von 500 je Arm. Der Verifier fuhr eigene Mutationen W1 bis W7b über die Klasse „Zeitpunkt, an dem die Frist festgelegt wird“: grün allein W7b (V-1). Raten, Last und Messende stehen in §3 und in den Reports.
+
+**Akzeptierte Negative:** §3 (1) bis (3), (1) mit der zweiten Form aus V-1; dazu das benannte Negativ zum Lauf der CI (§6).
+
+**Was weder Review noch Verifikation sahen:** (1) der Reviewer sah die Fix-Runde nicht, der Verifier sah sie; (2) die Mutationen K1 bis K6, K8 und K9 der Fix-Runde fuhr der Verifier nicht erneut, er las sie gegen die Logs des Implementers; (3) die zweite Form des Negativs (1) ist am ganzen Paket nicht gemessen; (4) `make gegenproben` fuhr niemand (`tests/` ist keine Eingabe der Gegenproben); (5) die Texte der Closure (Negativ (1), Risiko-Ausgänge, Register, Roadmap) hat niemand geprüft.
+
+**Gate:** `make gates` grün am Stand `092a5287` (Lauf des Implementers; `gates-passed.head` trägt `092a5287`, `test` und `race` liefen frisch, Angaben der Verifikation). Zwischen `092a5287` und dem Merge `2d5b6343` ändert sich nichts unter `src/`, `tests/`, `tools/`, `harness/mk/`, `Makefile` und `Dockerfile` (`git diff --stat`, Planner); die Commits danach, darunter der Merge von `main` und diese Closure, deckt der Stempel nicht. Der Planner fuhr `make docs-check`, `make zeichen-check` und `make groessenmarke`, ohne die Sperre bei 1-Minuten-Last unter 6 (Vorgabe des Orchestrators: ohne `flock` unter 12; Nr. 1 der Übergangsregeln nennt `make groessenmarke` als schweren Lauf), nicht `make gates`. Der Beleg auf dem Stand von `main` ist der Lauf des Integrationsschritts (§5).
+
+**Abweichungen vom Plan:** die Fix-Runde fügte den Abschnitt mit `aufrufUhr` hinzu, den die Tabelle in der Zeile FU3 führt. Keine Rückführung aus §4 griff.
+
+**Prozess:** der Verifier fuhr W2, W3, W5, eine erste Probe von W1 und ein Probeprogramm ohne die Sperre (Abweichung von Nr. 1 der Übergangsregeln, 1-Minuten-Last 9 bis 20), beendete den Lauf selbst und meldete es im Report; die Ergebnisse hängen nach seiner Angabe an keiner Reihenfolge der Goroutinen. Register `BEO-REPO/schwerer-lauf-ohne-die-sperre`. Ein erster Anlauf unter der Sperre endete in jedem `docker run` mit 125, weil das Image während des Wartens umgetaggt wurde; er zählt nicht und ist keinem Register-Eintrag als Beleg zugeordnet (`image-tag-race-von-allen-worktrees-geteilt` beschreibt den Lauf gegen fremden Code, nicht den Abbruch).
+
+**Steering-Loop-Einträge:**
+
+1. **Geschärfter Sensor** (ohne neues Ziel von `make`): `TestFakeUhr` fängt eine um 1 s, 30 s und 59 s verkürzte Frist, die er vorher in keinem Prozess fing, dazu eine um 1 ns verkürzte und gerundete Werte von Beginn und Frist (alt 0 von 20, neu 20 von 20); er flackert nicht mehr (0 von 2000 bei 20 Prozessen zugleich mit Detektor, alt 14). Grenzen: Negative (1) bis (3) in §3.
+2. **Lernsignal:** ein Warten auf eine absolute Zahl in einem Fake, der abgebrochene Einträge behält, ist erfüllt, bevor der Prüfling dort ist. Die Prüfung war dadurch seit `cef92627` unwirksam und zugleich lastabhängig rot; jener Fix zum Befund F-5 eines Reviews hatte den Fang, den er herstellen sollte, nicht geliefert. Was daraus folgt: auf den Zuwachs warten (`vorher+1`) und eine neue Prüfung in jeder Lage, die sie unterscheiden soll, erzwungen rot sehen.
+3. **Eine Flacker-Behebung ordnete wieder ein Paar und verlor einen Fang** (F-1): wer auf den Eintrag wartet, bevor er die Uhr vorstellt, sieht einen erst in der Goroutine berechneten Zeitpunkt nicht mehr. Gefunden durch dieselbe Mutation alt gegen neu. **Gezählt, nicht verkörpert:** `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (die Regel hat der User angenommen, ihr Ort ist offen, `welle-betrieb` §4).
+4. **Architektur-Beobachtung:** die Schnittstelle `Uhr` bietet an `Jetzt` keinen Haltepunkt. `aufrufUhr` unterscheidet Goroutinen an der Kopfzeile von `runtime.Stack`, deren Format Go nicht zusagt; ein Wächter im Test und das per Digest gepinnte Image halten das (V-2).
+
+**Lerneintrag:** geschärfter Sensor (Eintrag 1) mit dem Lernsignal (Eintrag 2). Keine benannte Spec-Lücke: `SPEC-216` Nr. 4 c sagt, was der Test prüft.
+
+**Kein Zielort-Feld in diesem Slice:** nichts wurde in einer Regel verkörpert; eine Pflicht zur Anker-Paarung entsteht nicht.
+
+**Reviewer-Skill:** nicht geändert (Nr. 4 der Übergangsregeln; die angenommene Regel zur Testanpassung wartet auf ihren Ort).
+
+**Register** (je eine Datei `evidence/slice-test-fake-uhr.md`, kein Zähler gesetzt): neu `BEO-REPO/fristtest-liest-den-wartenden-nicht-das-ende-des-kontexts` (F-2 und V-1, ein Vorgang) und `BEO-REPO/schwerer-lauf-ohne-die-sperre`; ergänzt `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (F-1), `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (V-1: das Negativ (1) nannte allein ein Ende vor der Frist) und `BEO-REPO/schaetzformel-ueberschaetzt-den-slice` (59 von 800). Der Beleg zu `BEO-REPO/test-fremden-pakets-flackert-unter-last` liegt seit dem Anlegen des Plans; er nennt die Ursache als nicht nachgestellt, wie sie es damals war, und bleibt unverändert; nachgezogen ist sein `state.md`. **Schwellen:** kein neuer Übertritt; `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` stand schon über der Schwelle, den Ausgang weist die nächste Welle-Closure zu.
+
+**Risiko-Ausgänge (§6):** 5 Punkte, je ein Ausgang: entfallen 3, eingetreten 0, weiter offen 2 (beide im Register).
+
+**Sendungen (`AGENTS.md` §3.13):** an keinen Slice. *An den Architect:* die Meldung der Auslastung (*Größe*). *An den Integrationsschritt:* siehe unten.
+
+**Folge-Slices:** keine.
+
+**Drei Paarungen:** Anker (kein Eintrag trägt ein Zielort-Feld) · Folge-Slice (keiner genannt) · Register (die unter *Register*, *Prozess*, §6 und §8 genannten Verzeichnisse existieren und tragen ein nicht leeres `evidence/`). Der Slice ist wellenlos; die nächste Welle-Closure prüft die Paarungen erneut.
+
+**Offen für den Integrationsschritt:**
+
+1. Merge nach `main`, vor `slice-race-laufzeit`; danach `make gates` im Hauptbaum unter der Sperre. Ein Rot dort ist ein Befund an den Planner.
+2. `make gegenproben` und der Stempel entfallen, wenn kein anderer Merge eine Eingabe ändert (`tests/` ist keine).
+3. Push nur auf Anweisung des Users; danach den Lauf der CI zum Spitzencommit lesen (§6).
+4. Der Lasttest `abnahme` zu `LH-QA-01` wartet auf diesen Merge und den von `slice-race-laufzeit` (Entscheidung des Users, `welle-betrieb` §4).
+
+**Gegenlesen** (`AGENTS.md` §3.18): dieser Plan, die Roadmap und die Register-Dateien sind mit dem Edit- und Write-Werkzeug geschrieben; Rohbytes deckt `make zeichen-check`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
