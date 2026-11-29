@@ -62,7 +62,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 | Punkt | Stand | Wer |
 |---|---|---|
 | `make gegenproben` grün | erfüllt für `37a793e0`: 236 Fälle, 0 rot, Stempel `d5b7dae7` ([slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) §7); das Soll von 120 s hält nicht (215 s), es ist keine Abnahmebedingung. Ändert sich eine Eingabe der Prüfsumme, braucht der Abnahmestand einen neuen Lauf | Integrationsschritt |
-| [slice-race-laufzeit](in-progress/slice-race-laufzeit.md) in `done/` | liegt in `open/`; die Eichung als Start-Bedingung ist erfüllt | Planner, Implementer |
+| [slice-race-laufzeit](in-progress/slice-race-laufzeit.md) in `done/` | liegt in `in-progress/` (Zweig `slice-race-laufzeit`) | Implementer, Prüfrollen, Planner |
 | Closure [welle-betrieb](welle-betrieb.md) | offen (§2 dort) | Planner |
 | Closure [welle-admin-api](welle-admin-api.md) | offen (§3 dort) | Planner nach welle-betrieb |
 | `LH-QA-01` am Abnahmestand | Messung älter als der Produktcode | Empfehlung: ein Aufruf `abnahme` auf dem Abnahme-Commit, ruhiger Rechner, rund 50 Minuten; Entscheidung User |
