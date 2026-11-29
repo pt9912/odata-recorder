@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle — keine Closure-Bedingung über die DoD hinaus. Die Wellen, deren Gegenstand er belegt, liegen in `done/` (`welle-record-replay`, `welle-mock`), und kein Closure-Kriterium von [welle-betrieb](../welle-betrieb.md) nennt diese Belege (§3 dort). Gebraucht wird er von M7 (Erstabnahme): die [Roadmap](../in-progress/roadmap.md) führt ihn dort als Bedingung.
+**Welle:** ohne Welle — keine Closure-Bedingung über die DoD hinaus. Die Wellen, deren Gegenstand er belegt, liegen in `done/` (`welle-record-replay`, `welle-mock`), und kein Closure-Kriterium von [welle-betrieb](welle-betrieb.md) nennt diese Belege (§3 dort). Gebraucht wird er von M7 (Erstabnahme): die [Roadmap](../in-progress/roadmap.md) führt ihn dort als Bedingung.
 
 **Bezug:** `LH-QA-07`, `LH-FA-08`, `LH-RB-04`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Was zur Erstabnahme fehlt, entsteht ohne Produktcode: (1) als Test: unbekannte OData-Erweiterungen verhindern die Aufzeichnung nicht (`LH-QA-07`, zweiter Halbsatz; fünf Fälle nach `LH-QA-07.a`); (2) als Test: Filter, Sortierung und Paging kombiniert auf fünf Datensätzen (`LH-FA-08` Happy Path) als Schritt `ODV4-Q-11` b der Abnahmematrix, die damit 93 statt 92 Schritte zählt; (3) ein kurzer Absatz *Schutz der Daten* im Benutzerhandbuch mit den zwei Betreiberpflichten (`LH-RB-04`; Antwort 7 des Users vom 2026-11-27, Wortlaut in [welle-betrieb](../welle-betrieb.md) §4).
+**Ziel:** Was zur Erstabnahme fehlt, entsteht ohne Produktcode: (1) als Test: unbekannte OData-Erweiterungen verhindern die Aufzeichnung nicht (`LH-QA-07`, zweiter Halbsatz; fünf Fälle nach `LH-QA-07.a`); (2) als Test: Filter, Sortierung und Paging kombiniert auf fünf Datensätzen (`LH-FA-08` Happy Path) als Schritt `ODV4-Q-11` b der Abnahmematrix, die damit 93 statt 92 Schritte zählt; (3) ein kurzer Absatz *Schutz der Daten* im Benutzerhandbuch mit den zwei Betreiberpflichten (`LH-RB-04`; Antwort 7 des Users vom 2026-11-27, Wortlaut in [welle-betrieb](welle-betrieb.md) §4).
 
 **Schnitt vor dem Code** (Planner, 2026-11-27): Die Bewertung des Architect nennt einen dritten Beleg, den Absturztest (`SPEC-048`, `LH-QA-03`). Er ist [slice-absturztest](../done/slice-absturztest.md): ungeschnitten *S* = 3280 über der Schnittgrenze (§4); die Teile teilen keinen Mechanismus.
 
@@ -202,7 +202,7 @@ dasteht.
 - Neue Namen im Paket `integration` kollidieren beim Merge mit den Dateien von [slice-bootstrap-m6](../done/slice-bootstrap-m6.md) (`m6_test.go`, `m6_hilfen_test.go`, `referenzdienst_test.go`); die Datei ist verschieden, der Namensraum nicht — **Ausgang:** entfallen: `main` mit diesen Dateien ist aufgenommen, und das Paket baut und läuft grün (`make gates`).
 - Schritt `ODV4-Q-11` b in der ersten Fassung ließ `$top` ohne Wirkung (Review F-1) — **Ausgang:** entfallen: der Architect hat die Query in `SPEC-049` Nr. 4 geändert (`3fb624d7`), der Test folgt ihr (§3, Fix-Runde).
 - Der Nachweis liest vom abgelegten Exchange weder Header noch Query noch Bodies (Review F-4) — **Ausgang:** weiter offen als akzeptiertes Negativ (E10); Adresse: Architect, wenn `LH-QA-07.a` mehr verlangen soll; Register: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`.
-- Roadmap und [welle-betrieb](../welle-betrieb.md) führten die Sätze zu den zwei Betreiberpflichten als offen (Review F-6) — **Ausgang:** entfallen: auf `main` berichtigt und mit `34c574b5` aufgenommen.
+- Roadmap und [welle-betrieb](welle-betrieb.md) führten die Sätze zu den zwei Betreiberpflichten als offen (Review F-6) — **Ausgang:** entfallen: auf `main` berichtigt und mit `34c574b5` aufgenommen.
 - Der eigene Referenzdienst antwortet nicht auf beiden Seiten gleich (Zähler, Zeit-Header), und der Vergleich wird rot ohne Fehler des Proxys — **Ausgang:** entfallen: der Vertrag regelt die gleiche Antwort auf beiden Seiten (`LH-QA-07.a` Nr. 6), und die fünf Fälle sind mit `-count=20` grün (§3).
 - Eine Mutation an E2 oder E5 ist am Produktcode nicht nachstellbar, weil der Record-Pfad Pfad und Metadaten nicht liest (`LH-QA-07.a`) — **Ausgang:** entfallen: beide sind am Weiterleiten nachgestellt und rot (§3).
 
@@ -252,7 +252,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Risiko-Ausgänge (§6):** 9 Punkte, je ein Ausgang: entfallen 7, eingetreten 0, weiter offen 2 (beide im Register).
 
-**Sendungen (`AGENTS.md` §3.13):** *an diesen Slice:* die Sendung des Handbuch-Absatzes aus [welle-betrieb](../welle-betrieb.md) §4 (Antwort 7), geliefert. *Von diesem Slice:* an keinen Slice. *An den Architect:* die Meldung der Auslastung; E10, wenn `LH-QA-07.a` vom abgelegten Exchange mehr verlangen soll. *An den User:* die Frage (c) zu `hybrid` in der [Roadmap](../in-progress/roadmap.md).
+**Sendungen (`AGENTS.md` §3.13):** *an diesen Slice:* die Sendung des Handbuch-Absatzes aus [welle-betrieb](welle-betrieb.md) §4 (Antwort 7), geliefert. *Von diesem Slice:* an keinen Slice. *An den Architect:* die Meldung der Auslastung; E10, wenn `LH-QA-07.a` vom abgelegten Exchange mehr verlangen soll. *An den User:* die Frage (c) zu `hybrid` in der [Roadmap](../in-progress/roadmap.md).
 
 **Folge-Slice:** keiner aus der Closure. [slice-absturztest](../done/slice-absturztest.md) stammt aus dem Schnitt vor dem Code und führt seinen Gegenstand selbst.
 

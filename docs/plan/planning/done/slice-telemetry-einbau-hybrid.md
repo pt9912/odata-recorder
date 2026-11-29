@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-betrieb](../welle-betrieb.md).
+**Welle:** [welle-betrieb](welle-betrieb.md).
 
 **Bezug:** `LH-FA-12`, `LH-QA-04`, `LH-QA-05`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -18,7 +18,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig `slice-telemetry-einbau-hybrid`, Worktree `/Development/odata-recorder-wt-hybrid`; der Zweig entsteht von `main` nach dem Start-Commit, der Implementer nimmt `main` vor dem ersten Code-Commit und vor dem Handoff per `git merge main` auf)
 
-**Autor:** pt9912 (Planner; Entscheidung des Users vom 2026-11-23 zu [welle-betrieb](../welle-betrieb.md) §5, Punkt b, nach der Empfehlung des Architect in §6 von [slice-telemetry-port](../done/slice-telemetry-port.md); Schnitt vor dem Code in zwei Teile durch den Planner am 2026-11-23, Vorschlag des Architect). **Datum:** 2026-11-23.
+**Autor:** pt9912 (Planner; Entscheidung des Users vom 2026-11-23 zu [welle-betrieb](welle-betrieb.md) §5, Punkt b, nach der Empfehlung des Architect in §6 von [slice-telemetry-port](../done/slice-telemetry-port.md); Schnitt vor dem Code in zwei Teile durch den Planner am 2026-11-23, Vorschlag des Architect). **Datum:** 2026-11-23.
 
 ---
 

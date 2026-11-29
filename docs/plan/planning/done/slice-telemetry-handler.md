@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-betrieb](../welle-betrieb.md).
+**Welle:** [welle-betrieb](welle-betrieb.md).
 
 **Bezug:** `LH-FA-01`, `LH-QA-05`, `LH-QA-04`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -267,7 +267,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Unabhängig von** `slice-telemetry-spans` (beide hängen an `slice-telemetry-log`, nicht aneinander; sie laufen in beliebiger Folge, schreiben aber beide in `src/adapters/driven/telemetry`, und nach dem ersten Merge zieht der zweite Zweig main nach).
 
-**Trigger der Welle:** Der Start-Trigger von [welle-betrieb](../welle-betrieb.md) §2 (`welle-mock` in `done/`, M3 erreicht) ist für diesen Slice wie für `slice-telemetry-port` und `slice-telemetry-log` gelockert (Ausnahme je Slice, Planner, 2026-11-07, Linie D): der Slice braucht keinen Code von Mock oder Workspace und ändert `src/bootstrap` nicht. Die Lockerung gilt nur, solange der Slice ohne Wirkung am Binary bleibt; sonst wartet er auf die beiden Handbuch-Slices (Rückführung `in-progress` → `open`, unten).
+**Trigger der Welle:** Der Start-Trigger von [welle-betrieb](welle-betrieb.md) §2 (`welle-mock` in `done/`, M3 erreicht) ist für diesen Slice wie für `slice-telemetry-port` und `slice-telemetry-log` gelockert (Ausnahme je Slice, Planner, 2026-11-07, Linie D): der Slice braucht keinen Code von Mock oder Workspace und ändert `src/bootstrap` nicht. Die Lockerung gilt nur, solange der Slice ohne Wirkung am Binary bleibt; sonst wartet er auf die beiden Handbuch-Slices (Rückführung `in-progress` → `open`, unten).
 
 **Größenmarke** (Planner, 2026-11-07; vom Architect am selben Tag nach der Ergänzung der Tabelle neu gerechnet; der Block steht unten; `basis` ist der Commit, der Vertrag, Tabelle und Raster abschließt, und die Zeilen `basis`, `schaetzung` und `marke` stehen vor dem ersten Code-Commit in eigenem Commit): Nach `SPEC-128` Nr. 1 (Schätzung *S* = 85·*a* + 80·*b* + 200·*f* + *p*, Marke *M* = 100·⌈135·*S*/10000⌉; Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen) und der Tabelle in §3: *a* = 3 (H10, H11, H13), *b* = 13, *f* = 0 (`FakeSenke` liefert `slice-telemetry-log`), *p* = 120 (Teil des Architect; die fünf Dateien des Blocks, der Slice ändert `src/hexagon/ports/support` nicht und eine Änderung dort wäre eine Abweichung vom Plan, §6), also *S* = 255 + 1040 + 0 + 120 = 1415 und *M* = 2000; die Schnittfrage (*S* ≥ 2223) stellt sich nicht. Der Planner rechnet beim Start neu, falls die Tabelle oder die Schnittfläche zu `slice-telemetry-log` sich bis dahin änderte; `basis` ist dann der Commit, der Vertrag, Tabelle und Raster abschließt.
 

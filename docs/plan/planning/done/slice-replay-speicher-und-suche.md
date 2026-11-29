@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-betrieb](../welle-betrieb.md). Die Welle schließt nicht, solange kein p95 für Replay in der Größe `abnahme` vorliegt (§3 der Welle).
+**Welle:** [welle-betrieb](welle-betrieb.md). Die Welle schließt nicht, solange kein p95 für Replay in der Größe `abnahme` vorliegt (§3 der Welle).
 
 **Bezug:** `LH-QA-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0006](../../adr/0006-sqlite-bibliothek-ohne-native-abhaengigkeit.md); Carveout [CO-001](../../carveouts/done/CO-001-lasttest-replay-ohne-p95.md).
 
@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Ein anderer Zielwert oder eine Änderung am Lastenheft — Entscheidung des Users vom 2026-11-24 ([welle-betrieb](../welle-betrieb.md) §3): eine Lockerung ist eine Änderung am Lastenheft und kein Mittel dieses Slice.
+- Ein anderer Zielwert oder eine Änderung am Lastenheft — Entscheidung des Users vom 2026-11-24 ([welle-betrieb](welle-betrieb.md) §3): eine Lockerung ist eine Änderung am Lastenheft und kein Mittel dieses Slice.
 - Änderungen am Lasttest-Werkzeug (`tests/lasttest/`, `tools/harness/lasttest.sh`, `SPEC-216`) — es verhält sich wie zugesagt (Verifikation); der erneute Lauf misst mit demselben Werkzeug, damit die Läufe vergleichbar sind. Braucht die Ursachenmessung etwas daran, geht das an den Planner zurück.
 - Die übrigen Aufrufer von `ListBySession` (Record, Session beenden, Inspektion, Import) — sie liegen nicht im Messpfad von `LH-QA-01`; ihr Speicherbedarf ist eigens benannt (`SPEC-124` *Ungeprüft*).
 - Tuning der Latenz, wenn der erneute Lauf ein p95 über 100 ms liefert — eigener Slice nach diesem Ergebnis, unter [CO-001](../../carveouts/done/CO-001-lasttest-replay-ohne-p95.md).
@@ -233,7 +233,7 @@ Erwartung des Architect: Produktcode grob 80 bis 120 Zeilen, Tests grob 300 bis 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-lasttest` liegt in `done/` und `make lasttest` ist auf `main`; die Antworten des Architect aus §3 liegen vor; der Planner hat die Marke gesetzt. **Geprüft beim Start** (Planner, 2026-11-27, Stand `0ee80d43`): `slice-lasttest` liegt in `done/` und ist nach `main` gemergt (`f6ba4ac5`); der Vertrag ist nach `main` gemergt (`6e31d761`); die Antworten stehen in §3. Der Trigger von [welle-betrieb](../welle-betrieb.md) ist eingetreten, eine Ausnahme braucht der Start nicht. Der Slice hat unter den offenen die höchste Priorität (an ihm hängen M5, [CO-001](../../carveouts/done/CO-001-lasttest-replay-ohne-p95.md) und die Bestätigung des Zielwerts).
+**Start** (`next` → `in-progress`): `slice-lasttest` liegt in `done/` und `make lasttest` ist auf `main`; die Antworten des Architect aus §3 liegen vor; der Planner hat die Marke gesetzt. **Geprüft beim Start** (Planner, 2026-11-27, Stand `0ee80d43`): `slice-lasttest` liegt in `done/` und ist nach `main` gemergt (`f6ba4ac5`); der Vertrag ist nach `main` gemergt (`6e31d761`); die Antworten stehen in §3. Der Trigger von [welle-betrieb](welle-betrieb.md) ist eingetreten, eine Ausnahme braucht der Start nicht. Der Slice hat unter den offenen die höchste Priorität (an ihm hängen M5, [CO-001](../../carveouts/done/CO-001-lasttest-replay-ohne-p95.md) und die Bestätigung des Zielwerts).
 
 **Größenmarke** (`SPEC-128` Nr. 1, `AGENTS.md` §3.14): 21 Zeilen der Tabelle in §3, *a* = 2, *b* = 19, *f* = 1 (der Fake `exchanges` des Replay-Dienstes bekommt Verhalten; die Stubs der vier anderen Dienste und die Wrapper sind je wenige Zeilen, die der Compiler verlangt, und zählen nicht als Fake), *p* = 100 (Mitte der Erwartung des Architect, 80 bis 120): *S* = 85·2 + 80·19 + 200·1 + 100 = 1990. Keine Schnittfrage (*S* < 2223, Abstand 233). Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Das Messprogramm aus §3 liegt in einer Wegwerfkopie und zählt nicht.
 

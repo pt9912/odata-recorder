@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-betrieb](../welle-betrieb.md) — Kriterium der Closure (§3 dort), das kein Slice der Welle als einen Test geliefert hat.
+**Welle:** [welle-betrieb](welle-betrieb.md) — Kriterium der Closure (§3 dort), das kein Slice der Welle als einen Test geliefert hat.
 
 **Bezug:** `LH-QA-05`, `LH-QA-04`, `LH-FA-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md).
 
@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 **Was geliefert ist:** `src/bootstrap/telemetrie_betrieb_test.go` mit zwei Testfunktionen; kein Produktcode, keine Änderung an Spezifikation, Gate oder Handbuch ([ADR-0001](../../adr/0001-implementierungssprache-go.md): keine neue Abhängigkeit).
 
-**Beleg des Kriteriums** von [welle-betrieb](../welle-betrieb.md) §3 (Record, Replay und Mock mit den Spans `SPEC-026` bis `SPEC-030` und den Zählern): `TestBetriebSpansUndZaehler` (`LH-QA-05`, `LH-QA-04`), von Review und Verifikation Teil für Teil gegen den Wortlaut gelesen. `TestBetriebFehlerwegeOhneWerte` gehört nicht zu diesem Beleg: er prüft die Senke auf den Fehlerwegen und keine Zähler.
+**Beleg des Kriteriums** von [welle-betrieb](welle-betrieb.md) §3 (Record, Replay und Mock mit den Spans `SPEC-026` bis `SPEC-030` und den Zählern): `TestBetriebSpansUndZaehler` (`LH-QA-05`, `LH-QA-04`), von Review und Verifikation Teil für Teil gegen den Wortlaut gelesen. `TestBetriebFehlerwegeOhneWerte` gehört nicht zu diesem Beleg: er prüft die Senke auf den Fehlerwegen und keine Zähler.
 
 **Mutationen und Messungen:** Implementer 40 Mutationen, jede rot in 5 von 5 Läufen, und 13 zu den Fehlerwegen, jede rot in 3 von 3 (§3). Reviewer: unveränderter Test in 580 Läufen grün; Mutationen vor allem in den Diensten, 4 blieben grün (F-1). Verifier: D1 bis D8, C1 bis C3, E1 und B1 rot; B2 rot allein am Verwurf und kein Beleg zu BS6; an den 53 gefahrenen Stellen Query und Body 53 von 53 rot, Pfad 47 von 53 (4 ohne Schlüssel im Pfad, 2 aus der Auflage). Die 40 und die 13 Mutationen hat niemand einzeln wiederholt, die Raten mit Detektor niemand nachgemessen.
 

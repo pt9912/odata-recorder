@@ -10,7 +10,7 @@
 
 **Folge-Slice:** [slice-replay-speicher-und-suche](../../planning/done/slice-replay-speicher-und-suche.md).
 
-**Frist:** vor der Closure von [welle-betrieb](../../planning/welle-betrieb.md) (die Welle schließt nicht ohne p95 für Replay, §3 dort) und damit vor M5; geprüft bei jeder Wellen-Closure.
+**Frist:** vor der Closure von [welle-betrieb](../../planning/done/welle-betrieb.md) (die Welle schließt nicht ohne p95 für Replay, §3 dort) und damit vor M5; geprüft bei jeder Wellen-Closure.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -39,7 +39,7 @@ Die Zeile `Abnahme` ist `ziel_ms=100 abnahmewert_ms=100 abnahme=nein grund=ergeb
 
 Die Behebung liegt im Produkt (`src/`), nicht im Werkzeug; sie brauchte zuerst eine Messung der Ursache und dann einen Vertrag, und beides schloss der Slice aus, der gemessen hat ([slice-lasttest](../../planning/done/slice-lasttest.md) §1: Tuning ist ein eigener Slice).
 
-**Folge im Betrieb während des Carveouts:** unter den Bedingungen von `LH-QA-01.a` fiel der Replay-Dienst aus. Zielwert und Lastenheft blieben unverändert (Entscheidung des Users vom 2026-11-24, [welle-betrieb](../../planning/welle-betrieb.md) §3).
+**Folge im Betrieb während des Carveouts:** unter den Bedingungen von `LH-QA-01.a` fiel der Replay-Dienst aus. Zielwert und Lastenheft blieben unverändert (Entscheidung des Users vom 2026-11-24, [welle-betrieb](../../planning/done/welle-betrieb.md) §3).
 
 ## Auflösung
 

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Zuordnung des Planners, 2026-11-21, nach dem Muster von `slice-handbuch-mock`: ein Kettenslice der Gate-Kette würde die Closure von [welle-betrieb](../welle-betrieb.md) an die Kette hängen, siehe §6).
+**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Zuordnung des Planners, 2026-11-21, nach dem Muster von `slice-handbuch-mock`: ein Kettenslice der Gate-Kette würde die Closure von [welle-betrieb](../done/welle-betrieb.md) an die Kette hängen, siehe §6).
 
 **Bezug:** `LH-QA-05` (diagnostischer Kontext der Meldungen), `LH-QA-04` (keine Geheimnisse in regulären Logs), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-RB-01` (Ist-Zustand des Handbuchs), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md), [ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)
 

@@ -1,1 +1,1 @@
-**Stand:** verkörpert in `.claude/agents/verifier.md` und `.claude/commands/close-welle.md` (Schritt 1), Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V1 in [welle-betrieb](../../../welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.
+**Stand:** verkörpert in `.claude/agents/verifier.md` und `.claude/commands/close-welle.md` (Schritt 1), Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V1 in [welle-betrieb](../../../done/welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.

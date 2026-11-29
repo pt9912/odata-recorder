@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle — keine Closure-Bedingung über die DoD hinaus. Der Gegenstand (`LH-QA-03`) gehört zu `welle-mock` (in `done/`), und kein Closure-Kriterium von [welle-betrieb](../welle-betrieb.md) nennt ihn. Gebraucht wird er von M7 (Erstabnahme): die [Roadmap](../in-progress/roadmap.md) führt ihn dort als Bedingung.
+**Welle:** ohne Welle — keine Closure-Bedingung über die DoD hinaus. Der Gegenstand (`LH-QA-03`) gehört zu `welle-mock` (in `done/`), und kein Closure-Kriterium von [welle-betrieb](welle-betrieb.md) nennt ihn. Gebraucht wird er von M7 (Erstabnahme): die [Roadmap](../in-progress/roadmap.md) führt ihn dort als Bedingung.
 
 **Bezug:** `LH-QA-03`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
