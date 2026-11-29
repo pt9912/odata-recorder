@@ -2,8 +2,10 @@ package main
 
 import (
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
+	"math"
 	"os"
 	"runtime"
 	"slices"
@@ -272,16 +274,32 @@ func TestSpeicherschwerSindLintUndBau(t *testing.T) {
 
 // Z2: zwei speicherschwere laufen zugleich, nie drei, je Art und gemischt (Nr. 2).
 func TestHoechstensZweiSpeicherschwereZugleich(t *testing.T) {
+	t.Parallel()
 	for _, m := range []struct{ lint, bau int }{{4, 0}, {0, 4}, {3, 3}, {4, 1}, {1, 4}} {
 		t.Run(strconv.Itoa(m.lint)+"-lint-"+strconv.Itoa(m.bau)+"-bau", func(t *testing.T) {
+			t.Parallel()
 			h := neuerHalter()
 			stufenweise(t, h, 8, 8, h.mischung(m.lint, m.bau, 0))
 		})
 	}
 }
 
+// Z2: die Zahl der speicherschweren folgt nicht der Gesamtzahl: auch bei sehr vielen Plätzen stehen
+// nie mehr als zwei in den Fakes (Nr. 2).
+func TestZweiSpeicherschwereAuchBeiVielenPlaetzen(t *testing.T) {
+	t.Parallel()
+	for _, plaetze := range []int{30, 1000, math.MaxInt} {
+		t.Run(strconv.Itoa(plaetze)+"-plaetze", func(t *testing.T) {
+			t.Parallel()
+			h := neuerHalter()
+			stufenweise(t, h, plaetze, plaetze, h.mischung(3, 3, 2))
+		})
+	}
+}
+
 // Z3: der Platz gilt vom Bau (bei lint vom Gate) bis zum Ende der Nachprüfung (Nr. 5).
 func TestPlatzGiltBisZumEndeDerNachpruefung(t *testing.T) {
+	t.Parallel()
 	for _, art := range []struct {
 		name   string
 		neu    func(string) Fall
@@ -291,6 +309,7 @@ func TestPlatzGiltBisZumEndeDerNachpruefung(t *testing.T) {
 		{"lint", lintFall, []string{phaseGate, phaseNach}},
 	} {
 		t.Run(art.name, func(t *testing.T) {
+			t.Parallel()
 			h := neuerHalter()
 			var fs []Fall
 			for i := range 3 {
@@ -434,9 +453,11 @@ func TestPlatzWirdBeiJedemAusgangFrei(t *testing.T) {
 // Z5: insgesamt höchstens so viele wie Plätze, speicherschwere zählen mit; bei einem Platz läuft
 // einer; ohne speicherschweren Fall wirkt allein die Gesamtzahl (Nr. 3, Nr. 7).
 func TestGesamtzahlZaehltSpeicherschwereMit(t *testing.T) {
+	t.Parallel()
 	for _, plaetze := range []int{1, 3, 5} {
 		for _, m := range []struct{ lint, bau, leicht int }{{2, 2, 0}, {0, 0, 7}, {2, 2, 4}} {
 			t.Run(strconv.Itoa(plaetze)+"-plaetze-"+strconv.Itoa(m.lint+m.bau)+"-schwer-"+strconv.Itoa(m.leicht)+"-leicht", func(t *testing.T) {
+				t.Parallel()
 				h := neuerHalter()
 				stufenweise(t, h, plaetze, plaetze, h.mischung(m.lint, m.bau, m.leicht))
 			})
@@ -446,6 +467,7 @@ func TestGesamtzahlZaehltSpeicherschwereMit(t *testing.T) {
 
 // Z5: der Nullwert von Plaetze bedeutet runtime.NumCPU(); der Lauf der Gegenproben setzt ihn nicht.
 func TestOhneAngabeGeltenSoVielePlaetzeWieKerne(t *testing.T) {
+	t.Parallel()
 	if got := standard().Plaetze; got != 0 {
 		t.Fatalf("standard().Plaetze = %d, erwartet 0", got)
 	}
@@ -457,8 +479,10 @@ func TestOhneAngabeGeltenSoVielePlaetzeWieKerne(t *testing.T) {
 // Z6: ein wartender speicherschwerer belegt keinen Gesamtplatz (Nr. 4): bei P Plätzen und weit mehr
 // gehaltenen speicherschweren stehen alle P-2 übrigen zugleich in den Fakes.
 func TestWartendeBelegenKeinenGesamtplatz(t *testing.T) {
+	t.Parallel()
 	for _, plaetze := range []int{3, 5} {
 		t.Run(strconv.Itoa(plaetze)+"-plaetze", func(t *testing.T) {
+			t.Parallel()
 			var fs []Fall
 			offen := map[string]bool{}
 			for i := range 120 {
@@ -504,72 +528,116 @@ func TestLeereFalllisteEndet(t *testing.T) {
 	h.keiner(t, ruheKurz, "ohne Fall")
 }
 
-// uhrVerstoesse nennt in einer Quelldatei jede Stelle, die eine eigene Frist oder Uhr anlegen kann:
-// ein Bezeichner aus context außerhalb von starteStroeme, einer aus time außer Second und Duration,
-// ein umbenannter Import beider. fristen zählt context.WithTimeout(context.Background(), frist).
-func uhrVerstoesse(fset *token.FileSet, datei *ast.File) (verstoesse []string, fristen int) {
-	for _, im := range datei.Imports {
-		if (im.Path.Value == `"context"` || im.Path.Value == `"time"`) && im.Name != nil {
-			verstoesse = append(verstoesse, fset.Position(im.Pos()).String()+": umbenannter Import "+im.Path.Value)
-		}
+// Die festgehaltenen Stellen stehen so, wie quelltext sie liefert: gofmt-Form ohne Kommentare und
+// Leerzeilen. Wer eine dieser Stellen ändert, liest die Zusage (SPEC-102, Begrenzung) und zieht den
+// Text hier nach.
+const (
+	festStarte = `func starte(frist time.Duration, dir string, env []string, name string, args ...string) (int, string, bool) {
+	code, out, _, abgelaufen := starteStroeme(frist, dir, env, false, name, args...)
+	return code, out, abgelaufen
+}`
+
+	festStarteStroeme = `func starteStroeme(frist time.Duration, dir string, env []string, getrennt bool, name string, args ...string) (code int, out, errOut string, abgelaufen bool) {
+	ctx, stop := context.WithTimeout(context.Background(), frist)
+	defer stop()
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.WaitDelay = 5 * time.Second
+	var buf, bufErr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &buf, &buf
+	if getrennt {
+		cmd.Stderr = &bufErr
+	}
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		return -1, buf.String(), bufErr.String(), true
+	}
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return 0, buf.String(), bufErr.String(), false
+	case errors.As(err, &ee):
+		return ee.ExitCode(), buf.String(), bufErr.String(), false
+	default:
+		return -1, err.Error(), "", false
+	}
+}`
+
+	festSpeicherschwer = `func speicherschwer(f Fall) bool { return f.Gate == gateLint || f.Bau != nil }`
+
+	// festPlaetze ist der Rest von fahre ab der Zuweisung an erg: Zahl und Reihenfolge der Plätze.
+	festPlaetze = `erg = make([]Ergebnis, len(fs))
+	plaetze := u.Plaetze
+	if plaetze == 0 {
+		plaetze = runtime.NumCPU()
+	}
+	sem := make(chan struct{}, plaetze)
+	schwer := make(chan struct{}, schwerePlaetze)
+	var wg sync.WaitGroup
+	for i := range fs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if speicherschwer(fs[i]) {
+				schwer <- struct{}{}
+				defer func() { <-schwer }()
+			}
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			erg[i] = fuehreFall(u, fs[i], dirs[i], tmps[i])
+		}()
+	}
+	wg.Wait()
+	return erg, nil
+}`
+)
+
+// quelltext liefert die Funktion name aus main.go ohne Kommentare und Leerzeilen.
+func quelltext(t *testing.T, name string) string {
+	t.Helper()
+	fset := token.NewFileSet()
+	datei, err := parser.ParseFile(fset, "main.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, d := range datei.Decls {
-		fd, istFunktion := d.(*ast.FuncDecl)
-		inStarte := istFunktion && fd.Name.Name == "starteStroeme"
-		ast.Inspect(d, func(k ast.Node) bool {
-			if c, ok := k.(*ast.CallExpr); ok && inStarte && istFristAusHintergrund(c) {
-				fristen++
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Name.Name == name {
+			var b strings.Builder
+			if err := format.Node(&b, fset, fd); err != nil {
+				t.Fatal(err)
 			}
-			s, ok := k.(*ast.SelectorExpr)
-			if !ok {
-				return true
+			var zeilen []string
+			for z := range strings.SplitSeq(b.String(), "\n") {
+				if strings.TrimSpace(z) != "" {
+					zeilen = append(zeilen, z)
+				}
 			}
-			paket, ok := s.X.(*ast.Ident)
-			if !ok {
-				return true
-			}
-			name := paket.Name + "." + s.Sel.Name
-			erlaubt := paket.Name != "context" && paket.Name != "time" ||
-				name == "time.Second" || name == "time.Duration" ||
-				inStarte && (name == "context.WithTimeout" || name == "context.Background")
-			if !erlaubt {
-				verstoesse = append(verstoesse, fset.Position(s.Pos()).String()+": "+name)
-			}
-			return true
-		})
+			return strings.Join(zeilen, "\n")
+		}
 	}
-	return verstoesse, fristen
+	t.Fatalf("main.go führt keine Funktion %s", name)
+	return ""
 }
 
-func istFristAusHintergrund(c *ast.CallExpr) bool {
-	if !istSelektor(c.Fun, "context", "WithTimeout") || len(c.Args) != 2 {
-		return false
+func gleichFest(t *testing.T, stelle, ist, fest string) {
+	t.Helper()
+	if ist != fest {
+		t.Errorf("%s weicht von der festgehaltenen Fassung ab; ist:\n%s", stelle, ist)
 	}
-	eltern, ok := c.Args[0].(*ast.CallExpr)
-	frist, istName := c.Args[1].(*ast.Ident)
-	return ok && istSelektor(eltern.Fun, "context", "Background") && istName && frist.Name == "frist"
 }
 
-func istSelektor(e ast.Expr, paket, name string) bool {
-	s, ok := e.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	p, ok := s.X.(*ast.Ident)
-	return ok && p.Name == paket && s.Sel.Name == name
-}
-
-// Z7: die Frist beginnt mit dem Prozess, nicht mit dem Warten (Nr. 6). Gelesen wird der Quelltext
-// ohne Tests: die einzige Frist ist die in starteStroeme aus seinem Parameter, und kein anderer
-// Bezeichner aus context oder time legt eine Uhr an. Ungeprüft: ein überdecktes fallFrist, eine
-// Zeitgrenze über ein anderes Paket oder Programm.
-func TestNurDerProzessHatEineFrist(t *testing.T) {
+// modulQuellen liest die Quelldateien des Moduls ohne Tests.
+func modulQuellen(t *testing.T) (*token.FileSet, []*ast.File) {
+	t.Helper()
 	eintraege, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	dateien, fristen := 0, 0
+	var dateien []*ast.File
 	for _, e := range eintraege {
 		n := e.Name()
 		if e.IsDir() || !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") {
@@ -579,14 +647,161 @@ func TestNurDerProzessHatEineFrist(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		dateien++
-		verstoesse, f := uhrVerstoesse(fset, datei)
-		fristen += f
-		for _, v := range verstoesse {
-			t.Errorf("eigene Frist oder Uhr: %s", v)
+		dateien = append(dateien, datei)
+	}
+	if len(dateien) < 10 {
+		t.Fatalf("%d Quelldateien gelesen, erwartet mindestens 10", len(dateien))
+	}
+	return fset, dateien
+}
+
+// deklarationen zählt je Name die Stellen, die ihn einführen: Konstante, Variable, Kurzdeklaration,
+// range, Parameter, Ergebnis, Feld, Funktion und Typ.
+func deklarationen(dateien []*ast.File) map[string]int {
+	anzahl := map[string]int{}
+	zaehle := func(namen ...ast.Expr) {
+		for _, n := range namen {
+			if id, ok := n.(*ast.Ident); ok {
+				anzahl[id.Name]++
+			}
 		}
 	}
-	if dateien < 10 || fristen != 1 {
-		t.Fatalf("%d Quelldateien gelesen und %d Fristen aus dem Parameter, erwartet mindestens 10 und 1", dateien, fristen)
+	for _, datei := range dateien {
+		ast.Inspect(datei, func(k ast.Node) bool {
+			switch x := k.(type) {
+			case *ast.ValueSpec:
+				for _, id := range x.Names {
+					zaehle(id)
+				}
+			case *ast.Field:
+				for _, id := range x.Names {
+					zaehle(id)
+				}
+			case *ast.AssignStmt:
+				if x.Tok == token.DEFINE {
+					zaehle(x.Lhs...)
+				}
+			case *ast.RangeStmt:
+				if x.Tok == token.DEFINE {
+					zaehle(x.Key, x.Value)
+				}
+			case *ast.FuncDecl:
+				zaehle(x.Name)
+			case *ast.TypeSpec:
+				zaehle(x.Name)
+			}
+			return true
+		})
+	}
+	return anzahl
+}
+
+// aufrufe zählt je Name der Menge seine Aufrufe und nennt jede Stelle, an der er anders steht als
+// in seiner Deklaration oder als gerufene Funktion.
+func aufrufe(fset *token.FileSet, dateien []*ast.File, menge ...string) (anzahl map[string]int, andere []string) {
+	anzahl = map[string]int{}
+	for _, datei := range dateien {
+		erlaubt := map[*ast.Ident]bool{}
+		ast.Inspect(datei, func(k ast.Node) bool {
+			switch x := k.(type) {
+			case *ast.FuncDecl:
+				erlaubt[x.Name] = true
+			case *ast.CallExpr:
+				if id, ok := x.Fun.(*ast.Ident); ok && slices.Contains(menge, id.Name) {
+					erlaubt[id] = true
+					anzahl[id.Name]++
+				}
+			case *ast.Ident:
+				if slices.Contains(menge, x.Name) && !erlaubt[x] {
+					andere = append(andere, fset.Position(x.Pos()).String()+": "+x.Name)
+				}
+			}
+			return true
+		})
+	}
+	return anzahl, andere
+}
+
+// fristVerstoesse nennt in einer Quelldatei jeden Weg zu einer weiteren Frist oder Uhr: ein Import
+// außerhalb der aufgezählten Pakete oder umbenannt, außerhalb von starteStroeme ein Bezeichner aus
+// context oder syscall, aus time außer Second und Duration, aus os/exec außer LookPath.
+func fristVerstoesse(fset *token.FileSet, datei *ast.File) (verstoesse []string) {
+	importe := []string{
+		"archive/tar", "bytes", "context", "crypto/sha256", "errors", "fmt", "io", "io/fs", "os", "os/exec",
+		"path", "path/filepath", "regexp", "runtime", "slices", "sort", "strconv", "strings", "sync",
+		"syscall", "time",
+	}
+	nur := map[string][]string{"context": nil, "syscall": nil, "time": {"Second", "Duration"}, "exec": {"LookPath"}}
+	for _, im := range datei.Imports {
+		if im.Name != nil || !slices.Contains(importe, strings.Trim(im.Path.Value, `"`)) {
+			verstoesse = append(verstoesse, fset.Position(im.Pos()).String()+": Import "+im.Path.Value)
+		}
+	}
+	for _, d := range datei.Decls {
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Name.Name == "starteStroeme" {
+			continue
+		}
+		ast.Inspect(d, func(k ast.Node) bool {
+			s, ok := k.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			paket, ok := s.X.(*ast.Ident)
+			if !ok {
+				return true
+			}
+			if namen, begrenzt := nur[paket.Name]; begrenzt && !slices.Contains(namen, s.Sel.Name) {
+				verstoesse = append(verstoesse, fset.Position(s.Pos()).String()+": "+paket.Name+"."+s.Sel.Name)
+			}
+			return true
+		})
+	}
+	return verstoesse
+}
+
+// Z7: die Frist beginnt mit dem Prozess, nicht mit dem Warten, und es gibt keine zweite (Nr. 6).
+// Gelesen wird der Quelltext ohne Tests: starte und starteStroeme sind die festgehaltenen, sonst
+// gilt fristVerstoesse, starte und starteStroeme stehen nur als Aufruf, und fallFrist ist einmal
+// deklariert. Ungeprüft: eine Zeitgrenze, die ein gestartetes Programm selbst setzt (Programm,
+// Argumente, Umgebung und Skripte der Aufrufe).
+func TestNurDerProzessHatEineFrist(t *testing.T) {
+	gleichFest(t, "starte", quelltext(t, "starte"), festStarte)
+	gleichFest(t, "starteStroeme", quelltext(t, "starteStroeme"), festStarteStroeme)
+	fset, dateien := modulQuellen(t)
+	for _, datei := range dateien {
+		for _, v := range fristVerstoesse(fset, datei) {
+			t.Errorf("Weg zu einer weiteren Frist oder Uhr: %s", v)
+		}
+	}
+	if _, andere := aufrufe(fset, dateien, "starte", "starteStroeme"); len(andere) != 0 {
+		t.Errorf("nicht als Aufruf: %v", andere)
+	}
+	if n := deklarationen(dateien)["fallFrist"]; n != 1 {
+		t.Errorf("fallFrist ist %d-mal deklariert, erwartet 1", n)
+	}
+}
+
+// Nr. 2: die Zahl der speicherschweren folgt weder Speicher noch Kernen und keiner Einstellung.
+// Gelesen wird der Quelltext: speicherschwer und der Rest von fahre ab den Plätzen sind die
+// festgehaltenen, schwerePlaetze und speicherschwer sind je einmal deklariert, und fahre steht nur
+// als der eine Aufruf. Ungeprüft: ein Aufbau um diesen Aufruf, der ihn mehrfach zugleich fährt.
+func TestZahlDerSpeicherschwerenWirdNichtAbgeleitet(t *testing.T) {
+	gleichFest(t, "speicherschwer", quelltext(t, "speicherschwer"), festSpeicherschwer)
+	fahrt := quelltext(t, "fahre")
+	_, rest, ok := strings.Cut(fahrt, "\terg = make(")
+	if !ok {
+		t.Fatalf("fahre weist erg nicht mit make zu:\n%s", fahrt)
+	}
+	gleichFest(t, "fahre ab erg", "erg = make("+rest, festPlaetze)
+	fset, dateien := modulQuellen(t)
+	deklariert := deklarationen(dateien)
+	for _, name := range []string{"schwerePlaetze", "speicherschwer"} {
+		if deklariert[name] != 1 {
+			t.Errorf("%s ist %d-mal deklariert, erwartet 1", name, deklariert[name])
+		}
+	}
+	anzahl, andere := aufrufe(fset, dateien, "fahre")
+	if anzahl["fahre"] != 1 || len(andere) != 0 {
+		t.Errorf("fahre: %d Aufrufe und %v, erwartet genau 1 Aufruf", anzahl["fahre"], andere)
 	}
 }
