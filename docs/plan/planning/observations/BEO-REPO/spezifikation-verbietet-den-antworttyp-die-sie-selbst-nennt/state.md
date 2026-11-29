@@ -1,1 +1,1 @@
-**Stand:** offen; Ursache behoben: Wortlaut `SPEC-118` Nr. 11, Referenzdienst und M2-Fixture als `text/plain` in `slice-text-antworten` (`TestTextRoundTrip`, `TestDurchstichM2`)
+**Stand:** offen (zweiter Fall `text/xml` beim `$metadata`, offene Entscheidungen Nr. 16); Ursache des ersten Falls behoben: Wortlaut `SPEC-118` Nr. 11, Referenzdienst und M2-Fixture als `text/plain` in `slice-text-antworten` (`TestTextRoundTrip`, `TestDurchstichM2`)

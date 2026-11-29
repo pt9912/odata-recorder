@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-record-replay
+**Fund:** Review (F-1) und Verifikation (V-1 bis V-3) des Handbuch-Kapitels fanden Geheimnisse, die unter den Vorgaben im Klartext im Datenverzeichnis stehen (Links im Body, Einzel-Property, `$batch` als JSON, `Location`); die Messung der ganzen Klasse ergab, dass `LH-QA-04` und `LH-FA-14` verletzt sind, während `make test-security` grün ist. Beleg: Reports `2026-11-29-slice-handbuch-record-replay-review`, `2026-11-29-slice-handbuch-record-replay-verifikation`, `2026-11-29-redaction-audit`; Plan §6 und §7.

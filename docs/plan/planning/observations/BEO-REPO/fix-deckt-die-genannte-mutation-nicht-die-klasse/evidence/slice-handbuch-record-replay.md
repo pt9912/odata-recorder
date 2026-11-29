@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-record-replay
+**Fund:** Der Fix zum Befund F-1 (HIGH) schrieb die Warnung zu den Links in Bodies. Die Klasse, zu der er gehört (Stellen, an denen ein Geheimnis unter den Vorgaben im Klartext steht), hat weitere Elemente: Einzel-Property ohne `$value` (V-1, HIGH), `$batch` als JSON (V-2), Benutzerangabe und Fragment in `Location` (V-3). Erst die Verifikation fand sie. Beleg: Report `2026-11-29-slice-handbuch-record-replay-verifikation` (*Review-Befunde gegen die Klasse*).
