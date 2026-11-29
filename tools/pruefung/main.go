@@ -168,8 +168,9 @@ func pruefeTest(u Umgebung, wurzel string, muster []string, stdout, stderr io.Wr
 // pruefeRace fährt `go test -race` über die Muster in wurzel (SPEC-122 Nr. 1): cgo ist nur für
 // diesen Aufruf eingeschaltet, kein -timeout und kein -failfast steht in den festen Argumenten,
 // und gofmt und go vet laufen nicht. Ein Exit-Code von go test ungleich 0 ist der Befund, ohne
-// Unterscheidung der Ursache; beide Ströme stehen vollständig im Befund, ohne zugesagte
-// Reihenfolge.
+// Unterscheidung der Ursache; beide Ströme stehen vollständig im Befund. Ohne Befund geht jeder
+// Strom unverändert auf denselben Strom, ungelesen und ungefiltert, dahinter `pruefung race: ok`
+// auf stdout. Eine Reihenfolge zwischen den Strömen ist in keinem Fall zugesagt.
 func pruefeRace(u Umgebung, wurzel string, muster []string, stdout, stderr io.Writer) int {
 	if fi, err := os.Stat(wurzel); err != nil || !fi.IsDir() {
 		_, _ = fmt.Fprintf(stderr, "Wurzel fehlt: %s\n", wurzel)
@@ -188,6 +189,8 @@ func pruefeRace(u Umgebung, wurzel string, muster []string, stdout, stderr io.Wr
 		_, _ = fmt.Fprintf(stderr, "go test -race:\n%s", l.alles())
 		return exitBefund
 	}
+	_, _ = io.WriteString(stdout, l.stdout)
+	_, _ = io.WriteString(stderr, l.stderr)
 	_, _ = fmt.Fprintln(stdout, "pruefung race: ok")
 	return exitOK
 }

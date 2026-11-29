@@ -265,6 +265,88 @@ func TestRaceMuster(t *testing.T) {
 	}
 }
 
+// Ohne Befund steht jeder Strom von go unverändert auf demselben Strom, auf stdout dahinter die
+// Zeile `pruefung race: ok` ohne eingefügtes Zeichen davor (SPEC-122 Nr. 1 und 10 a bis c).
+// Verglichen werden beide Ströme ganz.
+func TestRaceAusgabeOhneBefund(t *testing.T) {
+	tests := []struct {
+		name           string
+		rumpf          string
+		stdout, stderr string // was go schreibt
+	}{
+		{
+			"beide Ströme mit mehreren Zeilen",
+			`printf 'ok  \tm/a\t1.234s\n?   \tm/b\t[no test files]\n\nfremde\tZeile \t\r\n'; printf '# m/c\n\twarning: \303\244\n' >&2`,
+			"ok  \tm/a\t1.234s\n?   \tm/b\t[no test files]\n\nfremde\tZeile \t\r\n",
+			"# m/c\n\twarning: \xc3\xa4\n",
+		},
+		{"beide leer", "", "", ""},
+		{"nur stdout", `printf 'ok  \tm/a\t0.100s\n'`, "ok  \tm/a\t0.100s\n", ""},
+		{"nur stderr", `printf 'go: Meldung\n' >&2`, "", "go: Meldung\n"},
+		{"ohne Zeilenumbruch am Ende", `printf 'ok  \tm/a\t1s'; printf 'w' >&2`, "ok  \tm/a\t1s", "w"},
+		{"leere Zeilen am Ende", `printf 'a\n\n\n'; printf 'b\n\n' >&2`, "a\n\n\n", "b\n\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := neueWerkzeuge(t, "", tc.rumpf)
+			code, out, errText := fuehre(w.u, "race", t.TempDir())
+			if code != exitOK {
+				t.Fatalf("Exit %d, stderr %q", code, errText)
+			}
+			if want := tc.stdout + "pruefung race: ok\n"; out != want {
+				t.Errorf("stdout %q, erwartet %q", out, want)
+			}
+			if errText != tc.stderr {
+				t.Errorf("stderr %q, erwartet %q", errText, tc.stderr)
+			}
+		})
+	}
+}
+
+// Argumente, die die Ausgabe von go ändern, gehen an go; die Ausgabe geht durch und die Zeile
+// `pruefung race: ok` folgt auch dann (SPEC-122 Nr. 10 d).
+func TestRaceAusgabeMitArgumentenFuerGo(t *testing.T) {
+	for _, arg := range []string{"-v", "-json", "-run=X"} {
+		t.Run(arg, func(t *testing.T) {
+			w := neueWerkzeuge(t, "", `printf '{"Action":"pass"}\n--- PASS: X\n'`)
+			code, out, errText := fuehre(w.u, "race", t.TempDir(), arg)
+			want := "{\"Action\":\"pass\"}\n--- PASS: X\npruefung race: ok\n"
+			if code != exitOK || out != want || errText != "" {
+				t.Fatalf("Exit %d, stdout %q, stderr %q", code, out, errText)
+			}
+			call := "go test -race -count=1 -trimpath -buildvcs=false " + arg
+			if got := w.aufrufe(t); strings.Join(got, "|") != call {
+				t.Fatalf("Aufrufe %v, erwartet [%s]", got, call)
+			}
+		})
+	}
+}
+
+// Ein Befund ohne jede Ausgabe bleibt ein Befund: allein die Kopfzeile auf stderr, nichts auf
+// stdout (SPEC-122 Nr. 10 f).
+func TestRaceBefundOhneAusgabe(t *testing.T) {
+	// Der Name geht in den Pfad des Logs, den die Shell liest, und trägt daher kein `$`.
+	for name, rumpf := range map[string]string{"Exit 1": "exit 1", "Signal": "kill -KILL $$"} {
+		t.Run(name, func(t *testing.T) {
+			w := neueWerkzeuge(t, "", rumpf)
+			code, out, errText := fuehre(w.u, "race", t.TempDir())
+			if code != exitBefund || out != "" || errText != "go test -race:\n" {
+				t.Fatalf("Exit %d, stdout %q, stderr %q", code, out, errText)
+			}
+		})
+	}
+}
+
+// `pruefung test` gibt bei grünem Lauf allein seine Zeile aus, auch wenn gofmt, go vet und go test
+// auf stderr oder go auf stdout schreiben (SPEC-122 Nr. 1, SPEC-036).
+func TestTestGruenGibtAlleinOkAus(t *testing.T) {
+	w := neueWerkzeuge(t, `echo "gofmt-Meldung" >&2`, `printf 'ok  \tm/a\t1s\n'; echo "go-Meldung" >&2`)
+	code, out, errText := fuehre(w.u, "test", t.TempDir())
+	if code != exitOK || out != "pruefung test: ok\n" || errText != "" {
+		t.Fatalf("Exit %d, stdout %q, stderr %q", code, out, errText)
+	}
+}
+
 // Das Kind läuft mit CGO_ENABLED=1, ob der Aufrufer 0 trägt oder den Wert leer setzt, und erbt
 // den Rest der Umgebung.
 func TestRaceSetztCgo(t *testing.T) {

@@ -142,6 +142,21 @@ nicht die Antwort.
 
 **Maß der Negative:** ohne dauerhaften Fänger nach der Lieferung sind Z9 bis Z15 (Z15 zur Hälfte), Z18 und Z19; sie hält der Beleg des Slice oder das Review. Grund: sie betreffen den Übergang einmal oder eine Laufzeit, die an Maschine und Last hängt (`SPEC-122` Nr. 9, 11 i).
 
+**Gesehen, Schritt 1** (Implementer, 2026-11-29; je Mutation ein Lauf von `go test -count=1 -run 'Race|TestTest'` in `tools/pruefung/`, Container mit 4 CPUs und 4 GiB ohne Netz; alle deterministisch, ohne Detektor):
+
+| Nr. | Mutation | rot |
+|---|---|---|
+| Z1 | stdout verworfen; nur Zeilen mit `ok`; leere Zeilen am Ende beschnitten | `TestRaceAusgabeOhneBefund` (die ersten beiden dazu `TestRaceAusgabeMitArgumentenFuerGo`) |
+| Z2 | stderr verworfen; stderr nach stdout | `TestRaceAusgabeOhneBefund` |
+| Z3 | `pruefung race: ok` vor der Ausgabe; Zeilenumbruch eingefügt | `TestRaceAusgabeOhneBefund`, `TestRaceAusgabeMitArgumentenFuerGo` |
+| Z4 | leere Ausgabe ist Befund; stderr bei Exit 0 ist Befund | `TestRaceAusgabeOhneBefund` (die erste dazu `TestRaceOhneBefund`, `TestRaceMuster`, `TestRaceSetztCgo`) |
+| Z5 | Befund auch nach stdout; Befund ohne Ausgabe ist Exit 0 | `TestRaceBefund`, `TestRaceBefundDurchSignal`; `TestRaceBefundOhneAusgabe` |
+| Z6 | `-timeout=20m` fest; `-v` fest; erstes Argument verschluckt; `ok` fehlt bei Argument mit Strich | `TestRaceMuster`, `TestRaceOhneBefund`, `TestRaceAusgabeMitArgumentenFuerGo` |
+| Z7 | Ausgabe verworfen | Fall 34 (`race/ohne-rennen`: Ausgabe nennt `ok  \twegwerf/src/hexagon/sauber\t` nicht); mit der Ausgabe sind die Fälle 34 bis 36 grün |
+| Z8 | `pruefung test` reicht die Ausgabe durch | `TestTestGruenGibtAlleinOkAus` |
+
+Die Fälle 34 bis 36 liefen dabei allein, über `fahre(standard(), raceFaelle(), …)` im Image von `RACE_IMAGE`, nicht über die Stufe `gegenproben`; die Stufe fährt der Integrationsschritt.
+
 **Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu gesucht (Planner, 2026-11-29, `cc08350f`): dieselben Leser, kein neuer für die Ausgabe. `src/bootstrap/` ist seit dem Stand der Messung (`f5ea0b74`) unverändert (387 Testfunktionen). Mit Dateiname nennen ein Test des Pakets: `SPEC-041` (`admin_sicherheit_test.go`, bleibt nach Nr. 11 b), `SPEC-042` (`vertrag_http_test.go`, `abnahme_*_test.go`) und die Spezifikation bei `SPEC-048` (`absturz_test.go`).
 
 - *Ausgabe `pruefung race`:* `tools/pruefung/main_test.go` (`TestRaceOhneBefund` und die Tabelle der Ausgänge verlangen `pruefung race: ok`), `tools/gegenproben/faelle.go` (Fall `race/ohne-rennen`, `WantText`), `SPEC-122` Nr. 1, `SPEC-102` (Fälle 34 bis 36), `SPEC-217` (Vorprobe, Beleg eines Laufs). Unter `tests/` und `src/` liest kein Treffer die Ausgabe; die Fundstellen dort nennen `make test-race` als Fänger.

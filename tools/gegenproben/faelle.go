@@ -543,7 +543,8 @@ func raceFaelle() []Fall {
 			Name: "race/ohne-rennen", Gate: gatePruefung, Argumente: wurzel,
 			Wegwerfmodul: true,
 			Neu:          wegwerfModul(saubererZaehler("src/hexagon/sauber")),
-			WantText:     []string{"pruefung race: ok"},
+			// Die Zeile des Pakets, wie go sie schreibt, ohne die Laufzeit (SPEC-122 Nr. 1).
+			WantText: []string{"pruefung race: ok", "ok  \t" + wegwerfName + "/src/hexagon/sauber\t"},
 		},
 		{
 			Name: "race/rennen-in-jedem-teilbaum", Gate: gatePruefung, Argumente: wurzel,
