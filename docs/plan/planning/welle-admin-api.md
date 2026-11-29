@@ -107,11 +107,11 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 **Stand der Vorbereitung** (Planner, 2026-11-29; ohne Gate-Lauf, ohne Move; die Welle ist nicht geschlossen):
 
 - `make gates` auf `main` bei `15ba4862` ist grün (CI [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), frischer Runner; gelesen ist das Ergebnis des Jobs, nicht sein Log). Darin laufen die Kriterien M6-Test, Sicherheitsnachweis, `LH-FA-18` ohne Token, Begrenzung (`TestAdminAbweisenBegrenzt`) und Kataloge-Gate. Der Stand der Closure braucht seinen eigenen Lauf.
-- `make gegenproben` grün: erfüllt für den Stand `37a793e0` (Planner, 2026-11-29: 236 Fälle, 0 rot, Stempel `d5b7dae7`; [slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md) §7); ändert ein Merge vor der Closure eine Eingabe der Prüfsumme, braucht der Stand der Closure einen neuen Lauf.
+- `make gegenproben` grün: erfüllt für den Stand `37a793e0` (Planner, 2026-11-29: 236 Fälle, 0 rot, Stempel `d5b7dae7`; [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) §7); ändert ein Merge vor der Closure eine Eingabe der Prüfsumme, braucht der Stand der Closure einen neuen Lauf.
 - Archivierung: die Sperre `[haenger]` ist aufgelöst (92 Evidence-Dateien nennen ihre Reports mit Kennung ohne Pfad und Endung); `archive-welle --vorschau welle-admin-api` meldet danach allein `[ergebnisnotiz]` und `[kein-plan]`. Vorschau: 24 Mitglieder, 10 wellenlose Slices, 69 Review-Reports. Die wellenlosen nimmt die Welle, die zuerst schließt.
 - Bausteine der Results-Notiz: §7.
 
-**Stand je Kriterium** (Planner, 2026-11-29, nach der Closure von [slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md); gelesen, kein eigener Lauf):
+**Stand je Kriterium** (Planner, 2026-11-29, nach der Closure von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md); gelesen, kein eigener Lauf):
 
 | Kriterium (§3) | Stand | Was fehlt |
 |---|---|---|

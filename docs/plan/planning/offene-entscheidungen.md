@@ -2,7 +2,7 @@
 
 **Art dieses Dokuments:** die Adresse für Entscheidungen, die an keinem Slice und an keiner offenen Welle hängen (`AGENTS.md` §3.13). Jede Zeile ist eine Frage, kein Auftrag. Wer liest: der User, und der Planner beim Schnitt eines Slice, der den Gegenstand berührt, sowie bei jeder Welle-Closure. Mit der Antwort verlässt die Zeile die Datei; die Antwort steht dann in dem Artefakt, das sie trägt. Schweigen gilt nicht als Zustimmung.
 
-Stand: 2026-11-29, übernommen aus §6 von [slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md) und dabei gegen den Bestand gelesen.
+Stand: 2026-11-29, übernommen aus §6 von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) und dabei gegen den Bestand gelesen.
 
 | Nr. | Frage an den User | Was heute gilt | Geber |
 |---|---|---|---|

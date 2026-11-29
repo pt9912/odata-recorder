@@ -61,7 +61,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 
 | Punkt | Stand | Wer |
 |---|---|---|
-| `make gegenproben` grün | erfüllt für `37a793e0`: 236 Fälle, 0 rot, Stempel `d5b7dae7` ([slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md) §7); das Soll von 120 s hält nicht (215 s), es ist keine Abnahmebedingung. Ändert sich eine Eingabe der Prüfsumme, braucht der Abnahmestand einen neuen Lauf | Integrationsschritt |
+| `make gegenproben` grün | erfüllt für `37a793e0`: 236 Fälle, 0 rot, Stempel `d5b7dae7` ([slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) §7); das Soll von 120 s hält nicht (215 s), es ist keine Abnahmebedingung. Ändert sich eine Eingabe der Prüfsumme, braucht der Abnahmestand einen neuen Lauf | Integrationsschritt |
 | [slice-race-laufzeit](open/slice-race-laufzeit.md) in `done/` | liegt in `open/`; die Eichung als Start-Bedingung ist erfüllt | Planner, Implementer |
 | Closure [welle-betrieb](welle-betrieb.md) | offen (§2 dort) | Planner |
 | Closure [welle-admin-api](welle-admin-api.md) | offen (§3 dort) | Planner nach welle-betrieb |
