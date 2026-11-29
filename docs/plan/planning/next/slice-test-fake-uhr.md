@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-216` Nr. 4 c (die Frist ist bei Erreichen abgelaufen, Gleichheit eingeschlossen) und Nr. 14 a (Zeit über die Uhr). Der Slice ändert keine Stelle.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig `slice-test-fake-uhr`, Worktree `/Development/odata-recorder-wt-uhr`; der Zweig entsteht von `main` nach den Start-Commits, der Start liegt auf `main`)
 
 **Autor:** pt9912 (Planner, nach dem roten CI-Lauf auf `main`). **Datum:** 2026-11-29.
 
