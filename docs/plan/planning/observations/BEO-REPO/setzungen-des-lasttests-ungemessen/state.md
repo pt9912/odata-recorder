@@ -1,1 +1,1 @@
-**Stand:** offen; Adresse: Architect (`SPEC-216` Nr. 16 g: für `mock` liegen vier gültige Läufe vor, für `replay` zwei)
+**Stand:** offen; Adresse: Architect (`SPEC-216` Nr. 16 g: für `mock` liegen sechs gültige Läufe vor, für `replay` vier; der Trigger von drei je Betriebsart ist für beide erreicht, die Prüfung ist nicht erfolgt). Zählung: Punkt L-1 des Berichts `2026-11-29-lasttest-abnahme-verifikation`.

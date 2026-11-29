@@ -272,7 +272,16 @@ Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis
 | `replay` | 10,613 ms und 10,399 ms | 10,613 ms | 0 und 0 von je 13200 | darunter |
 | `mock` | 31,509 ms und 32,648 ms | 32,648 ms | 0 und 0 von je 13200 | darunter |
 
-Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer Aufruf ist kein Kriterium der Welle (für M7 ist er entschieden, §4, 2026-11-29, Nr. 1). Die Bedingung der Auflösung von [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md) ist geprüft: `git diff 9c3f5f10 ce6736cb -- src tests` ist leer.
+Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer Aufruf ist kein Kriterium der Welle (für M7 war er entschieden, §4, 2026-11-29, Nr. 1, und ist gefahren, Absatz darunter). Die Bedingung der Auflösung von [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md) ist geprüft: `git diff 9c3f5f10 ce6736cb -- src tests` ist leer.
+
+**Lasttest am Abnahmestand** (ein Aufruf `abnahme` auf `0b78c3fe`, 2026-11-29 von 16:14:30 bis 17:03:29, Messender Verifier; Host mit 20 Kernen, Last 1,96 vor und 2,20 nach dem Lauf; Bericht `2026-11-29-lasttest-abnahme-verifikation`, Urteil `abnahme=ja grund=ok`):
+
+| Betriebsart | p95 des Gesamtspans, Läufe 1 und 2 | Urteilswert | Fehler | Ziel 100 ms |
+|---|---|---|---|---|
+| `replay` | 10,413 ms und 10,451 ms | 10,451 ms | 0 und 0 von je 13200 | darunter |
+| `mock` | 32,407 ms und 32,024 ms | 32,407 ms | 0 und 0 von je 13200 | darunter |
+
+Die Zahlen gelten für `0b78c3fe`; ändert sich Produktcode, sind sie wieder älter. Aus dem Abstand zur Messung auf `9c3f5f10` folgt keine Aussage über eine Änderung der Laufzeit. **Offen, Adresse Architect:** die Prüfung der Setzungen des Lasttests (`SPEC-216` Nr. 16 g, drei gültige Läufe der Abnahme je Betriebsart); ihr Trigger ist mit diesem Aufruf auch für `replay` erreicht (`BEO-REPO/setzungen-des-lasttests-ungemessen`). Sie ist kein Kriterium der Welle.
 
 **Trigger-Audit** (Planner, 2026-11-28):
 
