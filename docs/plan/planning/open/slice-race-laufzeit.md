@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-122` Nr. 1 (Ausgabe ohne Befund), Nr. 5 (Zeitgrenze bleibt; Abstand), Nr. 6, 9, 10 und 11 (Aufteilung) · `SPEC-102` (Fall 34) · `SPEC-217` Nr. 5 d · `SPEC-048` Nr. 1 und `SPEC-049` Nr. 1 (Ablage: ein Testpaket des Composition Root statt allein `src/bootstrap/`) · wandern die Tests `TestVertrag…`, zieht der liefernde Commit `SPEC-042` nach (`SPEC-122` Nr. 11 g). Vom Architect vor dem Code geschrieben (§6).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig `slice-race-laufzeit`)
 
 **Autor:** pt9912 (Planner). **Datum:** 2026-11-28.
 
@@ -81,7 +81,8 @@ nicht die Antwort.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `harness/vertraege/SPEC-122-test-race.md`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/vertraege/SPEC-217-ci.md`, `spec/spezifikation.md` | update (Architect, vor dem Code); *Stand*-Zeilen „Nicht geliefert“ nimmt der liefernde Commit heraus | Ausgabe ohne Befund samt Randformen; Regeln der Aufteilung; Fall 34; Ablage; `SPEC-102` *Eingaben* um `tools/katalog` (§1, *Übernimmt außerdem*) |
+| `harness/vertraege/SPEC-122-test-race.md`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/vertraege/SPEC-217-ci.md`, `spec/spezifikation.md` | update (Architect, vor dem Code); *Stand*-Zeilen „Nicht geliefert“ nimmt der liefernde Commit heraus | Ausgabe ohne Befund samt Randformen; Regeln der Aufteilung; Fall 34; Ablage |
+| `harness/vertraege/SPEC-102-gegenproben.md` *Eingaben* | update (Architect, vor dem Handoff; §6) | der Eintrag `tools/katalog` (§1, *Übernimmt außerdem*); keine Randform des Vertrags dieses Slice |
 | `tools/pruefung/main.go`, `tools/pruefung/main_test.go` | update | `pruefung race` reicht die Ausgabe von `go test` bei Exit 0 durch (`SPEC-122` Nr. 1, 10) |
 | `tools/gegenproben/faelle.go` (samt Test) | update | Fall 34 verlangt die Zeile des Pakets |
 | `src/bootstrap/*_test.go`, neue Verzeichnisse unter `src/bootstrap/`, ggf. ein Hilfspaket dort | move (kein Umbau) | Aufteilung nach `SPEC-122` Nr. 11 |
@@ -141,7 +142,7 @@ nicht die Antwort.
 
 **Maß der Negative:** ohne dauerhaften Fänger nach der Lieferung sind Z9 bis Z15 (Z15 zur Hälfte), Z18 und Z19; sie hält der Beleg des Slice oder das Review. Grund: sie betreffen den Übergang einmal oder eine Laufzeit, die an Maschine und Last hängt (`SPEC-122` Nr. 9, 11 i).
 
-**Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu zu suchen:
+**Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu gesucht (Planner, 2026-11-29, `cc08350f`): dieselben Leser, kein neuer für die Ausgabe. `src/bootstrap/` ist seit dem Stand der Messung (`f5ea0b74`) unverändert (387 Testfunktionen). Mit Dateiname nennen ein Test des Pakets: `SPEC-041` (`admin_sicherheit_test.go`, bleibt nach Nr. 11 b), `SPEC-042` (`vertrag_http_test.go`, `abnahme_*_test.go`) und die Spezifikation bei `SPEC-048` (`absturz_test.go`).
 
 - *Ausgabe `pruefung race`:* `tools/pruefung/main_test.go` (`TestRaceOhneBefund` und die Tabelle der Ausgänge verlangen `pruefung race: ok`), `tools/gegenproben/faelle.go` (Fall `race/ohne-rennen`, `WantText`), `SPEC-122` Nr. 1, `SPEC-102` (Fälle 34 bis 36), `SPEC-217` (Vorprobe, Beleg eines Laufs). Unter `tests/` und `src/` liest kein Treffer die Ausgabe; die Fundstellen dort nennen `make test-race` als Fänger.
 - *Paket `src/bootstrap` und seine Testnamen:* `Dockerfile` (`go test -c ./src/bootstrap` in zwei Stufen), `tools/harness/test-contract.sh` und `tools/harness/test-security.sh` (rufen `bootstrap.test` mit Testnamen), `SPEC-041`, `SPEC-042` und weitere Verträge, die `src/bootstrap` nennen (`grep -rl 'src/bootstrap' harness/vertraege`), die Spezifikation (10 Zeilen mit dem Pfad), `.a-check.yml`, `.golangci.yml`, `tools/katalog/quellen.go` (liest `konfig*.go`, keine Tests), die Fänger-Spalten geschlossener Pläne (bleiben stehen).
@@ -157,6 +158,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 2. Die Fragen aus §6 sind beantwortet, `SPEC-122` und `SPEC-102` sind auf `main` geändert, das Raster hat keine offene Zelle (`AGENTS.md` §3.12, §3.16).
 3. **Die Eichung zuerst:** [slice-gegenproben-eichung](../done/slice-gegenproben-eichung.md) liegt in `done/` und ist in `main`, und `harness/gegenproben.stempel` ist nach dem grünen Lauf committet (Entscheidung des Users vom 2026-11-29, [welle-betrieb](../welle-betrieb.md) §4; der Lauf nach seiner Entscheidung vom 2026-11-28 wurde ohne Fallergebnis abgebrochen). Der Planner trägt beim Start Stand, Ergebnis und Last dieses Laufs hier ein. **Stand** (Planner, 2026-11-29): Lauf auf `37a793e0` grün und gültig, 236 Fälle, 0 rot, 215 s, Last (1 Minute) 9,43 vor und 18,49 nach dem Lauf bei 20 Kernen, Stempel `d5b7dae7`; erfüllt, sobald die Closure jenes Slice in `main` liegt. Der Slice ändert Eingaben der Prüfsumme; der Lauf seines Integrationsschritts wird gemessen (Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)).
 4. Kein anderer Slice in `in-progress/` ändert Tests in `src/bootstrap/` (Vergleich der Pfade beim Start).
+
+**Start geprüft** (Planner, 2026-11-29, `main` bei `cc08350f`): 1. erfüllt, [slice-ci-github-actions](../done/slice-ci-github-actions.md) liegt in `done/`. 2. erfüllt: die sieben Fragen tragen einen Ausgang, der Vertrag liegt als `17669e3c` auf `main`, keine Zelle des Rasters ist leer. 3. erfüllt: die Closure der Eichung liegt in `main` (`cc08350f`), der Stempel ist `d5b7dae7`, und seither hat sich keine Eingabe der Prüfsumme geändert. 4. erfüllt: `in-progress/` führt keinen Slice und es besteht kein zweiter Arbeitsbaum; der Zweig `adr-gate-laufzeit` (pausierter Versuch, ein Fragment unter `harness/mk/`) berührt `src/bootstrap/` nicht.
 
 **Größe und Block** (Planner, 2026-11-28, vor dem Code): **kein Block** der Größenmarke; `make groessenmarke` misst diesen Plan nicht. Grund ist die Geltungsgrenze in `SPEC-128` Nr. 2: von den 19 Zeilen der Tabelle in §3 tragen 8 einen Test mit Code oder einen Fall der Gegenprobe als Fänger (Z1 bis Z8), 11 einen Lauf von Hand, die Ausgabe eines Gates oder das Review (Z9 bis Z19). Die Fänger sind damit überwiegend keine Tests mit Code; der Slice liefert keinen Messpunkt. Hinzu kommt, ohne eigenes Gewicht: die Messung fährt mit `--no-renames` und zählte jede umgezogene Zeile als Löschung und Einfügung (mehrere tausend), sagte also über die Größe der Arbeit nichts. Zur Einschätzung der Größe bleibt die Rechnung des Architect: *a* = 0, *b* = 19, *f* = 0, *p* rund 15 (Gate-Programm), *S* = 1535, nach `SPEC-128` Nr. 1 wäre die Marke 2100, **unter der Schnittgrenze**; vor dem Code wird nicht geschnitten. Ein Schnitt beim Handoff ist nicht vorab benannt, da ohne Block keine Marke reißt (`AGENTS.md` §3.14). Schritt 1 (die Ausgabe je Paket, `tools/`) ist eigener Commit und für sich lieferbar; darauf baut die erste Rückführung.
 
@@ -222,13 +225,15 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 - Ein Paket erreicht die 10 Minuten, bevor der Slice liefert; `make gates` wird dann dort rot. Kein stilles Rot: Befund an den Planner, Carveout oder Vorziehen. — **Ausgang:** offen.
 - Der Slice wartet nach Start-Bedingung 3 auf [slice-gegenproben-eichung](../done/slice-gegenproben-eichung.md) in `done/`; endet deren Lauf grün, aber ungültig, geht sie nicht ohne weiteren Schritt dorthin (§6 dort, *Grün, aber ungültig*); er ist eine Bedingung von M7. — **Ausgang:** entfallen (Planner, 2026-11-29): der Lauf war grün und gültig, jener Slice schließt.
 - Die Hilfen, die umziehende Dateien aus bleibenden brauchen, sind mehr als die Textsuche zeigt, und weniger lässt sich umziehen als nötig; auch verlangt Lint an einem Hilfspaket (Nicht-Test-Datei) mehr als an Testdateien. — **Ausgang:** offen, Adresse Implementer: erreicht kein Schnitt nach Nr. 11 die 350 s, gilt die Rückführung `in-progress` → `open` mit den Zahlen; keine Ausnahme im Lint.
+- `SPEC-102` *Eingaben* nennt `tools/katalog` noch nicht (§1, *Übernimmt außerdem*). Der Satz ist keine Randform des Vertrags dieses Slice und hält den ersten Code-Commit nicht auf. — **Ausgang:** offen, Adresse Architect, vor dem Handoff.
+- Ein gleichzeitig laufender Slice legt Testdateien in `src/bootstrap/` an oder ändert sie (am 2026-11-29 nennen die Pläne von [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) solche); sein Merge trifft dann umgezogene Dateien oder Hilfen, und die Liste nach `SPEC-122` Nr. 11 h und die Zeiten aus DoD Punkt 2 gelten für einen alten Stand. — **Ausgang:** offen, Adresse Planner (Vergleich der Pfade beim Start jenes Slice) und Implementer (`git merge main` vor dem Handoff, Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); Liste und Läufe am gemergten Stand).
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Offen; der Slice ist noch nicht begonnen.
+Offen; der Slice ist in Arbeit.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -237,9 +242,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** eine Sub-Area, `*` (Kürzel `REPO`); alle berührten Sub-Areas GF.
 
-**Vorgelagert — offene Beobachtungen sichten** (Planner, 2026-11-28; Zähler: Dateien unter `evidence/`):
+**Vorgelagert — offene Beobachtungen sichten** (Planner, 2026-11-28, Zähler beim Start am 2026-11-29 nachgelesen: Dateien unter `evidence/`):
 
-- `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (4×): Gegenstand dieses Slice (Ausgang *geplant*).
+- `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (5×): Gegenstand dieses Slice (Ausgang *geplant*).
 - `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (3×): Risiko in §6; offen, den Ausgang weist die nächste Welle-Closure zu.
 - `zeitbudget-der-kette-ohne-messung-nach-neuem-ziel` (1×), `test-nicht-wiederholbar-im-selben-container` (1×): Hinweis für die Wiederholläufe der Messung.
+- `image-tag-race-von-allen-worktrees-geteilt` (2×): der Slice baut die Stufe `race` aus einem Worktree; jeder Bau läuft unter der Sperre der schweren Läufe (Nr. 1 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)), und ein Lauf am Image beachtet Nr. 8 dort (eingebackenes `src/`, nach dem Umzug mit alten Dateien).
+- `test-export-in-eigener-datei-verletzt-testpackage` (1×), `lint-anpassung-verengt-den-faenger` (1×): treffen das Hilfspaket nach `SPEC-122` Nr. 11 d.
 - Ab der Schwelle mit Träger: `test-fremden-pakets-flackert-unter-last` (geplant in `slice-test-flackern`, dort geliefert), `nebenlaeufiger-lauf-nur-im-glueck-gruen` und `laufzeitmessung-widerspricht-sich-unter-last` (verkörpert in `AGENTS.md` §3.10), `nullprobe-grenze-unter-der-paketlaufzeit` (geplant in `slice-mutationslauf-modulwurzel`), `gate-lauf-stufen-aus-dem-schicht-cache` (verkörpert, seit welle-betrieb).
