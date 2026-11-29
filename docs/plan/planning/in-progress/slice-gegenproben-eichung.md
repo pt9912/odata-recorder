@@ -96,6 +96,9 @@ Tabelle *Zusage · Fänger* zur *Begrenzung* (`AGENTS.md` §3.15; Architect, 202
 pfad: tools/gegenproben
 produktcode: 30
 fakes: 0
+basis: 63460a8b
+schaetzung: 695
+marke: 1000
 ```
 
 ## 4. Trigger
