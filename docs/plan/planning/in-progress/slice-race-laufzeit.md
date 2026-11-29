@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-06` (Reproduzierbarkeit der Prüfläufe), `LH-RB-03` (Entwicklung und Ausführung in Docker-basierten CI-Umgebungen), [ADR-0007](../../adr/0007-race-detektor-im-gate.md) (Race-Detektor als Gate; Re-Evaluierungs-Trigger: ein Paket erreicht die 10 Minuten), [ADR-0001](../../adr/0001-implementierungssprache-go.md), Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
 
-**Berührte Spec-Stellen:** `SPEC-122` Nr. 1 (Ausgabe ohne Befund), Nr. 5 (Zeitgrenze bleibt; Abstand), Nr. 6, 9, 10 und 11 (Aufteilung) · `SPEC-102` (Fall 34) · `SPEC-217` Nr. 5 d · `SPEC-048` Nr. 1 und `SPEC-049` Nr. 1 (Ablage: ein Testpaket des Composition Root statt allein `src/bootstrap/`) · wandern die Tests `TestVertrag…`, zieht der liefernde Commit `SPEC-042` nach (`SPEC-122` Nr. 11 g). Vom Architect vor dem Code geschrieben (§6).
+**Berührte Spec-Stellen:** `SPEC-122` Nr. 1 (Ausgabe ohne Befund), Nr. 5 (Zeitgrenze bleibt; Abstand), Nr. 6, 9, 10 und 11 (Aufteilung) · `SPEC-102` (Fall 34, *Eingaben*) · `SPEC-217` Nr. 5 d · `SPEC-048` Nr. 1 und `SPEC-049` Nr. 1 (Ablage: ein Testpaket des Composition Root statt allein `src/bootstrap/`) · wandern die Tests `TestVertrag…`, zieht der liefernde Commit `SPEC-042` nach (`SPEC-122` Nr. 11 g). Vom Architect vor dem Code geschrieben (§6).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig `slice-race-laufzeit`)
@@ -42,7 +42,7 @@ Die Zeit je Paket fehlt, weil `pruefung race` die Ausgabe von `go test` bei grü
 
 **Übernimmt:** von [slice-ci-github-actions](../done/slice-ci-github-actions.md) (§6, *Paketlaufzeit*): `src/bootstrap` liegt in zwei Vorproben über der Schwelle von 450 s (`SPEC-217` Nr. 5 c), und der Abstand zu den zehn Minuten je Paket auf dem Runner ist unbekannt. Gelesen wird er aus dem Log eines Laufs der CI, sobald die Ausgabe je Paket geliefert ist (§5).
 
-**Übernimmt außerdem** von [slice-gegenproben-eichung](../done/slice-gegenproben-eichung.md) (§6, Nebenbefund der Verifikation; Planner, 2026-11-29): `SPEC-102` *Eingaben* nennt `tools/katalog` nicht, `tools/harness/gegenproben-eingabe.sh` führt es in der Prüfsumme. Der Architect zieht den Satz beim nächsten Schreiben an `SPEC-102` für diesen Slice nach (vor dem Handoff; die Datei ist keine Eingabe der Prüfsumme).
+**Übernimmt außerdem** von [slice-gegenproben-eichung](../done/slice-gegenproben-eichung.md) (§6, Nebenbefund der Verifikation; Planner, 2026-11-29): die Aufzählung in `SPEC-102` *Eingaben* führt `tools/katalog/` wie die Prüfsumme in `tools/harness/gegenproben-eingabe.sh` (Architect, 2026-11-29, vor dem Code; die Vertragsdatei ist keine Eingabe der Prüfsumme).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -82,7 +82,7 @@ nicht die Antwort.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `harness/vertraege/SPEC-122-test-race.md`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/vertraege/SPEC-217-ci.md`, `spec/spezifikation.md` | update (Architect, vor dem Code); *Stand*-Zeilen „Nicht geliefert“ nimmt der liefernde Commit heraus | Ausgabe ohne Befund samt Randformen; Regeln der Aufteilung; Fall 34; Ablage |
-| `harness/vertraege/SPEC-102-gegenproben.md` *Eingaben* | update (Architect, vor dem Handoff; §6) | der Eintrag `tools/katalog` (§1, *Übernimmt außerdem*); keine Randform des Vertrags dieses Slice |
+| `harness/vertraege/SPEC-102-gegenproben.md` *Eingaben* | update (Architect, vor dem Code; §6) | der Eintrag `tools/katalog` (§1, *Übernimmt außerdem*); keine Randform des Vertrags dieses Slice |
 | `tools/pruefung/main.go`, `tools/pruefung/main_test.go` | update | `pruefung race` reicht die Ausgabe von `go test` bei Exit 0 durch (`SPEC-122` Nr. 1, 10) |
 | `tools/gegenproben/faelle.go` (samt Test) | update | Fall 34 verlangt die Zeile des Pakets |
 | `src/bootstrap/*_test.go`, neue Verzeichnisse unter `src/bootstrap/`, ggf. ein Hilfspaket dort | move (kein Umbau) | Aufteilung nach `SPEC-122` Nr. 11 |
@@ -225,7 +225,7 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 - Ein Paket erreicht die 10 Minuten, bevor der Slice liefert; `make gates` wird dann dort rot. Kein stilles Rot: Befund an den Planner, Carveout oder Vorziehen. — **Ausgang:** offen.
 - Der Slice wartet nach Start-Bedingung 3 auf [slice-gegenproben-eichung](../done/slice-gegenproben-eichung.md) in `done/`; endet deren Lauf grün, aber ungültig, geht sie nicht ohne weiteren Schritt dorthin (§6 dort, *Grün, aber ungültig*); er ist eine Bedingung von M7. — **Ausgang:** entfallen (Planner, 2026-11-29): der Lauf war grün und gültig, jener Slice schließt.
 - Die Hilfen, die umziehende Dateien aus bleibenden brauchen, sind mehr als die Textsuche zeigt, und weniger lässt sich umziehen als nötig; auch verlangt Lint an einem Hilfspaket (Nicht-Test-Datei) mehr als an Testdateien. — **Ausgang:** offen, Adresse Implementer: erreicht kein Schnitt nach Nr. 11 die 350 s, gilt die Rückführung `in-progress` → `open` mit den Zahlen; keine Ausnahme im Lint.
-- `SPEC-102` *Eingaben* nennt `tools/katalog` noch nicht (§1, *Übernimmt außerdem*). Der Satz ist keine Randform des Vertrags dieses Slice und hält den ersten Code-Commit nicht auf. — **Ausgang:** offen, Adresse Architect, vor dem Handoff.
+- `SPEC-102` *Eingaben* und die Prüfsumme in `gegenproben-eingabe.sh` nennen verschiedene Pfade (§1, *Übernimmt außerdem*). — **Ausgang:** entfallen (Architect, 2026-11-29): die Aufzählung führt `tools/katalog/`; gegen `EINGABEN` im Skript gehalten, fehlt kein weiterer Pfad, die drei Pins stimmen. Kein Programm hält Liste und Skript gleich; akzeptiert, weil das Skript die Prüfsumme bildet und eine Abweichung allein den Text trifft.
 - Ein gleichzeitig laufender Slice legt Testdateien in `src/bootstrap/` an oder ändert sie (am 2026-11-29 nennen die Pläne von [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](../open/slice-v2-rundlauf.md) solche); sein Merge trifft dann umgezogene Dateien oder Hilfen, und die Liste nach `SPEC-122` Nr. 11 h und die Zeiten aus DoD Punkt 2 gelten für einen alten Stand. — **Ausgang:** offen, Adresse Planner (Vergleich der Pfade beim Start jenes Slice) und Implementer (`git merge main` vor dem Handoff, Nr. 5 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); Liste und Läufe am gemergten Stand).
 
 ## 7. Closure-Notiz
