@@ -1,6 +1,7 @@
 // Package bootstraptest trägt die Hilfen, die mehrere Testpakete des Composition Root brauchen: den
 // Aufbau über der echten SQLite-Datei und Blob-Ablage und die Ausgangsdaten der Abnahme. Kein
-// Produktcode importiert es (SPEC-122 Nr. 11 d).
+// Produktcode importiert es (SPEC-122 Nr. 11 d); TestKeinProduktcodeImportiertHilfspaket in
+// src/bootstrap liest dafür jede Datei unter src/.
 //
 // TestAbnahmeKeinSkip durchsucht jede Datei *.go dieses Verzeichnisses nach den Selektoren Skip, SkipNow,
 // Skipf und testing.Short, wie die Dateien der Abnahme (SPEC-049 Nr. 9 a, SPEC-122 Nr. 11 e).
