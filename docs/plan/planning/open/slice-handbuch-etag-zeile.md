@@ -90,8 +90,31 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- Die gekürzte Zeile verliert Aussagen (`If-Match`, `412`), die kein gebundenes Beispiel trägt; ein Anwender findet sie nur in der Spezifikation — **Ausgang:** weiter offen; Folge: das Beispiel von `slice-handbuch-mock` deckt Lesen, Ändern und neuen ETag, nicht `412`; ein HTTP-Beispiel bräuchte eine Erweiterung von `SPEC-200` (Entscheidung des Architect, Weg B, nicht getroffen).
-- Der Wortlaut der Zeile (was „Wirkung als Einstellung“ ist) ist nicht entschieden — **Ausgang:** weiter offen; Adresse: Architect (nimmt den Wortlaut vor dem Start an).
+- Die gekürzte Zeile verliert Aussagen (`If-Match`, `412`), die kein gebundenes Beispiel trägt; ein Anwender findet sie nur in der Spezifikation — **Ausgang:** weiter offen; Adresse: Planner (Zusammenlegung unten; mit ihr ziehen die Aussagen in das Kapitel um, statt zu entfallen).
+- Der Wortlaut der Zeile (was „Wirkung als Einstellung“ ist) ist nicht entschieden — **Ausgang:** entschieden (Architect, 2026-11-29): die Kürzung nach §1 und §2 ist als eigener Schritt **nicht** angenommen; der Wortlaut unten gilt erst zusammen mit dem Kapitel, das die Aussagen aufnimmt.
+- Zusammenlegung mit `slice-handbuch-mock` (Empfehlung des Architect, 2026-11-29) — **Ausgang:** offen; Adresse: Planner (vor jedem Start dieses Slice).
+
+**Entscheidung des Architect (2026-11-29): dieser Slice startet nicht allein; sein Gegenstand gehört in `slice-handbuch-mock`.**
+
+Befund am Bestand (`docs/user/benutzerhandbuch.md`):
+
+- Die Zeile `ETAG_ENABLED` steht wie bei der Anlage dieses Plans. Form, Ort und Auswertung des ETag beschreibt nur sie; sonst nennt das Handbuch `412` in der Zeile `ODR-E6010` und im Abschnitt `Modus hybrid`. Die Kürzung allein nähme dem Anwender diese Auskunft.
+- `SPEC-200` Nr. 1 führt inzwischen eine Ausnahme: ein Kapitel, das ein Vertrag des Produkts verlangt und dessen Verhalten das Beispiel-Format nicht ausdrückt, steht als Prosa oder Tabelle. `slice-handbuch-mock` setzt für sein Kapitel ohnehin eine solche Anforderung in die Spezifikation (vierte Sendung dort). ETag und bedingte Änderung gehen dort mit hinein; `SPEC-200` bleibt unverändert.
+
+Was der Planner in `slice-handbuch-mock` (§1 und DoD, `AGENTS.md` §3.13, Geber `slice-prefer-return` über diesen Slice) einträgt:
+
+1. Die Anforderung an das Kapitel (Architect jenes Slice, in der Spezifikation) umfasst Form des ETag, wo er steht (`SPEC-281` Nr. 1), die Auswertung von `If-Match` und `If-None-Match`, den schwachen Vergleich, `412` ohne Änderung und das Verhalten bei `false` (`SPEC-280`, `SPEC-283`). Die heutige Zeile ist beim Ort ungenau: eine Collection und die Antwort auf `DELETE` tragen keine Kopfzeile `ETag`; das Kapitel folgt der Tabelle von `SPEC-281` Nr. 1.
+2. Im selben Commit wie das Kapitel wird die Zeile zu (der Verweis nennt den Titel, den das Kapitel dann trägt):
+
+   ```text
+   | `ETAG_ENABLED` | Wahrheitswert; wirkt in den Modi `mock` und `hybrid` für Services der OData-Version 4.0: `true` schaltet die ETags der Entities und die Auswertung von `If-Match` und `If-None-Match` ein (Abschnitt `Modus mock`). Ohne Angabe gilt `false`. |
+   ```
+
+3. Der Satz in §1 und §3 jenes Plans, die Zeile trage der Geber, entfällt. Ob dort zusätzlich ein gebundenes Beispiel mit Anfragen entsteht, bleibt die offene Entscheidung seines §6; die Zeile hängt nicht daran.
+
+Bis dahin bleibt die Zeile unverändert. Akzeptiertes Negativ: sie beschreibt Verhalten ohne gebundenes Beispiel und ohne die Ausnahme; Grund: die Kürzung vor dem Kapitel kostet Auskunft und ändert am Binary nichts; Folge: kein Gate hält den Wortlaut (`SPEC-200` Nr. 14 b). Sie ist nicht die einzige Zeile der Tabelle *Einstellungen* mit Verhalten in Prosa (etwa `STRICT_COVERAGE`, `HYBRID_REPLAY_FALLBACK`).
+
+Folgt der Planner, geht diese Datei aus `open/` nach `done/` mit der Zeile `Gegenstand: slice-handbuch-mock` in §7; die Reihenfolge in `welle-benutzerhandbuch` §5 und der Trigger von `slice-handbuch-mock` (§4) ziehen mit.
 
 ## 7. Closure-Notiz
 
