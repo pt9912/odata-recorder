@@ -29,7 +29,15 @@ const (
 	exitSetup = 2
 
 	fallFrist = 120 * time.Second
+
+	// schwerePlaetze ist die Höchstzahl gleichzeitig laufender speicherschwerer Fälle
+	// (SPEC-102, Begrenzung Nr. 2).
+	schwerePlaetze = 2
 )
+
+// speicherschwer sagt, ob ein Fall den Quellbaum des Produkts übersetzt oder analysiert: sein Gate
+// ist lint.sh, oder er baut das Binary (SPEC-102, Begrenzung Nr. 1).
+func speicherschwer(f Fall) bool { return f.Gate == gateLint || f.Bau != nil }
 
 // Umgebung bündelt, was ein Lauf von außen braucht: die Pfade, die jede Kopie enthält
 // (go.sum nur, wenn das Modul Abhängigkeiten hat), die Programme, die aufrufbar sein
@@ -57,6 +65,8 @@ type Umgebung struct {
 	// TestImageTreiber ist der Pfad von tools/harness/test-image.sh, den die Fälle 226 bis 236 mit
 	// `sh` rufen.
 	TestImageTreiber string
+	// Plaetze ist die Höchstzahl gleichzeitig laufender Fälle; 0 bedeutet runtime.NumCPU().
+	Plaetze int
 }
 
 func absolut(pfad string) string {
@@ -192,8 +202,9 @@ func run(u Umgebung, stdout, stderr io.Writer, wurzel string, fs []Fall) int {
 }
 
 // fahre legt je Fall sein Verzeichnis an (eine Kopie von wurzel, bei einem Wegwerfmodul ein leeres
-// Verzeichnis) und fährt alle Fälle nebenläufig; ein roter Fall hält die übrigen nicht an. Die
-// Reihenfolge der Ergebnisse ist die der Fälle.
+// Verzeichnis) und fährt alle Fälle nebenläufig, höchstens so viele zugleich wie Plätze, davon
+// höchstens schwerePlaetze speicherschwere (SPEC-102, Begrenzung); ein roter Fall hält die übrigen
+// nicht an. Die Reihenfolge der Ergebnisse ist die der Fälle, die ihres Beginns ist nicht zugesagt.
 func fahre(u Umgebung, fs []Fall, wurzel string) (erg []Ergebnis, err error) {
 	namen := map[string]bool{}
 	for _, f := range fs {
@@ -226,12 +237,23 @@ func fahre(u Umgebung, fs []Fall, wurzel string) (erg []Ergebnis, err error) {
 		}
 	}
 	erg = make([]Ergebnis, len(fs))
-	sem := make(chan struct{}, runtime.NumCPU())
+	plaetze := u.Plaetze
+	if plaetze == 0 {
+		plaetze = runtime.NumCPU()
+	}
+	sem := make(chan struct{}, plaetze)
+	schwer := make(chan struct{}, schwerePlaetze)
 	var wg sync.WaitGroup
 	for i := range fs {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// Der Platz der speicherschweren kommt vor dem Gesamtplatz: ein wartender Fall belegt
+			// keinen Gesamtplatz. Beide gelten vom ersten Prozess bis zum Ende des Falls.
+			if speicherschwer(fs[i]) {
+				schwer <- struct{}{}
+				defer func() { <-schwer }()
+			}
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			erg[i] = fuehreFall(u, fs[i], dirs[i], tmps[i])

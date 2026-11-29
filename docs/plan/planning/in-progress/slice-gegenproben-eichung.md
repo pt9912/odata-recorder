@@ -89,7 +89,7 @@ Tabelle *Zusage · Fänger* zur *Begrenzung* (`AGENTS.md` §3.15; Architect, 202
 | Z4 | Der Platz wird bei jedem Ausgang frei (Nr. 5) | speicherschwere Fälle mit gescheitertem Bau und mit rotem Gate vor weiteren: alle enden, mit Frist des Tests statt Hängen; abgelaufene Frist je Fall nur über den Rückweg von `fuehreFall` (derselbe Weg wie rot) | Freigabe nur bei grünem Fall; keine Freigabe nach gescheitertem Bau | nebenläufig |
 | Z5 | Insgesamt höchstens so viele wie Plätze, speicherschwere zählen mit; bei einem Platz läuft einer (Nr. 3) | Gesamtplätze 1 und 3 mit Fällen beider Klassen, festgehalten: nie mehr in den Fakes | speicherschwere belegen keinen Gesamtplatz; Gesamtgrenze entfällt | nebenläufig |
 | Z6 | Ein wartender speicherschwerer belegt keinen Gesamtplatz (Nr. 4) | viel mehr speicherschwere als Gesamtplätze *P* und *P* - 2 übrige, alle speicherschweren gehalten: alle *P* - 2 übrigen sind zugleich in den Fakes; die Rate der Mutation nennt der Bericht, unter 20 von 20 braucht es mehr speicherschwere Fälle | Gesamtplatz vor dem Platz der Klasse belegt | nebenläufig |
-| Z7 | Die Frist beginnt mit dem Prozess, nicht mit dem Warten (Nr. 6) | akzeptiertes Negativ: ein Lauf bis zur Frist dauert 120 s; `TestJederAufrufNenntDieFallFrist` und `TestFallFristIst120Sekunden` halten Wert und Aufruf je Prozess; ungefangen ist eine Frist, die vor dem Warten beginnt (1 von 1 Form); Folge: rote `Zeit überschritten` im Lauf | eigener Kontext vor dem Warten | andere |
+| Z7 | Die Frist beginnt mit dem Prozess, nicht mit dem Warten (Nr. 6) | Quelltext-Test `TestNurDerProzessHatEineFrist` (die einzige Frist ist die in `starteStroeme` aus seinem Parameter; sonst aus `context` und `time` nur `Second` und `Duration`, kein umbenannter Import), dazu `TestJederAufrufNenntDieFallFrist` und `TestFallFristIst120Sekunden`; akzeptiertes Negativ für das Verhalten: ein Lauf bis zur Frist dauert 120 s; ungefangen sind ein überdecktes `fallFrist` und eine Zeitgrenze über ein anderes Paket oder Programm; Folge: rote `Zeit überschritten` im Lauf | eigener Kontext vor dem Warten | andere |
 | Z8 | Mit der Begrenzung ist der volle Lauf grün und passt in den Speicher des Hosts (Nr. 2, Messwerte) | Ausgabe von `make gegenproben` und die Werte nach *Messvorschrift zum Eigenverbrauch* (b); Handlauf, kein Test | Begrenzung entfernt (nicht gefahren: der Lauf bräche den Host) | andere |
 
 ```groessenmarke
@@ -100,6 +100,20 @@ basis: 63460a8b
 schaetzung: 695
 marke: 1000
 ```
+
+**Stand der Begrenzung** (Implementer, 2026-11-29): `speicherschwer`, `schwerePlaetze = 2` und das Feld `Plaetze` der `Umgebung` (0 bedeutet `runtime.NumCPU()`) in `tools/gegenproben/main.go`, Tests in `tools/gegenproben/begrenzung_test.go`. Gemessen im Container des golangci-lint-Images (`--memory=4g --memory-swap=4g --cpus=4`, ohne Netz, Messender der Implementer, Host mit 20 Kernen, Load Average 2 bis 8): der unveränderte Code ist mit `-test.count=20` bei `-test.cpu` 1, 4 und 20 grün (je ein Prozess), `go test -race` des Moduls in 4 Prozessen grün (kein Gate fährt ihn). Jede Mutation unten ist in 20 von 20 Wiederholungen rot (`-test.count=20`, ein Prozess je Mutation, bis zu sechs Prozesse zugleich):
+
+| Zusage | Mutation | roter Test | rot |
+|---|---|---|---|
+| Z1 | nur Gate `lint.sh`; nur Bau; jeder Fall von `pruefung`; Bau ohne `build/ohne-trimpath` | `TestSpeicherschwerSindLintUndBau` | je 20/20 |
+| Z2 | Zahl 1; Zahl 3; keine Begrenzung; je Art ein Zähler mit 2 und mit 1 | `TestHoechstensZweiSpeicherschwereZugleich` | je 20/20 |
+| Z3 | Platz nach dem Bau frei; Platz nur um den Bau; Platz vor `Nachher` frei, auch allein bei `lint` | `TestPlatzGiltBisZumEndeDerNachpruefung` | je 20/20 |
+| Z4 | Freigabe nur bei grünem Fall; keine Freigabe nach gescheitertem Bau, nach „Verstoß nicht gemeldet“, nach rotem `Nachher`, nach Exit -1; Gesamtplatz nur bei grünem Fall frei | `TestPlatzWirdBeiJedemAusgangFrei` | je 20/20 |
+| Z5 | speicherschwere ohne Gesamtplatz; keine Gesamtgrenze; `Plaetze` ignoriert; Nullwert bedeutet 1; jeder Fall belegt den Platz der speicherschweren | `TestGesamtzahlZaehltSpeicherschwereMit`, `TestOhneAngabeGeltenSoVielePlaetzeWieKerne` | je 20/20 |
+| Z6 | Gesamtplatz vor dem Platz der Klasse belegt (bei `-test.cpu` 1, 4 und 20) | `TestWartendeBelegenKeinenGesamtplatz` | je 20/20 |
+| Z7 | Kontext vor dem Warten; `time.After` um das Warten; `time.Now` davor; fremder Eltern-Kontext der Frist; umbenannter Import `time` | `TestNurDerProzessHatEineFrist` | je 20/20 |
+
+Akzeptierte Negative: (1) Dass kein weiterer Fall beginnt, lesen die Tests aus 200 ms (Folgeschritte 20 ms) ohne Ankunft; ein Host, der eine Ankunft länger verzögert, ließe eine Mutation grün, nicht den unveränderten Code rot (ungefangen: die Verzögerung, kein Maß). (2) Dass keine Umgebungsvariable, kein Argument und keine Option die Zahl zwei setzt (Nr. 2), hält allein die Konstante und `standard().Plaetze == 0`; ungefangen ist jedes Lesen, das die Kapazität an anderer Stelle überschreibt; Folge: eine andere Zahl im Lauf, sichtbar nur im Speicher. (3) Die abgelaufene Frist eines Falls fährt kein Test (Z4, derselbe Rückweg wie rot). (4) Der Lauf der Stufe `gegenproben` mit der Begrenzung ist nicht gefahren (Z8, DoD Punkt 2).
 
 ## 4. Trigger
 
@@ -132,6 +146,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Auch mit der Begrenzung endet der Lauf mit einer Last über der Kernzahl, weil jeder der zwei Läufe von `golangci-lint` alle Kerne nutzt (im Container Load Average bis 59, Quote von 8 Kernen); ein gültiger Lauf, den DoD Punkt 2 verlangt, ist dann nicht erreichbar — **Ausgang:** offen; Adresse Planner nach dem ersten Lauf, was bis dahin gilt, steht unten (*Grün, aber ungültig*).
 - Die Zahl zwei reicht auf diesem Host nicht (weniger als rund 8 GB verfügbar: zwei kalte Läufe 5,3 GiB, dazu Bauten und übrige Fälle) — **Ausgang:** offen; die Startbedingung von 10 GB (§1) hält den Abstand; bricht der Lauf trotzdem, Befund an den Planner (§4 Rückführung, `SPEC-102` *Begrenzung* Nr. 7).
 - Ein neuer Fall, der den Quellbaum auf anderem Weg übersetzt als `lint.sh` oder ein Bau, läuft unbegrenzt — **Ausgang:** akzeptiertes Negativ (Architect): die Klasse hängt an Gate und Bau, weil ein Merkmal am Fall von Hand vergessen würde wie die Klasse selbst; ungefangen ist jede künftige Art; Folge: höherer Speicher, kein falsches Grün; Reviewer prüft neue Arten von Fällen gegen `SPEC-102` *Begrenzung* Nr. 1.
+- Z7 ist abweichend vom Plan des Architect nicht allein Negativ: der Implementer hat vor dem Negativ den Quelltext-Fänger `TestNurDerProzessHatEineFrist` gebaut (§3, Zeile Z7); DoD Punkt 1 nennt Z7 als Negativ, und für das Verhalten bleibt es eines — **Ausgang:** offen; Adresse Reviewer und Verifier (Fänger gegen Nr. 6 lesen), bei Einspruch Architect.
+- Der Absatz *Grenze* von `SPEC-102` nennt zur Frist vier Tests und zur *Begrenzung* weder `begrenzung_test.go` noch die ungefangenen Klassen (§3, *Akzeptierte Negative*); der Implementer ändert dort allein *Stand* — **Ausgang:** offen; Adresse Architect.
 - Roadmap, [welle-betrieb](../welle-betrieb.md) und Register nennen den Abbruch vom 2026-11-28 und die Entscheidung vom 2026-11-29 nicht — **Ausgang:** entfallen: der Planner hat sie beim Start nachgetragen (Drift-Log 2026-11-29, [welle-betrieb](../welle-betrieb.md) §4, `BEO-REPO/gegenproben-erzeugen-die-last-selbst`, Evidence `slice-test-flackern`).
 - Die Liste *Entscheidungen des Users, die an keinem Slice hängen* (unten) liegt allein in diesem Plan; mit dem Move nach `done/` verlöre sie ihre Adresse (`AGENTS.md` §3.13) — **Ausgang:** offen; Adresse Planner (Closure: die noch offenen Punkte an eine lebende Stelle ziehen).
 
