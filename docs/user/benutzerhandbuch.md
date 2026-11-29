@@ -2,7 +2,7 @@
 
 Software-Version: dev
 Gültigkeitsbereich: das Binary, das `make build` erzeugt
-Stand: 2026-11-28
+Stand: 2026-11-29
 
 ## Einleitung
 
@@ -104,8 +104,8 @@ Dieser Abschnitt führt die Einstellungen, die der Dienst aus den Umgebungsvaria
 | `UPSTREAM_URL` | URL des Upstreams, absolut mit `http` oder `https`, ohne Zugangsdaten, Query und Fragment. Der Modus `record` verlangt sie, ebenso der Modus `hybrid` bei `HYBRID_FALLBACK=enabled`; im Modus `hybrid` ist sie das Ziel des Upstream-Fallbacks. |
 | `SERVICE_ODATA_VERSION` | OData-Version des einzigen Services: `4.0` oder `2.0`, genau in dieser Schreibweise. Ohne Angabe gilt `4.0`. Der Modus `hybrid` startet nicht mit einem Service der Version `2.0`. |
 | `SERVICES_FILE` | Pfad einer JSON-Datei, die mehrere Services beschreibt, ein Objekt je Service mit den Feldern `id`, `service_root`, `upstream_url` und `odata_version`; `odata_version` ist wie `SERVICE_ODATA_VERSION` `4.0` oder `2.0`, ohne Angabe gilt `4.0`. Zugleich gesetzte `SERVICE_ID`, `SERVICE_ROOT_PATH`, `UPSTREAM_URL` oder `SERVICE_ODATA_VERSION` verhindern den Start. |
-| `REPLAY_STRATEGY` | Strategie, mit der das Abspielen wiederholte gleiche Anfragen beantwortet: `sequential`, `strict`, `first` oder `last`. Ohne Angabe gilt `sequential`. |
-| `REPLAY_ASSIGNMENT` | Wie eine Anfrage einem Workspace und einem Replay zugeordnet wird: `explicit` oder `ordered`. Ohne Angabe gilt `explicit`. |
+| `REPLAY_STRATEGY` | Strategie, mit der das Abspielen wiederholte gleiche Anfragen beantwortet: `sequential`, `strict`, `first` oder `last`. Eine Replay-Session behält die Strategie, mit der sie unter `sequential` oder `strict` begann (Abschnitt `Aufzeichnen und Wiedergeben`). Ohne Angabe gilt `sequential`. |
+| `REPLAY_ASSIGNMENT` | Wie eine Anfrage einem Workspace und einem Replay zugeordnet wird: `explicit` oder `ordered`. Beide Werte verlangen im Modus `replay` die drei Header der Zuordnung (Abschnitt `Aufzeichnen und Wiedergeben`). Ohne Angabe gilt `explicit`. |
 | `REPLAY_REDACTED_BODIES` | Wahrheitswert `true` oder `false`: ob das Abspielen auch Austausche liefert, deren Antwort-Body geschwärzt ist. Ohne Angabe gilt `false`. |
 | `MATCH_VARY_HEADERS` | Header-Namen, die in den Match-Key eingehen, durch Komma getrennt; `none` steht für keinen Header. Ohne Angabe gilt `Accept, OData-Version, Content-Type, If-Match, Prefer`. |
 | `MATCH_INVALID_ENCODING` | Umgang mit einer ungültigen Kodierung der Anfrage beim Zuordnen: `literal` oder `reject`. Ohne Angabe gilt `literal`. |
@@ -135,6 +135,147 @@ Dieser Abschnitt führt die Einstellungen, die der Dienst aus den Umgebungsvaria
 | `ADMIN_TLS_CERT` | Pfad einer PEM-Datei mit dem Zertifikat der Admin-Schnittstelle; zuerst steht ihr Zertifikat, danach stehen die Zwischenzertifikate. Mit `ADMIN_TLS_CERT` und `ADMIN_TLS_KEY` nimmt die Admin-Schnittstelle Anfragen über HTTPS an; setze beide oder keinen (Kapitel `TLS`). Ohne Angabe nimmt sie Anfragen über HTTP an. |
 | `ADMIN_TLS_KEY` | Pfad einer PEM-Datei mit dem privaten Schlüssel zum Zertifikat von `ADMIN_TLS_CERT`. Beide Pfade dürfen auf dieselbe Datei zeigen. |
 | `ADMIN_ALLOW_PLAINTEXT` | Wahrheitswert `true` oder `false`: ob die Admin-Schnittstelle auf einem Host außerhalb von Loopback ohne TLS laufen darf. Ohne Angabe gilt `false`. Bei Loopback und bei gesetztem Zertifikatspaar bleibt der Wert ohne Wirkung (Kapitel `TLS`). |
+
+## Aufzeichnen und Wiedergeben
+
+Aufgabe: die Antworten eines OData-Dienstes einmal aufzeichnen und sie danach ohne diesen Dienst wiedergeben, zum Beispiel für Tests.
+
+Begriffe dieses Kapitels:
+
+- Upstream: der OData-Dienst, dessen Antworten du aufzeichnest.
+- Austausch: eine Anfrage und die Antwort darauf.
+- Aufnahme-Session: die Sammlung der Austausche einer Aufnahme.
+- Baseline: ein unveränderlicher Datenstand, den ein Import aus einer Aufnahme-Session erzeugt.
+- Workspace: ein Arbeitsstand, den du aus einer Baseline anlegst; das Abspielen braucht ihn.
+- Replay-Session: ein Abspiel-Durchgang mit einer Kennung, die du selbst wählst. Für ihn merkt sich der Dienst, wie weit der Durchgang ist.
+
+### Dienst starten und beenden
+
+Das Kommando `start` startet den Dienst; seine Einstellungen liest er aus den Umgebungsvariablen (Abschnitt `Einstellungen`). Die Betriebsart wählt `MODE`: `record` zum Aufzeichnen, `replay` zum Wiedergeben. Im Image `odata-recorder:image` ist `start` die Vorgabe (Abschnitt `Container-Image`). Auf die Standardausgabe schreibt der Dienst nichts; seine Meldungen stehen auf der Fehlerausgabe.
+
+Hinter `start` steht kein weiteres Argument. Das Beispiel zeigt, wie das Binary einen solchen Aufruf abweist:
+
+Datei: [beispiele/aufruf-start-mit-zusatz.txt](beispiele/aufruf-start-mit-zusatz.txt)
+```
+$ docker run --rm odata-recorder:build /out/odata-recorder start x
+--- Standardausgabe
+--- Fehlerausgabe
+Unbekanntes Kommando: start
+--- Ausgangswert
+2
+```
+
+Zum Beenden schickst du dem Prozess `SIGTERM` oder `SIGINT`; `docker stop` sendet `SIGTERM`. Beim ersten Signal nimmt der Dienst keine neuen Anfragen an, lässt laufenden Austauschen höchstens `SHUTDOWN_TIMEOUT` Zeit und beendet im Modus `record` die offenen Aufnahme-Sessions. Ein zweites Signal, während der Dienst beendet, erzwingt das Ende sofort. Sessions, die dabei offen bleiben, setzt der nächste Start auf `incomplete`.
+
+| Ausgangswert | Bedeutung |
+|---|---|
+| `0` | Der Dienst ist geordnet beendet, auch nach einem ersten Signal. |
+| `1` | Der Start, der Betrieb oder das Beenden ist gescheitert, etwa an einer ungültigen Einstellung; die Meldung steht auf der Fehlerausgabe. |
+| `2` | Der Aufruf ist unbekannt, wie im Beispiel. |
+| `130` | Ein zweites `SIGINT` hat das Ende erzwungen. |
+| `143` | Ein zweites `SIGTERM` hat das Ende erzwungen. |
+
+### Rundlauf: aufzeichnen, importieren, abspielen
+
+Voraussetzung:
+
+- Der Dienst erreicht den Upstream.
+- Das Datenverzeichnis bleibt über den Neustart erhalten; im Container ist das ein Volume an `/data` (Abschnitt `Container-Image`). Starte je Datenverzeichnis nur einen Prozess.
+- Du erreichst den Dienst (`LISTEN`) und die Admin-Schnittstelle (`ADMIN_LISTEN`) und hast ihr Token (Abschnitte `Container-Image` und `Admin-Schnittstelle`). Für den Container stehen die Befehle in den Schritten 1 und 8; das Image baust du mit `make image`.
+
+Vorgehen:
+
+1. Starte den Dienst mit `MODE=record` und `UPSTREAM_URL`. Gibt es schon einen Container mit dem Namen `recorder`, etwa aus dem Abschnitt `Container-Image`, entferne ihn vorher mit `docker stop recorder` und `docker rm recorder`. Der Dienst legt beim Start je Service eine offene Aufnahme-Session an. Ihre Kennung liest du mit `GET /__admin/sessions`: Es ist das Feld `id` des Eintrags mit dem `status` `open`, bei mehreren Services mit der passenden `service_id`. Im Container startest du ihn mit `docker run -d --name recorder -v odata-daten:/data -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 -e MODE=record -e UPSTREAM_URL=http://upstream.example/v4 -e LISTEN=0.0.0.0:8080 -e ADMIN_LISTEN=0.0.0.0:8081 -e ADMIN_ALLOW_PLAINTEXT=true odata-recorder:image` und liest das Token mit `docker cp recorder:/data/admin.token .`. Deine Anfragen gehen dann an `http://127.0.0.1:8080`, die an die Admin-Schnittstelle an `http://127.0.0.1:8081`. Diese Schnittstelle läuft dabei ohne TLS (Abschnitt `TLS der Admin-Schnittstelle`, `Verantwortung für den Klartext`).
+2. Schicke deine Anfragen an den Dienst statt an den Upstream. Den Pfad hinter `SERVICE_ROOT_PATH` hängt der Dienst an `UPSTREAM_URL` an: Mit `SERVICE_ROOT_PATH=/odata` und `UPSTREAM_URL=http://upstream.example/v4` geht `GET /odata/Products` an `http://upstream.example/v4/Products`. Dein Client erhält die Antwort des Upstreams.
+3. Rufe in derselben Aufnahme auch die Beschreibung der Daten ab, `$metadata` unter dem Service-Root: im Beispiel `GET /odata/$metadata`, ohne `SERVICE_ROOT_PATH` `GET /$metadata`. Für den Import muss die Anfrage ein `GET` sein, ohne andere Query-Parameter als `$format` (auch `sap-client` zählt), und der Upstream muss mit dem Status `200` und dem Content-Type `application/xml` antworten, ohne `charset` oder mit `charset=utf-8`. Schreibe `$metadata` unkodiert: Bei `%24metadata` speichert der Dienst das XML nicht. Ohne einen solchen Austausch scheitert der Import.
+4. Zeichne gegen einen ruhenden Upstream auf: Liest die Aufnahme eine Eigenschaft derselben Entity mit zwei verschiedenen Werten, scheitert der Import (`ODR-E6101`).
+5. Beende die Session mit `POST /__admin/sessions/{id}/close`. Die Antwort nennt den `status` `complete`, oder `incomplete`, wenn ein Austausch nicht vollständig aufgezeichnet ist (Abschnitt `Was unterstützt ist`). Beide kannst du importieren und abspielen. Ist danach keine Session des Service offen, weist der Dienst dessen Anfragen mit `ODR-E5009` ab.
+6. Importiere die Session im selben Prozess (den Import gibt es nur im Modus `record`): `POST /__admin/imports` mit dem Body `{"import_id":"import-1","service_id":"default","source_session_ids":["<Session>"]}`. Die `import_id` wählst du selbst, aus 1 bis 64 Zeichen `a` bis `z`, `0` bis `9` und `-`. Die `service_id` ist der Wert von `SERVICE_ID`, ohne Angabe `default`. `source_session_ids` nennt genau eine Session. Die Antwort hat den Status `201` und nennt `baseline_snapshot_id`.
+7. Lege einen Workspace an: `POST /__admin/workspaces` mit dem Body `{"baseline_snapshot_id":"<Baseline>"}`. Die Antwort hat den Status `201`, ihr Feld `id` ist die Kennung des Workspace.
+8. Beende den Dienst und starte ihn mit `MODE=replay` auf demselben Datenverzeichnis und mit denselben Einstellungen zum Service (`SERVICE_ID`, `SERVICE_ROOT_PATH`, `SERVICE_ODATA_VERSION` oder `SERVICES_FILE`). `UPSTREAM_URL` braucht das Abspielen nicht. Behalte auch die Einstellungen zum Suchen und Schwärzen bei (`MATCH_VARY_HEADERS`, `MATCH_BODY_MODE`, `MATCH_INVALID_ENCODING`, `VOLATILE_HEADERS`, `REDACT_HEADERS`, `REDACT_QUERY_PARAMS`, `REDACT_JSON_PATHS`, `MAX_CAPTURE_BODY`): Mit anderen Werten kann es sein, dass der Dienst einen Austausch nicht findet. Docker legt die Umgebungsvariablen beim Anlegen eines Containers fest: Entferne den Container und lege ihn mit demselben Volume neu an, mit `docker stop recorder`, `docker rm recorder` und dann `docker run -d --name recorder -v odata-daten:/data -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 -e MODE=replay -e LISTEN=0.0.0.0:8080 -e ADMIN_LISTEN=0.0.0.0:8081 -e ADMIN_ALLOW_PLAINTEXT=true odata-recorder:image`. Einstellungen zum Service, Suchen und Schwärzen, die du beim Aufzeichnen gesetzt hast, gibst du je mit `-e` vor `odata-recorder:image` an.
+9. Schicke die Anfragen der Aufnahme an den Dienst, jede mit diesen drei Headern:
+
+| Header | Wert |
+|---|---|
+| `X-Recorder-Workspace` | die Kennung des Workspace aus Schritt 7 |
+| `X-Recorder-Recording-Session` | die Kennung der Aufnahme-Session aus Schritt 1 |
+| `X-Recorder-Replay-Session` | eine Kennung, die du selbst wählst, zum Beispiel eine UUID: 1 bis 128 Zeichen aus den Buchstaben `A` bis `Z` und `a` bis `z`, den Ziffern, `.`, `_` und `-` |
+
+Ergebnis: Der Dienst antwortet mit dem Status und dem Body der Aufzeichnung, ohne den Upstream zu erreichen. Von den Headern der Aufzeichnung fehlen die geschwärzten, die aus `VOLATILE_HEADERS` und `Content-Encoding`; eine gepackte Antwort liefert der Dienst entpackt.
+
+### Welche Antwort beim Abspielen kommt
+
+Der Dienst sucht zu einer Anfrage den aufgezeichneten Austausch mit demselben Match-Key. Diesen Schlüssel bildet er aus der Methode, dem Pfad unter dem Service-Root, der Query, den Headern aus `MATCH_VARY_HEADERS` und dem Body (`MATCH_BODY_MODE`). Sende deshalb dieselbe Anfrage wie beim Aufzeichnen: Fehlt zum Beispiel der Header `Accept`, den die aufgezeichnete Anfrage trug, findet der Dienst den Austausch ohne Angabe von `MATCH_VARY_HEADERS` nicht.
+
+Welchen Austausch eine Anfrage erhält, wenn mehrere passen, etwa weil du dieselbe Anfrage mehrmals aufgezeichnet hast, und ob die Reihenfolge zählt, entscheidet `REPLAY_STRATEGY`:
+
+| `REPLAY_STRATEGY` | Antwort |
+|---|---|
+| `sequential` (ohne Angabe) | Wiederholte gleiche Anfragen erhalten die Antworten in der Reihenfolge der Aufzeichnung. Sind sie verbraucht, ist die Antwort `ODR-E5002`. |
+| `strict` | Die Anfragen müssen in der Reihenfolge der ganzen Aufnahme-Session kommen, auch die auf `$metadata`. Eine aufgezeichnete Anfrage, die nicht an der Reihe ist, erhält `ODR-E5007`; nach dem letzten Austausch erhält sie `ODR-E5002`. An einem Austausch, den der Dienst nicht abspielen kann, kommt die Replay-Session nicht vorbei. |
+| `first` | Der erste passende Austausch, den der Dienst abspielen kann, wie oft du auch fragst. |
+| `last` | Der letzte passende Austausch, den der Dienst abspielen kann, wie oft du auch fragst. |
+
+Bei `strict` hängt die Replay-Session also an einem Austausch, den der Dienst nicht abspielen kann:
+
+- Ist allein der Body der Antwort betroffen (nicht aufgezeichnet oder geschwärzt), erhält die passende Anfrage `ODR-E5008`.
+- Ist der Body der Anfrage nicht aufgezeichnet, zum Beispiel bei `$batch` mit `multipart/mixed`, erhält diese Anfrage `ODR-E5001`.
+
+Danach erhält jede andere aufgezeichnete Anfrage `ODR-E5007`. Eine neue Kennung der Replay-Session oder `reset` hilft nicht, weil der Durchgang wieder an dieselbe Stelle kommt. Zeichne ohne diesen Austausch erneut auf, oder spiele mit `REPLAY_STRATEGY=sequential` und einer neuen Kennung ab. Ist der Body der Antwort geschwärzt, hilft auch `REPLAY_REDACTED_BODIES=true`.
+
+Eine Replay-Session, die unter `sequential` oder `strict` eine Antwort aus der Aufzeichnung erhalten hat, behält diese Strategie, auch nach einem Neustart mit anderem `REPLAY_STRATEGY` und nach `reset`. Ein anderer Wert wirkt für sie nicht: Nimm eine neue Kennung der Replay-Session. Hat eine Replay-Session allein unter `first` oder `last` Antworten erhalten, gilt der Wert, mit dem der Dienst läuft.
+
+Von vorn beginnst du mit einer neuen Kennung der Replay-Session, oder du setzt den Workspace mit `POST /__admin/workspaces/{id}/reset` zurück.
+
+### Geschwärzte Werte
+
+Beim Aufzeichnen ersetzt der Dienst die Werte dieser Namen durch `[REDACTED]`, bevor er sie speichert; dein Client erhält die Antwort unverändert. Bei den Namen zählt die Groß- und Kleinschreibung nicht.
+
+| Wo | Namen ohne Angabe | Schlüssel für weitere Namen |
+|---|---|---|
+| Header | `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-API-Key`, `X-Auth-Token`, `X-CSRF-Token` | `REDACT_HEADERS` |
+| Query-Parameter der Anfrage und in den Headern `Location` und `Content-Location`, nicht in Links im Body | `access_token`, `token`, `api_key`, `apikey`, `key`, `sig`, `signature`, `code`, `client_secret` | `REDACT_QUERY_PARAMS` |
+| Namen in JSON-Bodies, auch in verschachtelten Objekten | `password`, `passwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `api_key` | `REDACT_JSON_PATHS`, in der Form `$..name` |
+
+**Die Namen der Tabelle schützen nicht jede Stelle, an der ein Passwort, Token oder Cookie stehen kann.** Die folgenden Absätze nennen Stellen, an denen ein solches Geheimnis im Klartext im Datenverzeichnis steht.
+
+**Query-Werte in Links innerhalb eines Bodys schwärzt der Dienst nicht**, auch nicht die Namen dieser Liste oder aus `REDACT_QUERY_PARAMS`. Das trifft zum Beispiel `@odata.context`, `@odata.nextLink`, `@odata.deltaLink`, `@odata.id`, `@odata.readLink`, `@odata.editLink`, `@odata.navigationLink`, `@odata.associationLink`, `@odata.mediaReadLink`, `@odata.mediaEditLink` und solche Angaben an einer Eigenschaft, wie `Orders@odata.nextLink`. Wiederholt der Upstream dort ein Geheimnis, zum Beispiel den `access_token` deiner Anfrage, steht es im Klartext im Datenverzeichnis, auch wenn der Dienst es in der Query der Anfrage selbst schwärzt, und beim Abspielen kommt es zum Client zurück. Für diese Angaben gibt es keine Einstellung, die das verhindert: `REDACT_JSON_PATHS` nimmt keinen Namen mit `@` oder `.` an, der Start endet dann mit `ODR-E2001`. Gib ein Datenverzeichnis nur weiter, wenn du weißt, dass in seinen Links keine Geheimnisse stehen.
+
+Steht ein Link in einem Mitglied, dessen Name allein aus Buchstaben, Ziffern, `_` und `-` besteht, kannst du seinen ganzen Wert schwärzen lassen, bei Antworten in der Form von OData 2.0 zum Beispiel `__next` und `uri` mit `REDACT_JSON_PATHS=$..__next,$..uri`. Das ersetzt den ganzen Link durch `[REDACTED]`, nicht nur den Query-Wert: Der Body ist dann geschwärzt, das Abspielen liefert ihn allein mit `REPLAY_REDACTED_BODIES=true`, und dein Client kann dem Link nicht folgen. Ein Name trifft jedes Mitglied dieses Namens in jeder Tiefe, ohne Beachtung der Groß- und Kleinschreibung: `$..id` träfe auch eine Eigenschaft `ID`. Links in anderen Mitgliedern bleiben stehen.
+
+In JSON ersetzt der Dienst Texte; `true`, `false` und `null` bleiben stehen. Die Antwort auf `/<Property>/$value` schwärzt er, wenn die Property einen der Namen für JSON trägt. Steht ein Schlüssel ohne Klammern als eigenes Segment vor `$value` und beginnt er nicht mit einer Ziffer, wie `abc` in `/Products/abc/$value`, behandelt der Dienst ihn wie den Namen einer Property: Er speichert den Text und schwärzt ihn nur, wenn `abc` einer der Namen für JSON ist.
+
+**Einzelne Property ohne `$value`.** Der Dienst schwärzt in JSON nach dem Namen des Mitglieds, nicht nach dem Pfad der Anfrage. Antwortet der Upstream auf `GET /Users(1)/password` mit `{"value":"…"}`, wie in OData 4.0, steht das Passwort ohne weitere Angabe im Klartext im Datenverzeichnis und kommt beim Abspielen zurück. Ebenso steht es im Klartext, wenn du mit `PUT /Users(1)/password` und einem solchen Body schreibst. Das gilt auch für die anderen Namen für JSON, die eigenen aus `REDACT_JSON_PATHS` eingeschlossen. Eine brauchbare Einstellung dagegen gibt es nicht: `REDACT_JSON_PATHS=$..value` trifft jedes Mitglied `value` in jedem JSON-Body, auch die Liste einer Sammlung. Eine Antwort mit einer solchen Liste speichert der Dienst dann nicht (beim Abspielen `ODR-E5008`), und jeden Text in einem Mitglied `value` schwärzt er. Rufe solche Properties beim Aufzeichnen nicht ohne `$value` ab und schreibe sie nicht einzeln. Zum Lesen nimm `GET /Users(1)/password/$value`: Diesen Text schwärzt der Dienst.
+
+**`$batch` als JSON.** Bei `$batch` mit `application/json` stehen die Header der Teilanfragen und Teilantworten als Mitglieder im Body. Dort wirken die Header-Namen der Tabelle und `REDACT_HEADERS` nicht: `Authorization`, `Cookie`, `Set-Cookie` und die anderen stehen ohne weitere Angabe im Klartext im Datenverzeichnis, und was in der Antwort steht, kommt beim Abspielen zurück. Gib die Namen zusätzlich als Namen für JSON an: `REDACT_JSON_PATHS=$..authorization,$..proxy-authorization,$..cookie,$..set-cookie,$..x-api-key,$..x-auth-token,$..x-csrf-token`. Die Folgen:
+
+- Die Namen gelten in jedem JSON-Body und in jeder Tiefe, auch außerhalb von `$batch`. Steht unter einem von ihnen eine Zahl, ein Objekt oder eine Liste, speichert der Dienst den Body nicht.
+- Ist dadurch der Body der Antwort geschwärzt, etwa durch `set-cookie` in einer Teilantwort, spielt der Dienst den Austausch allein mit `REPLAY_REDACTED_BODIES=true` ab.
+- Die Adressen im Mitglied `url` der Teilanfragen bleiben im Klartext, auch ihre Query-Werte. `$..url` schwärzt jede Adresse als Ganzes, dann zählt sie beim Suchen aber nicht: Eine Teilanfrage mit anderer Adresse findet denselben Austausch.
+
+**`Location` und `Content-Location`.** In diesen beiden Headern ersetzt der Dienst allein Werte der Query. Eine Benutzerangabe wie in `http://name:passwort@host.example/` und ein Fragment wie `#access_token=…` stehen im Klartext im Datenverzeichnis und kommen beim Abspielen zurück. Mit `REDACT_HEADERS=Location,Content-Location` schwärzt der Dienst die beiden Header ganz. Sie fehlen dann beim Abspielen, und ein Client kann einer Weiterleitung nicht folgen.
+
+Nicht geschwärzt werden außerdem der Pfad der Anfrage, Werte in `$filter` und in anderen Query-Parametern, die die Liste nicht nennt, andere Header und andere Namen im JSON-Body sowie das Dokument `$metadata`. Steht dort ein Geheimnis, speichert der Dienst es im Datenverzeichnis. Gib ein Datenverzeichnis nur weiter, wenn du weißt, dass an keiner der genannten Stellen ein Geheimnis steht. Das Schwärzen gilt für aufgezeichnete Austausche; für Werte, die ein Client in den Modi `mock` und `hybrid` schreibt, gilt der Abschnitt `Schutz der Daten`.
+
+Beim Abspielen wirkt das Schwärzen so:
+
+- Die geschwärzten Werte zählen beim Suchen nicht: Eine Anfrage mit einem anderen Token oder Passwort findet denselben Austausch. Ist beim gefundenen Austausch ein Wert der Query oder des Bodys der Anfrage geschwärzt, trägt die Antwort den Header `X-Recorder-Match-Redacted: true`.
+- Geschwärzte Header, zum Beispiel `Set-Cookie`, fehlen in der Antwort. In `Location` und `Content-Location` steht `[REDACTED]` an der Stelle eines geschwärzten Query-Werts.
+- Ist der Body der Antwort geschwärzt, spielt der Dienst den Austausch nicht ab (`ODR-E5008`). Mit `REPLAY_REDACTED_BODIES=true` liefert er ihn, mit `[REDACTED]` an den geschwärzten Stellen.
+
+### Was unterstützt ist
+
+| Gegenstand | Unterstützt | Nicht unterstützt |
+|---|---|---|
+| Anfragen | Methode, Pfad unter dem Service-Root und Query gehen an den Upstream; die OData-Abfrage deutet der Dienst beim Aufzeichnen und Abspielen nicht | Anfragen in absoluter Form, wie sie ein Client an einen HTTP-Proxy schickt |
+| Bodies | JSON (`application/json` und Typen auf `+json`); das XML der Antwort auf `$metadata` (`application/xml`); der Text (`text/*` in UTF-8 oder US-ASCII) der Antworten auf `$count` hinter einer Sammlung und auf das `$value` einer Eigenschaft, wie `/Products(1)/Name/$value` | andere Typen, darunter `$batch` mit `multipart/mixed` und `$metadata` als `text/xml`; der Text eines `$value` direkt hinter einem Schlüssel in Klammern, wie `/Products(1)/$value`, oder hinter einem Segment, das mit einer Ziffer beginnt, wie `/Products/1/$value`; Bodies über `MAX_CAPTURE_BODY`; fehlerhaftes JSON; JSON, in dem ein geschwärzter Name eine Zahl, ein Objekt oder eine Liste trägt |
+| Dauer und Größe der Aufnahme | Bodies, deren Aufnahme höchstens 30 Sekunden dauert | ein Body, dessen Aufnahme länger dauert; ein gepackter Body, der entpackt mehr als das Zwanzigfache seiner gepackten Größe hat; ein abgebrochener Austausch |
+| Gepackte Bodies | Antworten mit `gzip` oder `deflate`: entpackt gespeichert und abgespielt | andere Verfahren wie `br`; eine gepackte Anfrage beim Abspielen: schicke sie ungepackt |
+| Absolute Links | unverändert gespeichert und abgespielt | Umschreiben: ein Client, der über einen solchen Link weiterliest, erreicht den Upstream |
+| Zuordnung beim Abspielen | die drei Header (`explicit`) | `ordered`: wirkt wie `explicit` |
+| Datenverzeichnis | ein Prozess | zwei Prozesse auf demselben Datenverzeichnis |
+
+Einen Body, den der Dienst nicht aufzeichnen kann, leitet er unverändert weiter, speichert ihn aber nicht; auf der Fehlerausgabe steht dazu eine Meldung mit `ODR-E2401`. Beim Abspielen ist die Antwort `ODR-E5001`, wenn der Body der Anfrage betroffen ist, und `ODR-E5008`, wenn allein der Body der Antwort betroffen ist.
 
 ## Modus hybrid
 
@@ -337,7 +478,7 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 
 Meldung: `Unbekanntes Kommando: <Argument>`
 
-Lösung: Rufe das Binary ohne Argument oder nur mit `version` auf.
+Lösung: Rufe das Binary ohne Argument, nur mit `version` oder, um den Dienst zu starten, nur mit `start` auf.
 
 Das erste Beispiel zeigt ein Argument, das kein Kommando ist, das zweite `version` mit einem weiteren Argument; `<Argument>` in der Meldung steht im ersten Beispiel für `foo`, im zweiten für `version`.
 
@@ -360,3 +501,32 @@ Unbekanntes Kommando: version
 --- Ausgangswert
 2
 ```
+
+### Fehlerbilder beim Aufzeichnen und Wiedergeben
+
+Eine Antwort des Dienstes mit Fehlercode ist ein JSON-Objekt mit dem Mitglied `error`, darin `code`, `message` und `target`, und trägt den Header `X-Correlation-Id`. Auf eine `HEAD`-Anfrage sendet der Dienst keinen Body und damit keinen Code: Du siehst den Status und den Header `X-Correlation-Id`. Meldungen beim Start stehen auf der Fehlerausgabe. Den Kopf einer Anfrage (Anfragezeile und Header) begrenzt der Dienst auf rund 64 KiB; eine Anfrage mit 100 KiB Kopf erhält `431` ohne Fehlercode.
+
+| Meldung | Ursache | Lösung |
+|---|---|---|
+| `ODR-E2001 <Schlüssel>: <Grund>` beim Start | Eine Einstellung ist ungültig oder fehlt, etwa `UPSTREAM_URL` im Modus `record`, oder eine Adresse lässt sich nicht öffnen. | Berichtige den Schlüssel, den die Meldung nennt (Abschnitt `Einstellungen`). Nennt sie `service_root` oder `odata_version`, weicht der Service vom gespeicherten ab: Nimm die Einstellungen des ersten Starts oder ein anderes Datenverzeichnis. |
+| `ODR-E3001` `Stored data damaged or not loadable` (500 oder beim Start) | Die Datenbank ist beschädigt, fremd oder von einer neueren Schemaversion, oder eine Datei mit aufgezeichneten Daten ist beschädigt oder fehlt. | Stelle das Datenverzeichnis wieder her oder zeichne in ein leeres Datenverzeichnis erneut auf. |
+| `ODR-E4001` `Upstream unavailable` (502 oder 504) | 502: Der Upstream ist nicht erreichbar. 504: Er antwortet nicht innerhalb von `UPSTREAM_TIMEOUT`. | Prüfe `UPSTREAM_URL` und den Upstream, oder setze `UPSTREAM_TIMEOUT` höher. |
+| `ODR-E5001` `No matching recorded exchange` (404) | Kein aufgezeichneter Austausch passt: Methode, Pfad, Query, ein Header aus `MATCH_VARY_HEADERS` oder der Body weichen ab, oder der Body der Anfrage ist gepackt oder lässt sich nicht aufzeichnen. | Sende die Anfrage ungepackt, wie beim Aufzeichnen und mit denselben Einstellungen; sonst zeichne sie auf. |
+| `ODR-E5002` `Recorded exchanges exhausted` (410) | Die passenden Austausche der Replay-Session sind verbraucht. | Nimm eine neue Kennung der Replay-Session oder setze den Workspace zurück. |
+| `ODR-E5003` `Workspace or replay assignment missing or ambiguous` (400) | Beim Abspielen fehlt einer der drei Header, ist leer oder steht mehrfach, oder `X-Recorder-Replay-Session` trägt unerlaubte Zeichen. Beim Aufzeichnen sind mehrere Sessions des Service offen, oder `X-Recorder-Recording-Session` ist leer oder steht mehrfach. | Sende jeden Header mit genau einem Wert. Sind beim Aufzeichnen mehrere Sessions offen, nenne eine im Header `X-Recorder-Recording-Session`. |
+| `ODR-E5004` `Assignment belongs to another service` (409) | Der Workspace oder die Session gehört zu einem anderen Service als der Pfad der Anfrage. | Nimm Kennungen des Service, unter dessen Pfad du anfragst. |
+| `ODR-E5005` `No service configured for the path` (404) | Der Pfad liegt unter keinem Service-Root, oder die Anfrage ist in absoluter Form. | Prüfe `SERVICE_ROOT_PATH`, und sprich den Dienst als Server an, nicht als HTTP-Proxy. |
+| `ODR-E5006` `Invalid request encoding` (400) | Bei `MATCH_INVALID_ENCODING=reject` ist eine `%`-Kodierung der Query ungültig. | Kodiere die Anfrage gültig oder setze `MATCH_INVALID_ENCODING=literal`. |
+| `ODR-E5007` `Next expected exchange has a different match key` (409) | Bei `REPLAY_STRATEGY=strict` ist eine andere Anfrage an der Reihe, oder die Replay-Session hängt an einem Austausch, den der Dienst nicht abspielen kann. | Sende die Anfragen in der Reihenfolge der Aufzeichnung oder beginne mit einer neuen Kennung der Replay-Session. Hängt die Session, hilft beides nicht: siehe Abschnitt `Welche Antwort beim Abspielen kommt`. |
+| `ODR-E5008` `Matched exchange is not replayable` (422) | Der passende Austausch ist nicht vollständig aufgezeichnet, oder sein Antwort-Body ist geschwärzt. | Zeichne erneut auf (Abschnitt `Was unterstützt ist`); bei geschwärztem Body setze `REPLAY_REDACTED_BODIES=true`. |
+| `ODR-E5009` `No recording session accepts the request` (409) | Beim Aufzeichnen ist keine Session des Service offen, oder `X-Recorder-Recording-Session` nennt eine, die nicht offen ist. | Lege eine Session an (`POST /__admin/sessions`) oder starte den Dienst erneut; nenne im Header eine offene. |
+| `ODR-E5010` `Service is shutting down` (503) | Der Dienst beendet sich gerade. | Sende die Anfrage nach dem nächsten Start erneut. |
+| `ODR-E6004` `Metadata invalid or unsupported` (422, beim Import) | Die Session enthält kein brauchbares `$metadata`: Es fehlt; die Anfrage war kein `GET`, schrieb `%24metadata` oder trug einen anderen Query-Parameter als `$format`; die Antwort hatte nicht den Status `200`, nicht den Content-Type `application/xml` (ohne `charset` oder mit `charset=utf-8`) oder ist nicht vollständig aufgezeichnet; das Dokument ist ungültig oder nicht unterstützt; oder es gibt mehrere verschiedene. Ebenso passt ein genannter `metadata_hash` nicht. | Zeichne `$metadata` wie in Schritt 3 des Rundlaufs in einer Session zusammen mit den Daten auf und importiere diese. |
+| `ODR-E6101` `Baseline import invalid or inconsistent` (422) | Eine aufgezeichnete Antwort passt nicht zum `$metadata`, oder zwei widersprechen sich, etwa eine Entity mit zwei Werten. | Zeichne gegen einen ruhenden Upstream erneut auf. |
+| `ODR-E6102` `Import id reused with different content` (409) | Die `import_id` gehört schon zu einem Import mit anderem Inhalt. | Wähle eine andere `import_id`. |
+| `ODR-E7001` `Workspace unknown` (404) | Den Workspace gibt es nicht. | Prüfe die Kennung mit `GET /__admin/workspaces`. |
+| `ODR-E7003` `Recording session unknown` (404) | Die Aufnahme-Session gibt es nicht. | Prüfe die Kennung mit `GET /__admin/sessions`. |
+| `ODR-E7009` `Session is still open` (409) | Du importierst oder spielst eine offene Session ab. | Beende sie mit `POST /__admin/sessions/{id}/close`. |
+| `ODR-E7011` `Session is not open` (409) | Du beendest eine Session, die nicht offen ist. | Es ist nichts zu tun: Die Session ist beendet. |
+| `ODR-E9001` `Internal error` (500 oder beim Start) | Im Dienst ist ein interner Fehler aufgetreten. | Wiederhole die Anfrage oder den Start und lies die Meldungen auf der Fehlerausgabe. |
+| `ODR-E2401` in einer Meldung auf der Fehlerausgabe | Ein Body ließ sich nicht aufzeichnen oder nicht schwärzen. Der Client erhält die Antwort des Upstreams unverändert. | Prüfe, was unterstützt ist (Abschnitt `Was unterstützt ist`), und zeichne erneut auf. |

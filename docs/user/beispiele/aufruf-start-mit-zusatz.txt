@@ -1,0 +1,6 @@
+$ docker run --rm odata-recorder:build /out/odata-recorder start x
+--- Standardausgabe
+--- Fehlerausgabe
+Unbekanntes Kommando: start
+--- Ausgangswert
+2

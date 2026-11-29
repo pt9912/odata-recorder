@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-record-replay
+**Fund:** Ein Satz des Handbuchs zu `strict` galt nur für die Form, die sein Fänger führt (F-2, MEDIUM), und drei Sätze zum Verhalten hatten keine Zeile in der Tabelle *Zusage · Fänger* (V-6). Beide Male im Slice behoben; die Sätze selbst bindet kein Gate. Beleg: Reports `2026-11-29-slice-handbuch-record-replay-review`, `2026-11-29-slice-handbuch-record-replay-verifikation`.

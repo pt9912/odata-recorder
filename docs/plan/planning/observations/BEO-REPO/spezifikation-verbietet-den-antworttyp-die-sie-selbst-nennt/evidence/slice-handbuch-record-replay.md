@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-record-replay
+**Fund:** `SPEC-127` Nr. 7 a und 8 g nennen `$metadata` als `text/xml` als Kandidaten des Imports, die Typregel der Aufzeichnung (`SPEC-046` Nr. 3, `SPEC-118` Nr. 3) legt ihn nicht ab; der Import einer solchen Session scheitert mit `ODR-E6004`. Gefunden beim Schreiben des Handbuchs, vom Review bestätigt (F-9). Nicht behoben. Beleg: Plan §6; Report `2026-11-29-slice-handbuch-record-replay-review`.
