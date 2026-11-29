@@ -1,8 +1,8 @@
 # Beleg-Stand zur Erstabnahme (M7)
 
-**Art dieses Dokuments:** ein **Auslesestand** vom 2026-11-29 am Stand `main` `94e536f4`, nachgezogen bei der Closure von welle-admin-api; kein Gate und kein zweites Verzeichnis von Beziehungen. Der Abschnitt *Vor einer Entscheidung über `Accepted`* fasst zusammen, was der fachliche Owner vorher wissen sollte. Das Dokument nennt je abnahmebindender Anforderung des [Lastenhefts](../../../spec/lastenheft.md) (jedes **Muss**; alle `LH-QA-*` und `LH-RB-*` gelten wie Muss) den Beleg und seine Grenze. Er ersetzt keine Quelle; widerspricht er einer, gewinnt die Quelle. Er driftet mit jedem Commit. Die Zuordnung Anforderung → Plan führt die [Rückverfolgung](rueckverfolgung.md) (älterer Stand); `LH-FA-15` und `LH-FA-16` (Soll) und `LH-FA-17` (Kann) sind nicht Teil der Erstabnahme.
+**Art dieses Dokuments:** ein **Auslesestand** vom 2026-11-29 am Stand `main` `94e536f4`, nachgezogen bei der Closure von welle-admin-api und berichtigt nach dem Redaction-Audit `2026-11-29-redaction-audit` (Stand `cec49799`; `src/` und `tests/` gleichen `94e536f4`); kein Gate und kein zweites Verzeichnis von Beziehungen. **Nach dem Audit sind `LH-QA-04` und `LH-FA-14` verletzt; die Erstabnahme ist ohne eine Entscheidung des Users nicht erreichbar** (Abschnitt *Redaction*). Der Abschnitt *Vor einer Entscheidung über `Accepted`* fasst zusammen, was der fachliche Owner vorher wissen sollte. Das Dokument nennt je abnahmebindender Anforderung des [Lastenhefts](../../../spec/lastenheft.md) (jedes **Muss**; alle `LH-QA-*` und `LH-RB-*` gelten wie Muss) den Beleg und seine Grenze. Er ersetzt keine Quelle; widerspricht er einer, gewinnt die Quelle. Er driftet mit jedem Commit. Die Zuordnung Anforderung → Plan führt die [Rückverfolgung](rueckverfolgung.md) (älterer Stand); `LH-FA-15` und `LH-FA-16` (Soll) und `LH-FA-17` (Kann) sind nicht Teil der Erstabnahme.
 
-**Lesart.** *Beleg* ist ein Test oder ein Ziel, das läuft. Alle genannten `make`-Ziele außer `make lasttest` sind Teil von `make gates`. Der Lauf mit frischen Stufen ist der CI-Lauf [46282886195](https://github.com/pt9912/odata-recorder/actions/runs/46282886195) (`main`, `02253f39`, frischer Runner, `make gates`, grün, Log gelesen: `test` und `race` im Lauf ausgeführt); von dort bis `94e536f4` unterscheiden sich Quelltext, Tests, Bau, Gates, Spezifikation und Handbuch nicht. Der lokale `make gates` auf `94e536f4` ist grün, seine Stufen `build`, `test`, `race`, `handbuch`, `katalog` und `lint` kamen aus dem Schicht-Cache. *Belegt* heißt: jedes Akzeptanzkriterium hat einen Fänger; die Spalte *Grenze* sagt, was er nicht trägt. Testnamen sind nachgesehen, ihr Inhalt ist für diesen Stand nicht neu mit Mutationen geprüft. Paragraph-Angaben zu Plänen geschlossener Wellen gelten für den Volltext im Archiv der Welle (`archiv.zip`), nicht für den Stub.
+**Lesart.** *Beleg* ist ein Test oder ein Ziel, das läuft. Alle genannten `make`-Ziele außer `make lasttest` sind Teil von `make gates`. Der Lauf mit frischen Stufen ist der CI-Lauf [46282886195](https://github.com/pt9912/odata-recorder/actions/runs/46282886195) (`main`, `02253f39`, frischer Runner, `make gates`, grün, Log gelesen: `test` und `race` im Lauf ausgeführt); von dort bis `94e536f4` unterscheiden sich Quelltext, Tests, Bau, Gates, Spezifikation und Handbuch nicht. Der lokale `make gates` auf `94e536f4` ist grün, seine Stufen `build`, `test`, `race`, `handbuch`, `katalog` und `lint` kamen aus dem Schicht-Cache. *Belegt* heißt: jedes Akzeptanzkriterium hat einen Fänger; die Spalte *Grenze* sagt, was er nicht trägt. *Verletzt* heißt: das Audit hat am gebauten Binary ein Verhalten gemessen, das der Anforderung widerspricht; ein vorhandener Fänger hebt das nicht auf. Testnamen sind nachgesehen, ihr Inhalt ist für diesen Stand nicht neu mit Mutationen geprüft. Paragraph-Angaben zu Plänen geschlossener Wellen gelten für den Volltext im Archiv der Welle (`archiv.zip`), nicht für den Stub.
 
 Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte: Tests `TestE2E…` in `tests/e2e/` (`make test-integration`, am gebauten Binary ohne Netz), `ODV4-…` in der Abnahmematrix (`TestAbnahmeMatrix`, `TestVertragMatrix`; `make test`, `make test-contract`), `TestDurchstichM2`, `TestM3`, `TestM4`, `TestM6…`, `TestProtokolltreue` und `TestRecordErweiterungen` in `tests/integration/` (`make test`), übrige unter `src/` (`make test`, `make test-race`).
 
@@ -10,9 +10,9 @@ Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte:
 
 | Klasse | Anzahl | belegt | offene Lücke |
 |---|---|---|---|
-| `LH-FA-*` Muss (01 bis 14, 18) | 15 | 15, je mit Grenzen | keine Anforderung ohne Beleg |
-| `LH-QA-*` | 7 | 7, je mit Grenzen | keine Anforderung ohne Beleg |
-| `LH-RB-*` | 4 | 4, je mit Grenzen | keine Anforderung ohne Beleg |
+| `LH-FA-*` Muss (01 bis 14, 18) | 15 | 14, je mit Grenzen | `LH-FA-14` **verletzt** |
+| `LH-QA-*` | 7 | 6, je mit Grenzen | `LH-QA-04` **verletzt** (Zusage zu persistenten Recordings) |
+| `LH-RB-*` | 4 | 4 mit Fängern, je mit Grenzen | `LH-RB-04` unter Vorbehalt: das Audit bewertet sie nicht (Abschnitt *Redaction*) |
 
 ## Funktionale Anforderungen
 
@@ -31,7 +31,7 @@ Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte:
 | `LH-FA-11` Unvollständige Daten | H, N: `TestE2EMock`, `ODV4-E-04`, `TestM4`; B: `TestZeileH11PartialUnknown` und die Fälle `$top` im Import | B ist am Import-Dienst belegt, nicht am Binary |
 | `LH-FA-12` Betriebsarten, Fallback | H, B, N: `TestE2EHybrid` (*disabled*, *POST ohne Eintrag*, *POST mit Eintrag*), `TestM4` (Verbindungszähler des Referenzdienstes) | Zähler eines Referenzdienstes im selben Container; `SIGTERM` bei wartender Upstream-Anfrage nicht gefahren |
 | `LH-FA-13` Verwaltung | H, B: `TestE2EAdmin` (*Rundlauf*, *leere Listen*), `TestM6Rundlauf`; N: `TestM6AbweisungOhneAenderung`, `make test-security` | fehlerhafte Anfragen mit gültigem Token nur in drei Formen am Programm (vom Owner anerkannt, [welle-betrieb](done/welle-betrieb/welle-betrieb.md) §4, Antwort d); keine Begrenzung der Fehlversuche, nur ihrer Audit-Einträge |
-| `LH-FA-14` Schutz der Daten | H: `TestE2ESchutz`, `TestSicherheitCanary` (`make test-security`); B: `TestE2ESchutz` (*Nutzlast*); N: *unredigierbar*, *Speicher voll*, `TestE2EAdmin` (`capture_status`) | Canary nur im Modus `record`; Pfad und Werte, die ein Client in `mock` oder `hybrid` schreibt, werden nicht redigiert (Betreiberpflicht, Handbuch *Schutz der Daten*) |
+| `LH-FA-14` Schutz der Daten | H: `TestE2ESchutz`, `TestSicherheitCanary` (`make test-security`); B: `TestE2ESchutz` (*Nutzlast*); N: *unredigierbar*, *Speicher voll*, `TestE2EAdmin` (`capture_status`) | **Verletzt** (Abschnitt *Redaction*); die Fänger prüfen gelistete Namen an Header, Query und JSON-Mitglied und finden die Formen dort nicht. Canary nur im Modus `record`. Werte, die ein Client in `mock` oder `hybrid` schreibt, werden nicht redigiert (Entscheidung des Owners, Handbuch *Schutz der Daten*). Der Pfad wird nicht redigiert (`LH-FA-14.a`); eine Entscheidung des Owners dazu wurde nicht gefunden, und das Kapitel *Schutz der Daten* nennt ihn nicht |
 | `LH-FA-18` Import | H: `TestM6Rundlauf`, `TestM3`; B: `TestZeileH11PartialUnknown`; N: Import-Tests (Konflikt, Key, Metadaten), `TestE2EAdmin`; Zusatzregeln: `TestCoverageBaseline` und `TestM4` (Coverage je Baseline), `TestZeileG2Teilprojektionen`, `TestIM14ImportAutorisierung` | Konflikt- und Key-Fälle am Dienst, nicht am Binary; der Import hält die Beobachtungen einer Session im Speicher, ohne Obergrenze |
 
 ## Nichtfunktionale Anforderungen
@@ -41,7 +41,7 @@ Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte:
 | `LH-QA-01` Latenz p95 | `make lasttest`, Profil `abnahme`, auf `0b78c3fe` (2026-11-29, Messender Verifier, ein Aufruf): `replay` 10,451 ms, `mock` 32,407 ms, 0 Fehler, `abnahme=ja` (Bericht `2026-11-29-lasttest-abnahme-verifikation`); Zielwert vom Owner bestätigt | ein Aufruf, eine Maschine, kein Gate; Host ruhig im Sinne der Schwelle (Proben 1,42 bis 4,13 von 10,00), nicht frei (Entwicklungsumgebung, fremde Container, Swap belegt); gemessen im Prozess, nicht beim Client; ändert sich Produktcode, ist die Messung wieder älter; zur Zahl gleichzeitiger Requests gibt es keine Zusage |
 | `LH-QA-02` Determinismus | 100 Läufe nach Reset: `make test-determinism` (Replay, [SPEC-038](../../../harness/vertraege/SPEC-038-test-determinism.md)), `TestAbnahmeDeterminismus` (Mock) | im Prozess des Tests, nicht am Binary; nur die Strategie `sequential`; `hybrid` nicht gemessen |
 | `LH-QA-03` Isolation | 20 Workspaces: `TestAbnahmeIsolation`; Neustart: `TestAbnahmeNeustart`, `TestE2EMockNeustart`, `make test-image`; Fehler-Injektion: `TestAbsturz` ([slice-absturztest](done/welle-betrieb/slice-absturztest.md) §7) | Prozessende an 10 Port-Grenzen, eine Operation je Lauf; nicht: Stromausfall, Ende während fsync oder `COMMIT`, Anhängen, Import, gebautes Binary |
-| `LH-QA-04` Datensicherheit | `make test-security`: `TestSicherheitCanary` (94 Stellen), Netzwerkzugriffstest (17 Admin-Endpunkte ohne Token, Listener nur Loopback oder TLS) ([slice-test-security](done/welle-admin-api/slice-test-security.md) §7) | Modi `replay`, `mock`, `hybrid` ohne Canary-Lauf; kein Zugriff von einem anderen Host; eine von 94 Stellen und Formen ohne das Canary-Präfix ungefangen |
+| `LH-QA-04` Datensicherheit | `make test-security`: `TestSicherheitCanary` (94 Stellen), Netzwerkzugriffstest (17 Admin-Endpunkte ohne Token, Listener nur Loopback oder TLS) ([slice-test-security](done/welle-admin-api/slice-test-security.md) §7) | **Verletzt** für persistente Recordings (Abschnitt *Redaction*), auch im Modus `record`. Modi `replay`, `mock`, `hybrid` ohne Canary-Lauf; kein Zugriff von einem anderen Host; eine von 94 Stellen und Formen ohne das Canary-Präfix ungefangen |
 | `LH-QA-05` Fehlerdiagnose | `TestVertragFehlerklassen` (vier Klassen, Status, Code, ohne Geheimnis), `TestBetriebSpansUndZaehler` ([slice-betrieb-spans-nachweis](done/welle-betrieb/slice-betrieb-spans-nachweis.md) §7) | `ODR-E5002`, `-E5007`, `-E5008` nicht als Klasse am HTTP-Eingang (`ODR-E5002` fängt der Determinismus-Test) |
 | `LH-QA-06` Portabilität | Image, frisches Datenverzeichnis, Neustart: `make test-image` ([slice-container-image](done/welle-betrieb/slice-container-image.md) §7); gleiches Verhalten: `make test-determinism`; CI-Test der Messmethode: Lauf 46224108333 | ein Lauf über `make` ersetzt den CI-Test nicht (Lastenheft 0.11.0). Volume-Betrieb, anderer Container auf altem Bestand, andere Architektur nicht belegt |
 | `LH-QA-07` Protokolltreue | `TestProtokolltreue`; unbekannte Erweiterungen: `TestRecordErweiterungen` ([slice-abnahme-belege](done/welle-betrieb/slice-abnahme-belege.md) §7) | Referenzdienst des Tests, kein fremder Dienst; ein Body unbekannten Medientyps (auch `$batch`) wird weitergeleitet, aber nicht abgelegt; vom abgelegten Austausch liest der Test vier Felder |
@@ -53,7 +53,41 @@ Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte:
 | `LH-RB-01` OData-Kompatibilität | dokumentierter Teilumfang: `SPEC-049` mit `LH-RB-01.a`; 36 Fixtures `ODV4-…` und Negativfälle: `make test-contract` | Referenzanfragen, keine Konformitätssuite; nicht gegen fremde Implementierungen |
 | `LH-RB-02` HTTP(S) | Listener: `TestHTTPSEndeZuEnde`, `TestHTTPSClientFehler`; Upstream samt Zertifikatsfehler: `TestTLS`, `TestTransportTLS`; Abschalten nur ausdrücklich: `TestKonfigTLSWiderspruch`; Admin: `TestAdminRahmenUeberTLS` | im Prozess des Tests mit Test-CA; Vertrauensanker des Systems nicht geprüft |
 | `LH-RB-03` Linux, CI | `make test-image` (byte-gleiches Programm aus zwei Bauten), `make test-integration`; CI auf `ubuntu-24.04`: [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), [46197078589](https://github.com/pt9912/odata-recorder/actions/runs/46197078589) auf `main` ([slice-ci-github-actions](done/welle-betrieb/slice-ci-github-actions.md) §7) | die CI-Läufe gelten als Nachweis von „in Docker-basierten CI-Umgebungen möglich“ (User, 2026-11-29), mit der Grenze: ein Runner (`ubuntu-24.04`, von GitHub gestellt), eine Plattform; Runner und Docker nicht gepinnt, nativer Start nicht belegt |
-| `LH-RB-04` Schutz von Daten | Zugriff: `make test-security`; Redaktion: `TestSicherheitCanary`, `TestKonfigRedactionTrifftJedesZeichen`; Aufbewahrung: `TestAlterGrenze`, `TestAlterAus`, `TestAlterDelete`; Audit: `TestAuditEintraegeJeFall`, `TestAuditCanary`; Dokumentation: [Benutzerhandbuch](../../user/benutzerhandbuch.md), Kapitel *Einstellungen* und *Schutz der Daten* | Aufbewahrung am Dienst belegt, nicht am Binary; das Handbuch beschreibt nicht, welche Vorgänge `audit.jsonl` festhält (User, 2026-11-28); Betreiberpflichten prüft kein Gate |
+| `LH-RB-04` Schutz von Daten | Zugriff: `make test-security`; Redaktion: `TestSicherheitCanary`, `TestKonfigRedactionTrifftJedesZeichen`; Aufbewahrung: `TestAlterGrenze`, `TestAlterAus`, `TestAlterDelete`; Audit: `TestAuditEintraegeJeFall`, `TestAuditCanary`; Dokumentation: [Benutzerhandbuch](../../user/benutzerhandbuch.md), Kapitel *Einstellungen* und *Schutz der Daten* | **Unter Vorbehalt** (Abschnitt *Redaction*): die Redaktionsregeln lassen die dort genannten Formen aus, der Test auf Geheimnisoffenlegung findet sie nicht, und das Handbuch in `main` nennt sie nicht. Aufbewahrung am Dienst belegt, nicht am Binary; das Handbuch beschreibt nicht, welche Vorgänge `audit.jsonl` festhält (User, 2026-11-28); Betreiberpflichten prüft kein Gate |
+
+## Redaction: `LH-QA-04`, `LH-FA-14`, `LH-RB-04`
+
+Quelle ist `2026-11-29-redaction-audit`: eine Messung des Architect am gebauten Binary, je Zelle einmal, ohne Mutation; kein Gate. Maßstab ist der Wortlaut des [Lastenhefts](../../../spec/lastenheft.md); die Spezifikation kann ihn nicht verengen. Gegenargument bei den unteren Stufen: `LH-FA-14` sagt „gemäß definierten Regeln“.
+
+**Belegt**
+
+- Logs, Spans, `audit.jsonl`, Diagnose, Coverage und Import-Report trugen in keinem Modus einen Canary-Wert. Die Admin-API zeigt von den Werten allein den Pfad (Liste der Exchanges).
+- Geschwärzt sind die 7 gelisteten Header, gelistete Query-Namen in `raw_query` und in `Location` und `Content-Location` sowie gelistete Namen als JSON-Mitglied (Audit §3, mit den dort genannten Grenzen).
+- `LH-FA-14` Boundary und Negative: die Fänger der Tabelle oben; das Audit widerspricht ihnen nicht.
+- `LH-QA-04`, Verwaltungsschnittstellen: Netzwerkzugriffstest; nicht Gegenstand des Audits.
+
+**Verletzt** (Einordnung nach Audit §4.1)
+
+1. **Klar verletzt.** (a) `$batch` als JSON: `Authorization`, `Cookie` und `Set-Cookie` stehen im Klartext; das trifft den Happy Path von `LH-FA-14` fast wörtlich. (b) `password` und `secret` als Einzel-Property oder komplexe Property, in Anfrage und Antwort: ein konfiguriertes Body-Feld.
+2. **Verletzt nach Lesart des Architect** („konfiguriertes Geheimnis“ meint den Namen, nicht den Ort): gelisteter Query-Name in Links im Body, in `url` eines `$batch` und in anderen Headern mit URL. `LH-FA-14.a` nennt für Link-Annotationen `REDACT_JSON_PATHS`; dessen Form nimmt `@odata.nextLink` nicht an.
+3. **Zugangsdaten, nach Wortlaut aber nicht „konfiguriert“:** Benutzerangabe und Fragment in `Location` und `Content-Location`.
+
+Keine dieser Formen hat der Owner entschieden oder anerkannt (Audit §4.2). Folge: Datenbank, Blobs und Snapshots tragen den Klartext, der Import trägt ihn in Entities, Baseline-Snapshot und Workspace-Snapshot weiter, und `replay` liefert ihn aus.
+
+**Akzeptiert** (Entscheidungen des fachlichen Owners vom 2026-11-27 und 2026-11-28)
+
+- Werte, die ein Client in `mock` oder `hybrid` schreibt, auch unter gelisteten Namen.
+- Core-Dumps, Swap, Diagnose-Dumps und Body-Logging in Middleware als Pflicht des Betreibers.
+
+**Nicht akzeptiert, allein dokumentiert oder überraschend** ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14)
+
+- **Pfad und Schlüssel:** im Klartext in der Datenbank und in der Admin-API. `LH-FA-14.a` nennt das; eine Entscheidung des Owners dazu wurde nicht gefunden. Das Handbuch-Kapitel *Schutz der Daten* nennt den Pfad nicht.
+- Ungelistete Query, Header und Namen, `$filter`, EDMX, `$value` mit Schlüssel als Segment, `null` und Wahrheitswert: allein in der Spezifikation (*Ungeprüft*).
+- Nach Wortlaut keine Verletzung, für den Betreiber überraschend: `?password=`, `?secret=`, `?refresh_token=`, Freitext, JSON Patch, Name-Wert-Paare.
+
+**`LH-RB-04`.** Das Audit bewertet diese Anforderung nicht. Zugriffskontrolle, Aufbewahrung und Audit sind davon nicht berührt. Offen bleibt, ob Redaktionsregeln mit den Lücken oben und ein Test auf Geheimnisoffenlegung, der sie nicht findet, „abgesichert“ erfüllen. Die Beschreibung der Lücken im Handbuch ist in Arbeit ([slice-handbuch-record-replay](in-progress/slice-handbuch-record-replay.md), Zweig), nicht in `main`.
+
+**Nicht geprüft** (Audit §7): unter anderem ein Dienst mit Version `2.0`, der schreibende Upstream-Fallback und der Replay-Fallback in `hybrid`, Trailer, TLS, mehrere Services, freie Seiten der Datenbank.
 
 ## Was zur Erstabnahme außer den Belegen fehlt
 
@@ -68,9 +102,16 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 | Closure welle-admin-api | erfüllt (2026-11-29, [Ergebnisnotiz](done/welle-admin-api-results.md)); der Gate-Lauf auf den Commits der Closure ist Sache des Integrationsschritts | erledigt |
 | `LH-QA-01` am Abnahmestand | erfüllt für `0b78c3fe` (nach dem Merge von [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) und [slice-test-fake-uhr](done/welle-betrieb/slice-test-fake-uhr.md); Bericht `2026-11-29-lasttest-abnahme-verifikation`); `src/` und `tests/` sind bis `94e536f4` unverändert. Ändert sich danach Produktcode, ist die Messung wieder älter. Nachgezogen in der Roadmap (M5, M7); die Zahlen stehen in der [Ergebnisnotiz](done/welle-betrieb-results.md) (Punkt L-2 des Berichts). Offen daneben, keine Bedingung von M7 in der Roadmap: die Prüfung der Setzungen des Lasttests (`BEO-REPO/setzungen-des-lasttests-ungemessen`, Adresse Architect) | erledigt |
 | Lauf bei Pull Request (keine Bedingung von M7 in der Roadmap) | belegt: [46260521813](https://github.com/pt9912/odata-recorder/actions/runs/46260521813) grün (2026-11-29, [SPEC-217](../../../harness/vertraege/SPEC-217-ci.md) *Stand*); Grenze: kein Pull Request aus einem Fork | erledigt |
-| Lastenheft `Accepted` | **einzige offene Bedingung von M7.** Status `Draft`; er bleibt so (Entscheidung des Users, 2026-11-29) | fachlicher Owner |
+| Beleg für `LH-QA-04` und `LH-FA-14` | **offene Bedingung von M7:** beide verletzt (Abschnitt *Redaction*). Wege: Härtung in zwei Slices, nur der erste, oder allein dokumentieren ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 13); noch kein Slice-Plan | User |
+| Lastenheft `Accepted` | **offene Bedingung von M7.** Status `Draft`; er bleibt so (Entscheidung des Users, 2026-11-29, vor dem Audit) | fachlicher Owner |
 
 ## Vor einer Entscheidung über `Accepted`
+
+**Zuerst: die Redaction**
+
+- `Accepted` allein erreicht die Erstabnahme nicht: `LH-QA-04` und `LH-FA-14` sind verletzt (Abschnitt *Redaction*). Sie ist ohne eine Entscheidung des Users nicht erreichbar ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 13 und 14).
+- Der Architect empfiehlt die Härtung der klar verletzten Formen, der Header mit URL und der Query-Liste (Slice A) vor der Abnahme und die URLs in Strings eines Bodys (Slice B), wenn der Zeitplan trägt, sonst eine ausdrückliche Antwort des Owners mit Eintrag hier. Der Orchestrator hat dem User A und B empfohlen.
+- Allein dokumentieren heilt die klar verletzten Formen nicht; dafür müsste der Owner das Lastenheft ändern (Audit §5.3).
 
 **Was die Entscheidung bewirkt**
 
@@ -78,6 +119,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 
 **Offene Fragen mit Bezug zum Lastenheft**
 
+- `LH-QA-04`, `LH-FA-14`: welche Klartext-Grenzen der Owner anerkennt, darunter Pfad und Schlüssel (Offene Entscheidungen Nr. 14).
 - `LH-FA-18` sagt „nicht autorisierter Admin-Client“; umgesetzt ist „ohne gültiges Token“, Rollen gibt es nicht ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 12).
 - Die Fehlversuche an der Verwaltungsschnittstelle sind nicht begrenzt, nur ihre Audit-Einträge (`SPEC-301`); ein selbst gewähltes, kurzes Token kann geraten werden.
 - Der Audit-Eintrag eines `restore` nennt den Snapshot nicht (Offene Entscheidungen Nr. 11).
@@ -89,7 +131,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 - `LH-QA-01`: die Setzungen des Lasttests sind ungeprüft, obwohl der Anlass zur Prüfung erreicht ist (Adresse Architect, `SPEC-216` Nr. 16 g).
 - `LH-QA-02`: 100 Läufe im Prozess, nur die Strategie `sequential`, `hybrid` nicht gemessen.
 - `LH-QA-03`: der Absturz ist an Port-Grenzen injiziert, nicht als Stromausfall oder Ende während eines Schreibvorgangs der Datenbank.
-- `LH-QA-04` und `LH-FA-14`: der Canary-Lauf deckt nur den Modus `record`; was ein Client in `mock` oder `hybrid` schreibt, wird unredigiert gespeichert; kein Zugriff von einem anderen Host ist geprüft.
+- `LH-QA-04` und `LH-FA-14`: nicht allein eine Grenze des Belegs, sondern verletzt (Abschnitt *Redaction*). Daneben deckt der Canary-Lauf nur den Modus `record` und dort allein Namen an Header, Query und JSON-Mitglied; was ein Client in `mock` oder `hybrid` schreibt, wird unredigiert gespeichert; kein Zugriff von einem anderen Host ist geprüft.
 - `LH-QA-06` und `LH-RB-03`: eine Plattform und ein von GitHub gestellter Runner, Runner und Docker nicht gepinnt.
 - `LH-QA-07`, `LH-RB-01`, `LH-RB-02`: geprüft gegen den eigenen Referenzdienst und eine Test-CA, nicht gegen fremde Implementierungen oder die Vertrauensanker des Systems.
 - `LH-FA-09`, `LH-FA-10`: nicht jedes Akzeptanzkriterium läuft über den Admin-Listener; Teile sind am Dienst und an der Datei belegt.
