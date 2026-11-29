@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-etag-zeile
+**Fund:** Der Plan des Nehmers `slice-handbuch-mock` führte Aussagen weiter, die andere Slices überholt hatten (`AGENTS.md` §3.9): die Zeilen `STRICT_COVERAGE` und `PUBLIC_BASE_URL` der Tabelle *Einstellungen* als seine Lieferung, obwohl `slice-bootstrap-m3` sie ins Handbuch geschrieben hatte, und `If-Match` als ohne Wirkung, obwohl `slice-if-match` die Auswertung geliefert hatte. Gefunden erst bei der Zusammenlegung der zwei Pläne. Beleg: Plan `slice-handbuch-etag-zeile` §7 *Was ging anders als geplant*; Commit `96176a82`.

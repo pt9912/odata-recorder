@@ -51,10 +51,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -90,9 +90,9 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- Die gekürzte Zeile verliert Aussagen (`If-Match`, `412`), die kein gebundenes Beispiel trägt; ein Anwender findet sie nur in der Spezifikation — **Ausgang:** weiter offen; Adresse: Planner (Zusammenlegung unten; mit ihr ziehen die Aussagen in das Kapitel um, statt zu entfallen).
-- Der Wortlaut der Zeile (was „Wirkung als Einstellung“ ist) ist nicht entschieden — **Ausgang:** entschieden (Architect, 2026-11-29): die Kürzung nach §1 und §2 ist als eigener Schritt **nicht** angenommen; der Wortlaut unten gilt erst zusammen mit dem Kapitel, das die Aussagen aufnimmt.
-- Zusammenlegung mit `slice-handbuch-mock` (Empfehlung des Architect, 2026-11-29) — **Ausgang:** offen; Adresse: Planner (vor jedem Start dieses Slice).
+- Die gekürzte Zeile verliert Aussagen (`If-Match`, `412`), die kein gebundenes Beispiel trägt; ein Anwender findet sie nur in der Spezifikation — **Ausgang:** entfallen: dieser Slice kürzt nichts; die Zeile ändert sich allein im Commit mit dem Kapitel, das die Aussagen aufnimmt (DoD und §6 von [slice-handbuch-mock](../open/slice-handbuch-mock.md)).
+- Der Wortlaut der Zeile (was „Wirkung als Einstellung“ ist) ist nicht entschieden — **Ausgang:** entfallen: der Architect hat ihn entschieden (2026-11-29, unten); er steht in §1 von [slice-handbuch-mock](../open/slice-handbuch-mock.md) (fünfte Sendung).
+- Zusammenlegung mit `slice-handbuch-mock` (Empfehlung des Architect, 2026-11-29) — **Ausgang:** eingetreten: [slice-handbuch-mock](../open/slice-handbuch-mock.md).
 
 **Entscheidung des Architect (2026-11-29): dieser Slice startet nicht allein; sein Gegenstand gehört in `slice-handbuch-mock`.**
 
@@ -121,7 +121,16 @@ Folgt der Planner, geht diese Datei aus `open/` nach `done/` mit der Zeile `Gege
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Beim Anlegen entstanden aus der Sendung von `slice-prefer-return` (Review Runde 2 N-5, Verifikation V-2); noch nicht begonnen.
+Entstanden aus der Sendung von `slice-prefer-return` (Review Runde 2 N-5, Verifikation V-2); nie begonnen. Closure ohne Lieferung (Planner, 2026-11-29): die Liefer-Punkte der DoD bleiben leer, ein Review entfällt, weil kein Diff am Produkt vorliegt.
+
+- **Gegenstand:** übernommen von `slice-handbuch-mock` ([Plan](../open/slice-handbuch-mock.md), §1 fünfte Sendung, DoD, §3, §6).
+- **Was hat funktioniert:** Der Architect hielt die Zeile gegen den Bestand des Handbuchs, bevor der Slice startete, und fand, dass allein sie Form, Ort und Auswertung des ETag beschreibt.
+- **Was ging anders als geplant:** Der Plan sah eine Kürzung ohne Ziel für die gekürzten Aussagen vor. Der Nehmer führte außerdem überholte Sätze: die Zeile `ETAG_ENABLED` trage der Geber, und `If-Match` sei ohne Wirkung. Beide sind dort berichtigt; die zwei Zeilen `STRICT_COVERAGE` und `PUBLIC_BASE_URL`, die sein Plan als seine Lieferung führte, standen seit `slice-bootstrap-m3` im Handbuch.
+- **Steering-Loop-Eintrag (benannte Lücke, gezählt, nicht verkörpert):** Zeilen der Tabelle *Einstellungen* beschreiben Verhalten in Prosa (`ETAG_ENABLED`, `STRICT_COVERAGE`, `PUBLIC_BASE_URL`, `HYBRID_REPLAY_FALLBACK`), `SPEC-200` Nr. 1 lässt Verhalten nur als gebundenes Beispiel oder in einem verlangten Kapitel zu, und kein Gate hält das (`SPEC-200` Nr. 14 b; `LH-QA-05`). Adresse für die Schlüssel des Mock: §6 von `slice-handbuch-mock`. Wer eine Aussage aus dem Handbuch kürzt, nennt im selben Plan, wo sie danach steht.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-handbuch-etag-zeile.md` in `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` ergänzt; keine neue Beobachtung.
+- **Folge-Slices:** keiner neu angelegt; Nehmer `slice-handbuch-mock` liegt in `open/`.
+- **Risiken aus §6:** entfallen (zwei), eingetreten: `slice-handbuch-mock` (Zusammenlegung).
+- **Drei Paarungen:** Anker (kein Zielort-Feld, nichts verkörpert) · Folge-Slice (`slice-handbuch-mock` liegt als Datei in `open/` und führt die Sendung in §1 und der DoD) · Register (die Evidenz-Datei liegt vor).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
