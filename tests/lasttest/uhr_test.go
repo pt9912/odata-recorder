@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -157,9 +158,37 @@ func bisWahr(f func() bool) bool {
 	return true
 }
 
+// goroutine ist die erste Zeile des Stapels der laufenden Goroutine ohne ihren Zustand: sie nennt die Nummer der Goroutine.
+func goroutine() string {
+	b := make([]byte, 64)
+	kopf, _, _ := strings.Cut(string(b[:runtime.Stack(b, false)]), "[")
+	return kopf
+}
+
+// aufrufUhr ist eine fakeUhr, die allein der Goroutine rufer ihre Zeit zeigt und jeder anderen eine um 1 h spätere, als wäre die Uhr vor deren
+// Lauf vorgestellt; jeden Zeitpunkt, auf den WarteBis warten soll, meldet sie an bis.
+type aufrufUhr struct {
+	*fakeUhr
+	rufer string
+	bis   chan time.Time
+}
+
+func (u aufrufUhr) Jetzt() time.Time {
+	if goroutine() != u.rufer {
+		return u.fakeUhr.Jetzt().Add(time.Hour)
+	}
+	return u.fakeUhr.Jetzt()
+}
+
+func (u aufrufUhr) WarteBis(ctx context.Context, bis time.Time) error {
+	u.bis <- bis
+	return u.fakeUhr.WarteBis(ctx, bis)
+}
+
 // TestFakeUhr: die Uhr des Tests weckt einen Wartenden erst bei Erreichen seiner Zeit, kehrt für eine erreichte Zeit sofort zurück, endet mit
 // dem Kontext und tickt je Intervall; der Wartende von mitFrist wartet 1 s vor der Frist noch, und bei Erreichen der Frist endet der Kontext
-// mit der Ursache errFrist, durch die Funktion zum Beenden mit einer anderen.
+// mit der Ursache errFrist, durch die Funktion zum Beenden mit einer anderen; mitFrist wartet auf den Zeitpunkt „Aufruf plus Frist“, auch wenn
+// die Uhr für jede andere Goroutine als die des Aufrufs weiter steht.
 func TestFakeUhr(t *testing.T) {
 	wache(t, 30*time.Second)
 	u := neueFakeUhr()
@@ -221,6 +250,22 @@ func TestFakeUhr(t *testing.T) {
 	warteAuf(t, ctx2.Done(), 5*time.Second)
 	if errors.Is(context.Cause(ctx2), errFrist) {
 		t.Error("mitFrist: die Funktion zum Beenden gibt errFrist als Ursache an")
+	}
+	andere := make(chan string, 1)
+	go func() { andere <- goroutine() }()
+	rufer := goroutine()
+	if warteAuf(t, andere, 5*time.Second) == rufer {
+		t.Fatal("goroutine unterscheidet zwei Goroutinen nicht")
+	}
+	// Weder der Zeitpunkt des Aufrufs noch die Frist ist ein volles Maß: ein gerundeter Wert ergibt einen anderen Zeitpunkt.
+	u.Vorstellen(7 * time.Nanosecond)
+	frist := 2*time.Minute + 3*time.Nanosecond
+	a := aufrufUhr{fakeUhr: u, rufer: rufer, bis: make(chan time.Time, 1)}
+	soll := u.Jetzt().Add(frist)
+	_, cancel3 := mitFrist(context.Background(), a, frist)
+	defer cancel3()
+	if ist := warteAuf(t, a.bis, 5*time.Second); !ist.Equal(soll) {
+		t.Errorf("mitFrist wartet bis %v, erwartet %v: die Frist beginnt mit dem Aufruf", ist, soll)
 	}
 }
 

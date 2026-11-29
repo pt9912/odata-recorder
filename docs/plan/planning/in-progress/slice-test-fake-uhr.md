@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
 ist einzeln lieferbar.
 
-**Ziel:** `TestFakeUhr` (`tests/lasttest/uhr_test.go`) wird nicht mehr aus einem Grund rot, den das Programm nicht hat, und seine Prüfung „vor der Frist nicht frei“ liest den Wartenden von `mitFrist`.
+**Ziel:** `TestFakeUhr` (`tests/lasttest/uhr_test.go`) wird nicht mehr aus einem Grund rot, den das Programm nicht hat, seine Prüfung „vor der Frist nicht frei“ liest den Wartenden von `mitFrist`, und er prüft, dass die Frist mit dem Aufruf beginnt (Befund F-1 des Reviews `2026-11-29-slice-test-fake-uhr-review`).
 
 **Anlass** (gelesen am Log, `gh run view 46242015993 --log-failed`): CI-Lauf 46242015993 auf `main` (`f3c3a949`) war im Schritt `make gates`, Stufe `race`, rot: `--- FAIL: TestFakeUhr`, `uhr_test.go:208: mitFrist ließ den Wartenden vor der Frist frei`, Paket `tests/lasttest` 60,376 s. `git diff d5b7dae7..f3c3a949` ist unter `src/`, `tests/` und `tools/` leer; der Lauf auf `d5b7dae7` und die vier davor waren grün.
 
@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tests/lasttest/uhr_test.go` | update | `TestFakeUhr`: der Abschnitt `mitFrist` liest die Zahl der Einträge vor dem Aufruf (`vorher`), wartet mit `bisWahr` (eigenes Ende, 5 s wie bisher in der Datei) auf `vorher+1`, sonst Meldung „mitFrist trug keinen Wartenden ein“, und prüft 1 s vor der Frist auf `vorher+1`; Kommentar an `wartende()` und Kopfkommentar von `TestFakeUhr` (er nannte „erst über der Frist“; geprüft sind 1 s davor und das Erreichen) auf den Stand des Codes (DoD 1 und 2) |
+| `tests/lasttest/uhr_test.go` | update | `TestFakeUhr`: der Abschnitt `mitFrist` liest die Zahl der Einträge vor dem Aufruf (`vorher`), wartet mit `bisWahr` (eigenes Ende, 5 s wie bisher in der Datei) auf `vorher+1`, sonst Meldung „mitFrist trug keinen Wartenden ein“, und prüft 1 s vor der Frist auf `vorher+1`; Kommentar an `wartende()` und Kopfkommentar von `TestFakeUhr` (er nannte „erst über der Frist“; geprüft sind 1 s davor und das Erreichen) auf den Stand des Codes (DoD 1 und 2). Fix-Runde nach dem Review: am Ende von `TestFakeUhr` ein eigener Abschnitt mit der Uhr `aufrufUhr`, die allein der Goroutine des Aufrufs die Zeit der Uhr zeigt, jeder anderen eine um 1 h spätere, und den Zeitpunkt meldet, auf den `WarteBis` warten soll; der Test verlangt „Zeit beim Aufruf plus Frist“, auf die Nanosekunde (Uhr und Frist ohne volles Maß). Davor prüft er, dass `goroutine()` zwei Goroutinen unterscheidet. Kein Warten auf eine Reihenfolge, keine Pause |
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Planner beim Start; kein Architect-Lauf, weil der Slice keinen neuen Vertrag liefert und keine Entscheidung offen ist: er ändert einen Test, dessen Zusagen in `SPEC-216` Nr. 4 c und 14 a und in seinem Kopfkommentar stehen). Spalten nach `SPEC-128` Nr. 3 a. Nachstellung und Mutation laufen nur in einer Wegwerfkopie im Container, nie als Änderung im Zweig. *Alt* ist der Stand `f3c3a949`, *neu* der Stand des Slice. „Verzögert“ heißt: die Goroutine von `mitFrist` erreicht ihr `WarteBis` erst nach der Prüfung bzw. so spät wie möglich; „vorab eingetragen“: sie steht vor der Prüfung in der Uhr. Beide Lagen werden erzwungen, nicht dem Zufall überlassen.
 
@@ -78,7 +78,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 |---|---|---|---|---|
 | FU1 | Ist der Wartende von `mitFrist` vor der Prüfung eingetragen, ist `TestFakeUhr` mit unverändertem Programm grün (Nachstellung: alt rot mit der Meldung der CI, neu grün) | `TestFakeUhr` mit erzwungener Lage „vorab eingetragen“ | die Behebung entfernt, die erzwungene Lage bleibt | nebenläufig |
 | FU2 | Die Prüfung vor der Frist fängt eine zu kurze Frist: 1 s und 59 s zu kurz sind in jedem Prozess rot, in beiden Lagen | `TestFakeUhr` | `bis` in `mitFrist` um 1 s bzw. 59 s verkürzt; je ohne Zwang, verzögert und vorab eingetragen; alt gegen neu | nebenläufig |
-| FU3 | Die Frist läuft bei Erreichen ab (Gleichheit eingeschlossen), Ursache `errFrist` (`SPEC-216` Nr. 4 c) | `TestFakeUhr` | `mitFrist` beendet nie; Ursache `context.Canceled`; die Uhr des Tests weckt bei Gleichheit nicht; alt gegen neu | nebenläufig |
+| FU3 | Die Frist beginnt mit dem Aufruf von `mitFrist` und läuft bei Erreichen von *Beginn + Frist* ab (Gleichheit eingeschlossen), Ursache `errFrist` (`SPEC-216` Nr. 4 c) | `TestFakeUhr` | `mitFrist` beendet nie; Ursache `context.Canceled`; die Uhr des Tests weckt bei Gleichheit nicht; der Zeitpunkt entsteht auf einer anderen Goroutine als der des Aufrufs oder weicht von *Beginn + Frist* ab; alt gegen neu | nebenläufig |
 | FU4 | Die Funktion zum Beenden gibt nicht `errFrist` als Ursache | `TestFakeUhr` | die zurückgegebene Funktion beendet mit `errFrist`; alt gegen neu | nebenläufig |
 | FU5 | Trägt `mitFrist` keinen Wartenden ein, endet der Test mit eigener Meldung, nicht mit dem `panic` der Wache und nicht an der Zeitgrenze des Pakets | `TestFakeUhr` | `mitFrist` startet seine Goroutine nicht; alt gegen neu | nebenläufig |
 | FU6 | Die übrigen Aussagen von `TestFakeUhr` (`WarteBis` vor, bei und nach der Zeit und mit beendetem Kontext; Ticker vor und nach dem Intervall und gestoppt) bleiben | `TestFakeUhr`, Diff: keine dieser Zeilen geändert | ändert der Slice eine davon oder `fakeUhr`, je Zeile dieselbe Mutation alt gegen neu | andere |
@@ -117,7 +117,7 @@ Vor dem Aufruf von `mitFrist` steht 1 Eintrag, bei der Prüfung ohne Zwang ebenf
 | FU2 | `d` um 59 s verkürzt; dieselben drei Lagen | je 0 / 0 | je 20 / 20 (dieselbe) |
 | FU2 | `d` um 30 s verkürzt (nur ohne, 20 zugleich) | 0 | 20 (dieselbe) |
 | FU2 | Frist 0 (`0 * d`; nur ohne, 20 zugleich) | 0 | 20 („mitFrist trug keinen Wartenden ein“) |
-| FU2 | `d` um 1 ns verkürzt (nur ohne, 20 zugleich) | 0 | 0: ungefangen, Negativ (1) |
+| FU2 | `d` um 1 ns verkürzt (nur ohne, 20 zugleich; Stand vor der Fix-Runde: 0) | 0 | seit der Fix-Runde gefangen, Tabelle *Fix-Runde* (K6) |
 | FU3 | `mitFrist` beendet nie | 20 / 20 | 20 / 20 („nach 5s kein Wert“) |
 | FU3 | Ursache `context.Canceled` statt `errFrist` | 20 / 20 | 20 / 20 („Ursache context canceled, erwartet errFrist“) |
 | FU3 | `d` um 1 ns verlängert | 20 / 20 | 20 / 20 („nach 5s kein Wert“) |
@@ -132,10 +132,33 @@ FU6: der Diff ändert keine Zeile der übrigen Abschnitte und keine Anweisung vo
 
 **Unverändertes Programm:** 4 Prozesse zugleich: alt 0 von 2000 ohne und 0 von 1000 det, neu 0 von 2000 ohne und 0 von 1000 det. 20 Prozesse zugleich (det): **alt 14 von 2000 rot** mit der Meldung der CI (natürliche Rate, Größenordnung, lastabhängig), **neu 0 von 2000**.
 
+**Fix-Runde nach dem Review** (Implementer, 2026-11-29; Befund F-1): dieselben Messbedingungen, Image mit dem Stand von `odata-recorder:race` zur Zeit der Fix-Runde (Go 1.27.1), 4 zugleich. *Vor* ist der Stand `ec7fdf1e`. Menge (`AGENTS.md` §3.17): „Zeitpunkt, an dem die Frist festgelegt wird“ mit zwei Achsen, *wo* er entsteht (Goroutine, Stelle) und *welcher Wert* wartet (*Beginn + Frist*, gerundet, um 1 ns daneben). Der Beginn steht in der Zeile FU3, nicht in einer eigenen: eine Zeile mehr änderte die Marke, die der Planner vor dem Code setzt (§6). „Rot ohne / det“ je 20 Prozesse; Meldung neu, wo nichts anderes steht: „mitFrist wartet bis …, erwartet …: die Frist beginnt mit dem Aufruf“.
+
+| Zeile | Mutation in `mitFrist` | alt | vor | neu |
+|---|---|---|---|---|
+| FU3 | K1: `bis` erst in der Goroutine (F-1) | 20 / 20 („nach 5s kein Wert“) | 0 / 0 | 20 / 20 |
+| FU3 | K2: wie K1, davor 200 ms Pause | nicht gefahren | nicht gefahren | 20 / 20 |
+| FU3 | K3: `bis` beim Aufruf, in der Goroutine neu berechnet | 20 / 20 | 0 / 0 | 20 / 20 |
+| FU3 | K4: `uhr.Jetzt().Add(d)` als Argument von `WarteBis` in der Goroutine | 20 / 20 | 0 / 0 | 20 / 20 |
+| FU3 | K5: Zeit beim Aufruf gelesen, die Frist als Rest ab dem Lauf der Goroutine | 20 / 20 | 0 / 0 | 20 / 20 |
+| FU2 | K6: `d` um 1 ns verkürzt | 0 / 0 | 0 / 0 | 20 / 20 |
+| FU3 | K7: `d` um 1 ns verlängert | nicht gefahren | nicht gefahren | 20 / 20 („nach 5s kein Wert“) |
+| FU3 | K8: Beginn auf die Mikrosekunde gerundet | 0 / 0 | 0 / 0 | 20 / 20 |
+| FU3 | K9: Frist auf die Mikrosekunde gerundet | 0 / 0 | 0 / 0 | 20 / 20 |
+| Negativ (1) | M2: Goroutine beendet mit `errFrist` vor `WarteBis`; M3: Ticker über die halbe Frist beendet mit `errFrist` | nicht gefahren | je 0 / 0 | je 0 / 0 |
+| Wächter des Tests | `goroutine()` liefert für jede Goroutine dasselbe | — | — | 20 / 20 („goroutine unterscheidet zwei Goroutinen nicht“) |
+
+K1 bis K6, K8 und K9 hängen an keiner Reihenfolge der Goroutinen: der Zeitpunkt, den `WarteBis` bekommt, folgt daraus, auf welcher Goroutine `Jetzt` gelesen wird, und aus der Rechnung. K1 zusätzlich: je 500 von 500 Prozessen rot, ohne und det, 20 zugleich, mit und ohne `-test.cpu=1`.
+
+Am selben Stand nachgemessen, je 20 ohne und det, jede 20 / 20 mit der Meldung der Tabelle oben: `d` um 1 s, 59 s und 30 s verkürzt, Frist 0, `mitFrist` beendet nie, Ursache `context.Canceled`, die zurückgegebene Funktion beendet mit `errFrist`, `mitFrist` beendet sofort mit `errFrist` und trägt ein, keine Goroutine. Die erzwungenen Lagen (verzögert, vorab eingetragen) und die Uhr des Tests ohne Wecken bei Gleichheit sind nicht erneut gefahren; die Abschnitte, die sie treffen, ändert die Fix-Runde nicht.
+
+**Unverändertes Programm** am Stand der Fix-Runde (je ohne und det, jeweils 0 rot): 2000 Prozesse, 4 zugleich; 2000 Prozesse, 20 zugleich; 500 Prozesse mit `-test.cpu=1`, 20 zugleich. 1-Minuten-Last des Hosts (geteilt, 20 Kerne) vor und nach den Läufen der Fix-Runde 1,9 bis 7,1; Messender: Implementer.
+
 **Akzeptierte Negative:**
 
-1. Eine um weniger als 1 s zu kurze Frist fängt `TestFakeUhr` nicht (1 ns gemessen: 0 von 20; von den fünf gemessenen Verkürzungen 1 ns, 1 s, 30 s, 59 s und der ganzen Frist ist eine ungefangen). Grund: die Prüfung stellt die Uhr auf 1 s vor die Frist; die Zusage des Slice nennt diese Weite. Folge: für die Grenze auf die Nanosekunde trägt `TestFakeUhr` nichts; das Paket wird mit derselben Mutation rot (unter anderem `TestNachlaufWarten`, `TestBeendeBinaer`, `TestAufbauFrist`; ein Lauf ohne Detektor).
-2. Der Satz „Grenze: … bleibt sein Eintrag und zählt mit“ im Kommentar an `wartende()` hat keinen Test: mit Entfernen des Eintrags beim Ende des Kontexts bleibt das Paket grün (ein Lauf ohne Detektor). Grund: ein Test darauf legte die Zählweise fest, die §1 ausschließt. Folge: ändert jemand die Zählung, wird nichts rot, und der Kommentar an `wartende()` sowie der an `vorher` sind von Hand nachzuziehen.
+1. Endet der Kontext vor der Frist auf einem zweiten Weg, während der Wartende von `mitFrist` auf den richtigen Zeitpunkt wartet, bleibt `TestFakeUhr` grün (Befund F-2 des Reviews; 2 von 2 gemessenen Formen ungefangen: die Goroutine beendet mit `errFrist` vor ihrem `WarteBis`; ein Ticker über die halbe Frist beendet mit `errFrist`). Grund: die Prüfungen lesen den Eintrag in der Uhr und den Zeitpunkt, auf den gewartet wird, nicht den Kontext vor der Frist. Folge: für diese Klasse trägt allein der Rest des Pakets (Review: beide Formen rot, je ein Lauf ohne Detektor); alt wie neu, zuständig für eine Prüfung am Kontext ist der Planner.
+2. Der Satz „Grenze: … bleibt sein Eintrag und zählt mit“ im Kommentar an `wartende()` hat keinen Test: mit Entfernen des Eintrags beim Ende des Kontexts bleibt das Paket grün (ein Lauf ohne Detektor), ebenso, wenn die Uhr bei schon beendetem Kontext nichts einträgt (Review, F-3). Grund: ein Test darauf legte die Zählweise fest, die §1 ausschließt. Folge: ändert jemand die Zählung, wird nichts rot, und der Kommentar an `wartende()` sowie der an `vorher` sind von Hand nachzuziehen.
+3. Der Abschnitt mit `aufrufUhr` unterscheidet nach Goroutine, nicht nach Zeitpunkt: liest `mitFrist` die Zeit auf einer anderen Goroutine, auf die sie vor ihrer Rückkehr wartet, ist er rot, obwohl die Frist mit dem Aufruf begänne; ein Lesen auf der Goroutine des Aufrufs gilt als Zeit des Aufrufs, an welcher Stelle vor der Rückkehr es auch steht. Grund: die Schnittstelle `Uhr` hat keinen anderen Haltepunkt an `Jetzt`. Folge: ein Umbau der ersten Form zieht den Test nach.
 
 ## 4. Trigger
 
@@ -173,6 +196,8 @@ Kein neuer Vertrag; ein Raster der Randformen entfällt (`AGENTS.md` §3.12 gilt
   (f) `prozess_test.go`, `TestBeendeBinaer` (`wartende() >= 1`): neue Uhr je Schleifendurchlauf — nein.
   (g) `takt_test.go`, `TestVerspaetung` (`wartende() >= 1` und Zahl der Rückkehren): neue Uhr, `context.Background` — nein.
   Dieselbe Form steht damit an keiner weiteren dieser Stellen.
+- Review F-2 (INFO, „zuständig: Planner“): `TestFakeUhr` prüft den Kontext vor der Frist nicht, ein zweiter Weg, der ihn beendet, bleibt dort grün (§3 *Akzeptierte Negative* 1) — **Ausgang:** offen; Adresse Planner (Closure).
+- Fix-Runde: die Zeile FU3 trägt zwei Zusagen (Beginn und Ablauf der Frist). Ob der Beginn eine eigene Zeile samt neuer Marke bekommt, ist nicht Sache des Implementers (`AGENTS.md` §3.14) — **Ausgang:** offen; Adresse Planner (Closure).
 - Bis zum Merge kann jeder Lauf von `make test`, `make test-race`, `make gates` und der CI an diesem Test rot werden, auch die des parallelen [slice-race-laufzeit](../in-progress/slice-race-laufzeit.md) — **Ausgang:** offen; Adresse Planner (Integrationsschritt: diesen Slice zuerst mergen, sobald Review und Verifikation vorliegen).
 
 ## 7. Closure-Notiz
