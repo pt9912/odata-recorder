@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-fake-uhr
+**Fund:** `TestFakeUhr` blieb grün, wenn die Goroutine von `mitFrist` den Kontext vor ihrem Warten mit der Ursache der Frist beendete oder ein Ticker über die halbe Frist es tat (alt wie neu; Review F-2), und wenn das Ende über `uhr.Ticker` neben einem `WarteBis` ohne Wirkung lief (alt 20 von 20 rot, neu 0 von 20; Verifikation V-1). Beleg: Reports `2026-11-29-slice-test-fake-uhr-review` und `2026-11-29-slice-test-fake-uhr-verifikation`.

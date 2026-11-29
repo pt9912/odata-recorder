@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-fake-uhr
+**Fund:** Der Verifier fuhr vier Mutationsläufe in Containern (W2, W3, W5, eine erste Probe von W1) und ein Probeprogramm ohne die Sperre, bei 1-Minuten-Last 9 bis 20 des geteilten Hosts. Er beendete den Lauf selbst, als er die Abweichung bemerkte, meldete sie im Report und fuhr das Übrige unter der Sperre. Beleg: Report `2026-11-29-slice-test-fake-uhr-verifikation` (*Eigene Läufe*).
