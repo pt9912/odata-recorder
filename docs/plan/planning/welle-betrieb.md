@@ -306,7 +306,7 @@ Die Zahlen gelten für `9c3f5f10`; `src/` hat sich danach geändert, ein neuer A
 | `ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` | verkörpert: V2 |
 | `sendung-nennt-nicht-alle-pflichten-des-vertrags` | verkörpert: V3 |
 | `teil-zusage-ohne-isolierende-mutation` | verkörpert: V4 |
-| `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` | geplant: [slice-race-laufzeit](in-progress/slice-race-laufzeit.md) (F3) |
+| `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` | geplant: [slice-race-laufzeit](in-progress/slice-race-laufzeit.md) (F3), geliefert; ungelesen ist die Zeit je Paket auf dem Runner (§7 dort) |
 
 Nach diesem Lese-Schritt hat `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` 3× erreicht ([slice-test-flackern](done/slice-test-flackern.md) §7, Steering-Loop 1, mit dem Wortlaut der vorgeschlagenen Regel); den Ausgang weist die Closure dieser Welle zu. Ebenso offen mit drei Belegen: `schreiber-und-leser-nicht-als-paar-geprueft` (Stand 2026-11-29) und, seit der Closure von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md), `risiko-ausgang-ausserhalb-der-drei-werte`. Die Regeln zu allen drei Einträgen hat der User am 2026-11-29 angenommen (§4). Verkörpert ist keine: der Ablageort ist offen, darum steht hier kein Zielort und kein Steering-Loop-Eintrag zu ihnen. Wortlaut-Vorschlag zum ersten: [slice-test-flackern](done/slice-test-flackern.md) §7.
 

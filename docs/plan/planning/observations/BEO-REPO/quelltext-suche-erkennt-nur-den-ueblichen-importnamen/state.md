@@ -1,0 +1,1 @@
+**Stand:** offen; Spec-Lücke bei `SPEC-049` Nr. 9 a und `SPEC-122` Nr. 11 e. Empfehlung des Architect, über den Orchestrator übermittelt (2026-11-29): akzeptiertes Negativ; in keinem Vertrag eingetragen. Grund, Folge und Maß: §6 von [slice-race-laufzeit](../../../in-progress/slice-race-laufzeit.md). Zähler: die Dateien unter `evidence/`.

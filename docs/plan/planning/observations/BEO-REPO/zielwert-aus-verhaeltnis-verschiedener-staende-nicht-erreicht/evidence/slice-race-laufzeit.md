@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit
+**Fund:** Vor dem Start waren 350 s je Paket gesetzt; der Vorschlag zum Schnitt schätzte rund 300 s für `src/bootstrap` (Messung allein mal Verhältnis 1,23 aus Läufen verschiedener Stände). Nach der Aufteilung maßen drei Läufe 377,6 bis 402,1 s, und die Tests an `export_test.go` ließen sich mit den zugelassenen Mitteln nicht bewegen. Der User hat den Wert auf 450 s geändert. Beleg: Plan §3 und §6.

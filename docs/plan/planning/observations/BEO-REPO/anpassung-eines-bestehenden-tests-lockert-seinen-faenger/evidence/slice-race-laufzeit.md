@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit
+**Fund:** Beim Umzug zog Aufbau der Abnahme in ein Hilfspaket und damit aus den Dateien, die `TestAbnahmeKeinSkip` liest; der Ersatz (kein Import von `testing`, eigene Schnittstelle ohne `Skip`) ließ ein Überspringen über eine Typzusicherung zu, das die Suche vorher gefunden hätte. Vom Implementer als offener Punkt gemeldet, vom Architect als schwächerer Fänger entschieden, im Slice behoben; Namen und Ergebnisse der Tests waren dabei unverändert. Beleg: Plan §6 und §3 *Gesehen, Hilfspaket*.
