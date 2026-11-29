@@ -122,7 +122,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 | Einträge des Abweisens begrenzt | erfüllt | Gate-Lauf am Stand der Closure |
 | Handbuch und Kataloge-Gate | Handbuch gelesen, Gate in `make gates` | Gate-Lauf am Stand der Closure |
 | Frage zur Ausnahme für Teil B | beantwortet | – |
-| Closure-Notiz mit `liegt in` je verkörperter Regel | fehlt | Planner, nach [welle-betrieb](done/welle-betrieb/welle-betrieb.md) |
+| Closure-Notiz mit `liegt in` je verkörperter Regel | erfüllt: keine Regel verkörpert, kein Eintrag über der Schwelle ([Ergebnisnotiz](done/welle-admin-api-results.md)) | – |
+
+**Bei der Closure** (Planner, 2026-11-29, Stand `94e536f4`): jede Bedingung der Liste ist erfüllt; die Belege je Bedingung stehen in der [Ergebnisnotiz](done/welle-admin-api-results.md), *Verifikation*. Die Tabelle darüber ist der Stand vor der Closure, außer ihrer letzten Zeile.
 
 ## 4. Slices in dieser Welle
 
@@ -207,17 +209,5 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: `welle-admin-api-results.md` (Geschwister im Ruheort `done/`).
+Ergebnis: [welle-admin-api-results.md](done/welle-admin-api-results.md) (Closure 2026-11-29: geliefert, Verifikation je Kriterium von §3, Trigger-Audit, Lese-Schritt, offene Punkte).
 Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis observations/).
-
-**Bausteine der Results-Notiz** (Planner, 2026-11-29, Stand `15ba4862`; die Welle ist nicht geschlossen). Sie gehen bei der Closure in die Notiz ein und werden an deren Stand geprüft.
-
-**Geliefert:** Admin-Listener in jedem Modus, Loopback als Default, Token-Datei, TLS und Start-Prüfung außerhalb von Loopback (`LH-FA-13`, `LH-QA-04`, `LH-RB-02`); Endpunkte für Sessions, Exchanges, Coverage, Diagnose, Imports, Workspaces, Reset, Snapshots und Restore (`LH-FA-09`, `LH-FA-10`, `LH-FA-18`) mit `InspectionUseCase`; Audit je Schreibendpunkt und beim Abweisen, die Einträge des Abweisens begrenzt (`LH-RB-04`); Composition Root mit dem M6-Test und der Stufe `TestE2EAdmin`; Sicherheitsnachweis `make test-security`.
-
-**Was anders lief:** mehrere Slices sind vor dem Code geschnitten worden (§2); zwei Fixes kamen dazu: [slice-token-datei-wettlauf](done/slice-token-datei-wettlauf.md) (`make test` unter Last rot) und [slice-admin-abweisen-begrenzen](done/slice-admin-abweisen-begrenzen.md) (Rückgabe R5: Einträge des Abweisens ohne Grenze). Die Welle ist über Ausnahmen je Slice gebaut worden, ihr Start-Trigger (§2) ist nicht eingetreten.
-
-**Benannte Grenzen** (Quelle: Pläne unter `done/`, zusammengefasst im [Beleg-Stand zur Erstabnahme](beleg-erstabnahme.md)): fehlerhafte Admin-Anfragen am Programm in drei Formen; `LH-FA-09` und `LH-FA-10` nicht in jedem Kriterium über den Admin-Listener; kein Zugriff von einem anderen Host; keine Begrenzung der Fehlversuche selbst.
-
-**Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in der [Ergebnisnotiz von welle-betrieb](done/welle-betrieb-results.md), *Verifikation*; die Admin-Welle fügt keine ADR hinzu.
-
-**Lese-Schritt des Registers** (Vorstand): die Closure von welle-betrieb hat am 2026-11-29 jeden Eintrag über der Schwelle mit einem Ausgang versehen ([Ergebnisnotiz](done/welle-betrieb-results.md)); diese Welle liest nur, was seither drei Belege erreicht.

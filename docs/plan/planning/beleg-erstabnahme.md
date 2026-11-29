@@ -1,8 +1,8 @@
 # Beleg-Stand zur Erstabnahme (M7)
 
-**Art dieses Dokuments:** ein **Auslesestand** vom 2026-11-29 am Stand `main` `15ba4862` (die Zeilen zu [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) und zur Closure von welle-betrieb sind für `37a793e0` nachgezogen, die Zeile zu `make gegenproben` für `f2dc1316`, die Entscheidungen des Owners vom 2026-11-29 und das Lastenheft 0.11.0 für `d20e4619`, die Zeilen zu [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) nach dessen Closure; dazu lief kein neuer Test; die Zeilen zu `LH-QA-01` sind mit der Messung auf `0b78c3fe` nachgezogen, die Zeile zur Zeit je Paket auf dem Runner mit dem CI-Lauf auf demselben Stand; die Zeilen zu den zwei Wellen-Closures für `24e892fb`), kein Gate und kein zweites Verzeichnis von Beziehungen. Er nennt je abnahmebindender Anforderung des [Lastenhefts](../../../spec/lastenheft.md) (jedes **Muss**; alle `LH-QA-*` und `LH-RB-*` gelten wie Muss) den Beleg und seine Grenze. Er ersetzt keine Quelle; widerspricht er einer, gewinnt die Quelle. Er driftet mit jedem Commit. Die Zuordnung Anforderung → Plan führt die [Rückverfolgung](rueckverfolgung.md) (älterer Stand); `LH-FA-15` und `LH-FA-16` (Soll) und `LH-FA-17` (Kann) sind nicht Teil der Erstabnahme.
+**Art dieses Dokuments:** ein **Auslesestand** vom 2026-11-29 am Stand `main` `94e536f4`, nachgezogen bei der Closure von welle-admin-api; kein Gate und kein zweites Verzeichnis von Beziehungen. Der Abschnitt *Vor einer Entscheidung über `Accepted`* fasst zusammen, was der fachliche Owner vorher wissen sollte. Er nennt je abnahmebindender Anforderung des [Lastenhefts](../../../spec/lastenheft.md) (jedes **Muss**; alle `LH-QA-*` und `LH-RB-*` gelten wie Muss) den Beleg und seine Grenze. Er ersetzt keine Quelle; widerspricht er einer, gewinnt die Quelle. Er driftet mit jedem Commit. Die Zuordnung Anforderung → Plan führt die [Rückverfolgung](rueckverfolgung.md) (älterer Stand); `LH-FA-15` und `LH-FA-16` (Soll) und `LH-FA-17` (Kann) sind nicht Teil der Erstabnahme.
 
-**Lesart.** *Beleg* ist ein Test oder ein Ziel, das läuft. Alle genannten `make`-Ziele außer `make lasttest` sind Teil von `make gates`. Der Lauf auf diesem Stand ist der CI-Lauf [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333) (`main`, `15ba4862`, frischer Runner, `make gates`, grün; gelesen ist das Ergebnis des Jobs, nicht sein Log). *Belegt* heißt: jedes Akzeptanzkriterium hat einen Fänger; die Spalte *Grenze* sagt, was er nicht trägt. Testnamen sind am Stand nachgesehen, ihr Inhalt ist für diesen Stand nicht neu mit Mutationen geprüft.
+**Lesart.** *Beleg* ist ein Test oder ein Ziel, das läuft. Alle genannten `make`-Ziele außer `make lasttest` sind Teil von `make gates`. Der Lauf mit frischen Stufen ist der CI-Lauf [46282886195](https://github.com/pt9912/odata-recorder/actions/runs/46282886195) (`main`, `02253f39`, frischer Runner, `make gates`, grün, Log gelesen: `test` und `race` im Lauf ausgeführt); von dort bis `94e536f4` unterscheiden sich Quelltext, Tests, Bau, Gates, Spezifikation und Handbuch nicht. Der lokale `make gates` auf `94e536f4` ist grün, seine Stufen `build`, `test`, `race`, `handbuch`, `katalog` und `lint` kamen aus dem Schicht-Cache. *Belegt* heißt: jedes Akzeptanzkriterium hat einen Fänger; die Spalte *Grenze* sagt, was er nicht trägt. Testnamen sind nachgesehen, ihr Inhalt ist für diesen Stand nicht neu mit Mutationen geprüft. Paragraph-Angaben zu Plänen geschlossener Wellen gelten für den Volltext im Archiv der Welle (`archiv.zip`), nicht für den Stub.
 
 Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte: Tests `TestE2E…` in `tests/e2e/` (`make test-integration`, am gebauten Binary ohne Netz), `ODV4-…` in der Abnahmematrix (`TestAbnahmeMatrix`, `TestVertragMatrix`; `make test`, `make test-contract`), `TestDurchstichM2`, `TestM3`, `TestM4`, `TestM6…`, `TestProtokolltreue` und `TestRecordErweiterungen` in `tests/integration/` (`make test`), übrige unter `src/` (`make test`, `make test-race`).
 
@@ -61,11 +61,43 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 
 | Punkt | Stand | Wer |
 |---|---|---|
-| `make gegenproben` grün | erfüllt für `f2dc1316`: 236 Fälle, 0 rot, Stempel `fde0b179` ([SPEC-102](../../../harness/vertraege/SPEC-102-gegenproben.md) *Zeitbudget*); das Soll von 120 s hält nicht (175 s), es ist keine Abnahmebedingung. Ändert sich eine Eingabe der Prüfsumme, braucht der Abnahmestand einen neuen Lauf | Integrationsschritt |
-| [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) in `done/` | erfüllt (§7 dort); in `main` mit dem Merge des Zweigs | Integrationsschritt (Merge) |
+| `make gegenproben` grün (keine Bedingung von M7 in der Roadmap) | grün für `f2dc1316`: 236 Fälle, 0 rot, Stempel `fde0b179` ([SPEC-102](../../../harness/vertraege/SPEC-102-gegenproben.md) *Zeitbudget*); die Prüfsumme der Eingaben auf `94e536f4` gleicht dem Stempel. Das Soll von 120 s hält nicht (175 s) | erledigt |
+| [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) in `done/` | erfüllt (§7 dort), in `main` | erledigt |
 | Zeit je Paket der Stufe `race` auf dem Runner (keine Bedingung von M7 in der Roadmap) | gelesen: CI-Lauf [46276969411](https://github.com/pt9912/odata-recorder/actions/runs/46276969411) auf `0b78c3fe` (`success`, Stufe `race` gesamt 605,5 s); höchste Zeit je Paket 224,8 s (`src/hexagon/model`) von 600 s, `src/bootstrap` 157,8 s, jedes Paket unter 450 s ([SPEC-122](../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5). Die dem User genannte Schätzung von rund 530 s traf nicht zu. Ein Lauf, Messender Orchestrator; keine Aussage zur Ursache des Abstands zur lokalen Messform (höchstens 402,1 s bei 4 CPUs, drei Läufe) und keine zu einem Laufzeit-Gewinn. Weitere Werte im Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` | erledigt; die Zahlen sind dem User am 2026-11-29 vorgelegt (Antwort „ok“, Kenntnisnahme) |
 | Closure welle-betrieb | erfüllt (2026-11-29, [Ergebnisnotiz](done/welle-betrieb-results.md)); der Gate-Lauf auf den Commits der Closure ist Sache des Integrationsschritts | erledigt |
-| Closure [welle-admin-api](welle-admin-api.md) | offen (§3 dort) | Planner |
-| `LH-QA-01` am Abnahmestand | erfüllt für `0b78c3fe` (nach dem Merge von [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) und [slice-test-fake-uhr](done/welle-betrieb/slice-test-fake-uhr.md); Bericht `2026-11-29-lasttest-abnahme-verifikation`). Ändert sich danach Produktcode, ist die Messung wieder älter. Nachgezogen in der Roadmap (M5, M7); die Zahlen stehen in der [Ergebnisnotiz](done/welle-betrieb-results.md) (Punkt L-2 des Berichts). Offen daneben, keine Bedingung von M7 in der Roadmap: die Prüfung der Setzungen des Lasttests (`BEO-REPO/setzungen-des-lasttests-ungemessen`, Adresse Architect) | erledigt |
+| Closure welle-admin-api | erfüllt (2026-11-29, [Ergebnisnotiz](done/welle-admin-api-results.md)); der Gate-Lauf auf den Commits der Closure ist Sache des Integrationsschritts | erledigt |
+| `LH-QA-01` am Abnahmestand | erfüllt für `0b78c3fe` (nach dem Merge von [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) und [slice-test-fake-uhr](done/welle-betrieb/slice-test-fake-uhr.md); Bericht `2026-11-29-lasttest-abnahme-verifikation`); `src/` und `tests/` sind bis `94e536f4` unverändert. Ändert sich danach Produktcode, ist die Messung wieder älter. Nachgezogen in der Roadmap (M5, M7); die Zahlen stehen in der [Ergebnisnotiz](done/welle-betrieb-results.md) (Punkt L-2 des Berichts). Offen daneben, keine Bedingung von M7 in der Roadmap: die Prüfung der Setzungen des Lasttests (`BEO-REPO/setzungen-des-lasttests-ungemessen`, Adresse Architect) | erledigt |
 | Lauf bei Pull Request (keine Bedingung von M7 in der Roadmap) | belegt: [46260521813](https://github.com/pt9912/odata-recorder/actions/runs/46260521813) grün (2026-11-29, [SPEC-217](../../../harness/vertraege/SPEC-217-ci.md) *Stand*); Grenze: kein Pull Request aus einem Fork | erledigt |
-| Lastenheft `Accepted` | Status `Draft`, nicht entschieden | fachlicher Owner |
+| Lastenheft `Accepted` | **einzige offene Bedingung von M7.** Status `Draft`; er bleibt so (Entscheidung des Users, 2026-11-29) | fachlicher Owner |
+
+## Vor einer Entscheidung über `Accepted`
+
+**Was die Entscheidung bewirkt**
+
+- Ab `Accepted` sind inhaltliche Änderungen am [Lastenheft](../../../spec/lastenheft.md) nur noch über einen dokumentierten Change Request möglich (dort §7).
+
+**Offene Fragen mit Bezug zum Lastenheft**
+
+- `LH-FA-18` sagt „nicht autorisierter Admin-Client“; umgesetzt ist „ohne gültiges Token“, Rollen gibt es nicht ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 12).
+- Die Fehlversuche an der Verwaltungsschnittstelle sind nicht begrenzt, nur ihre Audit-Einträge (`SPEC-301`); ein selbst gewähltes, kurzes Token kann geraten werden.
+- Der Audit-Eintrag eines `restore` nennt den Snapshot nicht (Offene Entscheidungen Nr. 11).
+- Der Ersatzsatz zu `make schema-check` bei `SPEC-004` steht noch, und eine Migrationskette des Schemas gibt es erst mit einer zweiten Schemaversion (Offene Entscheidungen Nr. 8).
+
+**Grenzen der Belege**
+
+- `LH-QA-01`: ein Aufruf auf einer Maschine, kein Gate, im Prozess gemessen und ohne Zusage zur Zahl gleichzeitiger Requests.
+- `LH-QA-01`: die Setzungen des Lasttests sind ungeprüft, obwohl der Anlass zur Prüfung erreicht ist (Adresse Architect, `SPEC-216` Nr. 16 g).
+- `LH-QA-02`: 100 Läufe im Prozess, nur die Strategie `sequential`, `hybrid` nicht gemessen.
+- `LH-QA-03`: der Absturz ist an Port-Grenzen injiziert, nicht als Stromausfall oder Ende während eines Schreibvorgangs der Datenbank.
+- `LH-QA-04` und `LH-FA-14`: der Canary-Lauf deckt nur den Modus `record`; was ein Client in `mock` oder `hybrid` schreibt, wird unredigiert gespeichert; kein Zugriff von einem anderen Host ist geprüft.
+- `LH-QA-06` und `LH-RB-03`: eine Plattform und ein von GitHub gestellter Runner, Runner und Docker nicht gepinnt.
+- `LH-QA-07`, `LH-RB-01`, `LH-RB-02`: geprüft gegen den eigenen Referenzdienst und eine Test-CA, nicht gegen fremde Implementierungen oder die Vertrauensanker des Systems.
+- `LH-FA-09`, `LH-FA-10`: nicht jedes Akzeptanzkriterium läuft über den Admin-Listener; Teile sind am Dienst und an der Datei belegt.
+- `LH-FA-13`: fehlerhafte Anfragen mit gültigem Token laufen am Programm nur in drei Formen (vom Owner anerkannt).
+- Die Tabellen oben prüfen je Anforderung, dass ein Fänger besteht; sie sind kein erneuter Mutationslauf über den Abnahmestand.
+
+**Nicht Teil der Erstabnahme, aber offen**
+
+- `LH-FA-15`, `LH-FA-16` (Soll) und `LH-FA-17` (Kann) gehören nicht dazu; ihre Wellen laufen teils noch.
+- Das Handbuch hat noch keine Kapitel zum Aufzeichnen und zur Wiedergabe, zum Modus `mock` und zu den Logzeilen, der Durchlauf eines Lesers ohne Vorwissen steht aus (`welle-benutzerhandbuch`), und es beschreibt nicht, welche Vorgänge `audit.jsonl` festhält; keine Bedingung von M7.
+- Weitere Fragen ohne Bezug zum Lastenheft stehen in den [Offenen Entscheidungen](offene-entscheidungen.md), Punkte an den Architect in der [Ergebnisnotiz von welle-admin-api](done/welle-admin-api-results.md).
