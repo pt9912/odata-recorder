@@ -68,7 +68,8 @@ func (u *fakeUhr) Ticker(d time.Duration) (<-chan time.Time, func()) {
 	}
 }
 
-// wartende ist die Zahl der Wartenden in WarteBis.
+// wartende ist die Zahl der Einträge in warter: je Aufruf von WarteBis vor seiner Zeit einer, bis Vorstellen diese Zeit erreicht. Grenze:
+// endet ein Aufruf über seinen Kontext, bleibt sein Eintrag und zählt mit.
 func (u *fakeUhr) wartende() int {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -157,7 +158,8 @@ func bisWahr(f func() bool) bool {
 }
 
 // TestFakeUhr: die Uhr des Tests weckt einen Wartenden erst bei Erreichen seiner Zeit, kehrt für eine erreichte Zeit sofort zurück, endet mit
-// dem Kontext und tickt je Intervall; mitFrist beendet den Kontext erst über der Frist, mit der Ursache errFrist.
+// dem Kontext und tickt je Intervall; der Wartende von mitFrist wartet 1 s vor der Frist noch, und bei Erreichen der Frist endet der Kontext
+// mit der Ursache errFrist, durch die Funktion zum Beenden mit einer anderen.
 func TestFakeUhr(t *testing.T) {
 	wache(t, 30*time.Second)
 	u := neueFakeUhr()
@@ -198,13 +200,15 @@ func TestFakeUhr(t *testing.T) {
 	if len(ch) != 0 {
 		t.Error("gestoppter Ticker tickt")
 	}
+	// warter trägt noch den Eintrag des WarteBis mit beendetem Kontext; der Wartende von mitFrist ist der eine darüber hinaus.
+	vorher := u.wartende()
 	fctx, fcancel := mitFrist(context.Background(), u, time.Minute)
 	defer fcancel()
-	for u.wartende() < 1 {
-		runtime.Gosched()
+	if !bisWahr(func() bool { return u.wartende() == vorher+1 }) {
+		t.Fatal("mitFrist trug keinen Wartenden ein")
 	}
 	u.Vorstellen(time.Minute - time.Second)
-	if u.wartende() != 1 {
+	if u.wartende() != vorher+1 {
 		t.Fatal("mitFrist ließ den Wartenden vor der Frist frei")
 	}
 	u.Vorstellen(time.Second)

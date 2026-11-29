@@ -32,7 +32,7 @@ ist einzeln lieferbar.
 
 **Anlass** (gelesen am Log, `gh run view 46242015993 --log-failed`): CI-Lauf 46242015993 auf `main` (`f3c3a949`) war im Schritt `make gates`, Stufe `race`, rot: `--- FAIL: TestFakeUhr`, `uhr_test.go:208: mitFrist ließ den Wartenden vor der Frist frei`, Paket `tests/lasttest` 60,376 s. `git diff d5b7dae7..f3c3a949` ist unter `src/`, `tests/` und `tools/` leer; der Lauf auf `d5b7dae7` und die vier davor waren grün.
 
-**Gelesene Ursache** (Planner, 2026-11-29, `f3c3a949`; aus dem Quelltext gelesen, **nicht nachgestellt**, nicht gemessen):
+**Gelesene Ursache** (Planner, 2026-11-29, `f3c3a949`; aus dem Quelltext gelesen; vom Implementer vor der Änderung nachgestellt und bestätigt, §3 *Nachstellung*):
 
 - `TestFakeUhr` ruft vor dem Abschnitt `mitFrist` einmal `u.WarteBis` mit beendetem Kontext und dem Zeitpunkt `start` plus 1 h. `fakeUhr.WarteBis` trägt den Wartenden in `warter` ein und kehrt über `ctx.Done()` zurück, **ohne den Eintrag zu entfernen**; `Vorstellen` erreicht den Zeitpunkt im Test nicht.
 - Im Abschnitt `mitFrist` ist `wartende()` deshalb schon vorher 1, und `for u.wartende() < 1` wartet nicht auf die Goroutine von `mitFrist`.
@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tests/lasttest/uhr_test.go` | update | `TestFakeUhr`: der Abschnitt `mitFrist` wartet auf den Wartenden von `mitFrist` und prüft ihn; Kommentar an `wartende()`, soweit er mehr sagt als der Code (DoD 1 und 2) |
+| `tests/lasttest/uhr_test.go` | update | `TestFakeUhr`: der Abschnitt `mitFrist` liest die Zahl der Einträge vor dem Aufruf (`vorher`), wartet mit `bisWahr` (eigenes Ende, 5 s wie bisher in der Datei) auf `vorher+1`, sonst Meldung „mitFrist trug keinen Wartenden ein“, und prüft 1 s vor der Frist auf `vorher+1`; Kommentar an `wartende()` und Kopfkommentar von `TestFakeUhr` (er nannte „erst über der Frist“; geprüft sind 1 s davor und das Erreichen) auf den Stand des Codes (DoD 1 und 2) |
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Planner beim Start; kein Architect-Lauf, weil der Slice keinen neuen Vertrag liefert und keine Entscheidung offen ist: er ändert einen Test, dessen Zusagen in `SPEC-216` Nr. 4 c und 14 a und in seinem Kopfkommentar stehen). Spalten nach `SPEC-128` Nr. 3 a. Nachstellung und Mutation laufen nur in einer Wegwerfkopie im Container, nie als Änderung im Zweig. *Alt* ist der Stand `f3c3a949`, *neu* der Stand des Slice. „Verzögert“ heißt: die Goroutine von `mitFrist` erreicht ihr `WarteBis` erst nach der Prüfung bzw. so spät wie möglich; „vorab eingetragen“: sie steht vor der Prüfung in der Uhr. Beide Lagen werden erzwungen, nicht dem Zufall überlassen.
 
@@ -94,6 +94,48 @@ basis: f3c3a949
 schaetzung: 585
 marke: 800
 ```
+
+**Messbedingungen** (Implementer, 2026-11-29): Image `odata-recorder:race` (Go 1.27.1), je Lauf ein Container mit `--network none --memory=4g --memory-swap=4g --cpus=4`, Worktree nur lesend eingehängt, Änderungen allein an der Kopie unter `/tmp` des Containers (jede Ersetzung verlangt genau eine Fundstelle), unter `flock /tmp/odata-recorder-heavy.lock`. Je Prozess `-test.run '^TestFakeUhr$' -test.count=1`; „ohne“ ist ohne, „det“ mit `-race`. 1-Minuten-Last des Hosts (geteilt, 20 Kerne) 2,6 bis 7,9; bei der Pause im Test mit der Behebung 8 bis 14, bei der Rate mit 20 Prozessen 4,5 bis 19. Die Skripte liegen im Scratchpad und sind nicht Teil des Repos.
+
+**Nachstellung** (am unveränderten Test, Stand `f3c3a949`, vor der ersten Änderung; je 20 Prozesse ohne und 20 det, 4 zugleich):
+
+| Form in der Wegwerfkopie | alt: rot ohne / det | Meldung |
+|---|---|---|
+| unverändert | 0 / 0 | — |
+| 200 ms Pause im Test vor dem Vorstellen auf 1 s vor der Frist | 20 / 20 | „mitFrist ließ den Wartenden vor der Frist frei“ (Meldung der CI) |
+| Warten auf 2 Einträge an derselben Stelle (Lage „vorab eingetragen“) | 20 / 20 | dieselbe |
+| 200 ms Pause in `mitFrist` vor `WarteBis` (Lage „verzögert“) | 0 / 0 | grün, ohne Aussage über `mitFrist` |
+
+Vor dem Aufruf von `mitFrist` steht 1 Eintrag, bei der Prüfung ohne Zwang ebenfalls 1 (ausgegeben mit `t.Logf`). Die gelesene Ursache trifft zu. Mit der Behebung: die Pause im Test 0 / 0 rot, das Warten auf 2 Einträge 0 / 0 rot (je 20 und 20).
+
+**Zusage · Mutation · Befund** (alt `f3c3a949` gegen neu; je 20 Prozesse ohne und 20 det, wenn nicht anders genannt; Zahlen „rot ohne / det“; Mutationen in `uhr.go`, außer wo „Uhr des Tests“ steht):
+
+| Zeile | Mutation und Lage | alt | neu (Meldung) |
+|---|---|---|---|
+| FU1 | Behebung entfernt (alt), Lage „vorab eingetragen“, Programm unverändert | 20 / 20 | 0 / 0 |
+| FU2 | `d` um 1 s verkürzt; ohne Zwang, verzögert, vorab eingetragen | je 0 / 0 | je 20 / 20 („mitFrist ließ den Wartenden vor der Frist frei“) |
+| FU2 | `d` um 59 s verkürzt; dieselben drei Lagen | je 0 / 0 | je 20 / 20 (dieselbe) |
+| FU2 | `d` um 30 s verkürzt (nur ohne, 20 zugleich) | 0 | 20 (dieselbe) |
+| FU2 | Frist 0 (`0 * d`; nur ohne, 20 zugleich) | 0 | 20 („mitFrist trug keinen Wartenden ein“) |
+| FU2 | `d` um 1 ns verkürzt (nur ohne, 20 zugleich) | 0 | 0: ungefangen, Negativ (1) |
+| FU3 | `mitFrist` beendet nie | 20 / 20 | 20 / 20 („nach 5s kein Wert“) |
+| FU3 | Ursache `context.Canceled` statt `errFrist` | 20 / 20 | 20 / 20 („Ursache context canceled, erwartet errFrist“) |
+| FU3 | `d` um 1 ns verlängert | 20 / 20 | 20 / 20 („nach 5s kein Wert“) |
+| FU3 | Uhr des Tests weckt bei Gleichheit nicht (jeder Wartende; 4 Prozesse ohne) | 4 von 4 | 4 von 4 (`panic` der Wache im ersten Abschnitt, den der Slice nicht ändert) |
+| FU3 | Uhr des Tests weckt bei Gleichheit allein den Wartenden von `mitFrist` nicht | 0 / 2 (beide mit der Meldung der CI, nicht wegen der Gleichheit) | 20 / 20 („nach 5s kein Wert“) |
+| FU4 | die zurückgegebene Funktion beendet mit `errFrist` | 20 / 20 | 20 / 20 („die Funktion zum Beenden gibt errFrist als Ursache an“) |
+| FU4 | `mitFrist` beendet sofort mit `errFrist` und trägt trotzdem ein (nur ohne) | 20 | 20 (dieselbe, aus dem Abschnitt `ctx2`, nicht aus der Prüfung vor der Frist) |
+| FU5 | `mitFrist` startet seine Goroutine nicht | 20 / 20 („nach 5s kein Wert“) | 20 / 20 („mitFrist trug keinen Wartenden ein“; kein `panic`) |
+| FU7 | `time.Sleep` in `auswertung_test.go`; ebenso in `uhr_test.go` (je 1 Lauf von `TestPaketOhneZeit`; unverändert grün) | — | rot, „außerhalb der Uhr: … time.Sleep“ |
+
+FU6: der Diff ändert keine Zeile der übrigen Abschnitte und keine Anweisung von `fakeUhr` (nur den Kommentar an `wartende()`), eine Mutation alt gegen neu entfällt. FU7: `git diff --stat f3c3a949 -- src tests tools` nennt allein `tests/lasttest/uhr_test.go`; das ganze Paket ohne Detektor war einmal grün, mit Detektor fährt es `make gates`.
+
+**Unverändertes Programm:** 4 Prozesse zugleich: alt 0 von 2000 ohne und 0 von 1000 det, neu 0 von 2000 ohne und 0 von 1000 det. 20 Prozesse zugleich (det): **alt 14 von 2000 rot** mit der Meldung der CI (natürliche Rate, Größenordnung, lastabhängig), **neu 0 von 2000**.
+
+**Akzeptierte Negative:**
+
+1. Eine um weniger als 1 s zu kurze Frist fängt `TestFakeUhr` nicht (1 ns gemessen: 0 von 20; von den fünf gemessenen Verkürzungen 1 ns, 1 s, 30 s, 59 s und der ganzen Frist ist eine ungefangen). Grund: die Prüfung stellt die Uhr auf 1 s vor die Frist; die Zusage des Slice nennt diese Weite. Folge: für die Grenze auf die Nanosekunde trägt `TestFakeUhr` nichts; das Paket wird mit derselben Mutation rot (unter anderem `TestNachlaufWarten`, `TestBeendeBinaer`, `TestAufbauFrist`; ein Lauf ohne Detektor).
+2. Der Satz „Grenze: … bleibt sein Eintrag und zählt mit“ im Kommentar an `wartende()` hat keinen Test: mit Entfernen des Eintrags beim Ende des Kontexts bleibt das Paket grün (ein Lauf ohne Detektor). Grund: ein Test darauf legte die Zählweise fest, die §1 ausschließt. Folge: ändert jemand die Zählung, wird nichts rot, und der Kommentar an `wartende()` sowie der an `vorher` sind von Hand nachzuziehen.
 
 ## 4. Trigger
 
@@ -120,8 +162,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Kein neuer Vertrag; ein Raster der Randformen entfällt (`AGENTS.md` §3.12 gilt für Slices mit neuem Vertrag).
 
-- Die Ursache ist nur gelesen. Bestätigt die Nachstellung sie nicht, sind §1, die Tabelle und die Marke vor dem Code nachzuziehen (`AGENTS.md` §3.9) oder der Slice geht zurück (§4) — **Ausgang:** offen.
+- Die Ursache ist nur gelesen. Bestätigt die Nachstellung sie nicht, sind §1, die Tabelle und die Marke vor dem Code nachzuziehen (`AGENTS.md` §3.9) oder der Slice geht zurück (§4). Stand Implementer: nachgestellt und bestätigt (§3 *Nachstellung*), keine Rückführung — **Ausgang:** offen; Adresse Planner (Closure).
 - Dieselbe Form kann in weiteren Tests stehen: `wartende()` zählt abgebrochene Einträge mit, und `auswertung_test.go`, `prozess_test.go` und `takt_test.go` warten auf diese Zahl oder lesen `warter`. Der Planner hat die Stellen gesucht, ihr Urteil nicht geprüft. Der Implementer nennt hier je Stelle, ob ein abgebrochener Eintrag die Bedingung erfüllen kann (Menge: jeder Leser von `wartende()` und `warter`) — **Ausgang:** offen; Adresse Planner (Closure: Register `BEO-REPO/form-eines-behobenen-flackerns-steht-in-weiteren-tests`).
+  Urteil des Implementers (gelesen am Quelltext, 2026-11-29, nicht gemessen). Ein abgebrochener Eintrag entsteht nur, wenn vor dem Warten auf derselben Uhr ein `WarteBis` über seinen Kontext zurückkehrte. Je Stelle:
+  (a) `uhr_test.go`, erste Schleife `wartende() < 1`: neue Uhr, nichts davor — nein.
+  (b) `uhr_test.go`, Abschnitt `mitFrist`: ja; in diesem Slice behoben.
+  (c) `auswertung_test.go`, `wartender` (`wartende() == 1`, danach `fristen`): jeder Aufruf bekommt eine neue Uhr, nichts davor — nein.
+  (d) `auswertung_test.go`, `nachlaufRaender` (`fristen` nach dem Vorstellen): dieselbe Uhr wie (c), der eine Wartende läuft noch — nein.
+  (e) `prozess_test.go`, `TestBereitschaft` (`wartende() >= 2`): neue Uhr je `bereitschaftsFall`; `warteBereit` beendet ein `WarteBis` über den Kontext nur beim Ende des Aufrufs, danach wartet der Test nicht mehr auf diese Uhr — nein.
+  (f) `prozess_test.go`, `TestBeendeBinaer` (`wartende() >= 1`): neue Uhr je Schleifendurchlauf — nein.
+  (g) `takt_test.go`, `TestVerspaetung` (`wartende() >= 1` und Zahl der Rückkehren): neue Uhr, `context.Background` — nein.
+  Dieselbe Form steht damit an keiner weiteren dieser Stellen.
 - Bis zum Merge kann jeder Lauf von `make test`, `make test-race`, `make gates` und der CI an diesem Test rot werden, auch die des parallelen [slice-race-laufzeit](../in-progress/slice-race-laufzeit.md) — **Ausgang:** offen; Adresse Planner (Integrationsschritt: diesen Slice zuerst mergen, sobald Review und Verifikation vorliegen).
 
 ## 7. Closure-Notiz
