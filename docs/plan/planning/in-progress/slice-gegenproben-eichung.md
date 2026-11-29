@@ -101,7 +101,7 @@ schaetzung: 695
 marke: 1000
 ```
 
-**Stand der Begrenzung** (Implementer, 2026-11-29): `speicherschwer`, `schwerePlaetze = 2` und das Feld `Plaetze` der `Umgebung` (0 bedeutet `runtime.NumCPU()`) in `tools/gegenproben/main.go`, Tests in `tools/gegenproben/begrenzung_test.go`. Gemessen im Container des golangci-lint-Images (`--memory=4g --memory-swap=4g --cpus=4`, ohne Netz, Messender der Implementer, Host mit 20 Kernen, Load Average 2 bis 8): der unveränderte Code ist mit `-test.count=20` bei `-test.cpu` 1, 4 und 20 grün (je ein Prozess), `go test -race` des Moduls in 4 Prozessen grün (kein Gate fährt ihn). Jede Mutation unten ist in 20 von 20 Wiederholungen rot (`-test.count=20`, ein Prozess je Mutation, bis zu sechs Prozesse zugleich):
+**Stand der Begrenzung** (Implementer, 2026-11-29): `speicherschwer`, `schwerePlaetze = 2` und das Feld `Plaetze` der `Umgebung` (0 bedeutet `runtime.NumCPU()`) in `tools/gegenproben/main.go`, Tests in `tools/gegenproben/begrenzung_test.go`. Gemessen im Container des golangci-lint-Images (`--memory=4g --memory-swap=4g --cpus=4`, ohne Netz, Messender der Implementer, Host mit 20 Kernen, Load Average 2 bis 8): der unveränderte Code ist mit `-test.count=20` bei `-test.cpu` 1, 4 und 20 grün (je ein Prozess), `go test -race` des Moduls in 4 Prozessen grün (kein Gate fährt ihn; drei davon vor den Ausgängen mit Signal in Z4). Jede Mutation unten ist in 20 von 20 Wiederholungen rot (`-test.count=20`, ein Prozess je Mutation, bis zu sechs Prozesse zugleich):
 
 | Zusage | Mutation | roter Test | rot |
 |---|---|---|---|
