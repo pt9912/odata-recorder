@@ -337,7 +337,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Finding-Klassen des Reviews:** Ausnahme der Redaction fehlt im Handbuch · Zusage gilt nur für eine Form der Eingabe · Fehlerbild nennt nicht alle Ursachen · Folge im Betrieb fehlt im Handbuch · Unterstützte Menge zu weit benannt · Anleitung ohne vollständigen Befehl.
 
-**Folge-Slices:** keiner neu angelegt. Die Härtung der Redaction hat noch keinen Plan; ihre Adresse ist [Offene Entscheidungen](../offene-entscheidungen.md) Nr. 13. In der Reihenfolge der Welle folgt [slice-handbuch-etag-zeile](../open/slice-handbuch-etag-zeile.md).
+**Folge-Slices:** keiner neu angelegt. Die Härtung der Redaction hat noch keinen Plan; ihre Adresse ist [Offene Entscheidungen](../offene-entscheidungen.md) Nr. 13. In der Reihenfolge der Welle folgt [slice-handbuch-etag-zeile](../done/slice-handbuch-etag-zeile.md).
 
 **Risiken aus §6:** jede Zeile trägt *eingetreten*, *entfallen* oder *weiter offen*; jede *weiter offen* zeigt auf eine Nummer der offenen Entscheidungen (13, 15 bis 18).
 
