@@ -208,7 +208,7 @@ Wirkung je Antwort: **a** das Lastenheft bleibt unverändert, sein Satz nennt ke
 2. **`LH-RB-03`.** Die Läufe der CI gelten als Nachweis des Halbsatzes „in Docker-basierten CI-Umgebungen möglich“. Grenze: ein Runner (von GitHub gestellt, `ubuntu-24.04`), eine Plattform.
 3. **`LH-QA-06`.** Der Satz, ein Lauf über `make` ersetze den CI-Test, solange es keine CI gibt, ist gestrichen (Lastenheft 0.11.0, `d20e4619`).
 4. **Drei Regeln angenommen:** eine Testanpassung schwächt keinen Fänger; Schreiber und Leser werden als Paar über alle Werte geprüft; ein klärender Satz zu den drei Risiko-Ausgängen, ohne Gate. Keine ist verkörpert (§7).
-5. **Entwurfs-Pull-Request:** angelegt als [Pull Request 1](https://github.com/pt9912/odata-recorder/pull/1) (Zweig `probe-ci-pull-request`). Sein Lauf lief beim Eintrag noch; das Ergebnis ist **offen**. Adresse: Planner liest den Lauf und trägt ihn ein; den Nachzug in [SPEC-217](../../../harness/vertraege/SPEC-217-ci.md) (*Stand*, Nr. 9 d) und in `harness/README.md` (Lauf-Status) trägt, wer die Datei führt.
+5. **Entwurfs-Pull-Request:** angelegt als [Pull Request 1](https://github.com/pt9912/odata-recorder/pull/1) (Zweig `probe-ci-pull-request`). Sein Lauf [46260521813](https://github.com/pt9912/odata-recorder/actions/runs/46260521813) (`pull_request`) ist grün (2026-11-29); der Pull Request ist ohne Merge geschlossen, der Zweig gelöscht. Grenze: kein Pull Request aus einem Fork. Nachgezogen in [SPEC-217](../../../harness/vertraege/SPEC-217-ci.md) (*Stand*, Nr. 9 d) und `harness/README.md` (Lauf-Status).
 6. **`LH-FA-10`:** ein Snapshot eines fremden Service bleibt `ODR-E7002` (`SPEC-129` Nr. 18; Nachtrag in [welle-mock](done/welle-mock-results.md)).
 
 **Keine Branch-Protection** (User, 2026-11-29).
