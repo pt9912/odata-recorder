@@ -1,9 +1,9 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.10.0  
+**Version:** 0.11.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
-**Datum:** 2026-11-27
+**Datum:** 2026-11-29
 
 ---
 
@@ -345,7 +345,6 @@ Ein Import geschieht nicht stillschweigend während des Recordings.
 - **Anforderung:** Der Dienst läuft auf Linux als Container und kann ohne verpflichtende externe Infrastruktur gestartet werden;
   gleiche Konfiguration und gleiche Eingabedaten führen zu gleichem Testverhalten.
 - **Messmethode:** Containerbasierter CI-Test mit frischem Datenverzeichnis und anschließendem Persistenz-/Neustarttest.
-  Solange es keine CI gibt, erkennt der fachliche Owner einen Lauf über `make` als Ersatz für den CI-Test an.
 
 <a id="lh-qa-07--protokolltreue"></a>
 
@@ -445,3 +444,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.8.0 | 2026-11-27 | Entwurf vor Accepted: Zielwert p95 ≤ 100 ms von `LH-QA-01` durch den fachlichen Owner bestätigt; Wert und Messmethode unverändert, Status bleibt `Draft` | — |
 | 0.9.0 | 2026-11-27 | Entwurf vor Accepted: Messmethode von `LH-QA-06`: ohne CI gilt ein Lauf über `make` als Ersatz für den CI-Test (Entscheidung des fachlichen Owners); Anforderung und übrige Messmethode unverändert, Status bleibt `Draft` | — |
 | 0.10.0 | 2026-11-27 | Entwurf vor Accepted, Entscheidungen des fachlichen Owners, Status bleibt `Draft`: `LH-FA-14` (Negative): bei nicht angehängtem Austausch ist `incomplete` an der Session die Markierung; `LH-FA-02` (Happy Path): „abrufbar“ ist über Wiedergabe und Angaben der Verwaltungsschnittstelle erfüllt; `LH-RB-03` (Nachweis): reproduzierbar heißt byte-gleiches Programm aus zwei Bauten, die Image-Kennung darf abweichen; Messaufbau von `LH-QA-01`, 100 Testläufe (`LH-QA-02`) und 20 Workspaces (`LH-QA-03`) als bestätigt geführt, Werte unverändert; `LH-QA-01` bis `LH-QA-07` und `LH-RB-01` bis `LH-RB-04` als **Muss** gekennzeichnet | — |
+| 0.11.0 | 2026-11-29 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: Messmethode von `LH-QA-06`: der Satz, der einen Lauf über `make` als Ersatz für den CI-Test anerkennt, ist gestrichen, da die CI besteht; die Anforderung ist damit verschärft, die übrige Messmethode unverändert, Status bleibt `Draft` | — |
