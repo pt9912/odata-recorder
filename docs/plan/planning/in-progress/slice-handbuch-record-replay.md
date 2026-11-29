@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | docs/user/benutzerhandbuch.md | update | neues Kapitel *Aufzeichnen und Wiedergeben* vor *Modus hybrid*; Fehlerbilder unter *Fehlerbehebung*; Zeile `REPLAY_ASSIGNMENT`; Lösung zu *Unbekanntes Kommando*; `Stand` |
-| docs/user/beispiele (eine neue Datei, Name etwa aufruf-start-mit-zusatz mit Endung txt) | neu | gebundenes Beispiel `start x` |
+| [aufruf-start-mit-zusatz.txt](../../../user/beispiele/aufruf-start-mit-zusatz.txt) | neu | gebundenes Beispiel `start x` |
 | spec/spezifikation.md | geliefert vom Architect | `SPEC-052` Absatz *Handbuch*, Historie |
 
 **Schreibregeln für das Kapitel** (sonst ist `make handbuch-check` rot, `SPEC-200` Nr. 10 bis 12): keine Wörter des Ausblicks oder der Chronik (auch nicht „wie folgt“, „später“, „nicht mehr“, „bisher“, „Verlauf“), keine Kennung der Planung oder der Spezifikation, kein umzäunter Block außer dem Beispiel.
@@ -111,20 +111,54 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | 1 | Beispiel `start x`: Fehlerausgabe `Unbekanntes Kommando: start`, Ausgangswert 2 | `make handbuch-check` | Ausgangswert in Block oder Datei geändert | andere |
-| 2 | Start-Befehl: 0, 1, 2; erstes Signal fährt herunter, zweites erzwingt 130 oder 143; ungültige Konfiguration ist 1 mit `ODR-E2001` | `TestExitAbbildung`, `TestZweitesSignal` (Paket `cli`), `TestE2EProzess` | erzwungenes SIGINT liefert 1 | andere |
-| 3 | `record`: je Service eine offene Session beim Start; Pfad unter dem Service-Root geht an `UPSTREAM_URL` | `TestE2EAdmin`, `TestE2EWeiterleitung` | Start legt keine Session an | andere |
-| 4 | `close` und geordnetes Ende machen die Session `complete`; danach ist eine Anfrage `ODR-E5009`, ein zweites `close` `ODR-E7011` | `TestE2EAdmin`, `TestE2EReplay`, Tests der Dienste `session` und `record` | `close` lässt die Session `open` | andere |
-| 5 | Rundlauf: Import (allein im Modus `record`), Baseline, Workspace, Neustart in `replay`, Anfragen mit drei Headern liefern die Aufzeichnung | `TestM6Cursor`, `TestE2EReplay`, `TestE2EAdmin` | Replay liefert eine andere Antwort | andere |
-| 6 | Import verlangt das aufgezeichnete `$metadata` (`ODR-E6004`), widerspruchsfreie Werte (`ODR-E6101`), eine beendete Session (`ODR-E7009`); gleiche `import_id` mit anderem Inhalt ist `ODR-E6102` | Tests des Dienstes `baselineimport` | Import ohne `$metadata` gelingt | andere |
-| 7 | Abspielen ohne Upstream; `ODR-E5001`, `ODR-E5002`, `ODR-E5003`; neue Replay-Session beginnt vorn; `reset` setzt die Cursor zurück; `ODR-E5004`, `ODR-E5007`, `ODR-E7001`, `ODR-E7003` | `TestE2EReplay`, `TestM6Cursor`, Tests des Dienstes `replay` | Replay kontaktiert den Upstream | andere |
+| 2 | Start-Befehl: 0 (auch nach dem ersten Signal), 1, 2; erstes Signal fährt herunter, zweites erzwingt 130 oder 143; ungültige Konfiguration ist 1 mit `ODR-E2001` | `TestExitAbbildung`, `TestZweitesSignal` (Paket `cli`), `TestE2EProzess` | erzwungenes SIGINT liefert 1 | andere |
+| 3 | `record`: je Service eine offene Session beim Start; der Pfad hinter dem Service-Root geht an `UPSTREAM_URL` | `TestStartReihenfolge`, `TestDurchstichM2`, `TestDienstFuer`, `TestE2EWeiterleitung` | Start legt keine Session an; Service-Root bleibt im Pfad | andere |
+| 4 | `close` und geordnetes Ende beenden die Session: `complete`, oder `incomplete`, wenn ein Austausch nicht vollständig ist; ohne offene Session ist eine Anfrage `ODR-E5009`, ein zweites `close` `ODR-E7011` | `TestBeenden`, `TestStatusregel`, `TestSessionMitHeader`, `TestSessionOhneHeader`, `TestE2EAdmin` | `close` lässt die Session `open`; Status immer `complete` | andere |
+| 5 | Rundlauf: Import (allein im Modus `record`), Baseline, Workspace, Neustart in `replay` ohne `UPSTREAM_URL`, Anfragen mit drei Headern liefern Status und Body der Aufzeichnung, ohne geschwärzte und flüchtige Header und ohne `Content-Encoding` | `TestM6Cursor`, `TestE2EReplay`, `TestE2EAdmin`, `TestStatusUndBodyByteGleich`, `TestHeaderPolicy` | Replay liefert eine andere Antwort | andere |
+| 6 | Import verlangt das aufgezeichnete `$metadata` (`ODR-E6004`), widerspruchsfreie Werte (`ODR-E6101`), eine beendete Session (`ODR-E7009`), eine `import_id` der Form; gleiche `import_id` mit anderem Inhalt ist `ODR-E6102` | Tests des Dienstes `baselineimport` (`TestZeileD2OhneKandidat`, `TestZeileG5KonfliktWert`, `TestZeileA2AnfrageUngueltig`, `TestZeileB3AndererHash`) | Import ohne `$metadata` gelingt | andere |
+| 7 | Abspielen ohne Upstream; Zuordnen nach Methode, Pfad, Query, `MATCH_VARY_HEADERS` und Body; `sequential`, `strict` (auch das Hängen am nicht abspielbaren Austausch), `first`, `last`; neue Replay-Session beginnt vorn; `reset` setzt die Cursor zurück; `ODR-E5001`, `ODR-E5002`, `ODR-E5003`, `ODR-E5004`, `ODR-E5007`, `ODR-E7001`, `ODR-E7003` | `TestE2EReplay`, `TestM6Cursor`, `TestAuswahlSequential`, `TestAuswahlStrict`, `TestAuswahlFirstLast`, `TestKeyQueryReihenfolge`, `TestKeyBodyBytes`, Tests des Dienstes `replay` | strict ohne Ende; first wie last; `reset` setzt den Cursor nicht; Body geht nicht in den Key | andere |
 | 8 | `REPLAY_ASSIGNMENT`: beide Werte verlangen die drei Header. Für `ordered` **akzeptiertes Negativ**: kein Test fährt Anfragen mit diesem Wert. Grund: der Replay-Dienst kennt keine Zuordnung außer der ausdrücklichen (`SPEC-135`, `SPEC-139` *Ungeprüft*). Folge: bekommt der Wert eine Wirkung, bleibt der Satz stehen. Maß: 1 von 2 Werten | `TestE2EReplay` (`explicit`), Review (`ordered`) | ohne Header gelingt das Abspielen | andere |
-| 9 | Standard- und konfigurierte Namen von Header, Query, JSON stehen in keiner Datei und keinem Strom; der Client erhält die Antwort unverändert (Modus `record`) | `TestSicherheitCanary`, `TestE2ESchutz` | ein Name der Standardmenge fehlt | andere |
-| 10 | Antwort mit geschwärztem Body: `ODR-E5008`, außer mit `REPLAY_REDACTED_BODIES=true`; geschwärzte Header fehlen; `X-Recorder-Match-Redacted` | `TestTextRoundTrip`, Tests des Dienstes `replay` | Option wird nicht beachtet | andere |
-| 11 | Nicht abgelegte Bodies (Typ, Größe): Weiterleitung unverändert, beim Abspielen `ODR-E5001` oder `ODR-E5008`; nicht redigierbar ist `ODR-E2401` im Log | `TestRecordErweiterungen`, `TestE2ESchutz`, Tests der Pakete `capture` und `replay` | unbekannter Typ wird abgelegt | andere |
-| 12 | Komprimierter Body der Anfrage beim Abspielen `ODR-E5001`; absolute Links unverändert | Tests des Dienstes `replay`, `TestProtokolltreue` | Link wird umgeschrieben | andere |
-| 13 | HTTP-Eingang und Störungen: absolute Form 404 `ODR-E5005`, Kopf über 64 KiB 431, `X-Correlation-Id`, beim Herunterfahren 503 `ODR-E5010`, `ODR-E4001` bei nicht erreichbarem Upstream; Abspielen nach Methode, Pfad, Query, Headern und Body, `ODR-E5006` mit `MATCH_INVALID_ENCODING=reject`; `ODR-E3001` bei beschädigtem Bestand | `TestAnfrageFremdesTarget`, `TestKopfGrenze`, `TestKorrelationsID`, `TestAngehaltenDreiNullDrei`, `TestE2EWeiterleitung`, `TestE2EMatching`, `TestE2EPersistenz` | Kopfgrenze angehoben | andere |
+| 9 | Standard- und konfigurierte Namen von Header, Query, JSON stehen in keiner Datei und keinem Strom; der Client erhält die Antwort unverändert (Modus `record`) | `TestSicherheitCanary`, `TestE2ESchutz`, `TestKonfigDefaults` (die Mengen) | ein Name der Standardmenge fehlt (Query, JSON) | andere |
+| 10 | Antwort mit geschwärztem Body: `ODR-E5008`, außer mit `REPLAY_REDACTED_BODIES=true`; geschwärzte Header fehlen; `X-Recorder-Match-Redacted`; `$value` eines geschützten Namens; allein Texte werden ersetzt | `TestTextRoundTrip`, `TestMatchRedactedHeader`, `TestTextWertRedaktion`, `TestBodyWertarten`, Tests des Dienstes `replay` | Option wird nicht beachtet; Header fehlt; `$value` wird nicht geschwärzt | andere |
+| 11 | Nicht abgelegte Bodies (Typ, darunter `$metadata` als `text/xml`; Größe; Frist 30 s und Verhältnis 20:1): Weiterleitung unverändert, beim Abspielen `ODR-E5001` oder `ODR-E5008`; nicht redigierbar ist `ODR-E2401` im Log; `gzip` und `deflate` werden entpackt gespeichert | `TestRecordErweiterungen`, `TestE2ESchutz`, `TestBodyTyp`, `TestStandard`, `TestFrist`, `TestBombe`, `TestKetten`, Tests der Pakete `capture` und `replay` | unbekannter Typ wird abgelegt; `text/xml` wird für `$metadata` abgelegt; Frist 31 s | andere |
+| 12 | Komprimierter Body der Anfrage beim Abspielen `ODR-E5001`; absolute Links unverändert | Tests des Dienstes `replay` (`TestContentEncodingRequest`, `TestHeaderPolicy`), `TestProtokolltreue` | Link wird umgeschrieben | andere |
+| 13 | HTTP-Eingang und Störungen: absolute Form 404 `ODR-E5005`; ein Kopf mit 100 KiB ist 431, einer mit 60 KiB geht durch; eine Antwort mit Fehlercode trägt `X-Correlation-Id`; beim Herunterfahren 503 `ODR-E5010`, `ODR-E4001` bei nicht erreichbarem Upstream; `ODR-E5006` mit `MATCH_INVALID_ENCODING=reject`; `ODR-E3001` bei beschädigtem Bestand | `TestAnfrageFremdesTarget`, `TestKopfGrenze`, `TestFehlerobjektJeCode`, `TestAngehaltenDreiNullDrei`, `TestE2EWeiterleitung`, `TestE2EMatching`, `TestE2EPersistenz` | Kopfgrenze angehoben; Fehlerantwort ohne `X-Correlation-Id` | andere |
 | 14 | **Akzeptiertes Negativ:** die Sätze, Tabellen und Anfragen des Kapitels sind an kein Gate gebunden. Grund: das Beispiel-Format kennt weder Umgebung noch Dienst noch Anfrage, und die Erweiterung wäre eine neue Gate-Klasse. Folge: ein falscher Satz oder ein falscher Pfad bleibt grün, bis Review oder Probelauf ihn finden. Maß: 1 gebundenes Beispiel neu, 0 zum Rundlauf | Review, `slice-handbuch-abnahme` | — | andere |
 | 15 | **Akzeptiertes Negativ:** die Warnungen „Pfad und nicht gelistete Werte werden nicht geschwärzt“ und „ein Prozess je Datenverzeichnis“ haben keinen Test. Grund: sie warnen vor etwas, das das Produkt nicht leistet (`SPEC-115`, `SPEC-139` *Ungeprüft*). Folge: leistet das Produkt es eines Tages, bleibt die Warnung zu streng. Maß: 2 Sätze | Review | — | andere |
+| 16 | Neustart mit anderem `service_root` oder anderer `odata_version` auf demselben Datenverzeichnis scheitert (`ODR-E2001`) | `TestAnlageAbweichungJeDienst`, `TestAnlageAbweichungModi` | Abweichung des `service_root` bleibt unbemerkt | andere |
+| 17 | Beim Abspielen dieselben Einstellungen zum Suchen und Schwärzen: der Match-Key hängt an ihnen. **Akzeptiertes Negativ:** kein Test fährt Aufnahme und Abspielen mit verschiedenen Regeln. Grund: die Regeln gehen je Prozess in den Key (`TestKeyVary`, `TestKeyRedigiertVorKodierung`). Folge: ein falscher Name in der Liste des Satzes bleibt grün. Maß: 8 genannte Schlüssel, 0 mit Test über zwei Prozesse | `TestKeyVary`, `TestKeyRedigiertVorKodierung`, Review | — | andere |
+
+**Rot gesehen (Implementer, 2026-11-29).** Das gebundene Beispiel: Ausgangswert in Block und Datei auf 3 gesetzt, `make handbuch-check` rot mit `aufruf-start-mit-zusatz.txt: Ausgangswert weicht ab (erwartet 3, erhalten 2)`; zurückgesetzt, grün. Die Fänger der Zeilen 2 bis 16 sind je mit einer Mutation an einer Kopie des Quelltexts im Container ohne Netz gefahren, je ein Lauf mit grüner Kontrolle davor; alle Fänger sind ohne Nebenläufigkeit und deterministisch, deshalb ohne Rate:
+
+| Nr. | Mutation | roter Test |
+|---|---|---|
+| 2 | erzwungenes SIGINT liefert 1 | `TestZweitesSignal` |
+| 3 | `OpenInitialSession` wird nicht gerufen | `TestStartReihenfolge`, `TestDurchstichM2` |
+| 3 | Service-Root bleibt im Pfad | `TestDienstFuer` |
+| 4 | `SetStatus` wird nicht gerufen | `TestBeenden` |
+| 4 | Status immer `complete` | `TestStatusregel` |
+| 5 | Replay liefert einen anderen Status | `TestStatusUndBodyByteGleich` |
+| 6 | Import ohne `$metadata` ohne `ODR-E6004` | `TestZeileD2OhneKandidat` |
+| 7 | `strict` ohne Ende | `TestAuswahlStrict` |
+| 7 | `first` wählt wie `last` | `TestAuswahlFirstLast` |
+| 7 | `reset` setzt die Position nicht | `TestM6Cursor` |
+| 7 | Body geht nicht in den Key | `TestKeyBodyBytes` |
+| 7 | Query-Paare unsortiert | `TestKeyQueryReihenfolge` |
+| 8 | ein Header genügt | `TestSteuerheader` |
+| 9 | `token` fehlt in der Standardmenge | `TestKonfigDefaults` |
+| 9 | `$..password` fehlt in der Standardmenge | `TestKonfigDefaults` |
+| 10 | `REPLAY_REDACTED_BODIES` ohne Wirkung | `TestTextRoundTrip` |
+| 10 | `$value` wird nicht geschwärzt | `TestTextWertRedaktion` |
+| 10 | `X-Recorder-Match-Redacted` entfällt | `TestMatchRedactedHeader` |
+| 11 | unbekannter Typ wird abgelegt | `TestBodyTyp` |
+| 11 | `text/xml` gilt als `$metadata` | `TestBodyTyp` |
+| 11 | Frist 31 s | `TestStandard` |
+| 12 | `Location` entfällt beim Abspielen | `TestHeaderPolicy` |
+| 13 | Kopfgrenze 1 MiB | `TestKopfGrenze` |
+| 13 | Fehlerantwort ohne `X-Correlation-Id` | `TestFehlerobjektJeCode` |
+| 16 | anderer `service_root` bleibt unbemerkt | `TestAnlageAbweichungJeDienst` |
+
+Rohbytes: [aufruf-start-mit-zusatz.txt](../../../user/beispiele/aufruf-start-mit-zusatz.txt) trägt nur ASCII, ohne `\r`, gegengelesen mit `LC_ALL=C grep -P`.
 
 **Betriebsregeln für die Rollen dieses Slice:** Dateien des Repos nur mit `Edit` und `Write`, kein `sed -i`, kein Heredoc auf Repo-Dateien (`BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt`). Beispiele mit Backslash-u-Folge, BOM, NBSP oder Zeichen jenseits von ASCII entstehen aus Bytewerten, die geschriebene Datei wird auf Rohbytes gegengelesen (`AGENTS.md` §3.18). Der Handoff ist ein Commit. Docker-Läufe mit `--memory` und wenige parallel. Änderungen an `AGENTS.md`, Commands, Rollen-Typen und Skills gehen als Diff-Vorschlag an den User.
 
@@ -165,6 +199,8 @@ dasteht.
 - Eine Berichtigung am Verhalten des Binary erreicht das Handbuch nicht (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`, `verkörpert` in `AGENTS.md` §3.9) — **Ausgang:** offen; Folge für die Folgewellen: ihre Slices ziehen das Handbuch im selben Commit nach.
 - Beispiel mit Header oder Body, die Rohbytes tragen (`BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um`) — **Ausgang:** entfallen; das neue Beispiel trägt nur ASCII ohne Escape.
 - Randformen (`AGENTS.md` §3.12, §3.16): Der Slice liefert keinen neuen Vertrag des Produkts oder eines Werkzeugs; das Raster nennt, wo das beschriebene Verhalten entschieden ist — **Ausgang:** entfallen; alle Zellen tragen einen Ort oder „gilt nicht“ mit Grund.
+
+- Befund des Implementers (2026-11-29): `$metadata` mit dem Content-Type `text/xml` wird nicht abgelegt (`SPEC-046` Nr. 3, `SPEC-118`: allein `application/xml`), der Import dieser Session scheitert mit `ODR-E6004`; `SPEC-127` Nr. 7 a nennt `text/xml` als Kandidaten. Das Handbuch sagt das Verhalten des Binary — **Ausgang:** offen; Adresse: Planner und Architect (Spezifikation oder Produkt).
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
