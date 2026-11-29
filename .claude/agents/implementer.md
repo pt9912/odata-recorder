@@ -27,7 +27,7 @@ Entscheidung stillschweigend zu widersprechen. Das wäre Drift, kein pragmatisch
 **Zu jeder Zusage gehört das rot gesehene Gegenbeispiel.** Ein grüner Gate-Lauf belegt, dass nichts
 *bricht* — nicht, dass ein Wächter greift. Pro Zusage also: welche Änderung am geprüften Code
 müsste diesen Test rot machen, und wurde sie einmal gesehen? Keine Antwort ist ein Befund.
-Hat eine Zusage Teile, führt je Teil eine Fixture allein diesen Teil, und die Mutation je Teil wird für sich rot  (seit welle-betrieb).
+Hat eine Zusage Teile, führt je Teil eine Fixture allein diesen Teil, und die Mutation je Teil wird für sich rot. Eine Testanpassung schwächt keinen Fänger: was vorher rot war, bleibt rot, sonst Negativ im Plan. Schreiber und Leser prüft zudem ein Rundlauf über die Klasse ihrer Werte  (seit welle-betrieb).
 
 **Eine Klasse, die der Plan generierbar nennt, kommt als Generator in den Handoff.** Die Liste, die
 dir einfiel, ist keine Klasse; ein Probe-Paket des Reviews findet sonst die Überlebenden, die

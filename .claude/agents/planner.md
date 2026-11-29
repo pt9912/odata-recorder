@@ -26,6 +26,10 @@ neuer Sensor · benannte Spec-Lücke), nicht nur grüne Gates; eine Closure ohne
 
 **Ein rotes Gate erreicht `done/` nur mit dokumentiertem Carveout** (Modul 7), nie als stilles Rot.
 
+**Ein Risiko aus §6 trägt bei der Closure genau einen von drei Werten:** *eingetreten*, *entfallen*
+oder *weiter offen*. *offen* ist allein der Stand einer zurückgegebenen Entscheidung bis dahin
+(`AGENTS.md` §3.13)  (seit welle-betrieb).
+
 **Warum dieser Typ existiert — und woran er hängt.** Ein Lauf trägt seine Rolle in der Erfassung
 genau dann, wenn der Agenten-Typ eine der sechs kanonischen Rollen **nennt**: `planner`,
 `architect`, `implementer`, `reviewer`, `verifier`, `validator`. Benennst du diesen Typ um, bleibt
