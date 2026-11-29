@@ -2,8 +2,8 @@
 // Aufbau über der echten SQLite-Datei und Blob-Ablage und die Ausgangsdaten der Abnahme. Kein
 // Produktcode importiert es (SPEC-122 Nr. 11 d).
 //
-// Es importiert testing nicht und nimmt TB, in dem Skip fehlt: die Dateien der Abnahme prüft
-// TestAbnahmeKeinSkip auf t.Skip und testing.Short, dieses Paket liest er nicht (SPEC-049 Nr. 9 a).
+// TestAbnahmeKeinSkip durchsucht jede Datei *.go dieses Verzeichnisses nach den Selektoren Skip, SkipNow,
+// Skipf und testing.Short, wie die Dateien der Abnahme (SPEC-049 Nr. 9 a, SPEC-122 Nr. 11 e).
 package bootstraptest
 
 // TB ist, was die Hilfen von einem Test brauchen. Skip gehört nicht dazu.

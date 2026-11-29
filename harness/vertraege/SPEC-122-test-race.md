@@ -114,7 +114,7 @@ Die Stufe liefert ein Urteil und kein Artefakt; das Binary entsteht in der Stufe
 **Gegenprobe:** Die Fälle 34 bis 36 von `SPEC-102` fahren `pruefung race` in einem Wegwerfmodul: ein sauberer nebenläufiger Fall, Datenrennen in je einem Paket unter `src/hexagon/`, `src/adapters/` und `src/bootstrap/` samt einem roten Test ohne Rennen, und ein Test, der ein Rennen erzeugt und danach blockiert, bis die Zeitgrenze abläuft.
 Das Rennen dieser Fälle ist nicht zeitabhängig (Nr. 8): zwei Goroutinen ändern denselben Zähler ohne Kante zwischen ihnen, und der Test wartet erst danach auf beide.
 
-**Stand:** vorhanden: `pruefung race` (`tools/pruefung/`) samt der Ausgabe von `go test` bei Exit 0 (Nr. 1, Nr. 10), die Stufe `race` des `Dockerfile`, das Ziel in `GATE_CHECKS` und die Fälle 34 bis 36 von `SPEC-102`, Fall 34 mit der Zeile des Pakets. Nicht geliefert: `TestAbnahmeKeinSkip` liest das Hilfspaket noch nicht (Nr. 11 e).
+**Stand:** vorhanden: `pruefung race` (`tools/pruefung/`) samt der Ausgabe von `go test` bei Exit 0 (Nr. 1, Nr. 10), die Stufe `race` des `Dockerfile`, das Ziel in `GATE_CHECKS` und die Fälle 34 bis 36 von `SPEC-102`, Fall 34 mit der Zeile des Pakets.
 
 **Grenze:** Das Ziel belegt, dass `go test` unter dem Detektor in den Paketen des Quellstands keinen Befund meldet; was es nicht sieht, steht in Nr. 8 und Nr. 9.
 Es senkt keine Schwelle der übrigen Gates und ersetzt keinen Test: ein Wirkungs-Fänger bleibt dort, wo die Wirkung benennbar ist, und ein Rennen ohne ungeordneten Zugriff fängt nur er.
