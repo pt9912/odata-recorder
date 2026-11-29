@@ -1,15 +1,9 @@
-package bootstrap_test
+package ablage_test
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"log/slog"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -19,6 +13,7 @@ import (
 
 	"github.com/pt9912/odata-recorder/src/adapters/driven/blobs"
 	"github.com/pt9912/odata-recorder/src/adapters/driven/sqlite"
+	"github.com/pt9912/odata-recorder/src/bootstrap/bootstraptest"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
@@ -27,9 +22,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/services/workspace"
 )
 
-// wsDatei ist der Workspace-Dienst über der echten SQLite-Datei, dem echten Blob-Speicher und der echten
-// Wartung (SPEC-129 *Ungeprüft*, Verdrahtung): Workspaces, Transaktion und Snapshots über dieselbe Datenbank, Blobs
-// über den Wächter derselben Ablage.
+// wsDatei ist bootstraptest.Datei unter den Namen dieses Pakets.
 type wsDatei struct {
 	t        *testing.T
 	db       *sqlite.DB
@@ -40,19 +33,14 @@ type wsDatei struct {
 	uhr      *supporttest.FestUhr
 }
 
-func wsT0() time.Time { return time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC) }
+func wsT0() time.Time { return bootstraptest.T0() }
 
-// wsMetadatenHash ist der Hash der Metadaten einer Fixture; er ist nie die Referenz des Zustands, damit ein
-// Aufruf von Blobs.Open mit ihm statt mit StateBlob auffällt.
-func wsMetadatenHash(ref string) string {
-	sum := sha256.Sum256([]byte("metadata:" + ref))
-	return "sha256:" + hex.EncodeToString(sum[:])
-}
+func wsMetadatenHash(ref string) string { return bootstraptest.MetadatenHash(ref) }
 
 // wsBaselineSnapshot und wsWorkspaceSnapshot sind die Snapshots der Fixtures: StateHash gleich StateBlob (SPEC-129
 // Nr. 5 b), sonst trägt kein Feld den Wert eines anderen (TestWsFixtureFelderVerschieden).
 func wsBaselineSnapshot(id, ref string) model.BaselineSnapshot {
-	return model.BaselineSnapshot{ID: id, ServiceID: "svc", CreatedAt: wsT0(), StateBlob: ref, StateHash: ref, MetadataHash: wsMetadatenHash(ref)}
+	return bootstraptest.BaselineSnapshot(id, ref)
 }
 
 func wsWorkspaceSnapshot(id, workspaceID, ref string) model.WorkspaceSnapshot {
@@ -89,120 +77,44 @@ func TestWsFixtureFelderVerschieden(t *testing.T) {
 
 func wsNeueDatei(t *testing.T) *wsDatei {
 	t.Helper()
-	ctx := context.Background()
-	db, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "r.db"), sqlite.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	store, err := blobs.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	uhr := supporttest.NewFestUhr(wsT0())
-	waechter, err := maintenance.NewBlobWaechter(store, uhr, time.Nanosecond)
-	if err != nil {
-		t.Fatal(err)
-	}
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	audit := supporttest.NewFakeAudit()
-	wartung, err := maintenance.New(maintenance.Konfig{Sessions: db.Sessions(), Dienste: db.Metadata(), Speicher: db.Maintenance(),
-		Blobs: waechter, Uhr: uhr, Log: log, Audit: audit})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dienst, err := workspace.New(workspace.Konfig{Workspaces: db.Workspaces(), Transaktion: db, Snapshots: db.Snapshots(), Blobs: waechter,
-		Dienste: db.Metadata(), Wartung: wartung, Uhr: uhr, IDs: supporttest.NewFestIDs(), Log: log, Audit: audit})
-	if err != nil {
-		t.Fatal(err)
-	}
-	d := &wsDatei{t: t, db: db, store: store, waechter: waechter, wartung: wartung, dienst: dienst, uhr: uhr}
-	must := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	must(db.Metadata().Create(ctx, model.Service{ID: "svc", ServiceRoot: "/", ODataVersion: "4.0"}))
-	must(db.Sessions().Create(ctx, model.Session{ID: "ses-1", ServiceID: "svc", CreatedAt: wsT0(), Status: model.SessionOpen}))
-	must(db.Sessions().SetStatus(ctx, "ses-1", model.SessionComplete))
-	return d
+	d := bootstraptest.NeueDatei(t)
+	return &wsDatei{t: t, db: d.DB, store: d.Store, waechter: d.Waechter, wartung: d.Wartung, dienst: d.Dienst, uhr: d.Uhr}
 }
 
-// wsEntity ist ein Eintrag der Baseline; payload ist ein JSON-Text.
-type wsEntity struct{ set, key, payload string }
+type wsEntity = bootstraptest.Entity
 
-// manifest ist das Manifest in der Form von SPEC-127 Nr. 14 a; der Test schreibt es selbst (der Importer ist nicht
-// im Paket).
-func wsManifest(id string, es []wsEntity) []byte {
-	l := make([]any, 0, len(es))
-	for _, e := range es {
-		l = append(l, map[string]any{"completeness": "complete", "entity_set": e.set, "payload": json.RawMessage(e.payload),
-			"provenance": []any{}, "selected_properties": []string{"Id"}, "typed_key": e.key})
-	}
-	b, err := json.Marshal(map[string]any{"baseline_snapshot_id": id, "coverage": []any{}, "created_at": "2026-10-20T10:00:00.000000000Z",
-		"entities": l, "entity_count": len(es), "import_id": "imp-" + id, "manifest_version": 1, "metadata_hash": "sha256:" + hex.EncodeToString(make([]byte, 32)),
-		"provenance": []any{}, "service_id": "svc", "snapshot_kind": "baseline", "source_session_ids": []string{"ses-1"}})
-	if err != nil {
-		panic(err)
-	}
-	return b
+func (d *wsDatei) teil() *bootstraptest.Datei {
+	return &bootstraptest.Datei{T: d.t, DB: d.db, Store: d.store}
 }
 
 // blob legt b im Blob-Speicher ab, am Wächter vorbei, und liefert die Referenz.
 func (d *wsDatei) blob(b []byte) string {
 	d.t.Helper()
-	w, err := d.store.Begin(context.Background(), int64(len(b))+1)
-	if err != nil {
-		d.t.Fatal(err)
-	}
-	if _, err := w.Write(b); err != nil {
-		d.t.Fatal(err)
-	}
-	ref, _, err := w.Commit()
-	if err != nil {
-		d.t.Fatal(err)
-	}
-	return ref
+	return d.teil().Blob(b)
 }
 
 // baseline veröffentlicht die Baseline id mit den Einträgen es.
 func (d *wsDatei) baseline(id string, es []wsEntity) {
 	d.t.Helper()
-	ref := d.blob(wsManifest(id, es))
-	_, neu, err := d.db.Imports().Publish(context.Background(), model.Publication{
-		Import:           model.Import{ID: "imp-" + id, RequestHash: "req-" + id, BaselineSnapshotID: id, ServiceID: "svc", CreatedAt: wsT0(), ReportJSON: "{}"},
-		Snapshot:         wsBaselineSnapshot(id, ref),
-		SourceSessionIDs: []string{"ses-1"},
-	})
-	if err != nil || !neu {
-		d.t.Fatalf("Publish: %v, neu=%v", err, neu)
-	}
+	d.teil().Baseline(id, es)
 }
 
-func wsStandard() []wsEntity {
-	return []wsEntity{{"Products", "Id=1", `{"Id":"1","Name":"Milk"}`}, {"Products", "Id=2", `{"Id":"2","Name":"Bread"}`}, {"Categories", "Id=1", `{"Id":"1"}`}}
-}
+func wsStandard() []wsEntity { return bootstraptest.Standard() }
 
 func wsAndere() []wsEntity {
-	return []wsEntity{{"Products", "Id=9", `{"Id":"9","Name":"Andere"}`}, {"Orders", "Id=1", `{"Id":"1"}`}}
+	return []wsEntity{{Set: "Products", Key: "Id=9", Payload: `{"Id":"9","Name":"Andere"}`}, {Set: "Orders", Key: "Id=1", Payload: `{"Id":"1"}`}}
 }
 
-// state liefert den Entity-State des Workspace in der Folge der Datei (nach Menge und Schlüssel), ohne Version
-// und Tombstones herauszurechnen.
+// state ist bootstraptest.Datei.State.
 func (d *wsDatei) state(id string) []model.EntityState {
 	d.t.Helper()
-	es, err := d.db.Entities().List(context.Background(), id)
-	if err != nil {
-		d.t.Fatal(err)
-	}
-	return es
+	return d.teil().State(id)
 }
 
 func wsErwartet(id string, es []wsEntity) []model.EntityState {
 	var r []model.EntityState
 	for _, e := range es {
-		r = append(r, model.EntityState{WorkspaceID: id, EntitySet: e.set, EntityKey: e.key, Payload: e.payload,
+		r = append(r, model.EntityState{WorkspaceID: id, EntitySet: e.Set, EntityKey: e.Key, Payload: e.Payload,
 			KnownProperties: []string{"Id"}, Completeness: model.EntityComplete})
 	}
 	// Die Datei liefert nach entity_set und entity_key.

@@ -1,4 +1,4 @@
-package bootstrap_test
+package codecvertrag_test
 
 import (
 	"testing"

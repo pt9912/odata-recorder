@@ -386,7 +386,7 @@ func msSqliteDienst(t *testing.T, sch outbound.ODataSchreiber) (*mock.Mocker, *w
 	t.Helper()
 	ctx := context.Background()
 	d := wsNeueDatei(t)
-	d.baseline("bsl-1", []wsEntity{{"Products", "1", `{"Id":1,"Name":"Milk"}`}})
+	d.baseline("bsl-1", []wsEntity{{Set: "Products", Key: "1", Payload: `{"Id":1,"Name":"Milk"}`}})
 	ref := d.blob([]byte(msProductsXML()))
 	if err := d.db.Metadata().SetMetadata(ctx, "svc", ref, ref); err != nil {
 		t.Fatal(err)

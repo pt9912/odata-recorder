@@ -157,6 +157,32 @@ nicht die Antwort.
 
 Die Fälle 34 bis 36 liefen dabei allein, über `fahre(standard(), raceFaelle(), …)` im Image von `RACE_IMAGE`, nicht über die Stufe `gegenproben`; die Stufe fährt der Integrationsschritt.
 
+**Aufteilung, Stand** (Implementer, 2026-11-29): drei Testpakete unter `src/bootstrap/` und ein Hilfspaket; die Dateien zogen im reinen Move-Commit um, Paketklausel, Hilfen, Stufe `contract`, Treiber, [SPEC-042](../../../../harness/vertraege/SPEC-042-test-contract.md) und die Pfade der Spezifikation folgen im Commit darauf (`AGENTS.md` §3.3; `SPEC-122` Nr. 11 g, §6).
+
+| Verzeichnis | Dateien |
+|---|---|
+| `src/bootstrap/abnahme/` | `abnahme_*`, `absturz`, `etag_ende_zu_ende`, `if_match_ende_zu_ende`, `prefer_ende_zu_ende`, `vertrag_http` (je `_test.go`) |
+| `src/bootstrap/ablage/` | `snapshot_sqlite`, `workspace_sqlite` |
+| `src/bootstrap/codecvertrag/` | `odata_codec` |
+| `src/bootstrap/bootstraptest/` | Hilfspaket (`SPEC-122` Nr. 11 d): Datei-Aufbau der Ablage, Fixtures der Snapshots, Ausgangsdaten und Aufbau der Abnahme |
+
+Die Tests in `abnahme/` und `ablage/` nennen die Hilfen weiter unter den alten Namen (`abOeffne`, `wsNeueDatei`, …), die an das Hilfspaket weiterreichen; ebenso `src/bootstrap/bootstraptest_hilfen_test.go` für die Dateien, die bleiben. Kein Testrumpf ist geändert; in den Hilfen ändern sich die Felder von `wsEntity` (`set`, `key`, `payload` zu `Set`, `Key`, `Payload`) und zwei Literale, die dadurch Schlüssel nennen (`go vet` `composites`). Neu kopiert ist allein `telemetrieFuerTest` (eine Zeile, prüft nichts).
+
+**Gesehen, Aufteilung** (Implementer, 2026-11-29; Container mit 4 CPUs und 4 GiB ohne Netz, ohne Detektor, je ein Lauf, deterministisch):
+
+| Nr. | Mutation oder Probe | Ergebnis |
+|---|---|---|
+| Z11 | Namen aller Tests und Untertests mit Ergebnis vorher (`5d17f4f5`) und nachher | 1461 Namen, alle `pass`, kein `SKIP`, ohne Unterschied; kein Name wechselt je Lauf. Ohne das Paket `ablage` fehlen 22 Zeilen im Vergleich |
+| Z13 | `t.Skip` in `abnahme/abnahme_etag_test.go` (die Datei, die `TestAbnahmeKeinSkip` nicht in der Pflichtliste führt) | `TestAbnahmeKeinSkip` rot (`abnahme_etag_test.go: [Skip]`) |
+| Z13 | `testing.Short` und `SkipNow` in `abOeffne` der `abnahme_aufbau_test.go` | `TestAbnahmeKeinSkip` rot |
+| Z13 | `t.Skip` in `bootstraptest.Oeffne` (Aufbau, der aus der gelesenen Menge herausgezogen ist) | Bau scheitert: `t.Skip undefined (type TB has no field or method Skip)` |
+| Z13 | fremde Datei in der Blob-Ablage beim Aufbau (`TestAbsturz` liest sie) | `TestAbsturz` rot (`Ablage: Datei ohne Referenz fremd`); ohne Mutation grün |
+| Z13 | Fixture im Hilfspaket: `MetadataHash` gleich der Referenz | `TestWsFixtureFelderVerschieden` rot |
+| Z15 | ein Driven Adapter importiert `bootstraptest` | `a-check` rot (`tech-leak`) |
+| Z17 | das Verzeichnis `ablage` unter `tests/` | `a-check` rot (`wrong-direction`); `.a-check.yml` und `.golangci.yml` ohne Diff, `make lint` und `make a-check` ohne Befund |
+
+Von den umgezogenen Tests liest allein `TestAbnahmeKeinSkip` Quellen relativ zum Arbeitsverzeichnis (`grep` nach `Glob`, `ReadDir`, `WalkDir`, `ParseFile`, `ReadFile`, `testdata`; `TestAbsturz` liest Dateien unter `t.TempDir`, `outboundtest` bettet `testdata` ein).
+
 **Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu gesucht (Planner, 2026-11-29, `cc08350f`): dieselben Leser, kein neuer für die Ausgabe. `src/bootstrap/` ist seit dem Stand der Messung (`f5ea0b74`) unverändert (387 Testfunktionen). Mit Dateiname nennen ein Test des Pakets: `SPEC-041` (`admin_sicherheit_test.go`, bleibt nach Nr. 11 b), `SPEC-042` (`vertrag_http_test.go`, `abnahme_*_test.go`) und die Spezifikation bei `SPEC-048` (`absturz_test.go`).
 
 - *Ausgabe `pruefung race`:* `tools/pruefung/main_test.go` (`TestRaceOhneBefund` und die Tabelle der Ausgänge verlangen `pruefung race: ok`), `tools/gegenproben/faelle.go` (Fall `race/ohne-rennen`, `WantText`), `SPEC-122` Nr. 1, `SPEC-102` (Fälle 34 bis 36), `SPEC-217` (Vorprobe, Beleg eines Laufs). Unter `tests/` und `src/` liest kein Treffer die Ausgabe; die Fundstellen dort nennen `make test-race` als Fänger.
@@ -230,6 +256,11 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 | Aufteilung, Verzeichnisse | Hilfspaket ohne Testdatei: Nr. 11 d, Nr. 2 | Datei mit Namen aus `export_test.go`: Nr. 11 b; Test, der relativ Dateien liest: Nr. 11 e; feste Adresse oder geteilter Pfad: Nr. 11 f | ein Paket der Aufteilung rot: die übrigen laufen zu Ende, Nr. 3 | Fixture je Prozess neu gebaut: gilt nicht als Befund, ihre Zeit zählt in ihrem Paket (Nr. 11, Entscheidung, *Folge*) |
 | Treiber nach der Aufteilung | Testname nicht gefunden: Nr. 11 g, `SPEC-041`, `SPEC-042` (Exit 2) | gilt nicht: die Namen stehen fest im Treiber | wie bisher, `SPEC-211` | gilt nicht: je Aufruf ein frischer Container |
 | Nachweis der Liste | ein Test fehlt nachher: Nr. 11 h | Name, der je Lauf wechselt: Nr. 11 h | roter oder abgebrochener Lauf: gilt nicht als Beleg (Nr. 11 h verlangt Ergebnisse je Name) | gilt nicht: je Seite ein Lauf, die Menge hängt nicht an der Last |
+
+### Offen aus der Umsetzung (`AGENTS.md` §3.13)
+
+- Der Aufbau der Abnahme, den die Telemetrie-Tests des Pakets `bootstrap` mitnutzen, liegt jetzt in `bootstraptest` und damit außerhalb der Dateien, die `TestAbnahmeKeinSkip` liest (`SPEC-122` Nr. 11 d gegen 11 e). Ersatz: das Hilfspaket importiert `testing` nicht und nimmt die Schnittstelle `TB` ohne `Skip`. Ungefangen bleibt, wer dort `testing` importiert und `testing.Short` prüft oder `TB` um `Skip` erweitert (2 Wege; *Folge:* ein übersprungener Aufbau fiele erst im Review auf). — **Ausgang:** offen, Adresse Reviewer und Architect.
+- `SPEC-122` Nr. 11 g verlangt Stufe, Treiber und Vertrag „im selben Commit“ wie den Umzug, `AGENTS.md` §3.3 den reinen Move-Commit. Gewählt: der Move-Commit trägt allein die Umbenennungen, der folgende alles, was die Pakete wieder baubar macht, Stufe, Treiber und Vertrag eingeschlossen; dazwischen baut der Stand nicht. — **Ausgang:** offen, Adresse Reviewer.
 
 ### Risiken
 
