@@ -64,7 +64,9 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
 **Image und Neustarttest** (Planner, 2026-11-28, Closure): [`slice-container-image`](done/slice-container-image.md), der letzte Slice der Slice-Liste (§4), liegt in `done/` (Beleg und Grenzen: §7 dort; der Merge nach `main` folgt im Integrationsschritt). Geliefert: Laufzeit-Image, `make test-image` als Gate (`make gates` am Stand `6453c3e4` grün, 1170 s), byte-gleiches Programm aus zwei Übersetzungen, Handbuch-Kapitel zum Image. **Die Welle ist nicht geschlossen.**
 
-**Stand der Closure-Trigger (§3) und was zur Closure fehlt** (Planner, 2026-11-28; der Meilenstein M5 bleibt bis dahin offen):
+**Geschlossen** (Planner, 2026-11-29): die Belege je Kriterium stehen in der [Ergebnisnotiz](done/welle-betrieb-results.md), Abschnitt *Verifikation*. Die Tabelle darunter ist der Stand vor der Closure.
+
+**Stand der Closure-Trigger (§3) und was zur Closure fehlt** (Planner, 2026-11-28):
 
 | Kriterium oder Schritt | Stand | Was fehlt, Adresse |
 |---|---|---|
@@ -213,10 +215,11 @@ Wirkung je Antwort: **a** das Lastenheft bleibt unverändert, sein Satz nennt ke
 
 **Keine Branch-Protection** (User, 2026-11-29).
 
+**Entschieden** (User, 2026-11-29, Wortlaut wie über den Orchestrator übermittelt: „a (Rollendateien)“): die drei Regeln aus Nr. 4 stehen in den Rollendateien unter `.claude/agents/` (Commit `24e892fb`), keine Grenze ist angehoben ([ADR-0010](../adr/0010-groesse-der-guide-dateien-als-gate.md)).
+
 **Offen, vom User nicht beantwortet** (Stand 2026-11-29):
 
-- Ablageort der drei Regeln aus Nr. 4: `AGENTS.md` steht an der Größengrenze ([ADR-0010](../adr/0010-groesse-der-guide-dateien-als-gate.md)). Vorgeschlagen sind die Rollen-Dateien unter `.claude/agents/`, Alternative ist eine ADR, die die Grenze anhebt. Die Closure dieser Welle braucht die Antwort für ihren Lese-Schritt (§7); kein Zielort ist festgelegt.
-- Ob die Closure dieser Welle für den Neustarttest einen CI-Lauf verlangt (§3).
+- Ob die Closure dieser Welle für den Neustarttest einen CI-Lauf verlangt (§3); mit der Closure in [offene-entscheidungen](offene-entscheidungen.md) Nr. 10.
 - Der Status des Lastenhefts bleibt `Draft`.
 - Der gleichartige Ersatzsatz zu `make schema-check` in der Spezifikation hängt an keiner Welle und steht in [offene-entscheidungen](offene-entscheidungen.md) Nr. 8.
 
@@ -317,7 +320,7 @@ Die Zahlen gelten für `0b78c3fe`; ändert sich Produktcode, sind sie wieder äl
 | `teil-zusage-ohne-isolierende-mutation` | verkörpert: V4 |
 | `paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` | geplant: [slice-race-laufzeit](done/slice-race-laufzeit.md) (F3), geliefert; die Zeit je Paket auf dem Runner ist gelesen (2026-11-29, höchstens 224,8 s von 600 s; `state.md` der Beobachtung) |
 
-Nach diesem Lese-Schritt hat `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` 3× erreicht ([slice-test-flackern](done/slice-test-flackern.md) §7, Steering-Loop 1, mit dem Wortlaut der vorgeschlagenen Regel); den Ausgang weist die Closure dieser Welle zu. Ebenso offen mit drei Belegen: `schreiber-und-leser-nicht-als-paar-geprueft` (Stand 2026-11-29) und, seit der Closure von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md), `risiko-ausgang-ausserhalb-der-drei-werte`. Die Regeln zu allen drei Einträgen hat der User am 2026-11-29 angenommen (§4). Verkörpert ist keine: der Ablageort ist offen, darum steht hier kein Zielort und kein Steering-Loop-Eintrag zu ihnen. Wortlaut-Vorschlag zum ersten: [slice-test-flackern](done/slice-test-flackern.md) §7.
+Nach diesem Lese-Schritt hat `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` 3× erreicht ([slice-test-flackern](done/slice-test-flackern.md) §7, Steering-Loop 1, mit dem Wortlaut der vorgeschlagenen Regel); den Ausgang weist die Closure dieser Welle zu. Ebenso offen mit drei Belegen: `schreiber-und-leser-nicht-als-paar-geprueft` (Stand 2026-11-29) und, seit der Closure von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md), `risiko-ausgang-ausserhalb-der-drei-werte`. Die Regeln zu allen drei Einträgen hat der User am 2026-11-29 angenommen (§4). **Ausgang** (Closure, 2026-11-29): alle drei verkörpert; Zielorte und Steering-Loop-Einträge in der [Ergebnisnotiz](done/welle-betrieb-results.md).
 
 **Steering-Loop-Einträge für die Results-Notiz** (verkörpert mit Zustimmung des Users vom 2026-11-28, Commit `03430518`; jede Regel trägt `seit welle-betrieb`; den Wortlaut trägt der Zielort):
 
@@ -360,4 +363,4 @@ Nach diesem Lese-Schritt hat `anpassung-eines-bestehenden-tests-lockert-seinen-f
 - F7: Den Absatz *Pflichtlauf neben der Gate-Kette* in `.claude/commands/close-welle.md` streichen? Empfehlung: ja; die drei Läufe sind Teil von `make gates` (`SPEC-211`).
 - F8: [ADR-0009](../adr/0009-groessenmarke-als-gate-mit-messung-durch-den-host.md) annehmen? Empfehlung: ja; das Gate ist seit mehreren Wellen in Kraft.
 
-Offen sind die Fragen in §4 unter *Offen, vom User nicht beantwortet*; keine davon ist ein Closure-Kriterium in §3. Den Ablageort der drei angenommenen Regeln braucht der Lese-Schritt der Closure.
+Offen sind die Fragen in §4 unter *Offen, vom User nicht beantwortet*; keine davon ist ein Closure-Kriterium in §3.

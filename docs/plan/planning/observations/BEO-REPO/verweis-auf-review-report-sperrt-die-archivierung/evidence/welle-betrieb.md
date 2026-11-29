@@ -1,0 +1,2 @@
+**Vorgang:** welle-betrieb
+**Fund:** `archive-welle --vorschau welle-betrieb` nannte `[haenger]`: 84 Evidence-Dateien des Registers trugen den Dateinamen eines Review-Reports mit Pfad und Endung, obwohl die Regel aus `welle-hybrid` (Kennung ohne Pfad und Endung) seit dem 2026-11-20 in `implement-slice`, im Reviewer-Skill und in der Rollendatei des Verifiers steht. Commit `5e89cb70` zog die Verweise vor der Closure auf die Kennung, ohne Inhalte zu ändern. Beleg: Abschnitt *Was ging anders als geplant* der Closure-Notiz `welle-betrieb-results`.

@@ -17,15 +17,14 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 Nichts in Arbeit.
-- [welle-admin-api](../welle-admin-api.md): gestartet über Ausnahmen je Slice; ihr Trigger steht unter *Nächste Wellen*.
+- [welle-admin-api](../welle-admin-api.md): Trigger eingetreten, gestartet über Ausnahmen je Slice.
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
-- [welle-betrieb](../welle-betrieb.md): Trigger eingetreten, gestartet über Ausnahmen je Slice.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
 - [welle-odata-v2](../welle-odata-v2.md): gestartet.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
-**Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen* (`welle-admin-api`). Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
+**Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen*. Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
 
 Entscheidungen des Users ohne Slice und ohne Welle: [Offene Entscheidungen](../offene-entscheidungen.md).
 
@@ -38,7 +37,8 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| [welle-admin-api](../welle-admin-api.md) | `welle-betrieb` liegt in `done/` (M5 erreicht; Priorisierung, keine Code-Abhängigkeit, Ausnahmen je Slice in §2 der Welle-Datei) | Admin-Listener mit Token und Transportschutz, Endpunkte für Sessions, Imports, Workspaces und Snapshots, Sicherheitsnachweis, Composition Root mit M6-Test | L |
+
+Keine: jede angelegte Welle steht unter *Offene Wellen* oder *Abgeschlossene Wellen*.
 
 ## Meilensteine
 
@@ -53,9 +53,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | M2 | welle-record-replay | Ein Test zeichnet gegen einen Referenzdienst auf und spielt ohne Upstream wieder ab | erreicht — `TestDurchstichM2` (`tests/integration/m2_test.go`, Teil von `make test`) |
 | M3 | welle-mock | Ein Test beantwortet aus einer importierten Baseline `$metadata` und Abfragen mit Optionen, ändert und löscht Entities mit sichtbaren Zustandsübergängen, stellt einen Snapshot wieder her und setzt zurück, ohne Upstream | erreicht — `TestM3` (`tests/integration/m3_test.go`, Teil von `make test`) |
 | M4 | welle-hybrid | Ein Test belegt am Verbindungszähler eines Referenzdienstes, dass im Modus `hybrid` nur freigegebene lesende Anfragen den Upstream erreichen und ein POST ohne Freigabe nie | erreicht — `TestM4` (`tests/integration/m4_test.go`, Teil von `make test`) |
-| M5 | welle-betrieb | Der Lasttest nach `LH-QA-01.a` läuft reproduzierbar und weist p95 aus dem Gesamtspan für Replay und Mock aus | offen bis zur Closure der Welle; p95 für Replay und Mock liegt vor ([slice-replay-speicher-und-suche](../done/slice-replay-speicher-und-suche.md) §7; am Abnahmestand im [Beleg-Stand zur Erstabnahme](../beleg-erstabnahme.md)). Alle Slices der Welle liegen in `done/` und auf `main`, zuletzt [slice-betrieb-spans-nachweis](../done/slice-betrieb-spans-nachweis.md) (`a7c8e48d`). `make gegenproben` ist für den Stand `f2dc1316` grün (Stempel `fde0b179`; [SPEC-102](../../../../harness/vertraege/SPEC-102-gegenproben.md) *Zeitbudget*). Zur Closure fehlen unter anderem `make gates` am Stand der Closure und die Schritte der Wellen-Closure (alle Punkte: [welle-betrieb](../welle-betrieb.md) §2) |
+| M5 | welle-betrieb | Der Lasttest nach `LH-QA-01.a` läuft reproduzierbar und weist p95 aus dem Gesamtspan für Replay und Mock aus | erreicht — `make lasttest`, Profil `abnahme`, auf `0b78c3fe`: p95 `replay` 10,451 ms, `mock` 32,407 ms, kein Fehler; [welle-betrieb-results](../done/welle-betrieb-results.md), *Verifikation* |
 | M6 | welle-admin-api | Ein Test steuert Aufzeichnung, Import, Workspace, Snapshot und Reset ausschließlich über den Admin-Listener mit Token und weist Anfragen ohne Token ab | erreicht — `TestM6Rundlauf` und `TestM6AbweisungOhneAenderung` (`tests/integration/m6_test.go`, Teil von `make test`; `make gates` auf `main` bei `76cd7f12` grün); [slice-bootstrap-m6](../done/slice-bootstrap-m6.md) §7 und [slice-admin-abweisen-begrenzen](../done/slice-admin-abweisen-begrenzen.md) §7. Die Welle ist damit nicht geschlossen ([welle-admin-api](../welle-admin-api.md) §3) |
-| M7 | welle-record-replay, welle-mock, welle-hybrid, welle-betrieb, welle-admin-api | Erstabnahme: alle Muss-Anforderungen des Lastenhefts haben einen Beleg, darunter ein Lauf in einer CI ([slice-ci-github-actions](../done/slice-ci-github-actions.md)), [slice-race-laufzeit](../done/slice-race-laufzeit.md) liegt in `done/`, der fachliche Owner hat den Zielwert von `LH-QA-01` bestätigt, der Lasttest `abnahme` ist nach dem Merge von [slice-race-laufzeit](../done/slice-race-laufzeit.md) und [slice-test-fake-uhr](../done/slice-test-fake-uhr.md) neu gefahren, und das Lastenheft trägt den Status `Accepted` | offen. Beleg und Grenze je Anforderung: [Beleg-Stand zur Erstabnahme](../beleg-erstabnahme.md) (alle `LH-QA-*` und `LH-RB-*` gelten wie Muss; Antworten des Owners in [welle-betrieb](../welle-betrieb.md) §4). Der Lasttest `abnahme` zu `LH-QA-01` ist auf `0b78c3fe` neu gefahren und bestanden (Bericht `2026-11-29-lasttest-abnahme-verifikation`; Werte in [welle-betrieb](../welle-betrieb.md) §7). CI auf `main`: `make gates` grün bei `15ba4862` ([46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333); [slice-ci-github-actions](../done/slice-ci-github-actions.md) §7). [slice-race-laufzeit](../done/slice-race-laufzeit.md) liegt in `done/` (§7 dort; die Zeit je Paket auf dem Runner ist gelesen, jedes Paket unter 450 s, [Lauf 46276969411](https://github.com/pt9912/odata-recorder/actions/runs/46276969411), keine Bedingung). Weitere Bedingungen offen: die Closure von [welle-betrieb](../welle-betrieb.md) (§2, §7) und von [welle-admin-api](../welle-admin-api.md) (§3); der Status `Accepted` des Lastenhefts (nicht entschieden, Status `Draft`). Der Closure von welle-betrieb fehlt außerdem der Ablageort dreier angenommener Regeln (User, [welle-betrieb](../welle-betrieb.md) §4) |
+| M7 | welle-record-replay, welle-mock, welle-hybrid, welle-betrieb, welle-admin-api | Erstabnahme: alle Muss-Anforderungen des Lastenhefts haben einen Beleg, darunter ein Lauf in einer CI ([slice-ci-github-actions](../done/slice-ci-github-actions.md)), [slice-race-laufzeit](../done/slice-race-laufzeit.md) liegt in `done/`, der fachliche Owner hat den Zielwert von `LH-QA-01` bestätigt, der Lasttest `abnahme` ist nach dem Merge von [slice-race-laufzeit](../done/slice-race-laufzeit.md) und [slice-test-fake-uhr](../done/slice-test-fake-uhr.md) neu gefahren, und das Lastenheft trägt den Status `Accepted` | offen. Beleg und Grenze je Anforderung: [Beleg-Stand zur Erstabnahme](../beleg-erstabnahme.md) (alle `LH-QA-*` und `LH-RB-*` gelten wie Muss; Antworten des Owners in [welle-betrieb](../welle-betrieb.md) §4). Der Lasttest `abnahme` zu `LH-QA-01` ist auf `0b78c3fe` neu gefahren und bestanden (Bericht `2026-11-29-lasttest-abnahme-verifikation`; Werte in [welle-betrieb-results](../done/welle-betrieb-results.md)). CI auf `main`: `make gates` grün bei `15ba4862` ([46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333); [slice-ci-github-actions](../done/slice-ci-github-actions.md) §7). [slice-race-laufzeit](../done/slice-race-laufzeit.md) liegt in `done/` (§7 dort; die Zeit je Paket auf dem Runner ist gelesen, jedes Paket unter 450 s, [Lauf 46276969411](https://github.com/pt9912/odata-recorder/actions/runs/46276969411), keine Bedingung). `welle-betrieb` ist geschlossen. Weitere Bedingungen offen: die Closure von [welle-admin-api](../welle-admin-api.md) (§3); der Status `Accepted` des Lastenhefts (nicht entschieden, Status `Draft`) |
 
 ## Abhängigkeitsgraph
 
@@ -120,6 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | welle-mock | 2026-11-08 | [welle-mock-results](../done/welle-mock-results.md) |
 | welle-etag | 2026-11-18 | [welle-etag-results](../done/welle-etag-results.md) |
 | welle-hybrid | 2026-11-19 | [welle-hybrid-results](../done/welle-hybrid-results.md) |
+| welle-betrieb | 2026-11-29 | [welle-betrieb-results](../done/welle-betrieb-results.md) |
 
 ## Historische Trigger-Verschiebungen
 

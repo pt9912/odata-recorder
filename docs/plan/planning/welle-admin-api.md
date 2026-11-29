@@ -101,7 +101,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` auf dem Stand der Closure.
 - Die Kriterien an diesem Stand belegen: M6-Test (`TestM6Rundlauf`), Sicherheitsnachweis (`make test-security`), `LH-FA-18` ohne Token ohne Änderung (`TestM6AbweisungOhneAenderung`, darin `POST /__admin/imports`, und `TestIM14ImportAutorisierung`), Begrenzung (`TestAdminAbweisenBegrenzt`), `make katalog-check`; alle Läufe sind Teil von `make gates`. Das Handbuch führt Admin-Listener, Token, die Schlüssel `ADMIN_*`, die Endpunkte und die Fehlercodes (Kapitel *Admin-Schnittstelle*, *TLS der Admin-Schnittstelle*, *Fehlercodes*).
 - `welle-admin-api-results.md`, Trigger-Audit, Lese-Schritt des Registers (nach der Closure von [welle-betrieb](welle-betrieb.md) nur, was seither 3× erreicht), Bestand in `open/`, Archivierung, Move, die drei Paarungen, Roadmap.
-- Die Reihenfolge: Der Start-Trigger der Welle (§2, `welle-betrieb` in `done/`) ist nicht eingetreten; Empfehlung des Planners: erst `welle-betrieb` schließen, dann diese Welle.
+- Die Reihenfolge: Der Start-Trigger der Welle (§2, `welle-betrieb` in `done/`) ist mit deren Closure am 2026-11-29 eingetreten ([Ergebnisnotiz](done/welle-betrieb-results.md)).
 - Nicht Bedingung von §3, aber offen: die drei Rückgaben von [slice-admin-tls-betrieb](done/slice-admin-tls-betrieb.md) an den Architect (§6 dort).
 
 **Stand der Vorbereitung** (Planner, 2026-11-29; ohne Gate-Lauf, ohne Move; die Welle ist nicht geschlossen):
@@ -220,4 +220,4 @@ Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis
 
 **Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in §7 von [welle-betrieb](welle-betrieb.md) (2026-11-28); die Admin-Welle fügt keine ADR hinzu.
 
-**Lese-Schritt des Registers** (Vorstand): am 2026-11-29 tragen drei Einträge mit drei Belegen keinen Ausgang, `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`, `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` und `BEO-REPO/risiko-ausgang-ausserhalb-der-drei-werte`. Die Regeln dazu hat der User am 2026-11-29 angenommen, ihr Ablageort ist offen ([welle-betrieb](welle-betrieb.md) §4). Alle liest die Closure, die zuerst läuft (nach der Reihenfolge in §3 die von [welle-betrieb](welle-betrieb.md)); diese Welle liest danach nur, was seither drei Belege erreicht.
+**Lese-Schritt des Registers** (Vorstand): die Closure von welle-betrieb hat am 2026-11-29 jeden Eintrag über der Schwelle mit einem Ausgang versehen ([Ergebnisnotiz](done/welle-betrieb-results.md)); diese Welle liest nur, was seither drei Belege erreicht.
