@@ -476,3 +476,32 @@ Unbekanntes Kommando: version
 --- Ausgangswert
 2
 ```
+
+### Fehlerbilder beim Aufzeichnen und Wiedergeben
+
+Eine Antwort des Dienstes mit Fehlercode ist ein JSON-Objekt mit dem Mitglied `error`, darin `code`, `message` und `target`, und trägt den Header `X-Correlation-Id`. Meldungen beim Start stehen auf der Fehlerausgabe. Den Kopf einer Anfrage (Anfragezeile und Header) begrenzt der Dienst auf rund 64 KiB; eine Anfrage mit 100 KiB Kopf erhält `431` ohne Fehlercode.
+
+| Meldung | Ursache | Lösung |
+|---|---|---|
+| `ODR-E2001 <Schlüssel>: <Grund>` beim Start | Eine Einstellung ist ungültig oder fehlt, etwa `UPSTREAM_URL` im Modus `record`, oder eine Adresse lässt sich nicht öffnen. | Berichtige den Schlüssel, den die Meldung nennt (Abschnitt `Einstellungen`). Nennt sie `service_root` oder `odata_version`, weicht der Service vom gespeicherten ab: Nimm die Einstellungen des ersten Starts oder ein anderes Datenverzeichnis. |
+| `ODR-E3001` `Stored data damaged or not loadable` (500 oder beim Start) | Die Datenbank ist beschädigt, fremd oder von einer neueren Schemaversion, oder eine Datei mit aufgezeichneten Daten ist beschädigt oder fehlt. | Stelle das Datenverzeichnis wieder her oder zeichne in ein leeres Datenverzeichnis erneut auf. |
+| `ODR-E4001` `Upstream unavailable` (502 oder 504) | 502: Der Upstream ist nicht erreichbar. 504: Er antwortet nicht innerhalb von `UPSTREAM_TIMEOUT`. | Prüfe `UPSTREAM_URL` und den Upstream, oder setze `UPSTREAM_TIMEOUT` höher. |
+| `ODR-E5001` `No matching recorded exchange` (404) | Kein aufgezeichneter Austausch passt: Methode, Pfad, Query, ein Header aus `MATCH_VARY_HEADERS` oder der Body weichen ab, oder der Body der Anfrage ist gepackt oder lässt sich nicht aufzeichnen. | Sende die Anfrage ungepackt, wie beim Aufzeichnen und mit denselben Einstellungen; sonst zeichne sie auf. |
+| `ODR-E5002` `Recorded exchanges exhausted` (410) | Die passenden Austausche der Replay-Session sind verbraucht. | Nimm eine neue Kennung der Replay-Session oder setze den Workspace zurück. |
+| `ODR-E5003` `Workspace or replay assignment missing or ambiguous` (400) | Beim Abspielen fehlt einer der drei Header, ist leer oder steht mehrfach, oder `X-Recorder-Replay-Session` trägt unerlaubte Zeichen. Beim Aufzeichnen sind mehrere Sessions des Service offen, oder `X-Recorder-Recording-Session` ist leer oder steht mehrfach. | Sende jeden Header mit genau einem Wert. Sind beim Aufzeichnen mehrere Sessions offen, nenne eine im Header `X-Recorder-Recording-Session`. |
+| `ODR-E5004` `Assignment belongs to another service` (409) | Der Workspace oder die Session gehört zu einem anderen Service als der Pfad der Anfrage. | Nimm Kennungen des Service, unter dessen Pfad du anfragst. |
+| `ODR-E5005` `No service configured for the path` (404) | Der Pfad liegt unter keinem Service-Root, oder die Anfrage ist in absoluter Form. | Prüfe `SERVICE_ROOT_PATH`, und sprich den Dienst als Server an, nicht als HTTP-Proxy. |
+| `ODR-E5006` `Invalid request encoding` (400) | Bei `MATCH_INVALID_ENCODING=reject` ist eine `%`-Kodierung der Query ungültig. | Kodiere die Anfrage gültig oder setze `MATCH_INVALID_ENCODING=literal`. |
+| `ODR-E5007` `Next expected exchange has a different match key` (409) | Bei `REPLAY_STRATEGY=strict` ist eine andere Anfrage an der Reihe. | Sende die Anfragen in der Reihenfolge der Aufzeichnung oder beginne mit einer neuen Kennung der Replay-Session. |
+| `ODR-E5008` `Matched exchange is not replayable` (422) | Der passende Austausch ist nicht vollständig aufgezeichnet, oder sein Antwort-Body ist geschwärzt. | Zeichne erneut auf (Abschnitt `Was unterstützt ist`); bei geschwärztem Body setze `REPLAY_REDACTED_BODIES=true`. |
+| `ODR-E5009` `No recording session accepts the request` (409) | Beim Aufzeichnen ist keine Session des Service offen, oder `X-Recorder-Recording-Session` nennt eine, die nicht offen ist. | Lege eine Session an (`POST /__admin/sessions`) oder starte den Dienst erneut; nenne im Header eine offene. |
+| `ODR-E5010` `Service is shutting down` (503) | Der Dienst beendet sich gerade. | Sende die Anfrage nach dem nächsten Start erneut. |
+| `ODR-E6004` `Metadata invalid or unsupported` (422, beim Import) | Die Session enthält kein brauchbares `$metadata`: Es fehlt, hat nicht den Content-Type `application/xml`, ist ungültig, oder es gibt mehrere verschiedene. Ebenso passt ein genannter `metadata_hash` nicht. | Zeichne `$metadata` in einer Session zusammen mit den Daten auf und importiere diese. |
+| `ODR-E6101` `Baseline import invalid or inconsistent` (422) | Eine aufgezeichnete Antwort passt nicht zum `$metadata`, oder zwei widersprechen sich, etwa eine Entity mit zwei Werten. | Zeichne gegen einen ruhenden Upstream erneut auf. |
+| `ODR-E6102` `Import id reused with different content` (409) | Die `import_id` gehört schon zu einem Import mit anderem Inhalt. | Wähle eine andere `import_id`. |
+| `ODR-E7001` `Workspace unknown` (404) | Den Workspace gibt es nicht. | Prüfe die Kennung mit `GET /__admin/workspaces`. |
+| `ODR-E7003` `Recording session unknown` (404) | Die Aufnahme-Session gibt es nicht. | Prüfe die Kennung mit `GET /__admin/sessions`. |
+| `ODR-E7009` `Session is still open` (409) | Du importierst oder spielst eine offene Session ab. | Beende sie mit `POST /__admin/sessions/{id}/close`. |
+| `ODR-E7011` `Session is not open` (409) | Du beendest eine Session, die nicht offen ist. | Es ist nichts zu tun: Die Session ist beendet. |
+| `ODR-E9001` `Internal error` (500 oder beim Start) | Im Dienst ist ein interner Fehler aufgetreten. | Wiederhole die Anfrage oder den Start und lies die Meldungen auf der Fehlerausgabe. |
+| `ODR-E2401` in einer Meldung auf der Fehlerausgabe | Ein Body ließ sich nicht aufzeichnen oder nicht schwärzen. Der Client erhält die Antwort des Upstreams unverändert. | Prüfe, was unterstützt ist (Abschnitt `Was unterstützt ist`), und zeichne erneut auf. |

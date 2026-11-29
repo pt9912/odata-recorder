@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - **Nr. 2 Schnittstellen.** Die Schlüssel stehen in der Tabelle *Einstellungen* und die Endpunkte im Kapitel *Admin-Schnittstelle*; das neue Kapitel verweist darauf und wiederholt sie nicht, es nennt je Schritt nur, was zu setzen und zu senden ist. Netz und Volume im Container: Verweis auf *Container-Image*. Logzeilen beschreibt das Kapitel nicht (`slice-handbuch-telemetrie`), es nennt nur, dass Meldungen auf der Fehlerausgabe stehen. HTTP-Anfragen und Bodies stehen als Inline-Code oder Tabelle, nie als umzäunter Block (jeder Zaun ist ein gebundenes Beispiel, `SPEC-200` Nr. 5 b).
 - **Nr. 3 Schutz der Daten.** Das Kapitel `Schutz der Daten` bleibt unverändert: es ist der kurze Absatz mit drei Aussagen (`SPEC-053`, Entscheidung des fachlichen Owners), und seine Aussage zu `mock` und `hybrid` entspricht dem Ist-Zustand. Die Redaction steht im neuen Kapitel: Standardmengen der Header, Query-Parameter und JSON-Namen samt den Schlüsseln `REDACT_*`; der Client erhält beim Aufzeichnen die Antwort unverändert; **nicht** geschwärzt werden der Pfad, Werte in `$filter`, nicht gelistete Parameter, Header und Namen sowie das `$metadata`-Dokument; die Redaction gilt für aufgezeichnete Austausche, nicht für Werte, die ein Client im Modus `mock` oder `hybrid` schreibt (Verweis auf `Schutz der Daten`). [slice-test-security](../done/welle-admin-api/slice-test-security.md) liegt in `done/`, der Vorbehalt der Sendung entfällt. `TestSicherheitCanary` deckt allein den Modus `record`.
 - **Nr. 4 Teilumfang.** Tabelle *unterstützt · nicht unterstützt* für Aufzeichnen und Wiedergeben. Unterstützt: jede Methode und Query wird weitergeleitet und über den Match-Key wiedergefunden, ohne die OData-Abfrage zu deuten; abgelegt werden JSON-Bodies, das XML der Antwort auf `$metadata` und der Text der Antworten auf `$count` und `$value`. Nicht unterstützt: andere Body-Typen, darunter `$batch` mit `multipart/mixed`, und Bodies über `MAX_CAPTURE_BODY` (weitergeleitet, nicht abgelegt: beim Abspielen `ODR-E5001`, wenn der Body der Anfrage betroffen ist, `ODR-E5008`, wenn allein der der Antwort); komprimierte Bodies der Anfrage beim Abspielen (`ODR-E5001`); Umschreiben absoluter Links (ein Client, der ihnen folgt, erreicht den Upstream); Anfragen in absoluter Form; die Zuordnung `ordered` (wirkt wie `explicit`); zwei Prozesse auf einem `DATA_DIR`. Der OData-Teilumfang der Abfragen und Änderungen (`SPEC-049`, 501) ist Verhalten des Mock und geht mit dieser Tabellenform an [slice-handbuch-mock](../open/slice-handbuch-mock.md) (Sendung in dessen §1).
-- **Nr. 5 Fehlerbilder.** Unter *Fehlerbehebung* eine Tabelle *Meldung · Ursache · Lösung*. Menge: `ODR-E2001`, `ODR-E3001`, `ODR-E4001` (502, bei Zeitüberschreitung 504), `ODR-E5001`, `ODR-E5002`, `ODR-E5003`, `ODR-E5004`, `ODR-E5005`, `ODR-E5006`, `ODR-E5007`, `ODR-E5008`, `ODR-E5009`, `ODR-E5010`, `ODR-E6004`, `ODR-E6101`, `ODR-E6102`, `ODR-E7001`, `ODR-E7003`, `ODR-E7009`, `ODR-E7011`, `ODR-E9001`; dazu `ODR-E2401` als Zeile des Logs (der Client sieht die Antwort des Upstreams unverändert). Zum HTTP-Eingang: Anfrage in absoluter Form ist 404 `ODR-E5005`; ein Kopf über 64 KiB ist 431 ohne Fehlercode; jede Fehlerantwort des Dienstes trägt `X-Correlation-Id`. Zu `ODR-E6101`: gegen einen ruhenden Upstream aufzeichnen (eine Entity, die in der Session mit zwei Werten gelesen wurde, ist nicht importierbar). Abgelehnte, nicht gelieferte Schlüssel nennt das Handbuch nicht; `ODR-E2001` steht allgemein mit dem Schlüssel aus der Meldung.
+- **Nr. 5 Fehlerbilder.** Unter *Fehlerbehebung* eine Tabelle *Meldung · Ursache · Lösung*. Menge: `ODR-E2001`, `ODR-E3001`, `ODR-E4001` (502, bei Zeitüberschreitung 504), `ODR-E5001`, `ODR-E5002`, `ODR-E5003`, `ODR-E5004`, `ODR-E5005`, `ODR-E5006`, `ODR-E5007`, `ODR-E5008`, `ODR-E5009`, `ODR-E5010`, `ODR-E6004`, `ODR-E6101`, `ODR-E6102`, `ODR-E7001`, `ODR-E7003`, `ODR-E7009`, `ODR-E7011`, `ODR-E9001`; dazu `ODR-E2401` als Zeile des Logs (der Client sieht die Antwort des Upstreams unverändert). Zum HTTP-Eingang: Anfrage in absoluter Form ist 404 `ODR-E5005`; ein Kopf von 100 KiB ist 431 ohne Fehlercode (die Grenze steht bei rund 64 KiB, §6); eine Antwort mit Fehlercode trägt `X-Correlation-Id` (die 431 trägt sie nicht). Zu `ODR-E6101`: gegen einen ruhenden Upstream aufzeichnen (eine Entity, die in der Session mit zwei Werten gelesen wurde, ist nicht importierbar). Abgelehnte, nicht gelieferte Schlüssel nennt das Handbuch nicht; `ODR-E2001` steht allgemein mit dem Schlüssel aus der Meldung.
 - **Nr. 6 Beleg der Beispiele.** Gebunden ist nur, was `SPEC-200` Nr. 6 ausdrückt (Argumente, keine Umgebung, kein laufender Dienst): neu ein Beispiel `start x` (Ausgabe `Unbekanntes Kommando: start`, Ausgangswert 2), Datei unter docs/user/beispiele, gefahren von `make handbuch-check`. Der Konfigurationsfehler mit Ausgangswert 1 braucht eine Umgebung und liegt als Beispiel bei `slice-handbuch-mock` (dritte Sendung dort). Der Rundlauf hat **kein** gebundenes Beispiel: dafür müsste `SPEC-200` Umgebung, zwei laufende Prozesse auf einem `DATA_DIR`, Anfragen an zwei Listener und Werte aus Antworten (Session, Baseline, Workspace, Token) ausdrücken. Das ist eine neue Gate-Klasse in der Kette und wird hier nicht gebaut (akzeptiertes Negativ, §3 Zeile 14).
 - **Mit zu berichtigen (Ist-Zustand des Handbuchs).** (a) *Fehlerbehebung, Unbekanntes Kommando*: die Lösung nennt nur „ohne Argument oder `version`“, es fehlt `start`. (b) Zeile `REPLAY_ASSIGNMENT` der Tabelle *Einstellungen*: sie liest sich, als wirkte `ordered`; beide Werte verlangen die drei Header.
 
@@ -158,6 +158,30 @@ Aussagen-Berührung steht hier gar nicht.
 | 13 | Fehlerantwort ohne `X-Correlation-Id` | `TestFehlerobjektJeCode` |
 | 16 | anderer `service_root` bleibt unbemerkt | `TestAnlageAbweichungJeDienst` |
 
+**Fehlerbilder (§1 Nr. 5, eigener Commit).** Die Tabelle führt 21 Codes als Antwort oder Startmeldung und `ODR-E2401` als Meldung auf der Fehlerausgabe. Je Zeile ein Fänger:
+
+| Code | Fänger | Mutation, rot gesehen |
+|---|---|---|
+| `ODR-E2001` | `TestKonfigDefaults`, `TestKonfigServicesFile`, `TestAnlageAbweichungJeDienst` | `UPSTREAM_URL` in `record` ohne Pflicht |
+| `ODR-E3001` | `TestAbbildungJederStelle`, `TestFehlerLassenCursorStehen`, `TestE2EPersistenz` | fehlender Blob bildet nicht auf den Code ab |
+| `ODR-E4001` | `TestOhneAntwort` | Zeitüberschreitung ist 502 |
+| `ODR-E5001`, `ODR-E5002`, `ODR-E5007` | Zeile 7 | Zeile 7 |
+| `ODR-E5003` | `TestSteuerheader` (Zeile 8), `TestSessionOhneHeader` | zwei offene Sessions werden angenommen |
+| `ODR-E5004` | `TestSessionZustaende` | fremder Service wird angenommen |
+| `ODR-E5005` | `TestDienstFuer`, `TestAnfrageFremdesTarget` | Pfad ohne führenden Schrägstrich passt zum Root `/` |
+| `ODR-E5006` | `TestKeyUngueltigeKodierung`, `TestE2EMatching` | `reject` ohne Wirkung auf die Query |
+| `ODR-E5008` | `TestTextRoundTrip` (Zeile 10), Zeile 11 | Zeile 10 |
+| `ODR-E5009` | `TestSessionMitHeader` | beendete Session im Header wird angenommen |
+| `ODR-E5010` | `TestAngehaltenDreiNullDrei` | angehaltener Server meldet 500 |
+| `ODR-E6004` | `TestZeileD2OhneKandidat` (Zeile 6) | Zeile 6 |
+| `ODR-E6101` | `TestZeileG5KonfliktWert` | Widerspruch wird übergangen |
+| `ODR-E6102` | `TestZeileB3AndererHash` | anderer Inhalt gilt als Wiederholung |
+| `ODR-E7001`, `ODR-E7003` | Tests des Dienstes `replay` (Zeile 7) | Zeile 7 |
+| `ODR-E7009` | `TestSessionZustaende` | offene Session wird abgespielt |
+| `ODR-E7011` | `TestBeendenPruefung` | zweites `close` gelingt |
+| `ODR-E9001` | `TestFehlerOhneCode` | Fehler ohne Code wird zu `ODR-E3001` |
+| `ODR-E2401` | `TestRecordErweiterungen`, `TestE2ESchutz` | die Aufnahme verändert den Body zum Client |
+
 Rohbytes: [aufruf-start-mit-zusatz.txt](../../../user/beispiele/aufruf-start-mit-zusatz.txt) trägt nur ASCII, ohne `\r`, gegengelesen mit `LC_ALL=C grep -P`.
 
 **Betriebsregeln für die Rollen dieses Slice:** Dateien des Repos nur mit `Edit` und `Write`, kein `sed -i`, kein Heredoc auf Repo-Dateien (`BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt`). Beispiele mit Backslash-u-Folge, BOM, NBSP oder Zeichen jenseits von ASCII entstehen aus Bytewerten, die geschriebene Datei wird auf Rohbytes gegengelesen (`AGENTS.md` §3.18). Der Handoff ist ein Commit. Docker-Läufe mit `--memory` und wenige parallel. Änderungen an `AGENTS.md`, Commands, Rollen-Typen und Skills gehen als Diff-Vorschlag an den User.
@@ -201,6 +225,8 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): Der Slice liefert keinen neuen Vertrag des Produkts oder eines Werkzeugs; das Raster nennt, wo das beschriebene Verhalten entschieden ist — **Ausgang:** entfallen; alle Zellen tragen einen Ort oder „gilt nicht“ mit Grund.
 
 - Befund des Implementers (2026-11-29): `$metadata` mit dem Content-Type `text/xml` wird nicht abgelegt (`SPEC-046` Nr. 3, `SPEC-118`: allein `application/xml`), der Import dieser Session scheitert mit `ODR-E6004`; `SPEC-127` Nr. 7 a nennt `text/xml` als Kandidaten. Das Handbuch sagt das Verhalten des Binary — **Ausgang:** offen; Adresse: Planner und Architect (Spezifikation oder Produkt).
+
+- Befund des Implementers (2026-11-29): `SPEC-136` Nr. 11 und `SPEC-238` sagen „ein Kopf über 64 KiB ergibt 431“; `net/http` lässt über `MaxHeaderBytes` hinaus einen Zuschlag zu, das gebaute Binary nahm einen Kopf von 67 KiB an und wies 68 KiB ab. Das Handbuch sagt „rund 64 KiB“ und nennt 100 KiB als abgewiesen (Fänger `TestKopfGrenze`: 60 KiB und 100 KiB) — **Ausgang:** offen; Adresse: Architect (Wortlaut der Spezifikation).
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
