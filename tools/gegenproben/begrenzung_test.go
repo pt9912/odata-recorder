@@ -696,6 +696,40 @@ func deklarationen(dateien []*ast.File) map[string]int {
 	return anzahl
 }
 
+// gleichKonstante verlangt, dass name eine Konstante auf Paketebene ist, deren Wert als wert
+// geschrieben steht.
+func gleichKonstante(t *testing.T, fset *token.FileSet, dateien []*ast.File, name, wert string) {
+	t.Helper()
+	var geschrieben []string
+	for _, datei := range dateien {
+		for _, d := range datei.Decls {
+			gd, ok := d.(*ast.GenDecl)
+			if !ok || gd.Tok != token.CONST {
+				continue
+			}
+			for _, spec := range gd.Specs {
+				vs, istWert := spec.(*ast.ValueSpec)
+				if !istWert {
+					continue
+				}
+				for i, ausdruck := range vs.Values {
+					if vs.Names[i].Name != name {
+						continue
+					}
+					var b strings.Builder
+					if err := format.Node(&b, fset, ausdruck); err != nil {
+						t.Fatal(err)
+					}
+					geschrieben = append(geschrieben, b.String())
+				}
+			}
+		}
+	}
+	if !slices.Equal(geschrieben, []string{wert}) {
+		t.Errorf("%s ist keine Konstante mit dem Wert %s; als Konstante geschrieben: %q", name, wert, geschrieben)
+	}
+}
+
 // aufrufe zählt je Name der Menge seine Aufrufe und nennt jede Stelle, an der er anders steht als
 // in seiner Deklaration oder als gerufene Funktion.
 func aufrufe(fset *token.FileSet, dateien []*ast.File, menge ...string) (anzahl map[string]int, andere []string) {
@@ -762,8 +796,8 @@ func fristVerstoesse(fset *token.FileSet, datei *ast.File) (verstoesse []string)
 // Z7: die Frist beginnt mit dem Prozess, nicht mit dem Warten, und es gibt keine zweite (Nr. 6).
 // Gelesen wird der Quelltext ohne Tests: starte und starteStroeme sind die festgehaltenen, sonst
 // gilt fristVerstoesse, starte und starteStroeme stehen nur als Aufruf, und fallFrist ist einmal
-// deklariert. Ungeprüft: eine Zeitgrenze, die ein gestartetes Programm selbst setzt (Programm,
-// Argumente, Umgebung und Skripte der Aufrufe).
+// deklariert, als Konstante mit dem Wert 120 * time.Second. Ungeprüft: eine Zeitgrenze, die ein
+// gestartetes Programm selbst setzt (Programm, Argumente, Umgebung und Skripte der Aufrufe).
 func TestNurDerProzessHatEineFrist(t *testing.T) {
 	gleichFest(t, "starte", quelltext(t, "starte"), festStarte)
 	gleichFest(t, "starteStroeme", quelltext(t, "starteStroeme"), festStarteStroeme)
@@ -779,12 +813,16 @@ func TestNurDerProzessHatEineFrist(t *testing.T) {
 	if n := deklarationen(dateien)["fallFrist"]; n != 1 {
 		t.Errorf("fallFrist ist %d-mal deklariert, erwartet 1", n)
 	}
+	gleichKonstante(t, fset, dateien, "fallFrist", "120 * time.Second")
 }
 
 // Nr. 2: die Zahl der speicherschweren folgt weder Speicher noch Kernen und keiner Einstellung.
-// Gelesen wird der Quelltext: speicherschwer und der Rest von fahre ab den Plätzen sind die
-// festgehaltenen, schwerePlaetze und speicherschwer sind je einmal deklariert, und fahre steht nur
-// als der eine Aufruf. Ungeprüft: ein Aufbau um diesen Aufruf, der ihn mehrfach zugleich fährt.
+// Gelesen wird der Quelltext ohne Tests: speicherschwer und der Rest von fahre ab den Plätzen sind
+// die festgehaltenen, schwerePlaetze und speicherschwer sind je einmal deklariert, schwerePlaetze
+// als Konstante mit dem Wert 2, und fahre und fuehreFall haben je genau einen Aufruf und stehen
+// sonst nur in ihrer Deklaration. Ungeprüft: ein Ausführer an den Plätzen vorbei, der fuehreFall
+// nachbaut statt es zu rufen, und ein Aufbau um den Aufruf von fahre oder run, der ihn mehrfach
+// zugleich fährt.
 func TestZahlDerSpeicherschwerenWirdNichtAbgeleitet(t *testing.T) {
 	gleichFest(t, "speicherschwer", quelltext(t, "speicherschwer"), festSpeicherschwer)
 	fahrt := quelltext(t, "fahre")
@@ -800,8 +838,15 @@ func TestZahlDerSpeicherschwerenWirdNichtAbgeleitet(t *testing.T) {
 			t.Errorf("%s ist %d-mal deklariert, erwartet 1", name, deklariert[name])
 		}
 	}
-	anzahl, andere := aufrufe(fset, dateien, "fahre")
-	if anzahl["fahre"] != 1 || len(andere) != 0 {
-		t.Errorf("fahre: %d Aufrufe und %v, erwartet genau 1 Aufruf", anzahl["fahre"], andere)
+	gleichKonstante(t, fset, dateien, "schwerePlaetze", "2")
+	einmal := []string{"fahre", "fuehreFall"}
+	anzahl, andere := aufrufe(fset, dateien, einmal...)
+	for _, name := range einmal {
+		if anzahl[name] != 1 {
+			t.Errorf("%s: %d Aufrufe, erwartet genau 1", name, anzahl[name])
+		}
+	}
+	if len(andere) != 0 {
+		t.Errorf("nicht als Aufruf: %v", andere)
 	}
 }
