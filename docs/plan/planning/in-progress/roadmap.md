@@ -16,7 +16,8 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-race-laufzeit](slice-race-laufzeit.md) (ohne Welle: Laufzeit je Paket in `make test-race`, Tests des Composition Root auf Pakete aufgeteilt; Zweig `slice-race-laufzeit`; Kettenslice).- [welle-admin-api](../welle-admin-api.md): gestartet über Ausnahmen je Slice; ihr Trigger steht unter *Nächste Wellen*.
+In Arbeit: [slice-race-laufzeit](slice-race-laufzeit.md) (ohne Welle: Laufzeit je Paket in `make test-race`, Tests des Composition Root auf Pakete aufgeteilt; Zweig `slice-race-laufzeit`; Kettenslice).
+- [welle-admin-api](../welle-admin-api.md): gestartet über Ausnahmen je Slice; ihr Trigger steht unter *Nächste Wellen*.
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-betrieb](../welle-betrieb.md): Trigger eingetreten, gestartet über Ausnahmen je Slice.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
