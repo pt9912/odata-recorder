@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-admin-api](../welle-admin-api.md).
+**Welle:** [welle-admin-api](welle-admin-api.md).
 
 **Bezug:** `LH-FA-13`, `LH-QA-04`, `LH-RB-04`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -238,7 +238,7 @@ Summe 102 Zeilen, *a* = 12, *b* = 90, *f* = 4, *p* = 570, *S* = 9590. Jeder Teil
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-audit-log` (`welle-betrieb`) und `slice-telemetry-port` liegen in `done/`; für die Token-Datei selbst braucht der Teil keinen von beiden (er ruft keinen Port), die Bedingung gilt für den ungeschnittenen Slice und seine späteren Teile. Geprüft am 2026-11-07 (Planner, `main` = `02f252f`): beide liegen in `done/`; `slice-audit-dienste` und `slice-audit-verdrahtung` ebenfalls (nicht Trigger dieses Slice); `slice-telemetry-einbau-gateway` und `slice-listener-tls` sind keine Kanten dieses Slice (`welle-admin-api` §5), und der Slice ändert `src/bootstrap/` nicht, `SPEC-110` Nr. 2 und die Reihenfolge mit `slice-bootstrap-m4` bleiben unberührt. **Trigger der Welle:** `welle-admin-api` startet nicht; der Slice ist eine Ausnahme je Slice wie `slice-inspection-use-case` (Linie D, [welle-admin-api](../welle-admin-api.md) §2): sein Trigger (M5) ist Priorisierung, keine Code-Abhängigkeit, und er gilt, solange das Binary unverändert bleibt (der Admin-Listener erreicht es erst mit `slice-bootstrap-m6`); sonst Rückführung `in-progress` → `open`. Die Spezifikation trägt den Vertrag samt Randformen, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
+**Start** (`next` → `in-progress`): `slice-audit-log` (`welle-betrieb`) und `slice-telemetry-port` liegen in `done/`; für die Token-Datei selbst braucht der Teil keinen von beiden (er ruft keinen Port), die Bedingung gilt für den ungeschnittenen Slice und seine späteren Teile. Geprüft am 2026-11-07 (Planner, `main` = `02f252f`): beide liegen in `done/`; `slice-audit-dienste` und `slice-audit-verdrahtung` ebenfalls (nicht Trigger dieses Slice); `slice-telemetry-einbau-gateway` und `slice-listener-tls` sind keine Kanten dieses Slice (`welle-admin-api` §5), und der Slice ändert `src/bootstrap/` nicht, `SPEC-110` Nr. 2 und die Reihenfolge mit `slice-bootstrap-m4` bleiben unberührt. **Trigger der Welle:** `welle-admin-api` startet nicht; der Slice ist eine Ausnahme je Slice wie `slice-inspection-use-case` (Linie D, [welle-admin-api](welle-admin-api.md) §2): sein Trigger (M5) ist Priorisierung, keine Code-Abhängigkeit, und er gilt, solange das Binary unverändert bleibt (der Admin-Listener erreicht es erst mit `slice-bootstrap-m6`); sonst Rückführung `in-progress` → `open`. Die Spezifikation trägt den Vertrag samt Randformen, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
 
 **Warum:** `LH-FA-13.a` verlangt eine Token-Datei mit Erzeugen und Prüfen; sie ist der einzige Teil des Rahmens, der kein HTTP und keinen Port braucht (*keine Code-Abhängigkeit*). Teil 1 hängt an nichts und ist die Reihenfolge der Teile voraus.
 

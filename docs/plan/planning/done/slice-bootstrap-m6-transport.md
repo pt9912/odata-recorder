@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-admin-api](../welle-admin-api.md).
+**Welle:** [welle-admin-api](welle-admin-api.md).
 
 **Bezug:** `LH-FA-13`, `LH-RB-02`, `LH-QA-04`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -20,9 +20,9 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Autor:** pt9912 (Planner; Schnitt vor dem Code aus [slice-bootstrap-m6](../done/slice-bootstrap-m6.md), Vorschlag des Architect vom 2026-11-23). **Datum:** 2026-11-23.
 
-**Stand der Start-Bedingungen** (Planner, 2026-11-26, bei der Closure von Teil B): die Bedingungen von §4 sind erfüllt, sobald der Zweig von Teil B nach `main` gemergt ist; die offenen Punkte von §6 tragen einen Ausgang. Beim Start fehlen `basis`, `schaetzung` und `marke` im Block, `Verantwortlich` und die Sichtung des Registers. Der Trigger von [welle-admin-api](../welle-admin-api.md) ist nicht eingetreten: der Start braucht wie bei Teil B eine Ausnahme je Slice, auch dieser Teil ist am Prozess sichtbar, und die Frage an den User dazu ist unbeantwortet (§3 dort).
+**Stand der Start-Bedingungen** (Planner, 2026-11-26, bei der Closure von Teil B): die Bedingungen von §4 sind erfüllt, sobald der Zweig von Teil B nach `main` gemergt ist; die offenen Punkte von §6 tragen einen Ausgang. Beim Start fehlen `basis`, `schaetzung` und `marke` im Block, `Verantwortlich` und die Sichtung des Registers. Der Trigger von [welle-admin-api](welle-admin-api.md) ist nicht eingetreten: der Start braucht wie bei Teil B eine Ausnahme je Slice, auch dieser Teil ist am Prozess sichtbar, und die Frage an den User dazu ist unbeantwortet (§3 dort).
 
-**Stand beim Start** (Planner, 2026-11-27, am Stand `b0bfdcdc`): Teil A, Teil B und [slice-admin-tls](../done/slice-admin-tls.md) liegen in `done/` und sind auf `main` (`47b2622c`); seit dem letzten Commit von Teil B unter `src/bootstrap/` (`4991bb36`) änderte dort nichts. `SPEC-300`, `SPEC-299` und `SPEC-110` stehen auf `main`; §6 führt keine offene Frage an den Architect. **Welle:** der Trigger von [welle-admin-api](../welle-admin-api.md) ist nicht eingetreten (`welle-betrieb` ist nicht abgeschlossen); der User hat am 2026-11-27 erlaubt, dass dieser Teil vorher startet (Wortlaut von Frage und Antwort in §2 dort). Die Antwort galt diesem Teil; die Frage zu Teil B bleibt offen (§3 dort). **Tests, die die drei Schlüssel als abgelehnt führen** (gesucht mit `grep` nach `ADMIN_TLS`, `ADMIN_ALLOW` und `AdminTLS` unter `src/`, `tests/`, `tools/`, `harness/mk/`): `TestKonfigNichtGeliefert` (`src/bootstrap/konfig_test.go`: 6 Namen mal 4 Modi gleich 24 Zellen; ohne die drei Schlüssel 12, dazu die Zellen, die die drei als gelesen führen) und `TestAdminPraefix` (`src/bootstrap/admin_listen_test.go`, drei Zellen); beide stehen im Block. `TestHybridKonfigFamilien` und `TestKonfigAlleVerstoesseJederModus` nehmen `ADMIN_X` und bleiben. `wurzel_test.go` verlangt per `reflect` je Feld von `Konfiguration` Wert und Verbraucher und steht im Block; `m4_wurzel_test.go` prüft allein, dass seine Namen Felder sind, und bleibt.
+**Stand beim Start** (Planner, 2026-11-27, am Stand `b0bfdcdc`): Teil A, Teil B und [slice-admin-tls](../done/slice-admin-tls.md) liegen in `done/` und sind auf `main` (`47b2622c`); seit dem letzten Commit von Teil B unter `src/bootstrap/` (`4991bb36`) änderte dort nichts. `SPEC-300`, `SPEC-299` und `SPEC-110` stehen auf `main`; §6 führt keine offene Frage an den Architect. **Welle:** der Trigger von [welle-admin-api](welle-admin-api.md) ist nicht eingetreten (`welle-betrieb` ist nicht abgeschlossen); der User hat am 2026-11-27 erlaubt, dass dieser Teil vorher startet (Wortlaut von Frage und Antwort in §2 dort). Die Antwort galt diesem Teil; die Frage zu Teil B bleibt offen (§3 dort). **Tests, die die drei Schlüssel als abgelehnt führen** (gesucht mit `grep` nach `ADMIN_TLS`, `ADMIN_ALLOW` und `AdminTLS` unter `src/`, `tests/`, `tools/`, `harness/mk/`): `TestKonfigNichtGeliefert` (`src/bootstrap/konfig_test.go`: 6 Namen mal 4 Modi gleich 24 Zellen; ohne die drei Schlüssel 12, dazu die Zellen, die die drei als gelesen führen) und `TestAdminPraefix` (`src/bootstrap/admin_listen_test.go`, drei Zellen); beide stehen im Block. `TestHybridKonfigFamilien` und `TestKonfigAlleVerstoesseJederModus` nehmen `ADMIN_X` und bleiben. `wurzel_test.go` verlangt per `reflect` je Feld von `Konfiguration` Wert und Verbraucher und steht im Block; `m4_wurzel_test.go` prüft allein, dass seine Namen Felder sind, und bleibt.
 
 ---
 
@@ -350,7 +350,7 @@ Ungeprüft bleibt der Zugriff von einem anderen Host (`SPEC-299` *Ungeprüft*).
 
 **Drei Paarungen:** Anker (kein Eintrag trägt ein Zielort-Feld; die Spec-Lücke hat `LH-FA-13` als Gegenstück) · Folge-Slice (`slice-admin-tls-betrieb` liegt in `open/`) · Register (die elf Verzeichnisse tragen `evidence/slice-bootstrap-m6-transport.md`).
 
-**Hinweise an den User und den Integrationsschritt (nicht entschieden):** (a) die Frage, ob die Ausnahme vom Welle-Trigger auch `slice-bootstrap-m6-listener` deckt, ist weiter offen ([welle-admin-api](../welle-admin-api.md) §3); (b) Teil D ([slice-bootstrap-m6](../done/slice-bootstrap-m6.md)) braucht eine eigene Ausnahme: die Antwort vom 2026-11-27 galt diesem Teil; (c) `make gates` und `make gegenproben` im Hauptbaum nach dem Merge.
+**Hinweise an den User und den Integrationsschritt (nicht entschieden):** (a) die Frage, ob die Ausnahme vom Welle-Trigger auch `slice-bootstrap-m6-listener` deckt, ist weiter offen ([welle-admin-api](welle-admin-api.md) §3); (b) Teil D ([slice-bootstrap-m6](../done/slice-bootstrap-m6.md)) braucht eine eigene Ausnahme: die Antwort vom 2026-11-27 galt diesem Teil; (c) `make gates` und `make gegenproben` im Hauptbaum nach dem Merge.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

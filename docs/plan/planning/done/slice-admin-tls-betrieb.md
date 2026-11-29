@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-admin-api](../welle-admin-api.md).
+**Welle:** [welle-admin-api](welle-admin-api.md).
 
 **Bezug:** `LH-FA-13`, `LH-RB-02`, `LH-QA-04`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
@@ -226,7 +226,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Stand der Bedingungen** (Planner, 2026-11-23, an den Verzeichnissen gelesen): `slice-admin-tls` liegt in `in-progress/`, die vier Teile des Schnitts von `slice-bootstrap-m6` in `open/`; **nicht erfüllt**. Der Planner prüft beim Start neu und setzt `basis`, `schaetzung` und `marke` in den Block.
 
-**Stand der Bedingungen** (Planner, 2026-11-27, an den Verzeichnissen gelesen; ersetzt den Absatz davor): [slice-admin-tls](../done/slice-admin-tls.md) und die Teile A bis C liegen in `done/`, Teil D ([slice-bootstrap-m6](../done/slice-bootstrap-m6.md)) liegt in `in-progress/`; **nicht erfüllt**. Die Ausnahme vom Welle-Trigger liegt vor (User, 2026-11-27, [welle-admin-api](../welle-admin-api.md) §2); sie ersetzt diesen Trigger nicht. Am Zweig `slice-bootstrap-m6` (`fb401558`) steht keiner der 14 Namen aus §3 unter `src/bootstrap/`.
+**Stand der Bedingungen** (Planner, 2026-11-27, an den Verzeichnissen gelesen; ersetzt den Absatz davor): [slice-admin-tls](../done/slice-admin-tls.md) und die Teile A bis C liegen in `done/`, Teil D ([slice-bootstrap-m6](../done/slice-bootstrap-m6.md)) liegt in `in-progress/`; **nicht erfüllt**. Die Ausnahme vom Welle-Trigger liegt vor (User, 2026-11-27, [welle-admin-api](welle-admin-api.md) §2); sie ersetzt diesen Trigger nicht. Am Zweig `slice-bootstrap-m6` (`fb401558`) steht keiner der 14 Namen aus §3 unter `src/bootstrap/`.
 
 **Stand der Bedingungen** (Planner, 2026-11-27, bei der Closure von Teil D; ersetzt den Absatz davor): [slice-admin-tls](../done/slice-admin-tls.md) und alle vier Teile liegen in `done/` (Teil D: [slice-bootstrap-m6](../done/slice-bootstrap-m6.md)); **erfüllt, auf `main` nach dem Merge des Zweigs `slice-bootstrap-m6`**. Gelesen am Stand `ced57e66`: kein Test `…BinaryUnveraendert` steht mehr unter `src/`, und keiner der Namen der Datei am Kopf `3726eda0`, die sie auf oberster Ebene definiert, ist unter `src/bootstrap/` schon vergeben (die Methode `ladeAdmin` fällt nach §3 weg). Kein Kettenslice (§4, ein Pfad unter `src/bootstrap/`). Läuft er zugleich mit [slice-admin-abweisen-begrenzen](../done/slice-admin-abweisen-begrenzen.md), ist `src/bootstrap/export_test.go` die einzige mögliche gemeinsame Datei (§3 sieht hier keine Änderung vor).
 
