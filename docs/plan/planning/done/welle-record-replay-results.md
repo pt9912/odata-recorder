@@ -177,7 +177,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - `slice-guard-schreibwege` (neu, `open/`, Linie C): Wächter im Command-Guard für die Schreibwege auf Repo-Dateien.
 - `slice-mutationslauf-werkzeug` (`in-progress/`, ohne Welle): Sensor-Träger für `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`.
 - `slice-coverage-gate` (`open/`, [welle-sensoren](../welle-sensoren.md) Teil 2): trägt `BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts`.
-- `slice-bootstrap-m6` (`open/`, [welle-admin-api](welle-admin-api.md)): trägt den Fänger der Markierung `capture_status` (`SPEC-037` Nr. 10 h).
+- `slice-bootstrap-m6` (`open/`, [welle-admin-api](welle-admin-api/welle-admin-api.md)): trägt den Fänger der Markierung `capture_status` (`SPEC-037` Nr. 10 h).
 - Kein Slice, ein Auftrag: die Neukalibrierung der Faktoren von `SPEC-128` durch den Architect.
 
 ## Verifikation
