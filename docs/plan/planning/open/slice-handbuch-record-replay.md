@@ -1,4 +1,4 @@
-# Slice slice-handbuch-record-replay: Kapitel Aufzeichnen und Wiedergeben mit belegten Beispielen
+# Slice slice-handbuch-record-replay: Kapitel Aufzeichnen und Wiedergeben, Start-Befehl und Fehlerbilder
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -18,9 +18,9 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-handbuch-record-replay)
 
-**Autor:** pt9912. **Datum:** 2026-10-30. **Architect:** 2026-11-29.
+**Autor:** pt9912. **Datum:** 2026-10-30. **Architect:** 2026-11-29. **Planner, Start:** 2026-11-29.
 
 ---
 
@@ -51,7 +51,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kapitel zu `mock`, Snapshots, Telemetrie und der OData-Teilumfang der Abfragen und Änderungen — `slice-handbuch-mock` und `slice-handbuch-telemetrie`.
+- Das Kapitel zum Modus `mock` samt OData-Teilumfang der Abfragen und Änderungen — `slice-handbuch-mock`; das Kapitel zu den Logzeilen (Telemetrie) — `slice-handbuch-telemetrie`.
+- Ein Kapitel zu Snapshots — Bestand: das Kapitel *Admin-Schnittstelle* führt ihre Endpunkte, und der Rundlauf braucht keinen.
 - Die Kapitel *Admin-Schnittstelle*, *Modus hybrid*, *TLS* und *Container-Image* — sie stehen; dieser Slice verweist auf sie und ändert sie nicht.
 - Das Kapitel `Schutz der Daten` — sein Wortlaut ist der Absatz nach `SPEC-053` (Nr. 3).
 - Eine Erweiterung von `SPEC-200` oder von `pruefung handbuch`, ein neues Gate, ein neuer Test — Nr. 6; die Belege bestehen.
@@ -132,9 +133,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`), geprüft am 2026-11-29 (`main`, `bf5a4fa6`), alle erfüllt: [slice-bootstrap-m2](../done/welle-record-replay/slice-bootstrap-m2.md), [slice-m2-referenzdienst](../done/welle-record-replay/slice-m2-referenzdienst.md) und [slice-handbuch-meldungskatalog](../done/slice-handbuch-meldungskatalog.md) liegen in `done/`; die Admin-Schnittstelle für den Rundlauf besteht; der Architect hat §1, §3 und §6 gefüllt. Keine Position in der Gate-Kette nötig.
+**Start** (`next` → `in-progress`), vom Planner am 2026-11-29 gegen `main` bei `dee135ee` geprüft, alle erfüllt: [slice-bootstrap-m2](../done/welle-record-replay/slice-bootstrap-m2.md), [slice-m2-referenzdienst](../done/welle-record-replay/slice-m2-referenzdienst.md) und [slice-handbuch-meldungskatalog](../done/slice-handbuch-meldungskatalog.md) liegen in `done/`; die Admin-Schnittstelle für den Rundlauf besteht; der Architect hat §1, §3 und §6 gefüllt; kein anderer Slice liegt in `in-progress/`; der User hat den Weiterbau der Handbuch-Welle freigegeben (2026-11-29, Drift-Log der Roadmap). Keine Position in der Gate-Kette nötig.
 
-**Größenmarke** (`AGENTS.md` §3.14): Vorschlag an den Planner: **kein Block**. Alle Pfade des Slice liegen unter `docs/` und `spec/`, die ein Block nicht nennen darf (`SPEC-128` Nr. 3 m), und die Fänger sind Gates und vorhandene Tests (Geltungsgrenze, `SPEC-128` Nr. 2). Grobe Erwartung ohne Messung: Handbuch rund 100 bis 160 Zeilen, ein Beispiel mit 7 Zeilen; keine Schnittfrage.
+**Größenmarke** (`AGENTS.md` §3.14, Planner, 2026-11-29): **keine Marke, kein Block.** Grund: ein Block verlangt mindestens einen Pfad (`SPEC-128` Nr. 3 k), und alle Pfade des Slice liegen unter `docs/` und `spec/`, die ein Block nicht nennen darf (Nr. 3 m); die Fänger sind ein Gate, bestehende Tests und das Review, der Slice schreibt keinen Test (Geltungsgrenze, Nr. 2). Er liefert keinen Messpunkt; `make groessenmarke` meldet den Plan als Hinweis. Erwartung ohne Messung und ohne Marke: Handbuch rund 100 bis 160 Zeilen, ein Beispiel mit 7 Zeilen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -157,8 +158,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Rundlauf ist für einen Anwender nicht ausführbar, solange die Admin-API fehlt — **Ausgang:** entfallen; die Admin-Schnittstelle besteht (§1 Nr. 1).
-- Der Anwender erwartet geprüfte Beispiele auch zum Rundlauf; gebunden ist allein ein abgelehnter Aufruf (§3 Zeile 14) — **Ausgang:** offen; Adresse: der Planner mit dem User. Eine Bindung des Rundlaufs wäre ein eigener Kettenslice mit Erweiterung von `SPEC-200`; der Architect empfiehlt ihn nicht, der Slice startet ohne die Antwort.
-- Der Architect hat Ziel und DoD an den Bestand angepasst (kein Referenzdienst im Handbuch-Gate, Beispiel `start x` statt Konfigurationsfehler, `make handbuch-check` statt Stufe `test`) und den OData-Teilumfang der Abfragen an `slice-handbuch-mock` gegeben — **Ausgang:** offen; Adresse: der Planner (bestätigt beim Start).
+- Der Anwender erwartet geprüfte Beispiele auch zum Rundlauf; gebunden ist allein ein abgelehnter Aufruf (§3 Zeile 14). Frage an den User (2026-11-29, nicht blockierend): Reicht Prosa und Tabelle mit den vorhandenen Tests samt einem gebundenen Beispiel, oder soll ein eigener Kettenslice das Beispiel-Format mit Erweiterung von `SPEC-200` reicher machen? Empfehlung des Architect: es reicht so. Der Slice ist mit der Empfehlung gestartet; Schweigen ist keine Zustimmung — **Ausgang:** offen; Adresse: der User (steht die Antwort bei der Closure aus, wandert die Frage nach [Offene Entscheidungen](../offene-entscheidungen.md)).
+- Der Architect hat Ziel und DoD an den Bestand angepasst (kein Referenzdienst im Handbuch-Gate, Beispiel `start x` statt Konfigurationsfehler, `make handbuch-check` statt Stufe `test`) und den OData-Teilumfang der Abfragen an `slice-handbuch-mock` gegeben — **Ausgang:** entfallen; der Planner bestätigt alle vier beim Start (2026-11-29): das Beispiel-Format kennt weder Umgebung noch Listener (`SPEC-200` Nr. 6 d, 7 b); ohne Umgebung startet `start` im Modus `mock` (`SPEC-110` Nr. 8), ein Konfigurationsfehler ist so nicht herstellbar, und das Beispiel mit Ausgangswert 1 liegt in der dritten Sendung von [slice-handbuch-mock](slice-handbuch-mock.md), deren Bedingung erfüllt ist; Beispiele fährt die Stufe `handbuch`; der Teilumfang steht dort in §1 und DoD.
+- Der Vertrag nennt eine Folge im Betrieb, und das Kapitel lässt sie aus (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`, `offen`, ein Beleg) — **Ausgang:** offen; Fänger: Review gegen §1 Nr. 3 bis 5.
 - Das Handbuch sagt mehr zu als ein Test prüft (`BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`, `verkörpert` in `AGENTS.md` §3.15) — **Ausgang:** offen; Fänger: Tabelle in §3, Review.
 - Eine Berichtigung am Verhalten des Binary erreicht das Handbuch nicht (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`, `verkörpert` in `AGENTS.md` §3.9) — **Ausgang:** offen; Folge für die Folgewellen: ihre Slices ziehen das Handbuch im selben Commit nach.
 - Beispiel mit Header oder Body, die Rohbytes tragen (`BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um`) — **Ausgang:** entfallen; das neue Beispiel trägt nur ASCII ohne Escape.
@@ -166,7 +168,7 @@ dasteht.
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
-| Aufzeichnen starten | `UPSTREAM_URL` fehlt: `SPEC-110` Nr. 8, Meldung Nr. 12 | `SPEC-110` Nr. 1 | fremder Modus oder Wert: `SPEC-110` Nr. 7 | Signal beim Start oder im Lauf: `SPEC-138` Nr. 7, 8; `LH-FA-02.c` | Neustart: `SPEC-139` Nr. 10 |
+| Aufzeichnen starten | `UPSTREAM_URL` fehlt: `SPEC-110` Nr. 9, Meldung Nr. 12 | `SPEC-110` Nr. 1 | fremder Modus: `SPEC-110` Nr. 8; fremder Wert eines Schlüssels: Nr. 3 bis 7 | Signal beim Start oder im Lauf: `SPEC-138` Nr. 7, 8; `LH-FA-02.c` | Neustart: `SPEC-139` Nr. 10 |
 | Session beenden, Import, Workspace | `SPEC-297` Nr. 5 d; `SPEC-127` Nr. 3 | `SPEC-127` Nr. 3 | `SPEC-127` Nr. 4 bis 7; `SPEC-292`, `SPEC-298` | `LH-FA-13.a`, `SPEC-127` Nr. 2 | `SPEC-047` (Import), `LH-FA-13.a` (`close`) |
 | Wiedergeben | `SPEC-135` Nr. 5 | `SPEC-135` Nr. 5 | `SPEC-135` Nr. 4, 6 | `SPEC-135` Nr. 14 | `SPEC-135` Nr. 9, 10, 17 |
 | Beispiel `start x` | gilt nicht: ohne Argument ist es `version` (`SPEC-138` Nr. 2) | `SPEC-138` Nr. 4 | `SPEC-138` Nr. 4 | gilt nicht: der Aufruf startet nichts | gilt nicht: zustandslos |
@@ -204,7 +206,10 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen (Sub-Area `*`, alle 19 Einträge, Stand 2026-10-30). Für diesen Slice zählen: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (25×), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (11×), `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (4×), alle `verkörpert` in `AGENTS.md`, und `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (1×, `offen`). Der Planner liest den Stand dieser Einträge beim Start neu, denn bis dahin schreiben andere Slices das Register fort.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Start neu gelesen (Planner, 2026-11-29, Sub-Area `*`, 115 Einträge; Zahl der Belege in Klammern). Kein Eintrag mit drei oder mehr Belegen steht auf `offen`; ein eigener Slice ist nicht fällig. Für diesen Slice zählen:
+
+- `verkörpert`: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (95, `AGENTS.md` §3.15: findet ein Satz keinen Fänger, entfällt er), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (63, §3.9: eine Berichtigung am Handbuch zieht alle Stellen), `BEO-REPO/universalaussage-im-vertrag-ungeprueft` (19, §3.16: Sätze mit „jede“ in §1 Nr. 4 und 5 brauchen einen Fänger über alle Fälle oder entfallen), `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (5, §3.18), `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (25, Übergangsregeln Nr. 8 und Command-Guard).
+- `offen`: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (1, Risiko in §6), `BEO-REPO/tabelle-nennt-test-der-nicht-existiert` (2; die benannten Tests der Tabelle in §3 liegen beim Start im Baum), `BEO-REPO/verweis-aus-dem-slice-zweig-ueberlebt-den-slice-mv-von-main` (1; nach `git merge main` im Zweig läuft das Doku-Gate), `BEO-REPO/schwerer-lauf-ohne-die-sperre` (1, Übergangsregeln Nr. 1).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der

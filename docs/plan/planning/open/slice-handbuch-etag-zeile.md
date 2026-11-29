@@ -72,7 +72,7 @@ Kein Code, kein Vertrag, kein neuer Fänger: Die Zeile ist Prosa über Verhalten
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): kein Trigger außer der Priorisierung; die Änderung hängt von keinem Slice ab. Liegt `slice-handbuch-mock` beim Start in `in-progress/`, schreiben beide dasselbe Dokument; der Planner legt die Reihenfolge fest (die gekürzte Zeile zuerst, das Kapitel mit dem Beispiel danach).
+**Start** (`next` → `in-progress`): `slice-handbuch-record-replay` liegt in `done/` (Reihenfolge der Welle, Entscheidung des Users, 2026-11-29: beide schreiben dasselbe Dokument); eine Code-Abhängigkeit gibt es nicht. `slice-handbuch-mock` folgt danach (die gekürzte Zeile zuerst, das Kapitel mit dem Beispiel danach).
 
 **Größenmarke:** Prosa, kein Block; die Änderung ist eine Tabellenzeile. Der Planner setzt beim Start den Block nach `SPEC-128` Nr. 1, falls das Gate ihn verlangt.
 
