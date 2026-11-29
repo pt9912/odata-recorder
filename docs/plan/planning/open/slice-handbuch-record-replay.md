@@ -11,16 +11,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md).
 
-**Bezug:** `LH-FA-02` (Aufzeichnung), `LH-FA-04` (Replay), `LH-FA-05` (Matching), `LH-FA-14` (Schutz sensibler Daten), `LH-RB-01` (unterstützter Teilumfang), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-QA-05` (Fehlerdiagnose).
+**Bezug:** `LH-FA-02` (Aufzeichnung), `LH-FA-04` (Replay), `LH-FA-05` (Matching), `LH-FA-13` (Verwaltung, Endpunkte des Rundlaufs), `LH-FA-14` (Schutz sensibler Daten), `LH-FA-18` (Import), `LH-RB-01` (unterstützter Teilumfang), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-QA-05` (Fehlerdiagnose), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md) (Handbuch-Anforderung des Produkts in der Spezifikation, Werkzeug-Vertrag unter `harness/vertraege/`).
 
-**Berührte Spec-Stellen:** `SPEC-110` (Startkonfiguration) · `SPEC-052` (Replay-HTTP-Identität und Lebenszyklus) · `SPEC-045` (Capture-/Replay-Fähigkeit) · `SPEC-121` (HTTP-Eingang) · `spezifikation.md §4` (Fehler-Codes) — der Architect ergänzt die Stellen, die die Kapitel tragen, nach dem Stand von M2.
+**Berührte Spec-Stellen:** `SPEC-052` (Replay-HTTP-Identität; trägt seit dem Architect-Lauf die Anforderung *Handbuch* dieses Kapitels) · `SPEC-053` (Kapitel `Schutz der Daten`, unverändert) · `SPEC-045`, `SPEC-046` (Capture- und Replay-Fähigkeit) · `SPEC-110` (Startkonfiguration) · `SPEC-115` (Redaction) · `SPEC-127` (Import) · `SPEC-135` (Replay-Dienst) · `SPEC-136` (HTTP-Eingang) · `SPEC-138` (Kommandozeile, Signale, Exit-Codes) · `SPEC-139` (Verdrahtung, `REPLAY_ASSIGNMENT`) · `SPEC-200` Nr. 1, 5, 6 (Beispiele, Ausnahme für Prosa) · `spezifikation.md §4` (Fehler-Codes).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
 **Verantwortlich:** —
 
-**Autor:** pt9912. **Datum:** 2026-10-30.
+**Autor:** pt9912. **Datum:** 2026-10-30. **Architect:** 2026-11-29.
 
 ---
 
@@ -33,29 +33,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Das Handbuch beschreibt, wie ein Anwender mit dem gebauten Binary gegen einen Upstream aufzeichnet und ohne Upstream wiedergibt, was er dabei vom Schutz der Daten wissen muss (Redaction, was nicht in der Aufzeichnung steht), welchen OData-Teilumfang der Recorder trägt und welche Fehlercodes ihm dabei begegnen; jedes Beispiel liegt als Datei vor und läuft gegen das gebaute Binary und den Referenzdienst aus `slice-bootstrap-m2`.
+**Ziel:** Das Handbuch beschreibt, wie ein Anwender mit dem gebauten Binary gegen einen Upstream aufzeichnet und ohne Upstream wiedergibt, was er dabei vom Schutz der Daten wissen muss (Redaction, was nicht geschwärzt wird, was nicht in der Aufzeichnung steht), was beim Aufzeichnen und Wiedergeben nicht unterstützt ist und welche Fehlercodes ihm dabei begegnen. Was ein Aufruf ohne Umgebung zeigt, liegt als gebundenes Beispiel vor; das übrige Kapitel ist Prosa und Tabelle, sein Verhalten tragen vorhandene Tests (§3).
 
-**Auftrag an den Architect** (vor dem ersten Code-Commit; `AGENTS.md` §3.12, §3.15, §3.16):
+**Entscheidungen des Architect (2026-11-29, vor dem ersten Code-Commit).** Entscheidungs-Bezug bestätigt: keine neue ADR, keine Folge-ADR. [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md) trennt Produkt und Werkzeug; die Anforderung an das Kapitel steht deshalb in der Spezifikation (`SPEC-052`, Absatz *Handbuch*), wie schon bei `SPEC-053` und `SPEC-300` Nr. 15. Der Slice ändert weder Produktcode noch Tests noch `tools/`, `Makefile`, `harness/mk/`, `harness/README.md` oder `Dockerfile`: er ist kein Kettenslice (Nr. 7 der Übergangsregeln).
 
-1. **Welche Aufgaben ein Anwender nach M2 allein ausführen kann.** Der M2-Test erreicht Session beenden, Import und Workspace über den Composition Root, nicht über HTTP; die Admin-API ist Folgewelle (Welle `welle-record-replay` §6). Ein Anwender des gebauten Binary hat danach womöglich keinen Weg, eine Aufzeichnung zu beenden, zu importieren und einen Workspace anzulegen, und damit keinen vollständigen Rundlauf. Der Architect legt fest, welche Aufgaben des Standards (Abschnitt 2, 5) das Binary dem Anwender hergibt, und trennt: Aufgaben, die das Handbuch beschreibt, von Gegenständen, die erst die Admin-API ausführbar macht. Ergibt sich, dass der Rundlauf für Anwender erst mit der Admin-API existiert, ist das ein Befund an den Planner: Der Slice schrumpft auf das Aufzeichnen und die Konfiguration von Replay, oder er wartet auf die Admin-API (§6, Ausgang dort).
-2. **Schnittstellen des Anwenders.** Konfiguration (Umgebungsvariablen, Dateien, `SPEC-110`), Modus-Wahl (`record`, `replay`), Zuordnung im Replay (`SPEC-052`), Ports und Pfade der HTTP-Eingänge, Ausgabe und Logs; je Angabe der Beleg (Test des Binary, Gate), sonst entfällt sie.
-3. **Schutz der Daten.** Was Redaction aus Aufzeichnungen fernhält und was nicht (`LH-FA-14`, `LH-QA-04`): nur Aussagen, die ein Test mit Canary-Werten belegt (der Beleg ist `TestSicherheitCanary` aus [slice-test-security](../done/welle-admin-api/slice-test-security.md), `SPEC-041` Nr. 4 bis 6; Sendung des Gebers, Eintrag des Planners vom 2026-11-24, §1 *Ausdrücklich NICHT* und DoD vorher gelesen, kein Ausschluss trifft sie; liegt der Geber beim Start nicht in `done/`, entfallen die Aussagen zum Schutz der Daten bis auf den Hinweis zur Verantwortung, und ein Nachtrag folgt mit ihm); Verantwortung des Betreibers für zulässige Testdaten (`LH-RB-04`) als Hinweis im Wortlaut der Spezifikation.
-4. **Unterstützter Teilumfang** (`LH-RB-01`): als Tabelle *unterstützt · nicht unterstützt* aus Spezifikation und Tests des Codec; nicht unterstützte Funktionen erscheinen als nicht unterstützt, nicht als Auslassung.
-5. **Fehlerbilder.** Je Fehlercode, den das Binary im Betrieb von M2 erzeugt, Ursache und Lösung (Standard Abschnitt 8) und die Zeile in der Tabelle der Fehlercodes (`slice-handbuch-meldungskatalog`); der Abgleich bleibt grün. Dazu das Fehlerbild zu `ODR-E5010` (503 beim Herunterfahren, neu mit `slice-http-lebenszyklus`), 404 auf Absolute-Form-Requests, der Header `X-Correlation-Id` auf Fehlerantworten und die Kopfgrenze von 64 KiB (Vorabentwurf des Architect zu `slice-http-adapter`, `SPEC-136`).
-6. **Beleg der Beispiele.** Ort der Beispiel-Dateien, Test (Stufe `test`) und Bindung nach der Entscheidung aus `slice-handbuch-geruest`; ein Beispiel ohne Datei ist kein Beispiel.
-7. Raster *Operation × Argumentart* (§6) und Tabelle *Zusage · Fänger* (§3) füllen, Größe angeben.
+- **Nr. 1 Aufgaben.** Der Rundlauf ist für einen Anwender des Binary vollständig ausführbar, die Admin-Schnittstelle trägt ihn: (a) Start im Modus `record`, je Service entsteht eine offene Session; (b) Anfragen über den Recorder, darunter `$metadata` unter dem Service-Root (ohne diesen Austausch scheitert der Import); (c) Session beenden (`close`); (d) im selben Prozess importieren (nur im Modus `record`); (e) Workspace aus der Baseline anlegen; (f) Neustart im Modus `replay` auf demselben `DATA_DIR` mit denselben Service-Einstellungen; (g) Anfragen mit den drei Headern. Beleg je Schritt: §3. Kein Befund an den Planner zum Umfang; der Slice schrumpft nicht.
+- **Nr. 2 Schnittstellen.** Die Schlüssel stehen in der Tabelle *Einstellungen* und die Endpunkte im Kapitel *Admin-Schnittstelle*; das neue Kapitel verweist darauf und wiederholt sie nicht, es nennt je Schritt nur, was zu setzen und zu senden ist. Netz und Volume im Container: Verweis auf *Container-Image*. Logzeilen beschreibt das Kapitel nicht (`slice-handbuch-telemetrie`), es nennt nur, dass Meldungen auf der Fehlerausgabe stehen. HTTP-Anfragen und Bodies stehen als Inline-Code oder Tabelle, nie als umzäunter Block (jeder Zaun ist ein gebundenes Beispiel, `SPEC-200` Nr. 5 b).
+- **Nr. 3 Schutz der Daten.** Das Kapitel `Schutz der Daten` bleibt unverändert: es ist der kurze Absatz mit drei Aussagen (`SPEC-053`, Entscheidung des fachlichen Owners), und seine Aussage zu `mock` und `hybrid` entspricht dem Ist-Zustand. Die Redaction steht im neuen Kapitel: Standardmengen der Header, Query-Parameter und JSON-Namen samt den Schlüsseln `REDACT_*`; der Client erhält beim Aufzeichnen die Antwort unverändert; **nicht** geschwärzt werden der Pfad, Werte in `$filter`, nicht gelistete Parameter, Header und Namen sowie das `$metadata`-Dokument; die Redaction gilt für aufgezeichnete Austausche, nicht für Werte, die ein Client im Modus `mock` oder `hybrid` schreibt (Verweis auf `Schutz der Daten`). [slice-test-security](../done/welle-admin-api/slice-test-security.md) liegt in `done/`, der Vorbehalt der Sendung entfällt. `TestSicherheitCanary` deckt allein den Modus `record`.
+- **Nr. 4 Teilumfang.** Tabelle *unterstützt · nicht unterstützt* für Aufzeichnen und Wiedergeben. Unterstützt: jede Methode und Query wird weitergeleitet und über den Match-Key wiedergefunden, ohne die OData-Abfrage zu deuten; abgelegt werden JSON-Bodies, das XML der Antwort auf `$metadata` und der Text der Antworten auf `$count` und `$value`. Nicht unterstützt: andere Body-Typen, darunter `$batch` mit `multipart/mixed`, und Bodies über `MAX_CAPTURE_BODY` (weitergeleitet, nicht abgelegt: beim Abspielen `ODR-E5001`, wenn der Body der Anfrage betroffen ist, `ODR-E5008`, wenn allein der der Antwort); komprimierte Bodies der Anfrage beim Abspielen (`ODR-E5001`); Umschreiben absoluter Links (ein Client, der ihnen folgt, erreicht den Upstream); Anfragen in absoluter Form; die Zuordnung `ordered` (wirkt wie `explicit`); zwei Prozesse auf einem `DATA_DIR`. Der OData-Teilumfang der Abfragen und Änderungen (`SPEC-049`, 501) ist Verhalten des Mock und geht mit dieser Tabellenform an [slice-handbuch-mock](slice-handbuch-mock.md) (Sendung in dessen §1).
+- **Nr. 5 Fehlerbilder.** Unter *Fehlerbehebung* eine Tabelle *Meldung · Ursache · Lösung*. Menge: `ODR-E2001`, `ODR-E3001`, `ODR-E4001` (502, bei Zeitüberschreitung 504), `ODR-E5001`, `ODR-E5002`, `ODR-E5003`, `ODR-E5004`, `ODR-E5005`, `ODR-E5006`, `ODR-E5007`, `ODR-E5008`, `ODR-E5009`, `ODR-E5010`, `ODR-E6004`, `ODR-E6101`, `ODR-E6102`, `ODR-E7001`, `ODR-E7003`, `ODR-E7009`, `ODR-E7011`, `ODR-E9001`; dazu `ODR-E2401` als Zeile des Logs (der Client sieht die Antwort des Upstreams unverändert). Zum HTTP-Eingang: Anfrage in absoluter Form ist 404 `ODR-E5005`; ein Kopf über 64 KiB ist 431 ohne Fehlercode; jede Fehlerantwort des Dienstes trägt `X-Correlation-Id`. Zu `ODR-E6101`: gegen einen ruhenden Upstream aufzeichnen (eine Entity, die in der Session mit zwei Werten gelesen wurde, ist nicht importierbar). Abgelehnte, nicht gelieferte Schlüssel nennt das Handbuch nicht; `ODR-E2001` steht allgemein mit dem Schlüssel aus der Meldung.
+- **Nr. 6 Beleg der Beispiele.** Gebunden ist nur, was `SPEC-200` Nr. 6 ausdrückt (Argumente, keine Umgebung, kein laufender Dienst): neu ein Beispiel `start x` (Ausgabe `Unbekanntes Kommando: start`, Ausgangswert 2), Datei unter docs/user/beispiele, gefahren von `make handbuch-check`. Der Konfigurationsfehler mit Ausgangswert 1 braucht eine Umgebung und liegt als Beispiel bei `slice-handbuch-mock` (dritte Sendung dort). Der Rundlauf hat **kein** gebundenes Beispiel: dafür müsste `SPEC-200` Umgebung, zwei laufende Prozesse auf einem `DATA_DIR`, Anfragen an zwei Listener und Werte aus Antworten (Session, Baseline, Workspace, Token) ausdrücken. Das ist eine neue Gate-Klasse in der Kette und wird hier nicht gebaut (akzeptiertes Negativ, §3 Zeile 14).
+- **Mit zu berichtigen (Ist-Zustand des Handbuchs).** (a) *Fehlerbehebung, Unbekanntes Kommando*: die Lösung nennt nur „ohne Argument oder `version`“, es fehlt `start`. (b) Zeile `REPLAY_ASSIGNMENT` der Tabelle *Einstellungen*: sie liest sich, als wirkte `ordered`; beide Werte verlangen die drei Header.
 
-**Übernimmt (Start-Befehl):** Aufruf `start` (Kommando, Argumente, Ausgabe je Strom, Ausgangswert), Exit-Codes 0, 1, 2, 130, 143 und das Signalverhalten (SIGTERM, SIGINT; das erste Signal fährt geordnet herunter, das zweite erzwingt das Ende) nach `SPEC-138` Nr. 2 bis 7 (Sendung von `slice-cli-adapter`, `AGENTS.md` §3.13). Ein gebundenes Beispiel für `start` ist ein Lauf, der endet (Konfigurationsfehler, Exit 1, Meldung nach `SPEC-110` Nr. 12).
+**Übernimmt (Start-Befehl):** Aufruf `start` (Kommando, Argumente, Ausgabe je Strom, Ausgangswert), Exit-Codes 0, 1, 2, 130, 143 und das Signalverhalten (SIGTERM, SIGINT; das erste Signal fährt geordnet herunter, das zweite erzwingt das Ende) nach `SPEC-138` Nr. 2 bis 7 (Sendung von `slice-cli-adapter`, `AGENTS.md` §3.13). Das gebundene Beispiel ist der abgelehnte Aufruf nach Nr. 6.
 
-**Übernimmt (Hinweis, keine Pflicht; Sendung von `slice-bootstrap-m2`, `AGENTS.md` §3.13):** Das Handbuch nennt den Satz „ein Prozess je Datenverzeichnis“ (`SPEC-106`): zwei Prozesse auf demselben `DATA_DIR` sind nicht unterstützt, die Startwartung des zweiten setzt die offene Session des ersten auf `incomplete` (`SPEC-139` *Ungeprüft*). Ohne den Satz bleibt es bei `SPEC-106`.
+**Übernimmt (Hinweis; Sendung von [slice-bootstrap-m2](../done/welle-record-replay/slice-bootstrap-m2.md), `AGENTS.md` §3.13):** Das Handbuch nennt den Satz „ein Prozess je Datenverzeichnis“ (`SPEC-106`): er steht in der Tabelle des Teilumfangs (Nr. 4).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Mock-Modus, Hybrid-Modus, Fallback, Admin-API, Snapshots, Telemetrie, TLS des Listeners — Folgewellen (Welle §6); ihre Kapitel entstehen dort. Was das Binary nach `slice-bootstrap-m2` nicht kann, steht gar nicht im Handbuch, auch nicht als Hinweis „folgt“ oder „nicht verfügbar“ (Welle §1, Entscheidung des Users); Schlüssel, die das Binary ablehnt (`SPEC-110` Nr. 2: `ADMIN_*`, `HYBRID_*`, `FALLBACK_*`, `LISTEN_TLS_*`, `STRICT_COVERAGE`, `PUBLIC_BASE_URL`), erscheinen nicht als Konfiguration, die der Anwender setzen kann. Ob die Fehlermeldung beim Setzen eines solchen Schlüssels (`ODR-E2001`) im Kapitel Fehlerbehebung steht, ist Ist-Zustand und entscheidet der Architect.
-- Kapitel zur Startkonfiguration gehören hierher, nicht ins Gerüst: Erst `slice-bootstrap-m2` verdrahtet `LadeOderMelde` im Binary.
-- Zahlen zur Performance (`LH-QA-01`) — ungeprüft (Lasttest fehlt, `welle-record-replay` §6); das Handbuch sagt nichts zu.
-- Der Probelauf durch eine Rolle ohne Vorwissen — `slice-handbuch-abnahme`; dieser Slice belegt Beispiele durch Tests, nicht die Verständlichkeit.
-- Änderungen am Binary, am Referenzdienst oder am M2-Test — andere Schicht; ein Unterschied zwischen Spezifikation und Binary ist ein Befund an den Planner (die Nehmer liegen in `done/`, `AGENTS.md` §3.13).
+- Kapitel zu `mock`, Snapshots, Telemetrie und der OData-Teilumfang der Abfragen und Änderungen — `slice-handbuch-mock` und `slice-handbuch-telemetrie`.
+- Die Kapitel *Admin-Schnittstelle*, *Modus hybrid*, *TLS* und *Container-Image* — sie stehen; dieser Slice verweist auf sie und ändert sie nicht.
+- Das Kapitel `Schutz der Daten` — sein Wortlaut ist der Absatz nach `SPEC-053` (Nr. 3).
+- Eine Erweiterung von `SPEC-200` oder von `pruefung handbuch`, ein neues Gate, ein neuer Test — Nr. 6; die Belege bestehen.
+- Zahlen zur Performance (`LH-QA-01`) — das Handbuch sagt nichts zu; Gegenstand der Messung ist `make lasttest`, keine Zusage an den Anwender.
+- Der Probelauf durch eine Rolle ohne Vorwissen — `slice-handbuch-abnahme`.
+- Änderungen am Binary — andere Schicht; ein Unterschied zwischen Spezifikation und Binary ist ein Befund an den Planner (`AGENTS.md` §3.13).
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -75,10 +77,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Kapitel Aufzeichnen und Wiedergeben nach Auftrag Nr. 1 bis 5: Aufgaben mit Voraussetzung, Vorgehen und Ergebnis, Schutz der Daten, Teilumfang, Fehlerbilder; jede Aussage über Verhalten hat ihren Beleg (`LH-FA-02`, `LH-FA-04`, `LH-FA-14`, `LH-RB-01`, `LH-RB-04`).
-- [ ] Start-Befehl: Aufruf `start`, Exit-Codes 0, 1, 2, 130, 143 und Signalverhalten stehen im Handbuch nach `SPEC-138` Nr. 2 bis 7 (§1 *Übernimmt (Start-Befehl)*, Sendung von `slice-cli-adapter`); das gebundene Beispiel ist ein endender Lauf (Konfigurationsfehler, Exit 1).
-- [ ] Jedes Beispiel liegt als Datei vor und läuft in der Stufe `test` gegen das gebaute Binary; je Beispiel eine Mutation (Wert im Handbuch geändert), die den Test rot macht.
-- [ ] Der Abgleich der Fehlercodes ist grün; `make gates` grün.
+- [ ] Kapitel Aufzeichnen und Wiedergeben nach §1 Nr. 1 bis 4: Rundlauf mit Voraussetzung, Vorgehen und Ergebnis, Redaction, Tabelle *unterstützt · nicht unterstützt*; jede Aussage über Verhalten steht in einer Zeile der Tabelle in §3 (`LH-FA-02`, `LH-FA-04`, `LH-FA-14`, `LH-RB-01`, `LH-RB-04`).
+- [ ] Start-Befehl und Fehlerbilder: Aufruf `start`, Exit-Codes 0, 1, 2, 130, 143 und Signalverhalten nach `SPEC-138` Nr. 2 bis 7; Tabelle der Fehlerbilder nach §1 Nr. 5; die zwei Berichtigungen aus §1 (`LH-QA-05`).
+- [ ] Das gebundene Beispiel `start x` liegt als Datei vor, `make handbuch-check` fährt es, und ein geänderter Wert im Handbuch macht das Gate rot (§1 Nr. 6).
+- [ ] `make handbuch-check`, `make katalog-check` und `make zeichen-check` grün; `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -97,31 +99,47 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| docs/user/benutzerhandbuch.md | update | Kapitel nach Auftrag Nr. 1 bis 5 |
-| Beispiel-Dateien des Handbuchs | neu | Ort nach `slice-handbuch-geruest` |
-| Test der Beispiele | neu oder update | ein Fall je Beispiel gegen das gebaute Binary und den Referenzdienst aus `slice-m2-referenzdienst` |
+| docs/user/benutzerhandbuch.md | update | neues Kapitel *Aufzeichnen und Wiedergeben* vor *Modus hybrid*; Fehlerbilder unter *Fehlerbehebung*; Zeile `REPLAY_ASSIGNMENT`; Lösung zu *Unbekanntes Kommando*; `Stand` |
+| docs/user/beispiele (eine neue Datei, Name etwa aufruf-start-mit-zusatz mit Endung txt) | neu | gebundenes Beispiel `start x` |
+| spec/spezifikation.md | geliefert vom Architect | `SPEC-052` Absatz *Handbuch*, Historie |
 
-Der Architect füllt die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) und ergänzt die Zeilen oben; sie ist beim Start leer.
+**Schreibregeln für das Kapitel** (sonst ist `make handbuch-check` rot, `SPEC-200` Nr. 10 bis 12): keine Wörter des Ausblicks oder der Chronik (auch nicht „wie folgt“, „später“, „nicht mehr“, „bisher“, „Verlauf“), keine Kennung der Planung oder der Spezifikation, kein umzäunter Block außer dem Beispiel.
 
-| Zusage | Fänger |
-|---|---|
-| — | — (Architect) |
+**Zusage · Fänger.** Die Test-Fänger der Zeilen 2 bis 13 bestehen; sie prüfen das Verhalten, nicht den Satz des Handbuchs (Zeile 14). Den Satz gegen den Fänger liest der Reviewer; findet ein Satz keinen Fänger, der ihn trägt, entfällt er.
 
-**Betriebsregeln für die Rollen dieses Slice:** Dateien des Repos nur mit `Edit` und `Write`, kein `sed -i`, kein Heredoc auf Repo-Dateien (`BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt`). Beispiele mit Backslash-u-Folge, BOM, NBSP oder Zeichen jenseits von ASCII (Bodies, Header) entstehen aus Bytewerten, die geschriebene Datei wird auf Rohbytes gegengelesen (`AGENTS.md` §3.18). Der Handoff ist ein Commit. Docker-Läufe mit `--memory` und wenige parallel. Änderungen an `AGENTS.md`, Commands, Rollen-Typen und Skills gehen als Diff-Vorschlag an den User.
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| 1 | Beispiel `start x`: Fehlerausgabe `Unbekanntes Kommando: start`, Ausgangswert 2 | `make handbuch-check` | Ausgangswert in Block oder Datei geändert | andere |
+| 2 | Start-Befehl: 0, 1, 2; erstes Signal fährt herunter, zweites erzwingt 130 oder 143; ungültige Konfiguration ist 1 mit `ODR-E2001` | `TestExitAbbildung`, `TestZweitesSignal` (Paket `cli`), `TestE2EProzess` | erzwungenes SIGINT liefert 1 | andere |
+| 3 | `record`: je Service eine offene Session beim Start; Pfad unter dem Service-Root geht an `UPSTREAM_URL` | `TestE2EAdmin`, `TestE2EWeiterleitung` | Start legt keine Session an | andere |
+| 4 | `close` und geordnetes Ende machen die Session `complete`; danach ist eine Anfrage `ODR-E5009`, ein zweites `close` `ODR-E7011` | `TestE2EAdmin`, `TestE2EReplay`, Tests der Dienste `session` und `record` | `close` lässt die Session `open` | andere |
+| 5 | Rundlauf: Import (allein im Modus `record`), Baseline, Workspace, Neustart in `replay`, Anfragen mit drei Headern liefern die Aufzeichnung | `TestM6Cursor`, `TestE2EReplay`, `TestE2EAdmin` | Replay liefert eine andere Antwort | andere |
+| 6 | Import verlangt das aufgezeichnete `$metadata` (`ODR-E6004`), widerspruchsfreie Werte (`ODR-E6101`), eine beendete Session (`ODR-E7009`); gleiche `import_id` mit anderem Inhalt ist `ODR-E6102` | Tests des Dienstes `baselineimport` | Import ohne `$metadata` gelingt | andere |
+| 7 | Abspielen ohne Upstream; `ODR-E5001`, `ODR-E5002`, `ODR-E5003`; neue Replay-Session beginnt vorn; `reset` setzt die Cursor zurück; `ODR-E5004`, `ODR-E5007`, `ODR-E7001`, `ODR-E7003` | `TestE2EReplay`, `TestM6Cursor`, Tests des Dienstes `replay` | Replay kontaktiert den Upstream | andere |
+| 8 | `REPLAY_ASSIGNMENT`: beide Werte verlangen die drei Header. Für `ordered` **akzeptiertes Negativ**: kein Test fährt Anfragen mit diesem Wert. Grund: der Replay-Dienst kennt keine Zuordnung außer der ausdrücklichen (`SPEC-135`, `SPEC-139` *Ungeprüft*). Folge: bekommt der Wert eine Wirkung, bleibt der Satz stehen. Maß: 1 von 2 Werten | `TestE2EReplay` (`explicit`), Review (`ordered`) | ohne Header gelingt das Abspielen | andere |
+| 9 | Standard- und konfigurierte Namen von Header, Query, JSON stehen in keiner Datei und keinem Strom; der Client erhält die Antwort unverändert (Modus `record`) | `TestSicherheitCanary`, `TestE2ESchutz` | ein Name der Standardmenge fehlt | andere |
+| 10 | Antwort mit geschwärztem Body: `ODR-E5008`, außer mit `REPLAY_REDACTED_BODIES=true`; geschwärzte Header fehlen; `X-Recorder-Match-Redacted` | `TestTextRoundTrip`, Tests des Dienstes `replay` | Option wird nicht beachtet | andere |
+| 11 | Nicht abgelegte Bodies (Typ, Größe): Weiterleitung unverändert, beim Abspielen `ODR-E5001` oder `ODR-E5008`; nicht redigierbar ist `ODR-E2401` im Log | `TestRecordErweiterungen`, `TestE2ESchutz`, Tests der Pakete `capture` und `replay` | unbekannter Typ wird abgelegt | andere |
+| 12 | Komprimierter Body der Anfrage beim Abspielen `ODR-E5001`; absolute Links unverändert | Tests des Dienstes `replay`, `TestProtokolltreue` | Link wird umgeschrieben | andere |
+| 13 | HTTP-Eingang und Störungen: absolute Form 404 `ODR-E5005`, Kopf über 64 KiB 431, `X-Correlation-Id`, beim Herunterfahren 503 `ODR-E5010`, `ODR-E4001` bei nicht erreichbarem Upstream; Abspielen nach Methode, Pfad, Query, Headern und Body, `ODR-E5006` mit `MATCH_INVALID_ENCODING=reject`; `ODR-E3001` bei beschädigtem Bestand | `TestAnfrageFremdesTarget`, `TestKopfGrenze`, `TestKorrelationsID`, `TestAngehaltenDreiNullDrei`, `TestE2EWeiterleitung`, `TestE2EMatching`, `TestE2EPersistenz` | Kopfgrenze angehoben | andere |
+| 14 | **Akzeptiertes Negativ:** die Sätze, Tabellen und Anfragen des Kapitels sind an kein Gate gebunden. Grund: das Beispiel-Format kennt weder Umgebung noch Dienst noch Anfrage, und die Erweiterung wäre eine neue Gate-Klasse. Folge: ein falscher Satz oder ein falscher Pfad bleibt grün, bis Review oder Probelauf ihn finden. Maß: 1 gebundenes Beispiel neu, 0 zum Rundlauf | Review, `slice-handbuch-abnahme` | — | andere |
+| 15 | **Akzeptiertes Negativ:** die Warnungen „Pfad und nicht gelistete Werte werden nicht geschwärzt“ und „ein Prozess je Datenverzeichnis“ haben keinen Test. Grund: sie warnen vor etwas, das das Produkt nicht leistet (`SPEC-115`, `SPEC-139` *Ungeprüft*). Folge: leistet das Produkt es eines Tages, bleibt die Warnung zu streng. Maß: 2 Sätze | Review | — | andere |
+
+**Betriebsregeln für die Rollen dieses Slice:** Dateien des Repos nur mit `Edit` und `Write`, kein `sed -i`, kein Heredoc auf Repo-Dateien (`BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt`). Beispiele mit Backslash-u-Folge, BOM, NBSP oder Zeichen jenseits von ASCII entstehen aus Bytewerten, die geschriebene Datei wird auf Rohbytes gegengelesen (`AGENTS.md` §3.18). Der Handoff ist ein Commit. Docker-Läufe mit `--memory` und wenige parallel. Änderungen an `AGENTS.md`, Commands, Rollen-Typen und Skills gehen als Diff-Vorschlag an den User.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-bootstrap-m2`, `slice-m2-referenzdienst` und `slice-handbuch-meldungskatalog` liegen in `done/` (M2-Test grün, Binary mit Modus `record` und `replay`, Abgleich der Fehlercodes im Gate); der Architect hat die Aufträge aus §1 beantwortet, die Tabelle in §3 und das Raster in §6 gefüllt, bevor der erste Code-Commit entsteht.
+**Start** (`next` → `in-progress`), geprüft am 2026-11-29 (`main`, `bf5a4fa6`), alle erfüllt: [slice-bootstrap-m2](../done/welle-record-replay/slice-bootstrap-m2.md), [slice-m2-referenzdienst](../done/welle-record-replay/slice-m2-referenzdienst.md) und [slice-handbuch-meldungskatalog](../done/slice-handbuch-meldungskatalog.md) liegen in `done/`; die Admin-Schnittstelle für den Rundlauf besteht; der Architect hat §1, §3 und §6 gefüllt. Keine Position in der Gate-Kette nötig.
 
-**Größenmarke** (`AGENTS.md` §3.14): noch nicht gesetzt. Der Planner setzt sie nach dem Architect mit `make groessenmarke` (`SPEC-128`) aus der Tabelle in §3, Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade aus §3, Tests eingeschlossen; nebenläufig zählt der Test der Beispiele, wenn er Binary, Referenzdienst und Client in Prozessen startet (× 85 je Zeile).
+**Größenmarke** (`AGENTS.md` §3.14): Vorschlag an den Planner: **kein Block**. Alle Pfade des Slice liegen unter `docs/` und `spec/`, die ein Block nicht nennen darf (`SPEC-128` Nr. 3 m), und die Fänger sind Gates und vorhandene Tests (Geltungsgrenze, `SPEC-128` Nr. 2). Grobe Erwartung ohne Messung: Handbuch rund 100 bis 160 Zeilen, ein Beispiel mit 7 Zeilen; keine Schnittfrage.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): nur vor dem Code über 3000 nach der Formel; ein Schnitt beim Handoff nur an dem Teil, den §4 vor dem Code benennt. Vorab benannter Teil, wenn der Architect ihn bestätigt: die Fehlerbilder (Auftrag Nr. 5) in eigenem Commit.
-- `in-progress` → `open` (blockiert): Nr. 1 ergibt, dass der Rundlauf für Anwender erst mit der Admin-API existiert; der Slice wartet dann auf deren Welle oder schrumpft, die Entscheidung trifft der Planner mit dem User.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): nicht erwartet. Vorab benannter Teil, in eigenem Commit zuletzt: die Fehlerbilder (§1 Nr. 5).
+- `in-progress` → `open` (blockiert): ein Schritt des Rundlaufs ist am gebauten Binary nicht ausführbar, wie §1 Nr. 1 ihn nennt; das ist ein Befund an den Planner.
 
 ## 5. Closure-Trigger
 
@@ -129,7 +147,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist vollständig, `make gates` ist grün, die Beispiele laufen als Teil von `make test`, und je Zusage ist eine Mutation rot gesehen (`AGENTS.md` §3.10); die Closure-Notiz mit Lerneintrag liegt vor.
+Die DoD ist vollständig, `make gates` ist grün, das neue Beispiel läuft in `make handbuch-check`, und ein geänderter Wert darin ist rot gesehen (`AGENTS.md` §3.10); die Closure-Notiz mit Lerneintrag liegt vor.
 
 ## 6. Risiken und offene Punkte
 
@@ -138,18 +156,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Rundlauf Aufzeichnen, Beenden, Import, Workspace, Wiedergeben ist für einen Anwender des Binary womöglich nicht ausführbar, solange die Admin-API fehlt (Auftrag Nr. 1) — **Ausgang:** offen; Adresse: der Planner und der User (Umfang dieses Slice oder Warten auf die Welle der Admin-API).
-- Das Handbuch sagt mehr zu als ein Test prüft (`BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`, 25×, `verkörpert` in `AGENTS.md` §3.15) — **Ausgang:** offen; Fänger: Tabelle *Zusage · Fänger* und Mutationen am Beispiel.
-- Eine Berichtigung am Verhalten des Binary erreicht das Handbuch nicht (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`, 11×, `verkörpert` in `AGENTS.md` §3.9) — **Ausgang:** offen; Folge für die Folgewellen: ihre Slices ziehen das Handbuch im selben Commit nach, die Pflicht schlägt die Closure der Welle dem User vor.
-- Beispiel mit Header oder Body, die Rohbytes tragen — **Ausgang:** offen; Werte aus Bytewerten und Rohbyte-Gegenlesen (`BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um`, 4×, `verkörpert` in `AGENTS.md` §3.18).
-- Randformen (`AGENTS.md` §3.12, §3.16): Raster unten als Gerüst; die Zellen füllt der Architect vor dem ersten Code-Commit, eine leere Zelle ist ein Fehler des Plans — **Ausgang:** offen.
+- Der Rundlauf ist für einen Anwender nicht ausführbar, solange die Admin-API fehlt — **Ausgang:** entfallen; die Admin-Schnittstelle besteht (§1 Nr. 1).
+- Der Anwender erwartet geprüfte Beispiele auch zum Rundlauf; gebunden ist allein ein abgelehnter Aufruf (§3 Zeile 14) — **Ausgang:** offen; Adresse: der Planner mit dem User. Eine Bindung des Rundlaufs wäre ein eigener Kettenslice mit Erweiterung von `SPEC-200`; der Architect empfiehlt ihn nicht, der Slice startet ohne die Antwort.
+- Der Architect hat Ziel und DoD an den Bestand angepasst (kein Referenzdienst im Handbuch-Gate, Beispiel `start x` statt Konfigurationsfehler, `make handbuch-check` statt Stufe `test`) und den OData-Teilumfang der Abfragen an `slice-handbuch-mock` gegeben — **Ausgang:** offen; Adresse: der Planner (bestätigt beim Start).
+- Das Handbuch sagt mehr zu als ein Test prüft (`BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`, `verkörpert` in `AGENTS.md` §3.15) — **Ausgang:** offen; Fänger: Tabelle in §3, Review.
+- Eine Berichtigung am Verhalten des Binary erreicht das Handbuch nicht (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`, `verkörpert` in `AGENTS.md` §3.9) — **Ausgang:** offen; Folge für die Folgewellen: ihre Slices ziehen das Handbuch im selben Commit nach.
+- Beispiel mit Header oder Body, die Rohbytes tragen (`BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um`) — **Ausgang:** entfallen; das neue Beispiel trägt nur ASCII ohne Escape.
+- Randformen (`AGENTS.md` §3.12, §3.16): Der Slice liefert keinen neuen Vertrag des Produkts oder eines Werkzeugs; das Raster nennt, wo das beschriebene Verhalten entschieden ist — **Ausgang:** entfallen; alle Zellen tragen einen Ort oder „gilt nicht“ mit Grund.
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
-| Aufzeichnen starten (Beispiel) | Architect | Architect | Architect | Architect | Architect |
-| Wiedergeben starten (Beispiel) | Architect | Architect | Architect | Architect | Architect |
-| Fehlerbild auslösen (Beispiel je Code) | Architect | Architect | Architect | Architect | Architect |
-| Teilumfang prüfen (Tabelle gegen Codec) | Architect | Architect | Architect | gilt nicht: reiner Lesevorgang, Architect bestätigt | Architect |
+| Aufzeichnen starten | `UPSTREAM_URL` fehlt: `SPEC-110` Nr. 8, Meldung Nr. 12 | `SPEC-110` Nr. 1 | fremder Modus oder Wert: `SPEC-110` Nr. 7 | Signal beim Start oder im Lauf: `SPEC-138` Nr. 7, 8; `LH-FA-02.c` | Neustart: `SPEC-139` Nr. 10 |
+| Session beenden, Import, Workspace | `SPEC-297` Nr. 5 d; `SPEC-127` Nr. 3 | `SPEC-127` Nr. 3 | `SPEC-127` Nr. 4 bis 7; `SPEC-292`, `SPEC-298` | `LH-FA-13.a`, `SPEC-127` Nr. 2 | `SPEC-047` (Import), `LH-FA-13.a` (`close`) |
+| Wiedergeben | `SPEC-135` Nr. 5 | `SPEC-135` Nr. 5 | `SPEC-135` Nr. 4, 6 | `SPEC-135` Nr. 14 | `SPEC-135` Nr. 9, 10, 17 |
+| Beispiel `start x` | gilt nicht: ohne Argument ist es `version` (`SPEC-138` Nr. 2) | `SPEC-138` Nr. 4 | `SPEC-138` Nr. 4 | gilt nicht: der Aufruf startet nichts | gilt nicht: zustandslos |
+| Fehlerbild nennen | gilt nicht: Prosa ohne Eingabe | gilt nicht: wie links | Code ohne Eintrag im Quelltext: `SPEC-201` Nr. 7 | gilt nicht: wie links | gilt nicht: wie links |
 
 ## 7. Closure-Notiz
 

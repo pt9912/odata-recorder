@@ -3018,6 +3018,11 @@ Servicefremde IDs: `ODR-E5004`, HTTP 409, ohne Cursoränderung.
 Eine neue Replay-Session startet an Position 0; ein Reset des Workspace setzt alle Cursor atomar auf Position 0 zurück; ein Snapshot-Restore lässt die Cursor unverändert (`LH-FA-10.a`).
 Keine implizite Ableitung aus Cookies oder Client-IP. Form der Replay-Session-ID, Rangfolge der Prüfungen und Wirkung auf den Cursor: `SPEC-135` Nr. 5, 3 und 10.
 
+**Handbuch.** Das Handbuch trägt ein Kapitel zum Aufzeichnen und Wiedergeben (`LH-FA-02`, `LH-FA-04`, `LH-RB-01`, `LH-RB-04`) mit: dem Start-Befehl samt Ausgangswerten und Signalen (`SPEC-138`); dem Rundlauf aus Aufzeichnen, Beenden der Session, Import, Workspace und Abspielen mit den Endpunkten der Admin-Schnittstelle; dem, was die Aufzeichnung schwärzt und was nicht (`LH-FA-14.a`); dem, was sich nicht abspielen lässt (`SPEC-045`, `SPEC-046`), und den Fehlerbildern dieser Wege.
+Das Kapitel `Schutz der Daten` bleibt der Absatz nach `SPEC-053`.
+Das Kapitel steht als Prosa und Tabelle (`SPEC-200` Nr. 1, Ausnahme), weil das Format der Beispiel-Datei dieses Verhalten nicht ausdrückt (Umgebung, laufender Dienst, Anfragen; `SPEC-200` Nr. 6 d, 7 b); gebunden ist, was ein Aufruf ohne Umgebung zeigt.
+*Ungeprüft:* die Sätze des Kapitels. Grund: kein gebundenes Beispiel; die Tests prüfen das Verhalten, nicht den Text. Folge: ein falscher Satz bleibt bei grünen Gates stehen (`SPEC-200` Nr. 14 b), bis Review oder Probelauf ihn finden.
+
 ### SPEC-053 — Capture-Bedrohungsmodell und Testvertrag
 
 Geltungsbereich: vom Recorder verwaltete RAM-Puffer, Capture-Queues, Blob-Verzeichnis, temporäre Dateien und Logs.
@@ -5652,6 +5657,7 @@ Abnahmeparameter für Performance und Concurrency stehen in `LH-QA-01.a` und `LH
 
 | Datum | Änderung |
 |---|---|
+| 2026-11-29 | Handbuch-Kapitel Aufzeichnen und Wiedergeben (Architect, `LH-FA-02`, `LH-FA-04`, `LH-RB-01`, `LH-RB-04`; Lastenheft, Produktverhalten und Prüfläufe unverändert): `SPEC-052` verlangt das Kapitel als Prosa und Tabelle und benennt seine Sätze als ungeprüft |
 | 2026-11-29 | Nachzug zum Lastenheft 0.11.0 (Architect, `LH-QA-06`; Produktverhalten und Prüfläufe unverändert): `LH-QA-06.a` nennt den Lauf in der CI (`SPEC-217`) als CI-Test des Neustarts, ein Lauf über `make` ersetzt ihn nicht mehr; ebenso `SPEC-217` Nr. 11 g und `SPEC-323` (`harness/vertraege/`) |
 | 2026-11-29 | Ablage nach der Aufteilung der Tests des Composition Root nachgezogen (Architect, `LH-QA-03`, `LH-QA-06`; Lastenheft, Produktverhalten und Menge der Tests unverändert): `SPEC-048` nennt den Absturztest in `src/bootstrap/abnahme/`; `SPEC-049` Nr. 1 nennt für die Abnahme dieses Verzeichnis und für Ausgangsdaten und Aufbau der Dienste das Hilfspaket `src/bootstrap/bootstraptest/`; *Ungeprüft* von `SPEC-129` nennt `TestSnapshotRundlauf` in `src/bootstrap/ablage/` |
 | 2026-11-28 | Ablage der Abnahme des Mock und des Absturztests (Architect, `LH-QA-03`, `LH-QA-06`; vor dem Code, Lastenheft, Produktverhalten und Prüfmenge unverändert): statt des Pakets `bootstrap_test` ein Testpaket des Composition Root, `src/bootstrap/` oder ein Verzeichnis darunter |
