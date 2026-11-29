@@ -1,1 +1,1 @@
-**Stand:** verkörpert in `.claude/agents/implementer.md`, Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V4 in [welle-betrieb](../../../done/welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.
+**Stand:** verkörpert in `.claude/agents/implementer.md`, Anker `seit welle-betrieb` (Commit `03430518`; Zustimmung des Users vom 2026-11-28, V4 in [welle-betrieb](../../../done/welle-betrieb/welle-betrieb.md) §7). Zähler: die Dateien unter `evidence/`.
