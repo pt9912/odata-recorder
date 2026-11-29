@@ -108,7 +108,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 - `make gates` auf `main` bei `15ba4862` ist grün (CI [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), frischer Runner; gelesen ist das Ergebnis des Jobs, nicht sein Log). Darin laufen die Kriterien M6-Test, Sicherheitsnachweis, `LH-FA-18` ohne Token, Begrenzung (`TestAdminAbweisenBegrenzt`) und Kataloge-Gate. Der Stand der Closure braucht seinen eigenen Lauf.
 - `make gegenproben` grün: erfüllt für den Stand `f2dc1316` (Integrationsschritt, 2026-11-29: 236 Fälle, 0 rot, Stempel `fde0b179`; [SPEC-102](../../../harness/vertraege/SPEC-102-gegenproben.md) *Zeitbudget*); ändert ein Merge vor der Closure eine Eingabe der Prüfsumme, braucht der Stand der Closure einen neuen Lauf.
-- Archivierung: die Sperre `[haenger]` ist aufgelöst (92 Evidence-Dateien nennen ihre Reports mit Kennung ohne Pfad und Endung); `archive-welle --vorschau welle-admin-api` meldet danach allein `[ergebnisnotiz]` und `[kein-plan]`. Vorschau: 24 Mitglieder, 10 wellenlose Slices, 69 Review-Reports. Die wellenlosen nimmt die Welle, die zuerst schließt.
+- Archivierung: die Sperre `[haenger]` ist aufgelöst (92 Evidence-Dateien nennen ihre Reports mit Kennung ohne Pfad und Endung); `archive-welle --vorschau welle-admin-api` meldet nach der Closure von welle-betrieb allein `[ergebnisnotiz]` und `[kein-plan]`. Vorschau: 24 Mitglieder, 2 wellenlose Slices, 53 Review-Reports.
 - Bausteine der Results-Notiz: §7.
 
 **Stand je Kriterium** (Planner, 2026-11-29, nach der Closure von [slice-gegenproben-eichung](done/welle-betrieb/slice-gegenproben-eichung.md); gelesen, kein eigener Lauf):
@@ -218,6 +218,6 @@ Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis
 
 **Benannte Grenzen** (Quelle: Pläne unter `done/`, zusammengefasst im [Beleg-Stand zur Erstabnahme](beleg-erstabnahme.md)): fehlerhafte Admin-Anfragen am Programm in drei Formen; `LH-FA-09` und `LH-FA-10` nicht in jedem Kriterium über den Admin-Listener; kein Zugriff von einem anderen Host; keine Begrenzung der Fehlversuche selbst.
 
-**Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in §7 von [welle-betrieb](done/welle-betrieb/welle-betrieb.md) (2026-11-28); die Admin-Welle fügt keine ADR hinzu.
+**Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in der [Ergebnisnotiz von welle-betrieb](done/welle-betrieb-results.md), *Verifikation*; die Admin-Welle fügt keine ADR hinzu.
 
 **Lese-Schritt des Registers** (Vorstand): die Closure von welle-betrieb hat am 2026-11-29 jeden Eintrag über der Schwelle mit einem Ausgang versehen ([Ergebnisnotiz](done/welle-betrieb-results.md)); diese Welle liest nur, was seither drei Belege erreicht.
