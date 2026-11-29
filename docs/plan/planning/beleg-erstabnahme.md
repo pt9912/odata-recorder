@@ -1,0 +1,70 @@
+# Beleg-Stand zur Erstabnahme (M7)
+
+**Art dieses Dokuments:** ein **Auslesestand** vom 2026-11-29 am Stand `main` `15ba4862`, kein Gate und kein zweites Verzeichnis von Beziehungen. Er nennt je abnahmebindender Anforderung des [Lastenhefts](../../../spec/lastenheft.md) (jedes **Muss**; alle `LH-QA-*` und `LH-RB-*` gelten wie Muss) den Beleg und seine Grenze. Er ersetzt keine Quelle; widerspricht er einer, gewinnt die Quelle. Er driftet mit jedem Commit. Die Zuordnung Anforderung → Plan führt die [Rückverfolgung](rueckverfolgung.md) (älterer Stand); `LH-FA-15` und `LH-FA-16` (Soll) und `LH-FA-17` (Kann) sind nicht Teil der Erstabnahme.
+
+**Lesart.** *Beleg* ist ein Test oder ein Ziel, das läuft. Alle genannten `make`-Ziele außer `make lasttest` sind Teil von `make gates`. Der Lauf auf diesem Stand ist der CI-Lauf [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333) (`main`, `15ba4862`, frischer Runner, `make gates`, grün; gelesen ist das Ergebnis des Jobs, nicht sein Log). *Belegt* heißt: jedes Akzeptanzkriterium hat einen Fänger; die Spalte *Grenze* sagt, was er nicht trägt. Testnamen sind am Stand nachgesehen, ihr Inhalt ist für diesen Stand nicht neu mit Mutationen geprüft.
+
+Abkürzungen der Tabellen: H = Happy Path, B = Boundary, N = Negative. Fundorte: Tests `TestE2E…` in `tests/e2e/` (`make test-integration`, am gebauten Binary ohne Netz), `ODV4-…` in der Abnahmematrix (`TestAbnahmeMatrix`, `TestVertragMatrix`; `make test`, `make test-contract`), `TestDurchstichM2`, `TestM3`, `TestM4`, `TestM6…`, `TestProtokolltreue` und `TestRecordErweiterungen` in `tests/integration/` (`make test`), übrige unter `src/` (`make test`, `make test-race`).
+
+## Gesamtbild
+
+| Klasse | Anzahl | belegt | offene Lücke |
+|---|---|---|---|
+| `LH-FA-*` Muss (01 bis 14, 18) | 15 | 15, je mit Grenzen | keine Anforderung ohne Beleg |
+| `LH-QA-*` | 7 | 6 | `LH-QA-01`: Messung an einem älteren Stand |
+| `LH-RB-*` | 4 | 3 | `LH-RB-03`: Anerkennung der CI-Läufe durch den Owner |
+
+## Funktionale Anforderungen
+
+| Anforderung | Beleg | Grenze (was der Beleg nicht trägt) |
+|---|---|---|
+| `LH-FA-01` Weiterleitung | H, B, N: `TestE2EWeiterleitung` (jede Antwortart, *leer*, *Upstream gestoppt*); dazu `TestProtokolltreue` | „diagnostizierbar protokolliert“ belegen `TestProtokoll` und `TestBetriebFehlerwegeOhneWerte` im Prozess, nicht am Binary; dass ein Protokolleintrag die Korrelations-ID der Antwort trägt, prüft der Contract-Test nicht ([SPEC-042](../../../harness/vertraege/SPEC-042-test-contract.md) Nr. 9 d) |
+| `LH-FA-02` Aufzeichnung | H, B, N: `TestE2EAufzeichnung` (*Rundlauf*, *leere Aufnahme*, *Speicher voll*); Lesen über die Verwaltung: `TestM6Rundlauf` | „abrufbar“ meint Wiedergabe und Angaben, keine Bodies (Lastenheft 0.10.0) |
+| `LH-FA-03` Persistenz | H, B, N: `TestE2EPersistenz` (*Neustart*, *leer*, *beschädigt*); Image: `make test-image` | beschädigt ist **eine** Form der Beschädigung am Binary; Stromausfall nicht belegt |
+| `LH-FA-04` Replay | H, B, N: `TestE2EReplay` (*Sequenz*, *Fehlerfälle*, ohne Verbindung zum Upstream), `TestDurchstichM2`; zwei Replay-Sessions: `TestZweiReplaySessions`; Reset der Cursor: `TestWorkspaceResetAufDerDatei` | die zusätzliche Abnahmeregel ist am Dienst belegt, nicht über den Admin-Listener am Binary |
+| `LH-FA-05` Matching | H, B, N: `TestE2EMatching` (*Abweichungen*, *Filter*, *ungültige Kodierung*) | keine semantische Äquivalenz von Ausdrücken (Out-of-Scope) |
+| `LH-FA-06` Metadaten | H: `TestM3`, `ODV4-H-03`; B: `ODV4-GET-03` (Set ohne Instanzen); N: `TestVertragFehlerklassen` (`ODR-E6004`) | `$metadata` mit ungültigem gespeichertem Dokument ist nicht gefahren ([SPEC-042](../../../harness/vertraege/SPEC-042-test-contract.md) Nr. 9 i) |
+| `LH-FA-07` CRUD | H: `TestE2EMock` (*CRUD*), `TestHappyPathEndeZuEnde`; B: `ODV4-GET-03` (leere Collection), `TestMaske` (leeres Set `complete`); N: `ODV4-CRUD-04` bis `-06` (Fehlerantwort), Mock-Tests des Schreibens | die Matrix läuft im Prozess, nicht am Binary |
+| `LH-FA-08` Abfrageoptionen | H: `ODV4-Q-11` b ([slice-abnahme-belege](done/slice-abnahme-belege.md) §7); B: `ODV4-Q-12` (`$top=0` mit Count); N: `ODV4-E-01`, `-E-03` | Teilumfang nach der Matrix; zusätzliche Funktionen nicht |
+| `LH-FA-09` Workspaces | H: `TestWorkspaceZweiAusDerselbenBaseline`; B: `TestWorkspaceResetAufDerDatei`, `TestM6Cursor`; N: `TestWorkspaceResetUnbekannt`; Weg über den Admin-Listener: `TestM6Rundlauf`, `TestE2EAdmin` | H und N sind **nicht** über den Admin-Listener gefahren, sondern an Dienst und Datei ([slice-bootstrap-m6](done/slice-bootstrap-m6.md) §3, Tabelle *Kriterien · Träger*) |
+| `LH-FA-10` Snapshots | H: `TestSnapshotRundlauf`, `TestM6Cursor`, `TestM3`; B: `TestSnapshotLeerMitCursor`; N: `TestSnapshotUngueltigeID` | B und N nicht über den Admin-Listener (ebenda). Offen ist, welchen Code ein Snapshot eines fremden Service trägt (heute „unbekannt“; [welle-mock](done/welle-mock-results.md), Adresse User) |
+| `LH-FA-11` Unvollständige Daten | H, N: `TestE2EMock`, `ODV4-E-04`, `TestM4`; B: `TestZeileH11PartialUnknown` und die Fälle `$top` im Import | B ist am Import-Dienst belegt, nicht am Binary |
+| `LH-FA-12` Betriebsarten, Fallback | H, B, N: `TestE2EHybrid` (*disabled*, *POST ohne Eintrag*, *POST mit Eintrag*), `TestM4` (Verbindungszähler des Referenzdienstes) | Zähler eines Referenzdienstes im selben Container; `SIGTERM` bei wartender Upstream-Anfrage nicht gefahren |
+| `LH-FA-13` Verwaltung | H, B: `TestE2EAdmin` (*Rundlauf*, *leere Listen*), `TestM6Rundlauf`; N: `TestM6AbweisungOhneAenderung`, `make test-security` | fehlerhafte Anfragen mit gültigem Token nur in drei Formen am Programm (vom Owner anerkannt, [welle-betrieb](welle-betrieb.md) §4, Antwort d); keine Begrenzung der Fehlversuche, nur ihrer Audit-Einträge |
+| `LH-FA-14` Schutz der Daten | H: `TestE2ESchutz`, `TestSicherheitCanary` (`make test-security`); B: `TestE2ESchutz` (*Nutzlast*); N: *unredigierbar*, *Speicher voll*, `TestE2EAdmin` (`capture_status`) | Canary nur im Modus `record`; Pfad und Werte, die ein Client in `mock` oder `hybrid` schreibt, werden nicht redigiert (Betreiberpflicht, Handbuch *Schutz der Daten*) |
+| `LH-FA-18` Import | H: `TestM6Rundlauf`, `TestM3`; B: `TestZeileH11PartialUnknown`; N: Import-Tests (Konflikt, Key, Metadaten), `TestE2EAdmin`; Zusatzregeln: `TestCoverageBaseline` und `TestM4` (Coverage je Baseline), `TestZeileG2Teilprojektionen`, `TestIM14ImportAutorisierung` | Konflikt- und Key-Fälle am Dienst, nicht am Binary; der Import hält die Beobachtungen einer Session im Speicher, ohne Obergrenze |
+
+## Nichtfunktionale Anforderungen
+
+| Anforderung | Beleg | Grenze |
+|---|---|---|
+| `LH-QA-01` Latenz p95 | `make lasttest`, Profil `abnahme`, auf `9c3f5f10`: `replay` 10,613 ms, `mock` 32,648 ms, 0 Fehler ([slice-replay-speicher-und-suche](done/slice-replay-speicher-und-suche.md) §7); Zielwert vom Owner bestätigt | **Lücke:** seit `9c3f5f10` hat sich Produktcode geändert (Batch, Admin, Start und Verdrahtung); kein Gate, ein Lauf, eine Maschine; zur Zahl gleichzeitiger Requests gibt es keine Zusage |
+| `LH-QA-02` Determinismus | 100 Läufe nach Reset: `make test-determinism` (Replay, [SPEC-038](../../../harness/vertraege/SPEC-038-test-determinism.md)), `TestAbnahmeDeterminismus` (Mock) | im Prozess des Tests, nicht am Binary; nur die Strategie `sequential`; `hybrid` nicht gemessen |
+| `LH-QA-03` Isolation | 20 Workspaces: `TestAbnahmeIsolation`; Neustart: `TestAbnahmeNeustart`, `TestE2EMockNeustart`, `make test-image`; Fehler-Injektion: `TestAbsturz` ([slice-absturztest](done/slice-absturztest.md) §7) | Prozessende an 10 Port-Grenzen, eine Operation je Lauf; nicht: Stromausfall, Ende während fsync oder `COMMIT`, Anhängen, Import, gebautes Binary |
+| `LH-QA-04` Datensicherheit | `make test-security`: `TestSicherheitCanary` (94 Stellen), Netzwerkzugriffstest (17 Admin-Endpunkte ohne Token, Listener nur Loopback oder TLS) ([slice-test-security](done/slice-test-security.md) §7) | Modi `replay`, `mock`, `hybrid` ohne Canary-Lauf; kein Zugriff von einem anderen Host; eine von 94 Stellen und Formen ohne das Canary-Präfix ungefangen |
+| `LH-QA-05` Fehlerdiagnose | `TestVertragFehlerklassen` (vier Klassen, Status, Code, ohne Geheimnis), `TestBetriebSpansUndZaehler` ([slice-betrieb-spans-nachweis](done/slice-betrieb-spans-nachweis.md) §7) | `ODR-E5002`, `-E5007`, `-E5008` nicht als Klasse am HTTP-Eingang (`ODR-E5002` fängt der Determinismus-Test) |
+| `LH-QA-06` Portabilität | Image, frisches Datenverzeichnis, Neustart: `make test-image` ([slice-container-image](done/slice-container-image.md) §7); gleiches Verhalten: `make test-determinism`; CI-Test der Messmethode: Lauf 46224108333 | der Satz „ein Lauf über `make` ersetzt die CI, solange es keine gibt“ ist mit der CI gegenstandslos; was mit ihm geschieht, entscheidet der Owner. Volume-Betrieb, anderer Container auf altem Bestand, andere Architektur nicht belegt |
+| `LH-QA-07` Protokolltreue | `TestProtokolltreue`; unbekannte Erweiterungen: `TestRecordErweiterungen` ([slice-abnahme-belege](done/slice-abnahme-belege.md) §7) | Referenzdienst des Tests, kein fremder Dienst; ein Body unbekannten Medientyps (auch `$batch`) wird weitergeleitet, aber nicht abgelegt; vom abgelegten Austausch liest der Test vier Felder |
+
+## Randbedingungen
+
+| Anforderung | Beleg | Grenze |
+|---|---|---|
+| `LH-RB-01` OData-Kompatibilität | dokumentierter Teilumfang: `SPEC-049` mit `LH-RB-01.a`; 36 Fixtures `ODV4-…` und Negativfälle: `make test-contract` | Referenzanfragen, keine Konformitätssuite; nicht gegen fremde Implementierungen |
+| `LH-RB-02` HTTP(S) | Listener: `TestHTTPSEndeZuEnde`, `TestHTTPSClientFehler`; Upstream samt Zertifikatsfehler: `TestTLS`, `TestTransportTLS`; Abschalten nur ausdrücklich: `TestKonfigTLSWiderspruch`; Admin: `TestAdminRahmenUeberTLS` | im Prozess des Tests mit Test-CA; Vertrauensanker des Systems nicht geprüft |
+| `LH-RB-03` Linux, CI | `make test-image` (byte-gleiches Programm aus zwei Bauten), `make test-integration`; CI auf `ubuntu-24.04`: [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), [46197078589](https://github.com/pt9912/odata-recorder/actions/runs/46197078589) auf `main` ([slice-ci-github-actions](done/slice-ci-github-actions.md) §7) | **offen:** ob die CI-Läufe als Nachweis von „in Docker-basierten CI-Umgebungen möglich“ gelten (Owner); eine Architektur, Runner und Docker nicht gepinnt, nativer Start nicht belegt |
+| `LH-RB-04` Schutz von Daten | Zugriff: `make test-security`; Redaktion: `TestSicherheitCanary`, `TestKonfigRedactionTrifftJedesZeichen`; Aufbewahrung: `TestAlterGrenze`, `TestAlterAus`, `TestAlterDelete`; Audit: `TestAuditEintraegeJeFall`, `TestAuditCanary`; Dokumentation: [Benutzerhandbuch](../../user/benutzerhandbuch.md), Kapitel *Einstellungen* und *Schutz der Daten* | Aufbewahrung am Dienst belegt, nicht am Binary; das Handbuch beschreibt nicht, welche Vorgänge `audit.jsonl` festhält (User, 2026-11-28); Betreiberpflichten prüft kein Gate |
+
+## Was zur Erstabnahme außer den Belegen fehlt
+
+Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
+
+| Punkt | Stand | Wer |
+|---|---|---|
+| `make gegenproben` grün | kein gültiger Lauf am Stand; der Stempel ist älter | [slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md), danach Integrationsschritt |
+| [slice-race-laufzeit](open/slice-race-laufzeit.md) in `done/` | liegt in `open/`, startet nach der Eichung | Planner, Implementer |
+| Closure [welle-betrieb](welle-betrieb.md) | offen (§2 dort) | Planner nach dem Lauf der Gegenproben |
+| Closure [welle-admin-api](welle-admin-api.md) | offen (§3 dort) | Planner nach welle-betrieb |
+| `LH-QA-01` am Abnahmestand | Messung älter als der Produktcode | Empfehlung: ein Aufruf `abnahme` auf dem Abnahme-Commit, ruhiger Rechner, rund 50 Minuten; Entscheidung User |
+| Owner-Fragen zu `LH-QA-06` und `LH-RB-03`, Branch-Protection, Entwurfs-Pull-Request | unbeantwortet ([welle-betrieb](welle-betrieb.md) §4) | User |
+| Lastenheft `Accepted` | Status `Draft`, nicht entschieden | fachlicher Owner |
