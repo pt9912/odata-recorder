@@ -135,7 +135,7 @@ Anforderung, die zur Erstabnahme ohne Beleg ist.
 | `slice-batch-changesets`, `slice-expand-bausteine`, `slice-expand-ausfuehrung` (`welle-expand-batch`), `slice-v2-rundlauf` (`welle-odata-v2`) | bestätigt: Soll- und Kann-Umfang laufender Wellen |
 | `slice-handbuch-record-replay`, `slice-handbuch-mock`, `slice-handbuch-telemetrie`, `slice-handbuch-abnahme`, `slice-handbuch-etag-zeile` (`welle-benutzerhandbuch`) | bestätigt: die Kapitel stehen aus bzw. die Zeile weicht ab; keine Bedingung von M7 |
 | `slice-abdeckung-deklaration`, `slice-coverage-gate`, `slice-groessenmarke-blockpfad`, `slice-worktree-parallel` (`welle-sensoren`) | bestätigt: Träger von Register-Ausgängen bzw. Priorität des Users (zuletzt) |
-| `slice-dev-container-geruest`, `-bau`, `-start`, `-zugang`, `-einlieferung`, `-lauf`, `-dokument` (`welle-dev-container`) | bestätigt: die Werkzeug-Welle bleibt (User), zurückgestellt, ohne Meilenstein |
+| `slice-dev-container-geruest`, `slice-dev-container-bau`, `slice-dev-container-start`, `slice-dev-container-zugang`, `slice-dev-container-einlieferung`, `slice-dev-container-lauf`, `slice-dev-container-dokument` (`welle-dev-container`) | bestätigt: die Werkzeug-Welle bleibt (User), zurückgestellt, ohne Meilenstein |
 | `slice-mutationslauf-modulwurzel` (ohne Welle) | bestätigt: Träger der Zeitgrenze der Nullprobe (Register) |
 
 Keiner konsolidiert, keiner abgelehnt. Der Bestand ist seit der letzten Closure weder gewachsen noch geschrumpft.
@@ -161,9 +161,12 @@ Stand: `main` auf `94e536f4`. Der Planner hat in dieser Closure weder `make gate
 - **Trigger-Audit, Hard Rules und Adaptionen:** keine Hard Rule trägt einen Auflösungs-Trigger; der Trigger von `MR-001` ist nicht eingetreten (Baseline unverändert, kein Abschnitt für Werkzeugverträge in der Spezifikation).
 - **Trigger-Audit, Entscheidungen:** die Welle fügt keine ADR hinzu, und seit dem Audit der Closure von welle-betrieb ist keine ADR inhaltlich geändert; dessen Stand je ADR gilt. Für die Admin-Welle nachgelesen: [ADR-0007](../../adr/0007-race-detektor-im-gate.md) nicht eingetreten (jedes Paket unter 450 s); [ADR-0008](../../adr/0008-blob-bereinigung-im-betrieb-waechter-und-zurueckstellen.md) nicht eingetreten (die Endpunkte bringen `Delete` an die Oberfläche; ein Betrieb, der die Entfernung im Modus `record` braucht, ist nicht beobachtet, und der Planner kennt keinen neuen Schreiber von Blobs mit langem Fenster; gelesen, nicht gemessen); [ADR-0012](../../adr/0012-pruefpakete-unter-tests-als-eigene-schicht-des-architektur-gates.md) nicht eingetreten (`a-check` 0 Befunde).
 
+- **Archivierung:** `make archive-welle WELLE=welle-admin-api KENNUNG=LH-QA-06`, als Werkzeug, kein Handlauf; die Vorschau vor der Ergebnisnotiz meldete allein `[ergebnisnotiz]` und `[kein-plan]`, die Vorschau unmittelbar vor dem Lauf keine Sperre. Zwei Commits: der reine Move (`b014d6a1`) und der Inhalt (`c5bfabb9`: `archiv.zip`, 25 Stubs, 48 Review-Reports entfernt, Verweis-Nachzug). Eingesammelt sind die 24 Slices der Welle und der Welle-Plan, kein wellenloser Slice: `slice-gate-integration-determinism` und `slice-gates-ohne-worktrees` bleiben nach der Grenze des Werkzeugs flach liegen, wie bei der Closure von welle-betrieb (die Vorschau vor der Ergebnisnotiz hatte sie noch als wellenlose Mitglieder gezählt). `make docs-check` danach ohne Befund (1460 Dateien).
+- **Drei Paarungen** (nach der Archivierung): *Anker*: kein Eintrag trägt das Feld mit Zielort, nichts zu paaren. *Folge-Slice*: jede in dieser Notiz genannte Slice-Kennung liegt als Datei im Lifecycle (49 von 49). *Register*: die zwei genannten Kennungen `BEO-REPO/…` existieren als Verzeichnis, und alle 115 Verzeichnisse tragen ein nicht leeres `evidence/`.
+
 ## Offen nach der Closure
 
-Aus den Plänen der Welle und der zwei mit archivierten wellenlosen Slices, damit kein Punkt allein im Archiv liegt. Ein Punkt mit Nehmer im Register oder in einem Plan in `open/` steht nicht noch einmal hier.
+Aus den Plänen der Welle, damit kein Punkt allein im Archiv liegt, dazu ein Punkt aus dem flach liegenden `slice-gates-ohne-worktrees`. Ein Punkt mit Nehmer im Register oder in einem Plan in `open/` steht nicht noch einmal hier.
 
 - **Fachlicher Owner:** der Status des Lastenhefts (Bedingung von M7; er bleibt `Draft`, Entscheidung des Users) und die Frage zu `LH-FA-18` ([Offene Entscheidungen](../offene-entscheidungen.md) Nr. 12).
 - **User:** [Offene Entscheidungen](../offene-entscheidungen.md) Nr. 1 bis 11 (Nr. 11 neu aus dieser Welle: Feld für Baseline und Snapshot im Audit-Eintrag).
