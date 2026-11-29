@@ -104,6 +104,13 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Die Reihenfolge: Der Start-Trigger der Welle (§2, `welle-betrieb` in `done/`) ist nicht eingetreten; Empfehlung des Planners: erst `welle-betrieb` schließen, dann diese Welle.
 - Nicht Bedingung von §3, aber offen: die drei Rückgaben von [slice-admin-tls-betrieb](done/slice-admin-tls-betrieb.md) an den Architect (§6 dort).
 
+**Stand der Vorbereitung** (Planner, 2026-11-29; ohne Gate-Lauf, ohne Move; die Welle ist nicht geschlossen):
+
+- `make gates` auf `main` bei `15ba4862` ist grün (CI [46224108333](https://github.com/pt9912/odata-recorder/actions/runs/46224108333), frischer Runner; gelesen ist das Ergebnis des Jobs, nicht sein Log). Darin laufen die Kriterien M6-Test, Sicherheitsnachweis, `LH-FA-18` ohne Token, Begrenzung (`TestAdminAbweisenBegrenzt`) und Kataloge-Gate. Der Stand der Closure braucht seinen eigenen Lauf.
+- `make gegenproben` grün: nicht erfüllt, derselbe Träger wie bei [welle-betrieb](welle-betrieb.md) §2 ([slice-gegenproben-eichung](in-progress/slice-gegenproben-eichung.md)).
+- Archivierung: die Sperre `[haenger]` ist aufgelöst (92 Evidence-Dateien nennen ihre Reports mit Kennung ohne Pfad und Endung); `archive-welle --vorschau welle-admin-api` meldet danach allein `[ergebnisnotiz]` und `[kein-plan]`. Vorschau: 24 Mitglieder, 10 wellenlose Slices, 69 Review-Reports. Die wellenlosen nimmt die Welle, die zuerst schließt.
+- Bausteine der Results-Notiz: §7.
+
 ## 4. Slices in dieser Welle
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -189,3 +196,15 @@ nicht vom Schreibort.
 
 Ergebnis: `welle-admin-api-results.md` (Geschwister im Ruheort `done/`).
 Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis observations/).
+
+**Bausteine der Results-Notiz** (Planner, 2026-11-29, Stand `15ba4862`; die Welle ist nicht geschlossen). Sie gehen bei der Closure in die Notiz ein und werden an deren Stand geprüft.
+
+**Geliefert:** Admin-Listener in jedem Modus, Loopback als Default, Token-Datei, TLS und Start-Prüfung außerhalb von Loopback (`LH-FA-13`, `LH-QA-04`, `LH-RB-02`); Endpunkte für Sessions, Exchanges, Coverage, Diagnose, Imports, Workspaces, Reset, Snapshots und Restore (`LH-FA-09`, `LH-FA-10`, `LH-FA-18`) mit `InspectionUseCase`; Audit je Schreibendpunkt und beim Abweisen, die Einträge des Abweisens begrenzt (`LH-RB-04`); Composition Root mit dem M6-Test und der Stufe `TestE2EAdmin`; Sicherheitsnachweis `make test-security`.
+
+**Was anders lief:** mehrere Slices sind vor dem Code geschnitten worden (§2); zwei Fixes kamen dazu: [slice-token-datei-wettlauf](done/slice-token-datei-wettlauf.md) (`make test` unter Last rot) und [slice-admin-abweisen-begrenzen](done/slice-admin-abweisen-begrenzen.md) (Rückgabe R5: Einträge des Abweisens ohne Grenze). Die Welle ist über Ausnahmen je Slice gebaut worden, ihr Start-Trigger (§2) ist nicht eingetreten.
+
+**Benannte Grenzen** (Quelle: Pläne unter `done/`, zusammengefasst im [Beleg-Stand zur Erstabnahme](beleg-erstabnahme.md)): fehlerhafte Admin-Anfragen am Programm in drei Formen; `LH-FA-09` und `LH-FA-10` nicht in jedem Kriterium über den Admin-Listener; kein Zugriff von einem anderen Host; keine Begrenzung der Fehlversuche selbst.
+
+**Trigger-Audit** (Vorstand; bei der Closure neu): *Carveouts* 0 offen (nur [CO-001](../carveouts/done/CO-001-lasttest-replay-ohne-p95.md), aufgelöst). *Bootstrap-aware Gates:* keines trägt eine Reifestufe. *Hard Rules:* keine trägt einen Auflösungs-Trigger. *ADRs:* der Audit je Trigger steht in §7 von [welle-betrieb](welle-betrieb.md) (2026-11-28); die Admin-Welle fügt keine ADR hinzu.
+
+**Lese-Schritt des Registers** (Vorstand): am 2026-11-29 tragen zwei Einträge mit drei Belegen keinen Ausgang, `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` und `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`. Beide liest die Closure, die zuerst läuft (nach der Reihenfolge in §3 die von [welle-betrieb](welle-betrieb.md)); diese Welle liest danach nur, was seither drei Belege erreicht.
