@@ -180,8 +180,24 @@ Die Tests in `abnahme/` und `ablage/` nennen die Hilfen weiter unter den alten N
 | Z13 | Fixture im Hilfspaket: `MetadataHash` gleich der Referenz | `TestWsFixtureFelderVerschieden` rot |
 | Z15 | ein Driven Adapter importiert `bootstraptest` | `a-check` rot (`tech-leak`) |
 | Z17 | das Verzeichnis `ablage` unter `tests/` | `a-check` rot (`wrong-direction`); `.a-check.yml` und `.golangci.yml` ohne Diff, `make lint` und `make a-check` ohne Befund |
+| Z14 | `git status`/`git diff` der Nicht-Test-Dateien unter `src/` | neu allein `src/bootstrap/bootstraptest/`; keine Änderung am Produktcode, kein Export |
+| Z16 | die Stufe `contract` baut `src/bootstrap/` statt `src/bootstrap/abnahme/` (Wegwerfkopie) | `test-contract: Test TestVertragMatrix nicht gefunden (/out/abnahme.test)`, Exit 2; die echten Läufe von `make test-contract` und `make test-security` stehen in `make gates` |
 
 Von den umgezogenen Tests liest allein `TestAbnahmeKeinSkip` Quellen relativ zum Arbeitsverzeichnis (`grep` nach `Glob`, `ReadDir`, `WalkDir`, `ParseFile`, `ReadFile`, `testdata`; `TestAbsturz` liest Dateien unter `t.TempDir`, `outboundtest` bettet `testdata` ein).
+
+**Gemessen nach der Aufteilung** (DoD Punkt 2, Z9, Z10; Messender der Implementer, 2026-11-29, Stand `7e136fa6`, ohne Änderung unter `src/`, `tests/`, `tools/`): ein Container aus dem Image von `RACE_IMAGE` mit den Modulen der Stufe `deps`, `--cpus=4 --memory=4g --memory-swap=4g --network none`, `go.mod`, `go.sum`, `src/`, `tests/` aus dem Arbeitsbaum kopiert (kein eingebackenes `src/`), `GOCACHE` leer, `pruefung race` über alle Pakete, je Lauf unter der Sperre; 20 Kerne; Last als Load Average (1 Minute) vor und nach dem Lauf. Je Lauf Exit 0, `oom_kill` 0, `pruefung race: ok`, 44 Zeilen `ok` mit Zeit bei 44 Verzeichnissen mit Testdatei, 4 Zeilen `[no test files]`.
+
+| | Lauf 1 | Lauf 2 | Lauf 3 |
+|---|---|---|---|
+| `src/bootstrap` | **383,0 s** | **377,6 s** | **402,1 s** |
+| `src/bootstrap/abnahme` | 159,4 s | 159,2 s | 168,9 s |
+| `src/bootstrap/ablage` | 72,0 s | 70,1 s | 71,7 s |
+| `src/bootstrap/codecvertrag` | 49,5 s | 45,9 s | 59,4 s |
+| Lauf gesamt | 611 s | 605 s | 670 s |
+| Last vor / nach | 5,89 / 5,54 | 5,22 / 4,35 | 5,92 / 6,85 |
+| fremde Container (laufend) vor dem Lauf | 6 | 6 | 7 |
+
+**Der Zielwert aus DoD Punkt 2 ist nicht erreicht:** `src/bootstrap` liegt in jedem der drei Läufe über 350 s (unter 450 s, `SPEC-122` Nr. 5). Ein weiterer Schnitt nach `SPEC-122` Nr. 11 reicht nicht: 102 Testfunktionen, die in `src/bootstrap` bleiben, hängen über keinen Namen an `export_test.go` (Auswertung über die Aufrufe je Testfunktion), und sie brauchen zusammen 1,5 s (ohne Detektor, ein Lauf); jede andere braucht einen Namen aus `export_test.go`, selbst oder über eine Hilfe, und bleibt (Nr. 11 b). Die Rückführung aus §4 (`in-progress` → `open`) trifft zu (§6).
 
 **Leser der geänderten Ausgabe und des Pakets** (Planner, 2026-11-28, `grep` über `tests/`, `src/`, `harness/vertraege/`, dazu `tools/`, `Dockerfile` und die Konfigurationen; `plan-welle`, seit welle-betrieb). Beim Start neu gesucht (Planner, 2026-11-29, `cc08350f`): dieselben Leser, kein neuer für die Ausgabe. `src/bootstrap/` ist seit dem Stand der Messung (`f5ea0b74`) unverändert (387 Testfunktionen). Mit Dateiname nennen ein Test des Pakets: `SPEC-041` (`admin_sicherheit_test.go`, bleibt nach Nr. 11 b), `SPEC-042` (`vertrag_http_test.go`, `abnahme_*_test.go`) und die Spezifikation bei `SPEC-048` (`absturz_test.go`).
 
@@ -259,6 +275,7 @@ Kein Bezug einer Entscheidung ändert sich, und es entsteht keine ADR (Frage 7).
 
 ### Offen aus der Umsetzung (`AGENTS.md` §3.13)
 
+- Kein Schnitt nach `SPEC-122` Nr. 11 bringt `src/bootstrap` unter 350 s (§3, *Gemessen nach der Aufteilung*: 383,0 s, 377,6 s, 402,1 s). Ohne Lockerung bleiben die Wege aus `SPEC-217` Nr. 5 d außer der Aufteilung, oder eine Änderung an Nr. 11 b (Naht für `export_test.go`) beim Architect; die Zeitgrenze bleibt. Ob die Ausgabe je Paket und die Aufteilung auf diesem Stand geliefert werden, entscheidet der Planner mit dem User. — **Ausgang:** offen, Adresse Planner.
 - Der Aufbau der Abnahme, den die Telemetrie-Tests des Pakets `bootstrap` mitnutzen, liegt jetzt in `bootstraptest` und damit außerhalb der Dateien, die `TestAbnahmeKeinSkip` liest (`SPEC-122` Nr. 11 d gegen 11 e). Ersatz: das Hilfspaket importiert `testing` nicht und nimmt die Schnittstelle `TB` ohne `Skip`. Ungefangen bleibt, wer dort `testing` importiert und `testing.Short` prüft oder `TB` um `Skip` erweitert (2 Wege; *Folge:* ein übersprungener Aufbau fiele erst im Review auf). — **Ausgang:** offen, Adresse Reviewer und Architect.
 - `SPEC-122` Nr. 11 g verlangt Stufe, Treiber und Vertrag „im selben Commit“ wie den Umzug, `AGENTS.md` §3.3 den reinen Move-Commit. Gewählt: der Move-Commit trägt allein die Umbenennungen, der folgende alles, was die Pakete wieder baubar macht, Stufe, Treiber und Vertrag eingeschlossen; dazwischen baut der Stand nicht. — **Ausgang:** offen, Adresse Reviewer.
 
