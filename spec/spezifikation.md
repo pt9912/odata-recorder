@@ -471,7 +471,7 @@ Jede Antwort trägt Code, HTTP-Status und Korrelations-ID, aber keine Credential
 
 Der Dienst startet ohne externe Infrastruktur aus einem Container-Image mit einem Datenvolumen (`DATA_DIR`); ein frisches, leeres Verzeichnis ist ein gültiger Startzustand.
 Der Neustarttest startet den Container neu und prüft Recordings, Workspaces und Snapshots.
-Das Image legt `SPEC-322` fest, den Neustarttest `SPEC-323`; er läuft über `make` (`LH-QA-06`).
+Das Image legt `SPEC-322` fest, den Neustarttest `SPEC-323`; er läuft über `make`, und der CI-Test der Messmethode von `LH-QA-06` ist sein Lauf in der CI (`SPEC-217`).
 Gleiche Konfiguration und Eingabedaten ergeben gleiches Verhalten (`LH-QA-02.a`).
 
 ### LH-QA-07.a — Protokolltreue
@@ -5652,6 +5652,7 @@ Abnahmeparameter für Performance und Concurrency stehen in `LH-QA-01.a` und `LH
 
 | Datum | Änderung |
 |---|---|
+| 2026-11-29 | Nachzug zum Lastenheft 0.11.0 (Architect, `LH-QA-06`; Produktverhalten und Prüfläufe unverändert): `LH-QA-06.a` nennt den Lauf in der CI (`SPEC-217`) als CI-Test des Neustarts, ein Lauf über `make` ersetzt ihn nicht mehr; ebenso `SPEC-217` Nr. 11 g und `SPEC-323` (`harness/vertraege/`) |
 | 2026-11-28 | Ablage der Abnahme des Mock und des Absturztests (Architect, `LH-QA-03`, `LH-QA-06`; vor dem Code, Lastenheft, Produktverhalten und Prüfmenge unverändert): statt des Pakets `bootstrap_test` ein Testpaket des Composition Root, `src/bootstrap/` oder ein Verzeichnis darunter |
 | 2026-11-28 | `SPEC-264` Nr. 1 und 4 ergänzt (Architect, `LH-FA-16`; vor dem Code, Lastenheft und Verhalten des Binary unverändert): der fachliche Owner hat den Umfang der Beziehungen bestätigt; ein Programmfehler von `model.Beziehungen` geht jedem nicht auflösbaren Element vor |
 | 2026-11-28 | `SPEC-004` zur CI ergänzt (Architect, `LH-QA-06`, `LH-RB-03`; Lastenheft, Produktverhalten und Prüfläufe unverändert): ein CI-Lauf von `make gates` ist mit `make schema-check` der CI-Lauf der Migrationsregel, ohne die Migrationskette, die geschuldet bleibt |
