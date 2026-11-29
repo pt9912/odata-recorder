@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit
+**Fund:** Die Tests von `src/bootstrap` sind auf vier Pakete aufgeteilt und `make test-race` nennt die Zeit je Paket; die Zeitgrenze ist unverändert. In drei Läufen mit 4 CPUs und 4 GiB lag das längste Paket, `src/bootstrap`, bei 383,0 s, 377,6 s und 402,1 s von 600 s. Vom Runner liegt keine Zeit je Paket vor; die dem User genannte Schätzung von rund 530 s ist nicht je Paket belegt. Beleg: Plan §3, §6 und §7.

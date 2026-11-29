@@ -109,15 +109,15 @@ if ! fahre "$tmp/bau" $DOCKER build --progress=plain --build-arg VERSION="$VERSI
 	exit 2
 fi
 
-boot="TestVertragMatrix TestVertragMatrixZaehlung TestVertragVergleich TestVertragDrahtQuery"
+abnahme="TestVertragMatrix TestVertragMatrixZaehlung TestVertragVergleich TestVertragDrahtQuery"
 integ="TestVertragFehlerklassen TestVertragFehlerobjekt"
 # shellcheck disable=SC2086
-pruefe_namen /src/src/bootstrap /out/bootstrap.test $boot
+pruefe_namen /src/src/bootstrap/abnahme /out/abnahme.test $abnahme
 # shellcheck disable=SC2086
 pruefe_namen /src/tests/integration /out/integration.test $integ
 
 # shellcheck disable=SC2086
-binary /src/src/bootstrap /out/bootstrap.test $boot
+binary /src/src/bootstrap/abnahme /out/abnahme.test $abnahme
 # shellcheck disable=SC2086
 binary /src/tests/integration /out/integration.test $integ
 

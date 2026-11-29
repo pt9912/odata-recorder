@@ -1,4 +1,4 @@
-package bootstrap_test
+package abnahme_test
 
 import (
 	"context"
@@ -200,7 +200,8 @@ func abSucheSkip(dateiname string, src []byte) ([]string, error) {
 	return funde, nil
 }
 
-// TestAbnahmeKeinSkip (T43): kein t.Skip und kein testing.Short in den Dateien der Abnahme (SPEC-049 Nr. 9 a).
+// TestAbnahmeKeinSkip (T43): abSucheSkip findet nichts in den Dateien abnahme_*_test.go und in jeder Datei *.go des Hilfspakets bootstraptest; jede der
+// zwei Mengen führt die Dateien ihrer Pflichtliste (SPEC-049 Nr. 9 a, SPEC-122 Nr. 11 e).
 func TestAbnahmeKeinSkip(t *testing.T) {
 	for _, quelle := range []string{"package x\nfunc f(t T) { t.Skip() }", "package x\nfunc f(t T) { t.SkipNow() }", "package x\nfunc f(t T) { t.Skipf(\"\") }",
 		"package x\nfunc f() bool { return testing.Short() }"} {
@@ -208,23 +209,31 @@ func TestAbnahmeKeinSkip(t *testing.T) {
 			t.Errorf("Suche in %q: %v (%v), erwartet ein Fund", quelle, funde, err)
 		}
 	}
-	dateien, err := filepath.Glob("abnahme_*_test.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, soll := range []string{"abnahme_aufbau_test.go", "abnahme_matrix_test.go", "abnahme_determinismus_test.go", "abnahme_isolation_test.go",
-		"abnahme_neustart_test.go", "abnahme_nebenlaeufig_test.go"} {
-		if !slices.Contains(dateien, soll) {
-			t.Errorf("%s fehlt unter den Dateien der Abnahme", soll)
-		}
-	}
-	for _, d := range dateien {
-		src, err := os.ReadFile(d)
+	for _, menge := range []struct {
+		muster  string
+		pflicht []string
+	}{
+		{"abnahme_*_test.go", []string{"abnahme_aufbau_test.go", "abnahme_matrix_test.go", "abnahme_determinismus_test.go", "abnahme_isolation_test.go",
+			"abnahme_neustart_test.go", "abnahme_nebenlaeufig_test.go"}},
+		{"../bootstraptest/*.go", []string{"ablage.go", "abnahme.go", "hilfen.go"}},
+	} {
+		dateien, err := filepath.Glob(menge.muster)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if funde, err := abSucheSkip(d, src); err != nil || len(funde) != 0 {
-			t.Errorf("%s: %v (%v)", d, funde, err)
+		for _, soll := range menge.pflicht {
+			if !slices.Contains(dateien, filepath.Join(filepath.Dir(menge.muster), soll)) {
+				t.Errorf("%s fehlt unter den Dateien von %s", soll, menge.muster)
+			}
+		}
+		for _, d := range dateien {
+			src, err := os.ReadFile(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if funde, err := abSucheSkip(d, src); err != nil || len(funde) != 0 {
+				t.Errorf("%s: %v (%v)", d, funde, err)
+			}
 		}
 	}
 }

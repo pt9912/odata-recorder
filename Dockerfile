@@ -120,11 +120,11 @@ COPY --from=build /out/odata-recorder /out/odata-recorder
 RUN --network=none go test -c -trimpath -o /out/e2e.test ./tests/e2e \
  && go build -trimpath -buildvcs=false -o /out/uebergang ./tests/e2e/uebergang
 
-# --- contract: die Test-Binaries von src/bootstrap und tests/integration (go test -c, SPEC-042 Nr. 1). Der Treiber
+# --- contract: die Test-Binaries von src/bootstrap/abnahme und tests/integration (go test -c, SPEC-042 Nr. 1). Der Treiber
 # tools/harness/test-contract.sh führt je Binary einen Container ohne Netz aus diesem Image, im Arbeitsverzeichnis
 # des Pakets; jeder RUN läuft ohne Netz.
 FROM source AS contract
-RUN --network=none go test -c -trimpath -o /out/bootstrap.test ./src/bootstrap \
+RUN --network=none go test -c -trimpath -o /out/abnahme.test ./src/bootstrap/abnahme \
  && go test -c -trimpath -o /out/integration.test ./tests/integration
 
 # --- lasttest: das Programm tests/lasttest und das Binary der Stufe build (SPEC-216). Der Treiber

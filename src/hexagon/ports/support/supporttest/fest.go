@@ -1,6 +1,7 @@
 // Package supporttest enthält die Test-Implementierungen FestUhr und FestIDs und die
 // Vertragstests der Querschnitts-Ports (SPEC-114): Sie laufen gegen echte und feste
-// Implementierung.
+// Implementierung. Kein Produktcode importiert es; TestKeinProduktcodeImportiertHilfspaket in
+// src/bootstrap liest dafür jede Datei unter src/.
 package supporttest
 
 import (
