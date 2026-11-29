@@ -1,1 +1,1 @@
-**Stand:** offen; die Schwelle ist erreicht, den Ausgang weist die Closure von [welle-betrieb](../../../welle-betrieb.md) zu (§7 dort). Zähler: die Dateien unter `evidence/`.
+**Stand:** offen; die Schwelle ist erreicht, den Ausgang weist die Closure von [welle-betrieb](../../../welle-betrieb.md) zu (§7 dort). Einen klärenden Satz zu den drei Risiko-Ausgängen, ohne Gate, hat der User am 2026-11-29 angenommen; er ist nicht verkörpert, der Ablageort ist beim User offen (§4 dort), es gibt keinen Zielort. Zähler: die Dateien unter `evidence/`.

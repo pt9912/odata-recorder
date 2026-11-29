@@ -2,7 +2,7 @@
 
 **Art dieses Dokuments:** die Adresse für Entscheidungen, die an keinem Slice und an keiner offenen Welle hängen (`AGENTS.md` §3.13). Jede Zeile ist eine Frage, kein Auftrag. Wer liest: der User, und der Planner beim Schnitt eines Slice, der den Gegenstand berührt, sowie bei jeder Welle-Closure. Mit der Antwort verlässt die Zeile die Datei; die Antwort steht dann in dem Artefakt, das sie trägt. Schweigen gilt nicht als Zustimmung.
 
-Stand: 2026-11-29, übernommen aus §6 von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) und dabei gegen den Bestand gelesen.
+Stand: 2026-11-29; Nr. 1 bis 7 übernommen aus §6 von [slice-gegenproben-eichung](done/slice-gegenproben-eichung.md) und dabei gegen den Bestand gelesen, Nr. 8 vom Architect.
 
 | Nr. | Frage an den User | Was heute gilt | Geber |
 |---|---|---|---|
@@ -13,3 +13,4 @@ Stand: 2026-11-29, übernommen aus §6 von [slice-gegenproben-eichung](done/slic
 | 5 | Wortlaut der Regel zum akzeptierten Negativ mit Klasse und Maß (`AGENTS.md` §3.15): Einspruch? Und sollen der Reviewer-Skill und Schritt 14 von `implement-slice.md` nach Klasse und Maß fragen? | Die Regel steht ohne eigenen Prüfer; Beobachtung `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng`. | `slice-regeln-verkoerpern` |
 | 6 | Nachzug von [SPEC-214](../../../harness/vertraege/SPEC-214-command-guard.md) und ein `timeout` für den Guard-Hook in `.claude/settings.json`? | Der Eintrag `PreToolUse` trägt kein `timeout`; Vorschlag in §7 von [slice-guard-schreibwege](done/slice-guard-schreibwege.md). | `slice-guard-schreibwege` |
 | 7 | Annahme von [ADR-0030](../adr/0030-eingecheckte-gate-staempel-mit-voller-gegenprobe.md) (eingecheckte Gate-Stempel) mit ihren offenen Fragen? | `Proposed`, kein Slice gestartet. Ihre Frage 4 begründet mit einem `make gegenproben`, das auf ruhigem Host rot ist; seit dem grünen Lauf vom 2026-11-29 trifft der Grund nicht mehr. | Architect, 2026-11-18 |
+| 8 | Soll der Ersatzsatz zu `make schema-check` bei `SPEC-004` in der [Spezifikation](../../../spec/spezifikation.md) mitgestrichen werden, wie der gleichartige Satz zu `LH-QA-06` (Lastenheft 0.11.0)? | Der Satz steht: „Solange es keine CI gibt, gilt ein Lauf über `make schema-check` als Ersatz für den CI-Lauf“ (User, 2026-11-27). Es gibt eine CI, ihr Lauf von `make schema-check` ist dort als CI-Lauf der Regel genannt; die Migrationskette bleibt geschuldet. Eine Streichung schreibt der Architect. | Architect, 2026-11-29 |
