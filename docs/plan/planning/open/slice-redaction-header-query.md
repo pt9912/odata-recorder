@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-045` (Matrix der Replayfähigkeit) · `SPEC-084` (Ausgangsliste der Query) · `SPEC-115` Nr. 3 und 8 (URL-Header, URL-Regel) · `SPEC-116` Nr. 5 (Vary) · `SPEC-135` Nr. 13 (Auslieferung) · `SPEC-041` Nr. 4, 6 und 11 (`harness/vertraege/`, Security-Tests).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-redaction-header-query)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
@@ -159,12 +159,12 @@ pfad: src/bootstrap/m4_konfig_klassen_test.go
 pfad: tests/e2e
 produktcode: 150
 fakes: 0
-basis: 295c4d66
+basis: a6815fbe
 schaetzung: 1270
 marke: 1800
 ```
 
-`basis` ist der Stand von `main` beim Schnitt. Dieser Slice startet erst nach dem Merge von Teil I, der dieselben Verzeichnisse ändert: der Planner setzt `basis` beim Start auf den Stand von `main` nach diesem Merge (§4); `schaetzung` und `marke` bleiben. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
+`basis` ist der Stand von `main` beim Start (Planner, 2026-11-30), nach dem Merge von Teil I, der dieselben Verzeichnisse ändert. Marke beim Start nachgerechnet (`SPEC-128` Nr. 1): 14 Zeilen `andere` und `produktcode` 150 ergeben *S* = 1270 und *M* = 1800, keine Schnittfrage. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
 
 **Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay` und `tests/e2e` nennen auch [slice-redaction-orte](../done/slice-redaction-orte.md) (vor diesem Slice in `done/`) und [slice-redaction-body-links](slice-redaction-body-links.md) (startet nach ihm): die drei laufen nacheinander.
 
@@ -173,7 +173,7 @@ marke: 1800
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-orte](../done/slice-redaction-orte.md) liegt in `done/` **und ist nach `main` gemergt** (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nach diesem Merge gesetzt (heute steht dort `295c4d66`, der Stand beim Schnitt), und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
+**Start** (`next` → `in-progress`): [slice-redaction-orte](../done/slice-redaction-orte.md) liegt in `done/` **und ist nach `main` gemergt** (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nach diesem Merge gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
 
 **Größe:** Marke 1800 Zeilen (Summe aus `git diff --numstat` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1270, keine Schnittfrage).
 
