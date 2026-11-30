@@ -401,6 +401,7 @@ Reguläre Logs enthalten weder Query-Strings noch Bodies noch Header-Werte.
 
 Das gilt für aufgezeichnete Austausche; Werte, die ein Client in den Modi `mock` und `hybrid` selbst schreibt, erfasst sie nicht (`SPEC-053`).
 Bestehende Datenverzeichnisse schreibt der Recorder nicht um: sie behalten, was sie tragen, und werden neu aufgezeichnet.
+*Stand:* nicht geliefert sind die URL-Header außer der Query von `Location` und `Content-Location`, die Entfernung der Benutzerangabe, die Regeln aus `SPEC-118` Nr. 3 (`$batch`), 12 und 13 und die Namen `password`, `passwd`, `secret`, `refresh_token` in `SPEC-084`.
 
 **Bestätigte Klartext-Grenzen** (Entscheidung des fachlichen Owners vom 2026-11-30). Ein Geheimnis an diesen Stellen wird im Klartext gespeichert, auch wenn es dasselbe Geheimnis ist, das an anderer Stelle geschwärzt wird; es gehört nicht in aufgezeichnete Anfragen und Antworten, oder der Betreiber zeichnet sie nicht auf.
 
