@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-115` Nr. 2 (*Name mit Leerzeichen am Ende*), Nr. 3, Nr. 8 a (*Fragment-Routing*), d, e und *Ungeprüft* · `SPEC-118` Nr. 13 (Strings eines Bodys und `$value`) · `SPEC-120` Nr. 5 · `SPEC-136` *Ungeprüft*.
+**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-115` Nr. 2 (*Name mit Leerzeichen am Ende*, *Kopfzeilen zum Lesen des Bodys mit Leerzeichen am Ende*), Nr. 3, Nr. 8 a (*Fragment-Routing*), d, e und *Ungeprüft* · `SPEC-118` Nr. 13 (Strings eines Bodys und `$value`) und *Ungeprüft* · `SPEC-119` Nr. 6 · `SPEC-120` Nr. 5 · `SPEC-121` Nr. 5 · `SPEC-136` *Ungeprüft*.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-redaction-restformen)
@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Bei neuen Aufzeichnungen steht ein Geheimnis in zwei weiteren Formen nicht mehr im Datenverzeichnis: unter einem Kopfzeilennamen mit Leerzeichen am Ende und unter einem gelisteten Namen im Fragment-Routing.
+**Ziel:** Bei neuen Aufzeichnungen steht ein Geheimnis in zwei weiteren Formen nicht mehr im Datenverzeichnis: unter einem Kopfzeilennamen mit Leerzeichen am Ende und unter einem gelisteten Namen im Fragment-Routing. Dazu kommt als Auflage aus der Verifikation (V-1): ein Body, dessen `Content-Encoding` oder `Transfer-Encoding` so geschrieben ist, steht nicht mehr gepackt oder mit Chunk-Rahmen im Datenverzeichnis.
 
 **Geschnitten** (Planner, 2026-11-30): die dritte Form, ein rohes `#` im Request-Target, liegt in [slice-redaction-raute](../done/slice-redaction-raute.md) und läuft neben [slice-redaction-body-links](../done/slice-redaction-body-links.md); sie teilt mit den zwei Formen hier keinen Mechanismus. Die Nummern 14 bis 18 der Tabelle sind dorthin gewandert.
 
@@ -41,15 +41,17 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Ein Kopfzeilenname zählt für den Vergleich mit `REDACT_HEADERS` und den Headern mit Adresse ohne Leerzeichen und Tabulatoren an seinem Ende (`SPEC-115` Nr. 2).
 - `#/name=`, `#!name=` und `#!/name=` zählen wie `#name=`, in Headern mit Adresse, in Strings eines Bodys und im Text von `$value` (`SPEC-115` Nr. 8 a, `SPEC-118` Nr. 13).
+- (Auflage V-1) `Content-Encoding` oder `Transfer-Encoding` mit Leerzeichen oder Tabulatoren am Ende des Namens: der Body dieser Richtung wird nicht gespeichert, Grund `encoding` (`SPEC-115` Nr. 2, `SPEC-121` Nr. 5).
 
-**Folgen im Betrieb** (aus dem Vertrag): Ein Body mit einem Link der Fragment-Form gilt als geschwärzt; eine ältere Aufzeichnung, deren Request-Body oder Vary-Header die Form trägt, wird beim Abspielen nicht gefunden und wird neu aufgezeichnet. Bestehende Datenverzeichnisse behalten den Klartext.
+**Folgen im Betrieb** (aus dem Vertrag): Ein Body mit einem Link der Fragment-Form gilt als geschwärzt; eine ältere Aufzeichnung, deren Request-Body oder Vary-Header die Form trägt, wird beim Abspielen nicht gefunden und wird neu aufgezeichnet. Ein Austausch mit einer so geschriebenen Kopfzeile zum Lesen des Bodys ist `failed` und im Replay `ODR-E5008`, auch wenn sein Body lesbar gewesen wäre. Bestehende Datenverzeichnisse behalten den Klartext.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
 - aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendungen (a) und (b): die Bedingung „Ja des Users“ ist eingetreten, der Nehmer ist nach seiner Entscheidung dieser Slice; die Sendung (c) liegt in [slice-redaction-raute](../done/slice-redaction-raute.md);
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 7 und 8: Herkunft derselben zwei Formen;
 - aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 25 und 26;
-- aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35: das Handbuch nennt die bleibenden Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) als Stellen, an denen der Wert stehen bleibt (DoD, *Handbuch und Stand*).
+- aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35: das Handbuch nennt die bleibenden Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) als Stellen, an denen der Wert stehen bleibt (DoD, *Handbuch und Stand*);
+- aus [Verifikation](../../../reviews/2026-11-30-slice-redaction-restformen-verifikation.md) V-1 (§6 Nr. 7): fail-closed schließen, noch in diesem Slice (Entscheidung des Orchestrators nach dem generell genehmigten Vorgehen, 2026-11-30; keine eigene Antwort des Users zu dieser Frage).
 
 **Handbuch-Sendungen aus den offenen Entscheidungen Nr. 33 bis 35, beim Start geprüft** (Planner, 2026-11-30, `main` `38f297d0`): Nr. 33 und Nr. 34 stehen im Handbuch (Leerraum im Parameternamen in Headern, Bodies, `$value` und der Query der Anfrage; Weiterblättern bei geändertem Pfad, auch zu Adressen aus `Location` und `Link`; geliefert von [slice-redaction-body-links](../done/slice-redaction-body-links.md)). Offen ist allein Nr. 35, die Sendung oben. Nr. 36 ist eine offene Frage an den User und keine Sendung an diesen Slice.
 
@@ -60,7 +62,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Die sechs Formen, die der Owner am 2026-11-30 als Klartext-Grenzen anerkannt hat (offene Entscheidungen Nr. 24 und 28 bis 32, Lastenheft 0.16.0), darunter die Kopfzeile ohne Doppelpunkt, und die früher bestätigten Grenzen aus `LH-FA-14.a` — Entscheidung, kein Code.
 - Die Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) — bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; §6, offene Entscheidung 3), kein Code; allein der Handbuch-Satz gehört hierher (Sendungen).
 - Weitere Formen derselben Klasse, die das Lastenheft nicht nennt (etwa `#!/seite/name=`, `#seite/name=`, `#!//name=`, `#!/!name=`): kein Code und keine Änderung am Lastenheft; Handbuch und `SPEC-115` *Ungeprüft* beschreiben die Klasse, die Entscheidung des Owners steht aus (§6, offene Entscheidung 6).
-- `Content-Type` und `Content-Encoding` mit Leerzeichen im Namen — ohne erkannten Typ wird der Body nicht gespeichert (`SPEC-115` Nr. 2).
+- `Content-Type` mit Leerzeichen im Namen — er wird nicht gelesen: allein ist der Typ unbekannt, neben einem `Content-Type` ohne Leerzeichen gilt dieser, den auch der Client erhält (`SPEC-115` Nr. 2).
+- `Content-Length` mit Leerzeichen im Namen und gepackte Bytes oder Chunk-Rahmen ohne jede Kopfzeile, die es sagt — die erste ändert die Bytes des Bodys nicht (`SPEC-115` Nr. 2), die zweite meldet keine Kopfzeile (`SPEC-118` *Ungeprüft*).
 - Die Abweisung eines rohen `#` im Request-Target — [slice-redaction-raute](../done/slice-redaction-raute.md).
 - Neue Zellen der Matrix von `make test-security` und neue Stufen der Prozess-Tests — §6, offene Entscheidung 1; damit ändert der Slice die Gate-Kette nicht.
 - Die URLs in Strings eines Bodys selbst und der Name hinter `;` — [slice-redaction-body-links](../done/slice-redaction-body-links.md); dieser Slice setzt dessen Leser voraus.
@@ -87,11 +90,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 Liefer-Punkte:
 
 - [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing werden nach `SPEC-115` Nr. 2 und 8 a geschwärzt, in Headern, Bodies und `$value`; Record und Replay bilden denselben Match-Key; je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
+- [ ] **Kopfzeilen zum Lesen des Bodys** (Auflage V-1; `LH-QA-04`, `LH-FA-14`): Nach `SPEC-115` Nr. 2 wird der Body einer Richtung mit `Content-Encoding` oder `Transfer-Encoding` unter einem Namen mit Leerzeichen am Ende nicht gespeichert; Zeilen 5 und 21 bis 25 je mit gesehener Mutation; Handbuch-Absatz *Header-Name mit Leerzeichen am Ende* und die `*Stand:*`-Sätze in `SPEC-115` Nr. 2 und `SPEC-121` Nr. 5 nachgezogen, mit Zeile der Änderungs-Tabelle.
 - [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Die Sätze zu `#/…` und `#!…` stimmen mit dem Binary, die Folgen aus §1 und die Reste des Fragment-Routings (Sendungen) stehen im Handbuch; in `SPEC-115` sind die `*Stand:*`-Sätze der zwei Regeln (Nr. 2, Nr. 8 a) und die zwei Sätze zum Stand davor („solange … nicht geliefert“, „auch nach dessen Lieferung“) nachgezogen, dazu die Änderungs-Tabelle der Spezifikation.
 
 Ohne Zählung:
 
 - [x] Vertrag in der Spezifikation (Architect, `6dade431`).
+- [x] Vertrag der Auflage V-1 vor ihrem Code (Architect, 2026-11-30): `SPEC-115` Nr. 2, `SPEC-121` Nr. 5, `SPEC-118` und `SPEC-136` *Ungeprüft*; Tabelle, Raster und Pfade des Blocks (§3, §6).
 - [x] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`), der Planner `basis`, `schaetzung` und `marke` (§4).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -118,6 +123,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3; Fix-Runde: Klartext-Klasse im Fragment, Folge eines `Content-Encoding` mit Leerzeichen |
 | `spec/spezifikation.md` | update | `*Stand:*`-Sätze (DoD, Punkt 3); Fix-Runde: `SPEC-115` Nr. 2 und *Ungeprüft*, `SPEC-136` *Ungeprüft* |
 | `docs/plan/planning/offene-entscheidungen.md` | update | Fix-Runde: Frage zur Klartext-Klasse im Fragment (§6 Nr. 6) |
+| `src/hexagon/services/record/header.go`, `ende.go` | update | Auflage V-1: Namen `Content-Encoding` und `Transfer-Encoding` mit Leerzeichen am Ende ergeben in beiden Richtungen eine unbekannte Kette; allein die Namen zählen, nicht die Werte (`werteVon` reicht für eine leere Liste nicht) |
+| `src/hexagon/services/record/kopfname_test.go`, `tests/integration/kopfname_test.go` | update | Auflage V-1: die zwei Tests, die das bisherige Verhalten halten, und der Fall am Prozess (Zeilen 5, 21 bis 25) |
+| `spec/spezifikation.md`, `docs/user/benutzerhandbuch.md` | update | Auflage V-1: Vertrag (Architect), *Stand* und Handbuch-Absatz (Implementer); die Sätze zum Entpacken, zum gepackt gespeicherten `$value` und „Ohne erkannten Typ“ stimmen danach mit `SPEC-115` Nr. 2 |
 
 **Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `harness/vertraege/`, `docs/user/`; Planner beim Start, 2026-11-30, `main` `38f297d0`):
 
@@ -138,7 +146,7 @@ Aussagen-Berührung steht hier gar nicht.
 | 2 | Dasselbe für die acht Header mit Adresse: URL-Regel mit dem Profil dieses Namens; `REDACT_HEADERS` geht vor (Nr. 2, 3) | `TestRedigiereHeaderLeerzeichenURLHeader` (acht Namen, beide Profile) | Profil am Namen mit Leerzeichen bestimmt; Vorrang übersehen | andere |
 | 3 | Der Name bleibt im Ergebnis byte-gleich; `Location` und `Location ` sind zwei Einträge, jeder für sich redigiert; die zweite Anwendung ist gleich (Nr. 2) | `TestRedigiereHeaderLeerzeichenZweiEintraege` | Name getrimmt ausgegeben; Einträge zusammengeführt | andere |
 | 4 | Führendes oder inneres Leerzeichen, ein Name nur aus Leerzeichen, anderer Leerraum am Ende (CR, LF, VT, U+00A0) und `Location https` gleichen keinem Eintrag (Nr. 2) | `TestRedigiereHeaderLeerzeichenRandformen` (aus Bytewerten) | `strings.TrimSpace`; alle Leerzeichen entfernt | andere |
-| 5 | `Content-Type` und `Content-Encoding` mit Leerzeichen gelten nicht als diese Header: ohne erkannten Typ wird der Body nicht gespeichert (Nr. 2) | `TestInhaltstypMitLeerzeichenAmEnde` (`services/record`) | der Vergleich ohne Leerzeichen gilt auch für den Typ | andere |
+| 5 | `Content-Type` mit Leerzeichen am Ende wird nicht gelesen: allein ist der Typ unbekannt und der Body nicht gespeichert, neben einem `Content-Type` ohne Leerzeichen gilt allein dieser (Nr. 2) | `TestInhaltstypMitLeerzeichenAmEnde` (`services/record`; neuer Fall: beide Zeilen nebeneinander, Body gespeichert) | der Vergleich ohne Leerzeichen gilt auch für den Typ | andere |
 | 6 | Antwort eines Upstreams mit `Location : …` und `Set-Cookie : …` in Rohbytes: kein Wert im gespeicherten Austausch (`SPEC-120` Nr. 5) | `TestKopfnameMitLeerzeichenAmEnde` (`tests/integration`, roher TCP-Upstream; Kontrolle: der Austausch ist gespeichert) | Namensvergleich ohne Kürzen | andere |
 | 7 | `#/name=`, `#!name=`, `#!/name=` zählen wie `#name=`, in beiden Profilen; Ende und Ersatz des Werts wie sonst, der Text vor `=` byte-gleich (Nr. 8 a) | `TestURLRegelFragmentRouting` (Beispiele des Vertrags; Präfixe × gelistete Namen × beide Profile) | nur `/` übersprungen; nur `!` übersprungen | andere |
 | 8 | Genau ein `!`, dann ein `/`: `#//`, `#!!`, `#/!`, `#/pfad/`, `%21`, `%2F` und `!` oder `/` hinter `?`, `&`, `;` ändern nichts; ein leerer Rest trifft nie (Nr. 8 a) | `TestURLRegelFragmentRoutingGrenzen` (Generator gegen das Orakel, Alphabet, Prüfgrenze und Parameter-Mengen unter der Tabelle) | ganze Folge aus `!` und `/` übersprungen; Regel auch hinter `?`; „beginnt der Rest noch mit `/`“ entfernt (rot allein mit dem Eintrag `/t`) | andere |
@@ -149,8 +157,11 @@ Aussagen-Berührung steht hier gar nicht.
 | 13 | Request-Body mit der Form: Record und Replay bilden denselben Key, ein anderer Wert trifft; die geänderte Antwort braucht `REPLAY_REDACTED_BODIES=true` (`SPEC-115` Nr. 8 a, Folge) | `TestSchluesselFragmentRouting` (Request-Body durch den Redaktor; `Referer` in `MATCH_VARY_HEADERS`), Fall in `TestRundlaufGeschwaerzterNextLink` | zusätzlicher Vergleich entfernt; Replay redigiert den Request-Body nicht (Rundlauf) | andere |
 | 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `LH-FA-14.a` als Grenze genannten Formen; die Klasse darüber hinaus in Zeile 20) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
 | 20 | Fix-Runde: Hinter `#`, `#!`, `#/`, `#!/` zählt allein der unmittelbar folgende Name; steht anderes davor (Pfad, weitere `/` oder `!`, `%21`, `%2F`, `\`), bleibt der Wert; mit `?`, `&`, `;` oder `#` unmittelbar vor dem Namen wird er ersetzt (Beschreibung in Handbuch und `SPEC-115` *Ungeprüft*; die Klasse ist nur für die Formen in `LH-FA-14.a` als Grenze bestätigt, §6 Nr. 6) | `TestURLRegelFragmentRoutingUnmittelbar` (Formen des Handbuchs; jedes Zwischenstück bis vier der Bausteine `!`, `/`, `s`, `=`, `%21`, `%2f`, `\`: 2801, direkt und mit vier Trennern, beide Profile) | alle `!` und `/` übersprungen; letztes Pfadstück verglichen; `%2F` übersprungen; `\` übersprungen; `?` bzw. `;` beginnt im Fragment keinen Namen | andere |
-| 21 | Fix-Runde: Eine Kopfzeile des Upstreams mit Leerzeichen vor dem `:` erreicht den Client weder beim Aufzeichnen noch beim Abspielen | `TestKopfnameMitLeerzeichenBeimClient` (`tests/integration`: Header mit Adresse, gelisteter, zwei nicht genannte, `Content-Type` und `Content-Encoding`; Kontrolle ohne Leerzeichen in beiden Modi) | der Adapter kürzt den Namen (ganz; ein Leerzeichen); allein der Record-Dienst kürzt; allein die Wiedergabe kürzt | andere |
-| 22 | Fix-Runde: Nach `Content-Encoding` mit Leerzeichen wird nicht entpackt; ein gzip-gepackter JSON-Body wird nicht gespeichert (Handbuch; Abspielen `ODR-E5008` nach dem Vertrag eines nicht gespeicherten Bodys) | `TestInhaltstypMitLeerzeichenAmEnde` (Zeile 5, Fall *Coding*); die übrigen Fälle des Handbuch-Satzes (`deflate`, `$metadata`, `$value`, `$count`) allein an der Probe, siehe *Negative* | Zeile 5 | andere |
+| 21 | Fix-Runde: Eine Kopfzeile des Upstreams mit Leerzeichen vor dem `:` erreicht den Client weder beim Aufzeichnen noch beim Abspielen | `TestKopfnameMitLeerzeichenBeimClient` (`tests/integration`: Header mit Adresse, gelisteter, zwei nicht genannte und `Content-Type` in einem Austausch, der aufgezeichnet und abgespielt wird; Kontrolle ohne Leerzeichen in beiden Modi). Angepasst durch V-1: `Content-Encoding` und `Transfer-Encoding` mit Leerzeichen stehen in einem zweiten Austausch; die Prüfung beim Aufzeichnen bleibt dieselbe, sein Abspielen ist 422 `ODR-E5008` | der Adapter kürzt den Namen (ganz; ein Leerzeichen); allein der Record-Dienst kürzt; allein die Wiedergabe kürzt | andere |
+| 22 | V-1: `Content-Encoding` oder `Transfer-Encoding` mit Leerzeichen oder Tabulatoren am Ende, in Anfrage und Antwort: der Body wird nicht gespeichert, Grund `encoding`, der Strom geht byte-gleich weiter; kein Wert und keine Zeile daneben ändert das (`SPEC-115` Nr. 2, `SPEC-121` Nr. 5) | `TestInhaltstypMitLeerzeichenAmEnde` als Schleife: zwei Namen × ein Leerzeichen, zwei, Tabulator, gemischt × Schreibweise × Werte `identity`, `gzip`, `deflate`, `br`, `chunked`, leer, Kommaliste, zwei Zeilen, leere Liste × beide Richtungen; Body je lesbares JSON (ohne die Regel wäre er gespeichert); dazu korrektes `Content-Encoding: gzip` mit gzip-Body daneben und `Content-Type ` daneben (Grund bleibt `encoding`) | Regel allein für `Content-Encoding`; nur bei Werten außer `identity`; nur ohne korrekte Kopfzeile daneben; Werte statt Namen geprüft; nur ein Zeichen oder allein Leerzeichen gekürzt; nur in der Antwort | andere |
+| 23 | V-1: Die Regel gilt für jeden Body-Weg, auch für einen Body ohne Rohbyte | `TestInhaltstypMitLeerzeichenAmEnde`: Schleife über JSON, `$metadata`, `$value`, `$count`, leeren Antwort-Body und den Request-Body, jeder ohne die Kopfzeile als Kontrolle gespeichert | Regel übersprungen bei `Metadata`, `Zaehlung` oder `Wert`; leerer Body gilt als ohne Body | andere |
+| 24 | V-1: Kein anderer Name löst die Regel aus: die zwei Namen ohne Leerzeichen am Ende (`identity` bleibt gespeichert), führendes oder inneres Leerzeichen, CR, VT, U+00A0 am Ende (aus Bytewerten), `Content-Length `, `Content-Transfer-Encoding `, `Content-Encodings `; Antworten ohne Body nach HTTP (`HEAD`, 204, 304) bleiben `complete` | `TestInhaltstypMitLeerzeichenAmEnde`: Schleife über diese Namen und Fälle | `strings.TrimSpace`; Vergleich als Präfix oder Teilfolge; Regel schon beim Namen ohne Leerzeichen; Exchange ohne Body `failed` | andere |
+| 25 | V-1 am Prozess: ein mit `deflate` gepackter `$value` unter `Content-Encoding : ` und ein `$value` mit Chunk-Rahmen unter `Transfer-Encoding : chunked`, der den Namen `access_token` zerteilt, stehen weder gepackt noch gerahmt in `DATA_DIR`; der Client erhält beim Aufzeichnen die Bytes des Upstreams, das Abspielen ist 422 `ODR-E5008` | neuer Test in `tests/integration/kopfname_test.go` (roher TCP-Upstream; gepackte Bytes aus Bytewerten wie in der Verifikation, `REDACT_QUERY_PARAMS` mit `m`; Kontrolle: der Austausch ist angelegt) | Regel entfernt; allein `Content-Encoding` | andere |
 
 **Orakel der Fragment-Regel** (Architect; ohne Code des Lesers, `AGENTS.md` §3.17):
 
@@ -174,6 +185,8 @@ pfad: src/hexagon/model/export_test.go
 pfad: src/hexagon/services/record/kopfname_test.go
 pfad: tests/integration/kopfname_test.go
 pfad: tests/integration/link_test.go
+pfad: src/hexagon/services/record/header.go
+pfad: src/hexagon/services/record/ende.go
 produktcode: 60
 fakes: 1
 basis: 38f297d0
@@ -182,6 +195,8 @@ marke: 1900
 ```
 
 Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 14 Zeilen `andere`, `produktcode` 60, `fakes` 1 (der rohe Upstream der Zeile 6) ergeben *S* = 1380 und *M* = 1900; keine Schnittfrage. Der Block nennt Dateien und kein Verzeichnis, damit die Messung keine Zeilen eines anderen Slice zählt. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
+
+Auflage V-1 (Architect, 2026-11-30): zwei Pfade ergänzt, beide seit `basis` bisher unverändert. `marke` bleibt, sie steht nach dem ersten Code-Commit fest (`SPEC-128` Nr. 5 c); auch `schaetzung`, `produktcode` und `fakes` bleiben, die gewachsene Tabelle meldet das Gate als Hinweis. Gemessen sind 838 von 1900 Zeilen; die Auflage hat darunter Platz, kein Schnitt.
 
 **Messung beim Handoff** (Implementer, 2026-11-30): 715 Zeilen (Summe aus `git diff --numstat 38f297d0..` über die Dateien des Blocks, Tests eingeschlossen), unter der Marke; `export_test.go` blieb unverändert. Nach der Fix-Runde, gleiche Messung bis `8b061c3f`: 838 Zeilen, unter der Marke.
 
@@ -223,13 +238,16 @@ Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 14 Zeilen `and
 | 21 | allein der Record-Dienst kürzt | ebenda: allein `record` |
 | 21 | allein die Wiedergabe kürzt | ebenda: allein `replay` |
 
-*Probe zu Zeile 22* (Prozess im Test-Container, roher TCP-Upstream, `Content-Encoding : …`): der Client erhält die gepackten Bytes byte-gleich ohne `Content-Encoding`; `gzip` und `deflate` (Stufen 0, 6, 9) bei JSON, `$metadata`, `$value` und `$count`: 24 von 24 nicht gespeichert; `identity`: gespeichert; Abspielen eines gepackten JSON ist 422 `ODR-E5008`, mit und ohne `REPLAY_REDACTED_BODIES=true`. Von 866495 Texten bis drei Zeichen sind mit `deflate` bei Stufe 9 16772 gepackt gültiges UTF-8 (Stufen 1 und 6: keiner); ein solcher `$value` (`~q `) wird gepackt gespeichert und beim Abspielen mit 200 ohne `Content-Encoding` ausgeliefert.
+*Probe zu Zeile 22 in ihrer Fassung vor der Auflage V-1* (Prozess im Test-Container, roher TCP-Upstream, `Content-Encoding : …`): der Client erhält die gepackten Bytes byte-gleich ohne `Content-Encoding`; `gzip` und `deflate` (Stufen 0, 6, 9) bei JSON, `$metadata`, `$value` und `$count`: 24 von 24 nicht gespeichert; `identity`: gespeichert; Abspielen eines gepackten JSON ist 422 `ODR-E5008`, mit und ohne `REPLAY_REDACTED_BODIES=true`. Von 866495 Texten bis drei Zeichen sind mit `deflate` bei Stufe 9 16772 gepackt gültiges UTF-8 (Stufen 1 und 6: keiner); ein solcher `$value` (`~q `) wird gepackt gespeichert und beim Abspielen mit 200 ohne `Content-Encoding` ausgeliefert.
 
 **Negative** (`AGENTS.md` §3.15):
 
 - Prüfgrenze der Zeile 20: Zwischenstücke über vier Bausteine und andere Zeichen als die sieben führt kein Generator (die Menge ist unbeschränkt); Folge: eine Abweichung, die erst eine längere Folge zeigt, bleibt ungesehen.
 - Zeile 21 führt HTTP/1.1; HTTP/2 (Listener mit TLS), `HEAD` und die Modi `mock` und `hybrid` führt kein Fall; Folge: ein Weg, auf dem die Laufzeit den Namen nicht wegließe, bliebe ungesehen.
-- Zeile 22: `deflate`, `$metadata`, `$value`, `$count` und `ODR-E5008` hält für diese Form kein Test (allein die Probe). Ein kurzer, mit `deflate` gepackter `$value`, dessen Bytes gültiges UTF-8 sind, wird gepackt gespeichert (§6 Nr. 7); Grund: die Fix-Runde ändert kein Verhalten; Folge: ein Wert steht gepackt, nicht geschwärzt, im Datenverzeichnis, und der Client erhält beim Abspielen gepackte Bytes ohne Coding.
+- Zeilen 22 bis 24: Leerzeichen und Tabulatoren am Ende führen die Tests bis zwei Zeichen und gemischt, die Menge ist unbeschränkt; ebenso die Menge der Werte und der fremden Namen. Folge: eine Abweichung, die erst eine längere Form zeigt, bleibt ungesehen; die Regel liest keine Werte.
+- Zeile 22, Anfrage: am Prozess entsteht die Form nicht (`net/http` weist sie mit 400 ab, Probe des Architect mit dem Go-Image des `Dockerfile`); ihn führen allein die Tests des Record-Dienstes. Replay, Mock und Hybrid speichern keine Antwort des Upstreams (`SPEC-115` Nr. 2), dort führt kein Fall.
+- Zeile 25 führt HTTP/1.1 ohne TLS; Folge: ein Weg, auf dem die Laufzeit den Namen anders lieferte, bliebe ungesehen.
+- Gepackte Bytes oder Chunk-Rahmen ohne Kopfzeile, die es sagt, werden so gespeichert, wenn sie die Prüfung ihres Typs bestehen (`SPEC-118` *Ungeprüft*); Grund: keine Kopfzeile meldet es; Folge: ein gelisteter Wert darin bleibt unerkannt. Maß: die Klasse ist unbeschränkt.
 
 - Die Bedingung „der Rest ist nicht leer" in `trifftFragment` ist gleichwertig entfernbar (Mutation gesehen grün): kein Eintrag von `REDACT_QUERY_PARAMS` ist leer. Folge: keine.
 - Folgen über der Prüfgrenze des Generators und Einträge außerhalb seiner zwei Mengen führt kein Generator (die Menge ist unbeschränkt); Folge: eine Abweichung, die erst eine längere Folge zeigt, bleibt ungesehen. Länge und Escapes führen die Zeilen 10 und 12.
@@ -274,11 +292,11 @@ dasteht.
 4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../done/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. — **Ausgang:** erledigt (Planner, Closure jenes Slice, dort §6 Nr. 14): die drei Stellen sind berichtigt.
 5. **Wortlaut in `SPEC-115` Nr. 2** (Implementer, 2026-11-30): Der Satz „ein anderer Name … wird nur nach seiner ASCII-Schreibweise mit `Namen` verglichen“ steht unverändert neben *Name mit Leerzeichen am Ende*, der ein solches Ende beim Vergleich auslässt; der Code folgt dem zweiten. — **Ausgang:** erledigt (Implementer in der Fix-Runde nach dem Review, F-2, auf Anweisung des Orchestrators): beide Sätze in `SPEC-115` Nr. 2 nennen den Vergleich ohne Leerzeichen und Tabulatoren am Ende; kein Verhalten geändert.
 6. **Klartext-Formen im Fragment über die bestätigten hinaus** (Review F-1): „Zählen diese Fragment-Formen zur bekannten Grenze (Lastenheft-Wortlaut ergänzen) oder wird gehärtet?“ Betroffen ist ein genannter Name, der nicht unmittelbar hinter `#`, `#!`, `#/`, `#!/`, `?`, `&` oder `;` steht, etwa `#!/seite/name=`, `#seite/name=`, `#!//name=`, `#!/!name=`. Empfehlung des Orchestrators: bekannte Grenze; die allgemeine Genehmigung „deine Empfehlungen sind genehmigt“ gilt hier nicht als Antwort. — **Ausgang:** offen; **Adresse:** der User, zusammen mit Nr. 36 der [offenen Entscheidungen](../offene-entscheidungen.md) zu stellen (dort Nr. 40). Das Lastenheft bleibt bis zur Antwort unverändert.
-7. **Gepackter `$value` nach `Content-Encoding` mit Leerzeichen** (Implementer, Fix-Runde, an der Probe): Sind die mit `deflate` gepackten Bytes gültiges UTF-8 (beobachtet bei sehr kurzen Werten, Stufe 9), speichert der Dienst sie gepackt und spielt sie ohne `Content-Encoding` ab; die Randform ist im Vertrag nicht entschieden, `SPEC-115` Nr. 2 und das Handbuch beschreiben das Verhalten. — **Ausgang:** offen; **Adresse:** Architect (so lassen oder den Body verwerfen), einen Slice schneidet danach der Planner, falls sich das Verhalten ändert.
+7. **Gepackter `$value` nach `Content-Encoding` mit Leerzeichen** (Implementer, Fix-Runde, an der Probe): Sind die mit `deflate` gepackten Bytes gültiges UTF-8 (beobachtet bei sehr kurzen Werten, Stufe 9), speichert der Dienst sie gepackt und spielt sie ohne `Content-Encoding` ab; die Randform ist im Vertrag nicht entschieden, `SPEC-115` Nr. 2 und das Handbuch beschreiben das Verhalten. — Die [Verifikation](../../../reviews/2026-11-30-slice-redaction-restformen-verifikation.md) (V-1) belegt es am Binary als gespeicherten gelisteten Wert, auch ohne Abweisung von `br`. — **Ausgang:** entschieden (2026-11-30): fail-closed schließen, noch in diesem Slice (Entscheidung des Orchestrators nach dem generell genehmigten Vorgehen; Vertrag vom Architect). Der Body wird verworfen bei `Content-Encoding` **und** `Transfer-Encoding` unter einem Namen mit Leerzeichen am Ende, bei jedem Wert (`SPEC-115` Nr. 2). `Transfer-Encoding : chunked` öffnet denselben Weg ohne eigenen Namen in der Liste: `net/http` liest den Namen nicht, der Chunk-Rahmen bleibt im Body und kann `access_token` zerteilen (Probe des Architect an der Laufzeit; am Binary führt es Zeile 25). `Content-Type` und `Content-Length` öffnen ihn nicht (`SPEC-115` Nr. 2, *Entscheidung*). Keine ADR, Lastenheft unverändert, kein Folge-Slice; **Adresse der Umsetzung:** Implementer dieses Slice (§2, dritter Liefer-Punkt; §3, Zeilen 5 und 21 bis 25).
 
 **Risiken** (Ausgang bei der Closure):
 
-- Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; eine Stelle in §3).
+- Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; eine Stelle in §3, durch die Auflage V-1 dazu die Tests der Zeilen 5 und 21).
 - Der zusätzliche Vergleich im Fragment bricht die Wiederholbarkeit zusammen mit der Ausnahme oder dem Namen hinter `;` aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) (dort §6 Nr. 4).
 - Die Menge der Fragment-Schreibweisen ist unbeschränkt; die Härtung deckt die entschiedenen Formen, nicht die Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`).
 - Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
@@ -290,6 +308,7 @@ dasteht.
 |---|---|---|---|---|---|
 | Kopfzeilenname vergleichen | ohne Leerzeichen am Ende wie bisher (`SPEC-115` Nr. 2) | ein Name nur aus Leerzeichen gleicht keinem Eintrag (Nr. 2) | führendes oder inneres Leerzeichen, Kopfzeile ohne Doppelpunkt: unverändert (Nr. 2) | gilt nicht: reine Funktion (Nr. 2) | zweite Anwendung gleich (Nr. 2) |
 | Name im Fragment vergleichen | ohne `=` unverändert (Nr. 8 a) | leerer Rest trifft nie, leerer Wert wird Marker (Nr. 8 a) | `#//`, `%21`, `%2F`, hinter `?`, `&`, `;`: unverändert (Nr. 8 a) | Header: gilt nicht; Body: `SPEC-118` Nr. 7 und 9 (Nr. 8 a) | zweite Anwendung gleich (Nr. 8 e) |
+| Body unter Kopfzeile mit Leerzeichen am Ende aufnehmen (V-1) | Name mit leerer Liste: verworfen; Name ohne Leerzeichen: wie bisher (`SPEC-115` Nr. 2) | leerer Wert und leerer Body: verworfen, `encoding` (Nr. 2) | jeder Wert: verworfen; anderer Name oder anderer Leerraum: Regel greift nicht (Nr. 2) | `encoding` geht jeder Ursache vor, auch dem Abbruch (`SPEC-119` Nr. 9); Weiterleitung unverändert (Nr. 2) | mehrere Zeilen und Schreibweisen: eine genügt (Nr. 2) |
 
 **Zusatztabelle** (Paare und Modi):
 
@@ -301,6 +320,11 @@ dasteht.
 | Name hinter `#` und Name hinter `;` darin (`#/x;t=v`, `#!/t;x=v`) | allein der `;`-Name kürzt nichts; `!` und `/` hinter `;` zählen nicht (`SPEC-115` Nr. 4, 8 a) | Zeile 8 (`;` im Alphabet) |
 | `#/$filter=x;t=v` | `#` setzt keine Ausnahme, auch nicht gekürzt: `;t` wird ersetzt (Nr. 4 (i)) | Golden in `TestURLRegelFragmentRouting`; Mutation: der gekürzte Name setzt die Ausnahme |
 | Header-Name mit Leerzeichen am Ende und Match-Key | kein Nicht-Token-Name geht in den Key ein, in beiden Modi unverändert (Nr. 2) | gilt nicht: der Slice ändert allein den Vergleich der Redaction, nicht die Vary-Folge; eine Anfrage mit solchem Namen weist `net/http` ab |
+| `Content-Encoding : …` neben `Content-Encoding: gzip` | verworfen, `encoding` (`SPEC-115` Nr. 2) | Zeile 22 |
+| `Content-Encoding : …` oder `Transfer-Encoding : …` zugleich mit `Content-Type : …` ohne korrekten Typ | `encoding`, nicht `typ`: in `Tee` entschieden (`SPEC-119` Nr. 6, 9) | Zeile 22 |
+| beide Rahmungs-Namen zugleich | einmal verworfen, `encoding` (Nr. 2) | Zeile 22 (Fall mit beiden) |
+| `record`, Anfrage und Antwort | je Richtung für sich; der Match-Key folgt dem nicht gespeicherten Request-Body (`SPEC-121` Nr. 6) | Zeilen 22, 23 |
+| `replay`, `mock`, `hybrid` | gilt nicht: keine Antwort des Upstreams wird gespeichert, eine solche Anfrage weist `net/http` ab (`SPEC-115` Nr. 2) | Zeile 25 für das Abspielen (422); sonst kein Fall |
 
 ## 7. Closure-Notiz
 
