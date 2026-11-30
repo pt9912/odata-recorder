@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driving/httpodata/server.go`, `anfrage.go` | update | Abweisung nach `SPEC-136` Nr. 4 j, hinter der Prüfung auf angehalten und vor dem Bilden der `Anfrage` |
+| `src/adapters/driving/httpodata/server.go` | update | Abweisung nach `SPEC-136` Nr. 4 j, hinter der Prüfung auf angehalten und vor dem Bilden der `Anfrage`; `anfrage.go` bleibt unverändert |
 | `src/adapters/driving/httpodata/raute_test.go` | neu | Zeilen 14 bis 17 (`LH-QA-04`) |
 | `src/adapters/driving/httpodata/anfrage_test.go`, `klassen_test.go` | update | Bestehende Tests, die `#` bis zum Dienst führen (Leser unten) |
 | `tests/integration/raute_test.go` | neu | Zeile 18 am Prozess: `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach (`LH-QA-04`) |
@@ -133,6 +133,26 @@ Aussagen-Berührung steht hier gar nicht.
 | 17 | `%23` ist kein `#` und geht unverändert weiter; `#` in einem Header-Wert oder im Body ist nicht berührt (Nr. 4 j). Admin-Listener: §6, Zusatztabelle | `TestAnfrageRauteNichtBetroffen` | Prüfung am dekodierten Pfad; Header mitgeprüft | andere |
 | 18 | Am Prozess: nichts an den Upstream, kein Exchange, der Wert in keiner Datei unter `DATA_DIR` und nicht in der Ausgabe des Prozesses, der Replay-Cursor steht, eine Wiederholung gibt dieselbe Antwort bis auf die Korrelations-ID; 400 auch ohne passenden Service (Nr. 4 j) | `TestRauteAmProzess` (`tests/integration`; `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach) | Abweisung erst im Record-Dienst; Prüfung hinter der Zuordnung | andere |
 
+**Umsetzung** (Implementer, 2026-11-30): Die Prüfung ist `strings.Contains(r.RequestURI, "#")` in `bearbeite`, hinter den zwei `defer` der Zulassung, über `schreibeFehlerobjekt`. Die Menge von Zeile 14 ist unbeschränkt; `TestAnfrageRaute` erzeugt sie: jede Folge aus 0 bis 4 Symbolen `#`, `?`, `/`, `a`, `%23` hinter `/` (781 Targets, davon 440 abzuweisen, je Bindung; das Orakel merkt sich beim Erzeugen, ob `#` gewählt wurde), jedes Rohbyte neben `#` (886 Targets), 21 Formen (davon zwei mit 60000 Bytes), 14 Methoden mal 2, 4 Body-Formen. Prüfgrenze (akzeptiertes Negativ): mehr als 4 Symbole sind allein an den zwei langen Targets geführt; Folge: eine Weiche nach Länge oder Folge jenseits davon bliebe unbemerkt. „Am Prozess“ (Zeile 18) heißt `bootstrap.Start` im Testprozess mit der Umgebung eines Betriebs, weil nur dessen Fehlerstrom die Ausgabe des Prozesses trägt (`Build` verwirft sie); der Test fährt nicht das gebaute Binary (akzeptiertes Negativ: die Stufe `e2e`, die es fährt, ändert dieser Slice nicht; Folge: ein Fehler, den allein der Bau des Binary trägt, fiele erst der Probe auf). In `TestAnfragePfad` steht `/a%23b` an der Stelle von `/a#b`; `TestAnfragePfadKlassen` und `TestAnfrageQueryKlassen` nehmen allein `#` aus (1169 und 1179 Formen).
+
+**Zusage · Mutation · roter Test** (Implementer; Mutationen an `server.go`, bei M25 auch an `anfrage.go`, in einem Container ohne Netz mit 4 GiB und 4 CPU, je Lauf unter der Sperre des Hosts, neben einem Verifier-Lauf; Nullprobe grün; alle Klasse `andere`: kein gemeinsamer Zustand, keine Zusage über Nebenläufigkeit und keine Rate). 26 von 26 rot am Adapter-Paket; *A* = `TestAnfrageRaute`, *H* = `TestAnfrageRauteAngehalten`, *T* = `TestAnfrageRauteTelemetrie`, *N* = `TestAnfrageRauteNichtBetroffen`, *P* = `TestRauteAmProzess`.
+
+| Nr. | Zusage | Mutation | rot |
+|---|---|---|---|
+| 14 | Pfad und Query | M01 allein die Query geprüft; M02 allein der Pfad | *A*, *T*, *P* |
+| 14 | `#` am Ende, an jeder Stelle | M03 `#` am Ende übersehen; M08 allein genau ein `#` hinter dem ersten Byte; M07 allein die ersten 1000 Bytes | *A* |
+| 14 | jede Form, jede Methode, jeder Service | M04 allein Targets mit führendem `/`; M06 eine Methode ausgenommen; M13 allein unter `/odata` | *A*; M13 auch *P* |
+| 14 | die Prüfung gilt dem Target, wie gesandt | M09 `r.URL.Fragment`; M12 keine Prüfung; M25 am `#` abschneiden | *A*, *T*, *P* |
+| 14 | Body ungelesen, Dienst ungerufen | M05 Body gelesen; M20 Dienst doch gerufen | *A*; M20 auch *P* |
+| 14 | 400, `ODR-E5006`, Fehlerobjekt, Korrelations-ID | M21 `ODR-E9001`; M22 404; M23 ohne ID | *A*, *T*, *P* |
+| 15 | 503 geht vor | M14 Prüfung vor der Zulassung | *H* |
+| 16 | `CountError` einmal | M15 Zähler fehlt; M16 doppelt | *A*, *T* |
+| 16 | nichts aus dem Target in Span, Antwort, Log | M17 Attribut; M18 Header; M19 Body; M26 Eintrag im Log | *T*; M19 auch *A*, *P*; M26 auch *P* (Ausgabe des Prozesses) |
+| 17 | `%23` bleibt, Header unberührt | M10 Prüfung auch am dekodierten Pfad (*N* allein gefahren und rot); M11 Header mitgeprüft | `TestAnfragePfad`, *N* |
+| 18 | nichts weitergeleitet, gespeichert, bewegt | M24 Prüfung hinter dem Dienst (Exchange und Wert in der Ablage); M25 (6 Anfragen am Upstream, Cursor bewegt) | *P* |
+
+**Probe am gebauten Binary** (Implementer, Stufe `build`, ohne Netz, Upstream im selben Container): `record` mit `?x=1#password=CANARY-RAUTE`, `#` im Pfad, `?#`, `?a=%zz#`, unbekanntem Pfad, absolute-form, opaque, `CONNECT` und `HEAD`: je 400 (`ODR-E5006`; `HEAD` ohne Body), der Upstream erhält nichts, die Session führt allein die 6 gültigen Austausche; `*#…`, `#` im Host oder Port und in der authority-form beantwortet `net/http` mit Klartext-400. `%23` und `#` in einem Header-Wert gehen weiter. `replay` nach Import und Workspace: 400 für `#`, die zwei gültigen Anfragen dazwischen liefern `7` und `8`, keine Anfrage am Upstream. `CANARY` in keiner Datei unter `DATA_DIR` (Suche auf dem Host in der Kopie; Positivkontrolle `OFFEN` gefunden) und in keiner Zeile der Prozesse.
+
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, geprüft und unverändert, 2026-11-30; Teil des Planner: `basis`, `schaetzung`, `marke`):
 
 ```groessenmarke
@@ -147,6 +167,7 @@ fakes: 0
 basis: c13041c5
 schaetzung: 440
 marke: 600
+ueberschreitung: 700 | Allein Testcode über der Marke: der Test am Prozess braucht den Start-Befehl samt Aufzeichnung und Import für den Replay, und die unbeschränkte Menge der Targets steht als Generator mit Formen, Nachbarbytes und Methoden (AGENTS.md §3.17); der Produktcode liegt unter der Erwartung des Architect.
 ```
 
 Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 5 Zeilen `andere`, `produktcode` 40, `fakes` 0 ergeben *S* = 440 und *M* = 600; keine Schnittfrage. Der Block nennt Dateien und kein Verzeichnis, damit die Messung keine Zeilen eines anderen Slice zählt. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
