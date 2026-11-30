@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -38,8 +39,11 @@ const (
 // sicherheitMatrixEnt ist der Wert unter einem Namen aus J in der Entity der Collection, die der Import liest; er ist keine Zelle und steht nirgends.
 const sicherheitMatrixEnt = "MTX-9999-Z"
 
-// sicherheitMatrixSpur ist der Wert der Property des Modells in dieser Entity; er belegt, dass der Import sie trägt.
+// sicherheitMatrixSpur ist der Wert der Property des Modells in dieser Entity.
 const sicherheitMatrixSpur = "SPUR-MTX-ENTITY-Z"
+
+// sicherheitMatrixEntities ist die `entity_count` der Import-Antwort: die eine Entity der Collection der Products (SPEC-041 Nr. 11 d).
+const sicherheitMatrixEntities = 1
 
 func sicherheitMatrixJ() []string {
 	return []string{"password", "passwd", "secret", "client_secret", "access_token", "refresh_token", "api_key"}
@@ -523,7 +527,8 @@ func (l *sicherheitMatrixLauf) nimmAuf(t *testing.T) {
 	l.rec, l.admin = rec, &adminProz{t: t, p: rec, dir: l.data, adresse: adminAdresse, token: strings.TrimSpace(string(tok))}
 }
 
-// uebernimm beendet die Session, importiert sie, legt Workspace und Snapshot an, beendet den Prozess und prüft erneut jede Zelle.
+// uebernimm beendet die Session, importiert sie mit der `entity_count` sicherheitMatrixEntities, legt Workspace und Snapshot an, beendet den Prozess
+// und prüft erneut jede Zelle.
 func (l *sicherheitMatrixLauf) uebernimm(t *testing.T) {
 	t.Helper()
 	admin := l.admin
@@ -533,6 +538,12 @@ func (l *sicherheitMatrixLauf) uebernimm(t *testing.T) {
 		t.Errorf("%d Exchanges in der Liste, erwartet %d", n, len(l.m.austausche))
 	}
 	imp := admin.rufe(201, "POST", "/__admin/imports", `{"import_id":"matrix","service_id":"ref","source_session_ids":["`+l.session+`"]}`)
+	var bericht struct {
+		EntityCount *int `json:"entity_count"`
+	}
+	if err := json.Unmarshal(imp.body, &bericht); err != nil || bericht.EntityCount == nil || *bericht.EntityCount != sicherheitMatrixEntities {
+		t.Errorf("Import: entity_count nicht %d (%v): %s", sicherheitMatrixEntities, err, imp.body)
+	}
 	l.ws = admin.feld(admin.rufe(201, "POST", "/__admin/workspaces", `{"baseline_snapshot_id":"`+admin.feld(imp, "baseline_snapshot_id")+`"}`), "id")
 	admin.rufe(201, "POST", "/__admin/workspaces/"+l.ws+"/snapshots", `{"name":"matrix"}`)
 	admin.rufe(200, "GET", "/__admin/workspaces/"+l.ws+"/snapshots", "")
@@ -565,20 +576,16 @@ func (l *sicherheitMatrixLauf) spieleAb(t *testing.T) {
 	}
 }
 
-// pruefeFolgen durchsucht nach dem Abspielen jede Datei, beide Ströme beider Prozesse und die Antworten. Kontrollen: der Spurwert der importierten
-// Entity steht in einer Antwort oder Datei, eine Antwort des Replay ist 200, und die Suche findet in den Antworten der Verwaltungsschnittstelle und des
-// Replay den Wert einer Zelle Klartext (Pfad in der Liste der Exchanges, Antwort-Body eines abgespielten Austauschs). Den Erfolg des Imports verlangt
-// uebernimm.
+// pruefeFolgen durchsucht nach dem Abspielen jede Datei, beide Ströme beider Prozesse und die Antworten. Kontrollen: eine Antwort des Replay ist 200,
+// und die Suche findet in den Antworten der Verwaltungsschnittstelle und des Replay den Wert einer Zelle Klartext (Pfad in der Liste der Exchanges,
+// Antwort-Body eines abgespielten Austauschs). Den Erfolg und die `entity_count` des Imports verlangt uebernimm.
 func (l *sicherheitMatrixLauf) pruefeFolgen(t *testing.T) {
 	t.Helper()
 	admin, replay := sicherheitStrom{"Antworten der Verwaltungsschnittstelle", l.admin.antworten.Bytes()}, sicherheitStrom{"Antworten des Replay", l.antworten.Bytes()}
-	fund, _, dateien := sicherheitArtefakte(t, l.root)
+	fund, _, _ := sicherheitArtefakte(t, l.root)
 	sicherheitStromFunde(fund, sicherheitStrom{"stderr der Aufnahme", l.rec.fehl.bytes()}, sicherheitStrom{"stdout der Aufnahme", l.rec.aus.bytes()},
 		sicherheitStrom{"stderr des Replay", l.rep.fehl.bytes()}, sicherheitStrom{"stdout des Replay", l.rep.aus.bytes()}, admin, replay)
 	l.m.pruefeLeer(t, "nach dem Abspielen", fund)
-	if !bytes.Contains(replay.b, []byte(sicherheitMatrixSpur)) && !bytes.Contains(dateien, []byte(sicherheitMatrixSpur)) {
-		t.Errorf("der Spurwert der importierten Entity steht in keiner Antwort und keiner Datei")
-	}
 	if l.ok == 0 {
 		t.Errorf("keine Antwort des Replay ist 200")
 	}

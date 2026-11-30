@@ -300,7 +300,7 @@ const (
 
 // klassifiziereBody liest genau einen Content-Type: den Media-Type bis zum ersten `;`, ohne
 // Leerzeichen und Tabulatoren am Rand und ohne Beachtung der ASCII-Schreibweise. JSON auf einem
-// Pfad mit dem Segment `$batch` ist unbekannt (SPEC-118 Nr. 3).
+// Pfad mit einem Teil `$batch` ist unbekannt (SPEC-118 Nr. 3 und 14).
 func klassifiziereBody(ein BodyEingang) bodyTyp {
 	if len(ein.ContentType) != 1 {
 		return bodyUnbekannt

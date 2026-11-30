@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -43,11 +44,14 @@ func pfadSoll(t *testing.T, was string, g ergebnis, aus string, st model.Redacti
 	}
 }
 
-// batchSegmente sind die Schreibweisen des Segments, die treffen, und die, die nicht treffen (SPEC-118 Nr. 3): einmal dekodiert, ohne Beachtung der
-// ASCII-Schreibweise, das ganze Segment.
+// batchSegmente sind die Schreibweisen eines Segments, die treffen, und die, die nicht treffen (SPEC-118 Nr. 3 und 14): ein Teil des bis zu zweimal
+// dekodierten Segments, dessen Vergleichsform ohne Beachtung der ASCII-Schreibweise `$batch` ist.
 func batchSegmente() (treffer, kein []string) {
-	return []string{"$batch", "$BATCH", "$Batch", "$batcH", "%24batch", "%24BATCH", "$bat%63h", "%24%62%61%74%63%68"},
-		[]string{"batch", "$batchx", "x$batch", "$batc", "$batch()", "$batch(1)", "%2524batch", "$batch%zz", "a%2F$batch", "$ba tch", ""}
+	return []string{"$batch", "$BATCH", "$Batch", "$batcH", "%24batch", "%24BATCH", "$bat%63h", "%24%62%61%74%63%68",
+			"%2524batch", "$batch()", "$batch(1)", "$batch;jsessionid=1", "$batch%2F", "x%2F$batch", "a%2F$batch", "x%252F$batch", "$batch%20",
+			"$batch.", "$batch%00", `x\$batch`, "x%5C$batch", "x''%2F$batch"},
+		[]string{"batch", "$batchx", "x$batch", "$batc", "$batch%zz", "$ba tch", "", "%252524batch", "%20$batch", "$batch.x", "$batch,",
+			"Products('x%2F$batch')", "'%2F$batch", "F('%2F$batch%2F')"}
 }
 
 // batchStellen setzt ein Segment an jede Stelle eines Pfades.
@@ -60,7 +64,7 @@ func batchTypen() []string {
 		"application/x+json", "application/vnd.ms.batch+json;x=y"}
 }
 
-// TestRedigiereBodyBatchJSON (I1): JSON auf einem Pfad mit dem Segment `$batch` ist `typ` ohne Ausgabe, gleich ob der Body gültig ist; andere Segmente
+// TestRedigiereBodyBatchJSON (I1, I16): JSON auf einem Pfad mit einem Teil `$batch` ist `typ` ohne Ausgabe, gleich ob der Body gültig ist; andere Pfade
 // lassen die JSON-Redaction, wie sie ist.
 func TestRedigiereBodyBatchJSON(t *testing.T) {
 	treffer, kein := batchSegmente()
@@ -76,7 +80,7 @@ func TestRedigiereBodyBatchJSON(t *testing.T) {
 			}
 		}
 	}
-	if soll := 8 * 9 * 7 * 7; n != soll {
+	if soll := 22 * 9 * 7 * 7; n != soll {
 		t.Errorf("%d Treffer-Fälle, erwartet %d", n, soll)
 	}
 	n = 0
@@ -89,7 +93,7 @@ func TestRedigiereBodyBatchJSON(t *testing.T) {
 			}
 		}
 	}
-	if soll := 11 * 9 * 7; n != soll {
+	if soll := 14 * 9 * 7; n != soll {
 		t.Errorf("%d Fälle ohne Treffer, erwartet %d", n, soll)
 	}
 	// `$batch` zusammen mit einem Geheimnis-Segment bleibt `typ`; ein leerer Pfad trägt keine Regel.
@@ -117,19 +121,33 @@ func TestRedigiereBodyBatchLeerUndMultipart(t *testing.T) {
 	}
 }
 
-// geheimnisSegmente sind die Segmentformen mit der Erwartung, ob sie ab der zweiten Stelle ein Muster treffen (SPEC-118 Nr. 12): einmal dekodiert (ist die
-// Kodierung ungültig, bleibt der Text), dann der Text vor dem ersten `(`, ohne Beachtung der ASCII-Schreibweise, mit den Ausgangswerten und dem eigenen Muster.
-func geheimnisSegmente() map[string]bool {
-	return map[string]bool{
-		"password": true, "passwd": true, "secret": true, "client_secret": true, "access_token": true, "refresh_token": true, "api_key": true,
-		"canary_eigen": true, "PassWord": true, "SECRET": true, "pass%77ord": true, "%70assword": true, "%73ECRET": true, "password()": true,
-		"password(1)": true, "password('x')": true, "password(Id=1)(2)": true, "password%28x": true, "p%61ssword(%FF)": true, "password(%zz)": true,
+// Die Wirkung einer Segmentform (SPEC-118 Nr. 12 und 14).
+const (
+	segmentKein  = iota // kein Teil der Form trifft ein Muster
+	segmentZweit        // die Form ist ein Teil und trifft ab der zweiten Stelle
+	segmentImmer        // die Form trägt zwei Teile, der zweite trifft: auch an erster Stelle
+)
 
-		"pass": false, "passwords": false, "xpassword": false, "(password)": false, "x(password)": false, "%2570assword": false, "password%zz": false,
-		"pass%77ord%": false, "$password": false, "%24password": false, "$value": false, "$count": false, "$metadata": false, "$secret": false,
-		"a%2Fpassword": false, "password ": false, "password.x": false, "password;v=1": false, "token": false, "apikey": false, "Users('password')": false,
-		"%28password": false, "()": false,
+// geheimnisSegmente sind die Segmentformen mit ihrer Wirkung (SPEC-118 Nr. 12 und 14): bis zu zweimal dekodiert (ein ungültiger Durchgang lässt den Text),
+// an `/` und `\` außerhalb von Hochkommas geteilt, je Teil der Text vor dem ersten `(` oder `;` ohne Leer-, Steuerbytes und `.` am Ende, ohne Beachtung der
+// ASCII-Schreibweise, mit den Ausgangswerten und dem eigenen Muster.
+func geheimnisSegmente() map[string]int {
+	formen := map[string]int{}
+	for wirkung, liste := range [][]string{
+		segmentKein: {"pass", "passwords", "xpassword", "(password)", "x(password)", "password%zz", "pass%77ord%", "$password", "%24password", "$value",
+			"$count", "$metadata", "$secret", "password.x", "token", "apikey", "Users('password')", "%28password", "()", "NS.password", "%252570assword",
+			"%20password", "Files('a%2Fpassword')", "Products('x%2F$batch')", "x%2Fpassword%25", "F('%2Fpassword%2F')"},
+		segmentZweit: {"password", "passwd", "secret", "client_secret", "access_token", "refresh_token", "api_key", "canary_eigen", "PassWord", "SECRET",
+			"pass%77ord", "%70assword", "%73ECRET", "password()", "password(1)", "password('x')", "password(Id=1)(2)", "password%28x", "p%61ssword(%FF)",
+			"password(%zz)", "%2570assword", "password;v=1", "password ", "pass%2577ord", "password%20", "password.", "password%00", "password.;x",
+			"%70assword(%25)"},
+		segmentImmer: {"a%2Fpassword", "x%2Fpassword", "x%5Cpassword", `x\password`, "Users(1)%2Fpassword", "x%252Fpassword", "x''%2Fpassword"},
+	} {
+		for _, s := range liste {
+			formen[s] = wirkung
+		}
 	}
+	return formen
 }
 
 // geheimnisPfade setzt das Segment an jede Stelle; zweit sagt, ob es dort ab der zweiten nichtleeren Stelle steht.
@@ -147,16 +165,16 @@ func geheimnisPfade(s string) []struct {
 	}
 }
 
-// TestRedigiereBodyGeheimnisPfad (I3): Segmentform × Stelle, beide Seiten der Position. Ein String unter einem Namen, den kein Muster nennt, wird genau auf
-// einem Geheimnis-Pfad ersetzt.
+// TestRedigiereBodyGeheimnisPfad (I3, I16): Segmentform × Stelle, beide Seiten der Position. Ein String unter einem Namen, den kein Muster nennt, wird genau
+// auf einem Geheimnis-Pfad ersetzt.
 func TestRedigiereBodyGeheimnisPfad(t *testing.T) {
 	formen := geheimnisSegmente()
 	n, treffer := 0, 0
-	for s, trifft := range formen {
+	for s, wirkung := range formen {
 		for _, p := range geheimnisPfade(s) {
 			n++
 			g := pfadLauf(t, p.pfad, `{"v":"S3CR3T"}`)
-			if trifft && p.zweit {
+			if wirkung == segmentImmer || wirkung == segmentZweit && p.zweit {
 				treffer++
 				pfadSoll(t, p.pfad, g, `{"v":"[REDACTED]"}`, model.RedactionApplied, "")
 				continue
@@ -164,9 +182,15 @@ func TestRedigiereBodyGeheimnisPfad(t *testing.T) {
 			pfadSoll(t, p.pfad, g, `{"v":"S3CR3T"}`, model.RedactionNone, "")
 		}
 	}
-	if n != 43*14 || treffer != 20*8 {
-		t.Errorf("%d Fälle mit %d Treffern, erwartet %d und %d", n, treffer, 43*14, 20*8)
+	if n != 62*14 || treffer != 29*8+7*14 {
+		t.Errorf("%d Fälle mit %d Treffern, erwartet %d und %d", n, treffer, 62*14, 29*8+7*14)
 	}
+	// Ob ein Teil leer ist, entscheidet der Teil, nicht seine Vergleichsform; jedes Segment beginnt außerhalb der Hochkommas.
+	pfadSoll(t, "/./password", pfadLauf(t, "/./password", `"S"`), pfadMarker, model.RedactionApplied, "")
+	pfadSoll(t, "/;/password", pfadLauf(t, "/;/password", `"S"`), pfadMarker, model.RedactionApplied, "")
+	pfadSoll(t, "/%2F/password", pfadLauf(t, "/%2F/password", `"S"`), `"S"`, model.RedactionNone, "")
+	pfadSoll(t, "/it's/x%2Fpassword", pfadLauf(t, "/it's/x%2Fpassword", `"S"`), pfadMarker, model.RedactionApplied, "")
+	pfadSoll(t, "/E/%2570assword", pfadLauf(t, "/E/%2570assword", `"S"`), pfadMarker, model.RedactionApplied, "")
 	// Das erste Segment zählt auch dann nicht, wenn ein späteres dasselbe ist; ein späteres trifft.
 	pfadSoll(t, "/secret/secret", pfadLauf(t, "/secret/secret", `"S"`), pfadMarker, model.RedactionApplied, "")
 	pfadSoll(t, "/password(1)/Name", pfadLauf(t, "/password(1)/Name", `"S"`), `"S"`, model.RedactionNone, "")
@@ -491,4 +515,133 @@ func TestRedigiereBodyGeheimnisPfadWiederholung(t *testing.T) {
 	}
 	pfadSoll(t, "schon Marker", pfadLauf(t, "/E/secret", `{"a":"[REDACTED]","b":["[REDACTED]"]}`), `{"a":"[REDACTED]","b":["[REDACTED]"]}`, model.RedactionNone, "")
 	pfadSoll(t, "ohne String", pfadLauf(t, "/E/secret", `{"a":null,"b":[]}`), `{"a":null,"b":[]}`, model.RedactionNone, "")
+}
+
+// pfadSymbol ist ein Baustein des Erzeugers: roh in der Eingabe, zeichen nach der Dekodierung; trennt ist das rohe `/`, das ein neues Segment beginnt.
+type pfadSymbol struct {
+	roh, zeichen string
+	trennt       bool
+}
+
+// pfadSymbole sind die Symbole des Erzeugers mit dem Wort der Regel.
+func pfadSymbole(wort string) []pfadSymbol {
+	return []pfadSymbol{{wort, wort, false}, {"a", "a", false}, {"/", "", true}, {"%2F", "/", false}, {"%252F", "/", false}, {`\`, `\`, false},
+		{"'", "'", false}, {"(", "(", false}, {")", ")", false}, {";", ";", false}, {".", ".", false}, {"%20", " ", false}}
+}
+
+// pfadOrakel liefert die Vergleichsformen der nichtleeren Teile nach dem Wortlaut von SPEC-118 Nr. 14, Zeichen für Zeichen über die dekodierten Symbole.
+func pfadOrakel(folge []pfadSymbol) []string {
+	var formen []string
+	var form strings.Builder
+	leer, ab, innen := true, false, false
+	ende := func() {
+		if !leer {
+			formen = append(formen, strings.TrimRight(form.String(), " ."))
+		}
+		form.Reset()
+		leer, ab = true, false
+	}
+	for _, s := range folge {
+		if s.trennt {
+			ende()
+			innen = false
+			continue
+		}
+		for _, c := range s.zeichen {
+			if (c == '/' || c == '\\') && !innen {
+				ende()
+				continue
+			}
+			if c == '\'' {
+				innen = !innen
+			}
+			leer = false
+			ab = ab || c == '(' || c == ';'
+			if !ab {
+				form.WriteRune(c)
+			}
+		}
+	}
+	ende()
+	return formen
+}
+
+// TestRedigiereBodyPfadErzeuger (I16) fährt jede Folge aus bis zu fünf Symbolen als Rest eines Pfads, an erster und an späterer Stelle, gegen das Orakel,
+// je für die Geheimnis-Regel und die `$batch`-Regel. Prüfgrenze: fünf Symbole.
+func TestRedigiereBodyPfadErzeuger(t *testing.T) {
+	pfade := pfadRegeln(t).Pfade
+	vorspann := [][]pfadSymbol{{{"/", "", true}}, {{"/", "", true}, {"E", "E", false}, {"/", "", true}}}
+	for _, wort := range []string{"password", "$batch"} {
+		symbole := pfadSymbole(wort)
+		n, treffer := 0, 0
+		var fahre func(folge []pfadSymbol)
+		fahre = func(folge []pfadSymbol) {
+			for _, vor := range vorspann {
+				ganz := slices.Concat(vor, folge)
+				var roh strings.Builder
+				for _, s := range ganz {
+					roh.WriteString(s.roh)
+				}
+				formen := pfadOrakel(ganz)
+				var soll, ist bool
+				if wort == "$batch" {
+					soll, ist = slices.Contains(formen, wort), model.BatchPfad(roh.String())
+				} else {
+					soll, ist = len(formen) > 1 && slices.Contains(formen[1:], wort), model.GeheimnisPfad(roh.String(), pfade)
+				}
+				n++
+				if soll {
+					treffer++
+				}
+				if soll != ist {
+					t.Fatalf("%s %q: %v, erwartet %v (Teile %q)", wort, roh.String(), ist, soll, formen)
+				}
+			}
+			if len(folge) < 5 {
+				for _, s := range symbole {
+					fahre(append(slices.Clip(folge), s))
+				}
+			}
+		}
+		fahre(nil)
+		if soll := 2 * (1 + 12 + 144 + 1728 + 20736 + 248832); n != soll || treffer < 10000 || treffer > n-10000 {
+			t.Errorf("%s: %d Pfade mit %d Treffern, erwartet %d", wort, n, treffer, soll)
+		}
+	}
+}
+
+// TestRedigiereBodyPfadBytes (I16) hängt jedes Byte `%XX`-kodiert hinter und vor das Wort, einfach, zweifach und dreifach kodiert: hinten trifft es bei
+// einem Leer- oder Steuerbyte, `.`, `/`, `\`, `(` und `;`, vorn allein bei `/` und `\`; dreifach kodiert trifft keines.
+func TestRedigiereBodyPfadBytes(t *testing.T) {
+	pfade := pfadRegeln(t).Pfade
+	regeln := map[string]func(string) bool{
+		"password": func(p string) bool { return model.GeheimnisPfad(p, pfade) },
+		"$batch":   model.BatchPfad,
+	}
+	n := 0
+	for b := range 256 {
+		hex := fmt.Sprintf("%02X", b)
+		hinten := b <= 0x20 || strings.IndexByte("./\\(;", byte(b)) >= 0
+		vorn := b == '/' || b == '\\'
+		for wort, trifft := range regeln {
+			for _, kod := range []string{"%" + hex, "%25" + hex} {
+				for _, f := range []struct {
+					pfad string
+					soll bool
+				}{{"/E/" + wort + kod, hinten}, {"/E/" + kod + wort, vorn}} {
+					n++
+					if got := trifft(f.pfad); got != f.soll {
+						t.Errorf("%q: %v, erwartet %v", f.pfad, got, f.soll)
+					}
+				}
+			}
+			n++
+			if pfad := "/E/" + wort + "%2525" + hex; trifft(pfad) {
+				t.Errorf("%q trifft dreifach kodiert", pfad)
+			}
+		}
+	}
+	if n != 256*2*5 {
+		t.Errorf("%d Fälle, erwartet %d", n, 256*2*5)
+	}
 }
