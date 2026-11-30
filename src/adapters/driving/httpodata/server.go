@@ -1,6 +1,7 @@
 // Package httpodata ist der Driving Adapter des OData-Listeners: Er bildet jeden HTTP-Request
-// unverändert auf eine inbound.Anfrage ab, ruft den Dienst des Betriebsmodus als Funktionswert
-// und schreibt dessen Antwort oder Fehler als HTTP-Antwort (SPEC-136, LH-FA-01, LH-FA-02.b).
+// ohne rohes `#` im Request-Target unverändert auf eine inbound.Anfrage ab, ruft den Dienst des
+// Betriebsmodus als Funktionswert und schreibt dessen Antwort oder Fehler als HTTP-Antwort; eine
+// Anfrage mit `#` weist er ab (SPEC-136, LH-FA-01, LH-FA-02.b, LH-QA-04).
 package httpodata
 
 import (
@@ -10,6 +11,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -114,8 +116,8 @@ func New(k Konfig) (*Server, error) {
 		},
 		ConnState: s.merkeZustand,
 		ErrorLog:  log.New(io.Discard, "", 0),
-		// Jeder Request geht an Verarbeiten, auch `OPTIONS *` (SPEC-136 Nr. 2, 4c): der Server
-		// ruft dafür den Handler.
+		// `OPTIONS *` geht wie jeder Request an den Handler und von dort an Verarbeiten
+		// (SPEC-136 Nr. 2, 4c).
 		DisableGeneralOptionsHandler: true,
 	}
 	return s, nil
@@ -294,9 +296,9 @@ func (s *Server) verlasse() {
 }
 
 // bearbeite ist der Ablauf je Request (SPEC-136 Nr. 3): Korrelations-ID, Beginn des Gesamtspans,
-// Zulassung, Anfrage, Dienst, Antwort oder Fehler; der Span endet vor WriteHeader, ohne Antwort
-// beim Verlassen des Handlers (SPEC-294 Nr. 3), und zwar vor dem Abzug aus dem Zähler der laufenden
-// Handler (SPEC-294 Nr. 7 f).
+// Zulassung, Abweisung eines rohen `#` im Request-Target (SPEC-136 Nr. 4 j), Anfrage, Dienst,
+// Antwort oder Fehler; der Span endet vor WriteHeader, ohne Antwort beim Verlassen des Handlers
+// (SPEC-294 Nr. 3), und zwar vor dem Abzug aus dem Zähler der laufenden Handler (SPEC-294 Nr. 7 f).
 func (s *Server) bearbeite(w http.ResponseWriter, r *http.Request) {
 	// Der Request-Body bleibt auf jedem Pfad bis Close lesbar (SPEC-136 Nr. 3, 4h); mit Vollduplex
 	// verwirft net/http den ungelesenen Rest beim ersten Schreiben nicht. HTTP/1 kennt keinen Fehlerfall.
@@ -311,6 +313,12 @@ func (s *Server) bearbeite(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.verlasse()
 	defer sp.ende()
+	// Geprüft ist das Target, wie der Client es sandte: `%23` ist kein `#`. Vor dem Bilden der
+	// Anfrage: der Body bleibt ungelesen und Verarbeiten ungerufen (LH-QA-04).
+	if strings.Contains(r.RequestURI, "#") {
+		schreibeFehlerobjekt(w, r, id, sp, model.CodeE5006, http.StatusBadRequest)
+		return
+	}
 	antwort, err := s.verarbeiten(ctx, anfrageAus(r, id))
 	if err != nil {
 		schreibeFehler(w, r, id, sp, antwort, err)

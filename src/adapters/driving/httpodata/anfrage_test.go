@@ -126,9 +126,10 @@ func TestAnfrageMethode(t *testing.T) {
 	}
 }
 
-// A4: Pfad ist das Target bis zum ersten ?, byte-gleich.
+// A4: Pfad ist das Target bis zum ersten ?, byte-gleich. Ein Target mit rohem `#` erreicht den Dienst
+// nicht (TestAnfrageRaute, SPEC-136 Nr. 4 j).
 func TestAnfragePfad(t *testing.T) {
-	formen := []string{"/", "/a", "/a/", "//a", "/a/./b", "/a/../b", "/a%2Fb", "/a%2fb", "/%41", "/a%20b", "/a;x=1", "/a#b", "/\xC3\xA4"}
+	formen := []string{"/", "/a", "/a/", "//a", "/a/./b", "/a/../b", "/a%2Fb", "/a%2fb", "/%41", "/a%20b", "/a;x=1", "/a%23b", "/\xC3\xA4"}
 	if len(formen) != 13 {
 		t.Fatalf("Zahl der Pfad-Formen = %d, erwartet 13", len(formen))
 	}
