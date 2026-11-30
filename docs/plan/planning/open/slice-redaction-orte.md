@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `LH-FA-14.a` und `LH-FA-01.a` in der Spezifikation · `SPEC-045` und `SPEC-046` (Matrix der Replayfähigkeit, Capture) · `SPEC-118` Nr. 3, 12 (`$batch`, Geheimnis-Pfad) · `SPEC-119`, `SPEC-121` Nr. 5, `SPEC-135` Nr. 7 (Aufrufer) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-redaction-orte)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
