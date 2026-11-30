@@ -401,7 +401,7 @@ Reguläre Logs enthalten weder Query-Strings noch Bodies noch Header-Werte.
 
 Das gilt für aufgezeichnete Austausche; Werte, die ein Client in den Modi `mock` und `hybrid` selbst schreibt, erfasst sie nicht (`SPEC-053`).
 Bestehende Datenverzeichnisse schreibt der Recorder nicht um: sie behalten, was sie tragen, und werden neu aufgezeichnet.
-*Stand:* nicht geliefert ist die Regel aus `SPEC-118` Nr. 13.
+*Stand:* nicht geliefert sind die Regel aus `SPEC-118` Nr. 13 und der Name hinter `;` (`SPEC-115` Nr. 4).
 
 **Bestätigte Klartext-Grenzen** (Entscheidung des fachlichen Owners vom 2026-11-30; im Lastenheft unter Out-of-Scope von `LH-FA-14`). Ein Geheimnis an diesen Stellen wird im Klartext gespeichert, auch wenn es dasselbe Geheimnis ist, das an anderer Stelle geschwärzt wird; es gehört nicht in aufgezeichnete Anfragen und Antworten, oder der Betreiber zeichnet sie nicht auf.
 
