@@ -1,6 +1,6 @@
 # ADR-0033: Der Lauf der Gegenproben exportiert kein Image; das Soll von 120 s bleibt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-30
 
@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--portabilität-und-reproduzierbarkeit), [ADR-0005](0005-gegenproben-ausserhalb-der-gate-kette.md), [ADR-0013](README.md)
 
-**Supersedes:** [ADR-0013](README.md), wirksam erst mit `Accepted`; bis dahin gilt sie unverändert.
+**Supersedes:** [ADR-0013](README.md)
 
 **Schärft:** [`SPEC-102`](../../../harness/vertraege/SPEC-102-gegenproben.md)
 
@@ -50,13 +50,12 @@ Die Einzelregeln stehen in `SPEC-102`.
 | Option | Pro | Contra |
 |---|---|---|
 | A — Soll auf 240 s anheben, Lauf unverändert | keine Änderung an der Gate-Kette; der Wert ruht auf Messungen (Maximum 215 s, Zuschlag rund 12 %) | rund 54 s je Lauf bleiben ohne Gegenwert; ein Soll beim Doppelten meldet ein Wachsen der Fälle erst spät |
-| **B — kein Export, Soll bleibt 120 s (empfohlen)** | eine Zeile in `harness/mk/gegenproben.mk`; spart rechnerisch 53 bis 62 s je Lauf; kein Wert steigt, nichts wird gelockert | die Ersparnis ist gerechnet; ein Lauf, der `pruefung` neu baut, kann über 120 s bleiben (oberster gerechneter Wert 153 s) und zählt dann neu |
+| **B — kein Export, Soll bleibt 120 s (gewählt)** | eine Zeile in `harness/mk/gegenproben.mk`; spart rechnerisch 53 bis 62 s je Lauf; kein Wert steigt, nichts wird gelockert | die Ersparnis ist gerechnet; ein Lauf, der `pruefung` neu baut, kann über 120 s bleiben (oberster gerechneter Wert 153 s) und zählt dann neu |
 | C — kein Export und Soll auf 180 s | deckt auch den obersten gerechneten Wert mit Abstand | der neue Wert ruht auf einer Rechnung, nicht auf einem Lauf; dieselbe Änderung wie B, dazu eine Lockerung, deren Bedarf offen ist |
 | D — Fälle beschleunigen (mehr speicherschwere Fälle zugleich oder die Stufe aufteilen) | träfe den Schritt mit den Fällen, den größten Posten | mehr Fälle zugleich nimmt den Schutz des Arbeitsspeichers zurück, den die *Begrenzung* in `SPEC-102` gibt; weder Ersparnis noch Speicherbedarf sind gemessen; eigener Umbau mit Tests |
 | E — nichts tun | kein Aufwand | der Trigger bliebe ohne Antwort, jeder Lauf meldet weiter ein gerissenes Soll |
 
 **Empfehlung: B.** B ist die kleinste Änderung, die die Wanduhr senkt, und lässt die Frage nach einem höheren Wert für Läufe offen, die gemessen statt gerechnet sind.
-Wählt der User A oder C, wird dieser Entwurf vor `Accepted` auf diese Option umgeschrieben.
 
 ## Konsequenzen
 
@@ -86,3 +85,4 @@ Oder: die Frist je Fall reißt in einem gültigen Lauf: Befund an den Planner, k
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-30 | Proposed | Architect, nach dem dritten gültigen Lauf über dem Soll |
+| 2026-11-30 | Accepted | Entscheidung des Users (Option B) |

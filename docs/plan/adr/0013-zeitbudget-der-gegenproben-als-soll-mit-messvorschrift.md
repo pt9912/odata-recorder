@@ -1,6 +1,6 @@
 # ADR-0013: Das Zeitbudget der Gegenproben ist ein Soll mit Messvorschrift; die Frist je Fall bleibt die einzige Schwelle
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md)
 
 **Datum:** 2026-11-08
 
@@ -74,3 +74,4 @@ Oder: die Frist je Fall reißt in einem gültigen Lauf (Last unter der Grenze): 
 |---|---|---|
 | 2026-11-08 | Proposed | Architect, Auftrag zu den offenen Punkten aus [`welle-mock-results`](../planning/done/welle-mock-results.md) |
 | 2026-11-08 | Accepted | Entscheidung des Users (Option B) |
+| 2026-11-30 | Superseded | [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md), Entscheidung des Users |

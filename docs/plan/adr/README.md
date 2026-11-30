@@ -17,11 +17,11 @@
 | [ADR-0010](0010-groesse-der-guide-dateien-als-gate.md) | Größe der Guide-Dateien als Gate, Grenze auf dem Ist-Stand | Accepted | `LH-QA-06` |
 | [ADR-0011](0011-versionierter-adapter-fuer-odata-v2.md) | Versionierter Adapter für OData V2: versionsneutrale Ports, Implementierung je Version, ein Satz je Service | Accepted | `LH-FA-17`, `LH-RB-01`, `LH-QA-05` |
 | [ADR-0012](0012-pruefpakete-unter-tests-als-eigene-schicht-des-architektur-gates.md) | Prüfpakete unter tests/ als eigene Schicht des Architektur-Gates | Accepted | `LH-QA-06` |
-| [ADR-0013](0013-zeitbudget-der-gegenproben-als-soll-mit-messvorschrift.md) | Zeitbudget der Gegenproben als Soll mit Messvorschrift, Frist je Fall bleibt die Schwelle | Accepted | `LH-QA-06` |
+| [ADR-0013](0013-zeitbudget-der-gegenproben-als-soll-mit-messvorschrift.md) | Zeitbudget der Gegenproben als Soll mit Messvorschrift, Frist je Fall bleibt die Schwelle | Superseded by [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md) | `LH-QA-06` |
 | [ADR-0030](0030-eingecheckte-gate-staempel-mit-voller-gegenprobe.md) | Je Gate ein eingecheckter Stempel über seine Eingaben, `make gates-voll` als Gegenprobe | Proposed | `LH-QA-06` |
 | [ADR-0031](0031-arbeitscontainer-mit-eigenem-daemon-privilegiert-unter-festen-limits.md) | Arbeitscontainer: privilegiert mit eigenem Docker-Daemon, feste Limits, eigenes Netz, kein Zugriff auf Daemon und Dateien des Hosts | Accepted | `LH-QA-06`, `LH-RB-03` |
 | [ADR-0032](0032-schluesselverwaltung-des-arbeitscontainers.md) | Schlüsselverwaltung des Arbeitscontainers: Entwickler erzeugt das Paar, Host-Schlüssel stabil im Zustand, Dienst nur auf der Schleife des Hosts | Accepted | `LH-RB-04`, `LH-RB-03` |
-| [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md) | Gegenproben ohne Image-Export, das Soll von 120 s bleibt (löst mit `Accepted` ADR-0013 ab) | Proposed | `LH-QA-06` |
+| [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md) | Gegenproben ohne Image-Export, das Soll von 120 s bleibt (ersetzt [ADR-0013](0013-zeitbudget-der-gegenproben-als-soll-mit-messvorschrift.md)) | Accepted | `LH-QA-06` |
 
 ## Konventionen
 
