@@ -167,7 +167,7 @@ fakes: 0
 basis: c13041c5
 schaetzung: 440
 marke: 600
-ueberschreitung: 700 | Allein Testcode über der Marke: der Test am Prozess braucht den Start-Befehl samt Aufzeichnung und Import für den Replay, und die unbeschränkte Menge der Targets steht als Generator mit Formen, Nachbarbytes und Methoden (AGENTS.md §3.17); der Produktcode liegt unter der Erwartung des Architect.
+ueberschreitung: 800 | Allein Testcode über der Marke: der Test am Prozess braucht den Start-Befehl samt Aufzeichnung und Import für den Replay, und die unbeschränkte Menge der Targets steht als Generator mit Formen, Nachbarbytes und Methoden (AGENTS.md §3.17); der Produktcode liegt unter der Erwartung des Architect.
 ```
 
 Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 5 Zeilen `andere`, `produktcode` 40, `fakes` 0 ergeben *S* = 440 und *M* = 600; keine Schnittfrage. Der Block nennt Dateien und kein Verzeichnis, damit die Messung keine Zeilen eines anderen Slice zählt. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
@@ -207,6 +207,8 @@ dasteht.
 2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Der Architect verlangt keine (2026-11-30).
 3. **Messung der Größenmarke von [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
 4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../open/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
+
+5. **Offene Verbindung nach der Abweisung bei ungelesenem Body** (Implementer, 2026-11-30, gemessen am Adapter): bei chunked mit `Expect: 100-continue` und nicht gesendetem Body kommt die 400 sofort an, die Verbindung bleibt bis zum Trennen des Clients offen (bei `Content-Length` mit `Expect` schließt sie sofort). Das ist Verhalten von `net/http` wie bei der Antwort 503; *Ungeprüft* von `SPEC-136` nennt es allein für jene. — **Ausgang:** offen; **Adresse:** der Architect (ob *Ungeprüft* die Abweisung nach Nr. 4 j mitnennt); am Code ändert sich nichts.
 
 **Risiken** (Ausgang bei der Closure):
 

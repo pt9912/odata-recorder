@@ -10,9 +10,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
@@ -204,6 +206,32 @@ func pruefeRauteMethoden(t *testing.T) {
 	}
 }
 
+// ersteAntwort sendet die Bytes und liefert, was bis zum Ende der ersten Antwort ankam. Es wartet
+// nicht auf das Ende der Verbindung: bei ungelesenem Body hält net/http sie offen, bis der Client
+// trennt (SPEC-136 Ungeprüft).
+func ersteAntwort(t *testing.T, addr string, gesendet []byte) []byte {
+	t.Helper()
+	c, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+	if _, err := c.Write(gesendet); err != nil {
+		t.Fatal(err)
+	}
+	var roh bytes.Buffer
+	resp, err := http.ReadResponse(bufio.NewReader(io.TeeReader(c, &roh)), nil)
+	if err != nil {
+		t.Fatalf("keine Antwort: %v (%q)", err, roh.Bytes())
+	}
+	if _, err := io.ReadAll(resp.Body); err != nil {
+		t.Fatalf("Body der Antwort: %v", err)
+	}
+	_ = resp.Body.Close()
+	return roh.Bytes()
+}
+
 // pruefeRauteBody hält, dass der Body ungelesen bleibt: ohne `100 Continue` bei Expect, und am
 // Handler ohne Verbindung ohne einen Aufruf von Read.
 func pruefeRauteBody(t *testing.T) {
@@ -219,7 +247,7 @@ func pruefeRauteBody(t *testing.T) {
 	}
 	for _, f := range faelle {
 		u := neuUmgebung(t, "record", nil)
-		roh := u.roh(t, append(zeile("POST", "/p#x", f.kopf...), f.body...))
+		roh := ersteAntwort(t, u.addr, append(zeile("POST", "/p#x", f.kopf...), f.body...))
 		if bytes.Contains(roh, []byte("100 Continue")) {
 			t.Errorf("%s: der Adapter las den Body: %q", f.name, roh)
 		}
