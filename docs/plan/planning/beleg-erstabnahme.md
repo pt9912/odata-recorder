@@ -87,6 +87,7 @@ Keine dieser Formen ist als Grenze anerkannt; sie werden behoben (nächster Absa
 - Core-Dumps, Swap, Diagnose-Dumps und Body-Logging in Middleware als Pflicht des Betreibers (2026-11-27 und 2026-11-28).
 - Als dokumentierte Grenze bewusst Klartext (2026-11-30): **Pfad und Schlüssel** (Datenbank und Admin-API), **`$filter`**, **Freitext**, **nicht gelistete Namen**, dazu aus der URL-Regel eine **URL kodiert in einer anderen URL**, eine **URL in einem Mitgliedsnamen** und eine **Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes**. Der Eintrag steht in `LH-FA-14.a` (Architect) und seit Lastenheft 0.12.0 unter Out-of-Scope von `LH-FA-14`, mit Bezugnahme bei `LH-QA-04`. Das Handbuch nennt den Pfad im Kapitel *Aufzeichnen und Wiedergeben*, das Kapitel *Schutz der Daten* nicht.
 - Ebenso bewusst Klartext (2026-11-30, seit Lastenheft 0.13.0): `$search`, `$apply`, Parameter-Alias, Alias aus `$compute`, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14); keiner der Härtungs-Slices ändert an ihnen etwas.
+- Ebenso bewusst Klartext (2026-11-30, seit Lastenheft 0.14.0): Feldname mit Namensraum in der Adresse, Antwort eines asynchronen `$batch`, Schreibweisen, die erst der Zieldienst deutet; in den `$batch`-Fällen samt Anmelde-Kopfzeilen und Sitzungs-Cookies der Teile ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 20).
 
 **Nicht bestätigt**, dem Owner nicht vorgelegt, in der Spezifikation unter *Ungeprüft* und nicht im Lastenheft
 
@@ -119,7 +120,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 **Zuerst: die Redaction**
 
 - `LH-QA-04` und `LH-FA-14` sind verletzt (Abschnitt *Redaction*). Der Owner hat entschieden, die Härtung (A und B) vor `Accepted` zu liefern (User, 2026-11-30); bis dahin steht `Accepted` nicht an.
-- Die ihm genannten Klartext-Grenzen hat er anerkannt; sie stehen seit Lastenheft 0.13.0 vollständig unter Out-of-Scope von `LH-FA-14`. Nicht vorgelegte Reste: Abschnitt *Redaction*, *Nicht bestätigt*.
+- Die ihm genannten Klartext-Grenzen hat er anerkannt; sie stehen seit Lastenheft 0.14.0 vollständig unter Out-of-Scope von `LH-FA-14`. Nicht vorgelegte Reste: Abschnitt *Redaction*, *Nicht bestätigt*.
 
 **Was die Entscheidung bewirkt**
 
