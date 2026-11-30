@@ -79,22 +79,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **`#` im Request-Target** (`LH-QA-04`, `LH-FA-14`): Abweisung nach `SPEC-136` Nr. 4 j, am Adapter und am laufenden Prozess belegt (nichts weitergeleitet, nichts gespeichert, kein Cursor bewegt); je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
-- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` und `make katalog-check` grün: Die zwei Zeilen zu `ODR-E5006` nennen das rohe `#` und die Abhilfe `%23`; die Sätze zum alten Verhalten sind nachgezogen: `SPEC-136` (Nr. 2 *Stand*, Nr. 4 i letzter Satz, Nr. 4 j *Stand*, *Ungeprüft*), `SPEC-294` (Nr. 5 und 7 a *Stand*), die Zeile zu `SPEC-067` und die zwei Sätze „den `net/http` liefert“ in `SPEC-121` und `SPEC-135` (der Adapter reicht `#` nicht mehr weiter; der Vertrag der Dienste bleibt).
+- [x] **`#` im Request-Target** (`LH-QA-04`, `LH-FA-14`): Abweisung nach `SPEC-136` Nr. 4 j, am Adapter und am laufenden Prozess belegt (nichts weitergeleitet, nichts gespeichert, kein Cursor bewegt); je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
+- [x] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` und `make katalog-check` grün: Die zwei Zeilen zu `ODR-E5006` nennen das rohe `#` und die Abhilfe `%23`; die Sätze zum alten Verhalten sind nachgezogen: `SPEC-136` (Nr. 2 *Stand*, Nr. 4 i letzter Satz, Nr. 4 j *Stand*, *Ungeprüft*), `SPEC-294` (Nr. 5 und 7 a *Stand*), die Zeile zu `SPEC-067` und die zwei Sätze „den `net/http` liefert“ in `SPEC-121` und `SPEC-135` (der Adapter reicht `#` nicht mehr weiter; der Vertrag der Dienste bleibt).
 
 Ohne Zählung:
 
 - [x] Vertrag in der Spezifikation (Architect, `6dade431`).
 - [x] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`) geprüft; weicht er ab, rechnet der Planner `schaetzung` und `marke` neu (§6, offene Entscheidung 1).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün (Verifikation am Stand `fe690f64`; Grenze in §7, *Gates*).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure).
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -153,6 +153,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Nach dem Review: die Ausgabe des Prozesses** (Implementer, 2026-11-30; Mutationen im Zweig der Abweisung von `server.go`, ein Container ohne Netz und Mount mit 4 GiB und 4 CPU unter der Sperre des Hosts; Nullprobe grün, *P* fünfmal; Klasse `andere`). Menge: Wege eines Schreibens in die Standardströme × Teil des Targets. 10 von 10 rot an *P* allein mit der Meldung „die Ausgabe des Prozesses nennt den Wert“: `os.Stderr`, `log.Default()`, `fmt.Println`, `slog.Info`, `println`, `os.Stdout`, `syscall.Write` auf 1 und auf 2, `log.Print` allein der Query, allein des Pfads. Dazu rot: Standardausgabe nicht durchsucht (Beleg `=== RUN` fehlt), Standard-Log erreicht die Fehlerausgabe nicht (Beleg der Probe-Zeile fehlt).
 
+**Nach der Verifikation: Achse Methode am Prozess** (Planner, Closure; `2026-11-30-slice-redaction-raute-verifikation` V-1; kein Code geändert). Akzeptiertes Negativ: `TestRauteAmProzess` sendet am Prozess allein `GET` und `POST`, 2 der 14 Methoden, die `TestAnfrageRaute` am Adapter führt. Grund: die Prüfung und der Zweig der Abweisung unterscheiden keine Methode, und die Probe der Verifikation fand mit `HEAD`, `DELETE` und `OPTIONS` nichts in den Ausgaben der Prozesse. Ungefangene Klasse: ein Schreiben in die Standardströme, das an einer der 12 übrigen Methoden hängt (gesehen an `HEAD` ins Standard-Log: Adapter-Paket und Prozess-Test grün, 1 von 1 gefahren). Folge: ein solches Schreiben brächte das Request-Target unbemerkt in die Ausgabe des Prozesses.
+
 **Probe am gebauten Binary** (Implementer, Stufe `build`, ohne Netz, Upstream im selben Container): `record` mit `?x=1#password=CANARY-RAUTE`, `#` im Pfad, `?#`, `?a=%zz#`, unbekanntem Pfad, absolute-form, opaque, `CONNECT` und `HEAD`: je 400 (`ODR-E5006`; `HEAD` ohne Body), der Upstream erhält nichts, die Session führt allein die 6 gültigen Austausche; `*#…`, `#` im Host oder Port und in der authority-form beantwortet `net/http` mit Klartext-400. `%23` und `#` in einem Header-Wert gehen weiter. `replay` nach Import und Workspace: 400 für `#`, die zwei gültigen Anfragen dazwischen liefern `7` und `8`, keine Anfrage am Upstream. `CANARY` in keiner Datei unter `DATA_DIR` (Suche auf dem Host in der Kopie; Positivkontrolle `OFFEN` gefunden) und in keiner Zeile der Prozesse.
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, geprüft und unverändert, 2026-11-30; Teil des Planner: `basis`, `schaetzung`, `marke`):
@@ -209,17 +211,19 @@ dasteht.
 
 1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks.** — **Ausgang:** entschieden (Architect, 2026-11-30): bestätigt, der Code kann beginnen. Keine ADR (eine Eingaberegel eines Adapters, getragen von `SPEC-136` Nr. 4 j). Block und Zahl der Zeilen unverändert, der Planner rechnet nicht neu. Geschärft: `SPEC-136` Nr. 2 (Ausnahme zu „jeder Request geht an `Verarbeiten`“) und Nr. 4 j (welche Formen den Handler erreichen; gelesen in `net/url` und `net/http` des gepinnten Go-Image, nicht gemessen: Zeile 14 belegt es), `SPEC-294` Nr. 5 und 7 a (die Abweisung als Weg mit Fehlerobjekt neben den vierzehn), Zeilen 14, 16 und 18. Die Prüfung liegt in `bearbeite` hinter den zwei `defer` der Zulassung und schreibt über `schreibeFehlerobjekt`; der Adapter ist in `src/bootstrap/wurzel.go` an einer Stelle für alle Modi gebaut.
 2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Der Architect verlangt keine (2026-11-30).
-3. **Messung der Größenmarke von [slice-redaction-body-links](../done/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`; eine Messung nach dem Merge dieses Slice hätte `tests/integration/raute_test.go` mitgezählt. — **Ausgang:** entfallen: jene Messung liegt vor dem Merge dieses Slice (dort §7 *Größe*).
-4. **Adresse der Sendung (c) beim Geber:** (c) liegt hier und nicht bei [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), das sie ausschließt (`AGENTS.md` §3.13). — **Ausgang:** erledigt (Planner, Closure von [slice-redaction-body-links](../done/slice-redaction-body-links.md), dort §6 Nr. 14).
+3. **Messung der Größenmarke von [slice-redaction-body-links](../done/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`; eine Messung nach dem Merge dieses Slice hätte `tests/integration/raute_test.go` mitgezählt. — **Ausgang:** entfallen: jene Messung liegt vor dem Merge dieses Slice (dort §7 *Größe*). Bei der Closure bestätigt (Planner): sie misst bis `2c99d1ae`, und weder dieser Stand noch der Merge `38f297d0` trägt `tests/integration/raute_test.go`.
+4. **Adresse der Sendung (c) beim Geber:** (c) liegt hier und nicht bei [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), das sie ausschließt (`AGENTS.md` §3.13). — **Ausgang:** erledigt (Planner, Closure von [slice-redaction-body-links](../done/slice-redaction-body-links.md), dort §6 Nr. 14). Bei der Closure dieses Slice bestätigt (Planner).
 
 5. **Offene Verbindung nach der Abweisung bei ungelesenem Body** (Implementer, 2026-11-30, gemessen am Adapter, Body nicht gesendet): die 400 kommt sofort an. Ohne `Connection: close` des Clients bleibt die Verbindung bei `Content-Length: 5` und bei chunked offen, je mit und ohne `Expect: 100-continue`; sendet der Client `Connection: close`, schließt sie bei `Content-Length` und bleibt bei chunked offen. Das ist Verhalten von `net/http` wie bei der Antwort 503 und, nach dem Review, bei 404 `ODR-E5005`. — **Ausgang:** erledigt (Fix-Runde): *Ungeprüft* von `SPEC-136` nennt die 400 beim Satz zur 503; am Code ändert sich nichts.
 
+6. **`target` des Fehlerobjekts bei `ODR-E5006`** (Nebenbefund des Implementers, von der Closure eingetragen): das Fehlerobjekt nennt als `target` auch im Modus `record` den Wert `replay`, weil `SPEC-109` Nr. 2 das `target` je Code und nicht je Modus festlegt; so antwortet dort schon die ungültige Kodierung bei `MATCH_INVALID_ENCODING=reject`. Der Code folgt dem Vertrag. — **Ausgang:** offen; **Adresse:** Architect ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 38). Keine Bedingung für das Release (Empfehlung des Orchestrators; vom Planner geprüft: das Lastenheft nennt das `target` dieses Fehlerobjekts nicht, und Klasse, Status und Code nach `LH-QA-05` sind davon unberührt).
+
 **Risiken** (Ausgang bei der Closure):
 
-- Ein Client sendet `#` unkodiert (etwa in einem Literal von `$filter`) und erhält in `replay` oder `mock` 400, wo er bisher eine Antwort bekam.
-- Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; drei Tests in §3).
-- Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
-- Der Merge mit `slice-redaction-body-links` löst einen Textkonflikt in Handbuch oder Spezifikation falsch auf; wer zuletzt merged, prüft beide Sätze und fährt `make gates`.
+- Ein Client sendet `#` unkodiert (etwa in einem Literal von `$filter`) und erhält in `replay` oder `mock` 400, wo er bisher eine Antwort bekam. — **Ausgang:** weiter offen. Das Verhalten ist gebaut, vom Owner entschieden und im Handbuch samt Abhilfe `%23` genannt; ob und wie oft ein Client echter Dienste `#` unkodiert sendet, misst kein Lauf. Register: `BEO-REPO/mass-einer-haertungsfolge-ungemessen`.
+- Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; drei Tests in §3). — **Ausgang:** entfallen: in den angepassten Tests wechselt allein `#` die Seite, die Zahlen der Formen sinken um genau ein Byte und werden vom Test selbst geprüft, und eine zu weite Abweisung macht beide Klassen-Tests weiter rot (Review, *Angepasste Bestandstests*, X6; Verifikation, *Hinweise zu den Risiken*).
+- Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`). — **Ausgang:** eingetreten: *Ungeprüft* von `SPEC-136` nannte für absolute-form, authority-form und `*` weiter die Folge 404 ohne die neue Ausnahme (Review F-3, INFO), in `fe690f64` berichtigt; die Verifikation fand keinen weiteren Satz. Kein Carveout (kein Gate rot), kein Folge-Slice.
+- Der Merge mit `slice-redaction-body-links` löst einen Textkonflikt in Handbuch oder Spezifikation falsch auf; wer zuletzt merged, prüft beide Sätze und fährt `make gates`. — **Ausgang:** entfallen: der Zweig hat `main` mit jenem Slice aufgenommen (`06b26f9c`), sein Diff gegen `main` `554a80db` trägt in Spezifikation und Handbuch allein Änderungen dieses Slice, und `make gates` ist nach dem Merge grün (Verifikation).
 
 **Randformen** (`AGENTS.md` §3.16; vom Architect geprüft, offene Entscheidung 1):
 
@@ -255,7 +259,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Noch offen.
+**Closure** (Planner, 2026-11-30, Zweig `slice-redaction-raute`, Stand `46314172`; `main` `554a80db` ist enthalten). Geliefert: eine Anfrage mit rohem `#` im Request-Target, die den Handler erreicht, wird in jedem Modus mit 400 `ODR-E5006` abgewiesen, ohne Weiterleitung, Aufzeichnung, Zuordnung und Cursor-Bewegung (`SPEC-136` Nr. 4 j); der 500 `ODR-E9001` dafür entfällt; `%23`, `#` in Header-Wert und Body und der Admin-Listener sind nicht berührt; das Handbuch nennt das rohe `#` und die Abhilfe `%23`. Hingenommen und benannt: die Negative in §3 und in der Zusatztabelle von §6, darunter die Achse Methode am Prozess (V-1).
+
+**Beleg-Stand** (`LH-QA-04`, `LH-FA-14`; geführt in [beleg-erstabnahme](../beleg-erstabnahme.md)):
+
+- **Belegt durch diesen Slice,** nur für neue Anfragen: ein Wert hinter einem rohen `#` im Request-Target steht nicht im Datenverzeichnis, geht nicht an den Upstream und erscheint nicht in Antwort oder Ausgabe des Prozesses. Fänger: die Zeilen 14 bis 18 der Tabelle in §3, darunter `TestAnfrageRaute` und `TestRauteAmProzess`; dazu die Verifikation am gebauten Binary auf `fe690f64`: `record`, `replay`, `mock` und `hybrid`, 154 Marken, 0 Abweichungen.
+- **Offen bis restformen:** Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt (`SPEC-115` Nr. 2) und Fragment-Routing `#/name=`, `#!name=` (Nr. 8 a; [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), in Arbeit).
+- `LH-QA-04` und `LH-FA-14` sind damit **weiter nicht erfüllt**; die zwei Formen sind keine Grenzen. Vorhandene Datenverzeichnisse behalten den Klartext.
+
+**Befunde** (je ein Lauf): Review `2026-11-30-slice-redaction-raute-review` (0 HIGH, 1 MEDIUM, 1 LOW, 3 INFO), Verifikation `2026-11-30-slice-redaction-raute-verifikation` (bestätigt, 1 INFO).
+
+- F-1 (MEDIUM): behoben in `fe690f64`, der Test am Prozess durchsucht Standard- und Fehlerausgabe eines eigenen Prozesses. F-2 (LOW), F-3 (INFO), F-5 (INFO): berichtigt. Die Verifikation hat die vier als geschlossen belegt. F-4 (INFO): akzeptiertes Negativ in §3.
+- V-1 (INFO): akzeptiertes Negativ in §3 (Achse Methode am Prozess), kein Code geändert.
+- Nebenbefund des Implementers (`target` `replay` im Modus `record`): §6 Nr. 6, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 38. Er stand bis zur Closure nicht im Plan.
+- §6 Nr. 3 und 4: die Ausgänge, die im Zweig gesetzt wurden (`06b26f9c`), sind bestätigt.
+
+**Gates:** Die Verifikation fuhr `make gates` am Stand `fe690f64` mit Exit 0; die Stufen `build`, `test`, `race`, `lint`, `handbuch`, `katalog` und die Werkzeug-Stufen kamen aus dem Schicht-Cache, `test` und `race` fuhr sie am selben Stand mit `--no-cache-filter` frisch und grün. Der Stempel `.harness/state/gates-passed.head` nennt `fe690f64`. Danach ändern sich allein Berichte und Planungsdokumente; für die Closure sind `make docs-check`, `make zeichen-check` und `make groessenmarke` gefahren. Nicht gefahren: `make gates` auf den Commits der Closure, `make gegenproben`; ein CI-Lauf liegt nicht vor.
+
+**Größe** (`SPEC-128` Nr. 9): Ende `Messpunkt slice-redaction-raute.md: zeilen=5 nebenlaeufig=0 fakes=0 produktcode=40 schaetzung=440 marke=600 messung=744`; von Hand: Produktcode 22 (erwartet 40), Tests 722. Die Messung liegt über der Marke und ist durch den Eintrag `ueberschreitung` bis 800 gedeckt; den Eintrag hat der Implementer gesetzt (`f6e539eb`). Handoff 705 (Review F-5), Ende ÷ Handoff 1,06, Ende ÷ *S* = 1,69. Auslastung 744 ÷ 600 = 1,24, über 1,00: **Meldung an den Architect** ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 39).
+
+**Abweichung zu §5:** *der Zweig ist gemergt* ist beim Wechsel nach `done/` noch nicht erfüllt; der Merge gehört dem Integrationsschritt.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker):
+
+- Neuer Sensor (`LH-QA-04`): `TestRauteAmProzess` (`tests/integration/raute_test.go`) startet den Dienst in einem eigenen Prozess und durchsucht dessen Standard- und Fehlerausgabe, mit je einem Beleg, dass Standardausgabe, Standard-Log und Spans dort ankommen. Ein Test, der allein den Strom liest, den er dem Start übergibt, belegt „nicht in der Ausgabe des Prozesses“ nicht: das Review sah zwei Schreibwege daneben grün (F-1).
+- Gezählt, nicht verkörpert: eine Messung in einer Übergabe galt nur unter der Kopfzeile, die die Testhilfe selbst sendet (F-2).
+
+**Register:** je eine Datei `evidence/slice-redaction-raute.md` in `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (F-3), `kommentar-nennt-mehr-elemente-als-der-test-prueft` (F-1), `ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (V-1, F-4), `mass-einer-haertungsfolge-ungemessen` (Risiko 1), `groessenmarke-ueberschritten-ohne-rueckfuehrung` (*Größe*), `ueberschreitung-vom-implementer-gesetzt` (*Größe*) und den neuen `messung-gilt-nur-unter-der-testhilfe` (F-2). Keine Beobachtung erreicht mit diesem Slice neu die Schwelle.
+
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) besteht als Datei und führt die zwei offenen Formen in seiner DoD. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
+
+**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) nimmt danach `main` auf (gemeinsam: Handbuch, Spezifikation, [offene Entscheidungen](../offene-entscheidungen.md); Namen im Paket `tests/integration`, dort §3). Der Architect zu Nr. 38 und 39. Der Lasttest `abnahme` folgt auf den letzten Härtungs-Slice (Roadmap, M7).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

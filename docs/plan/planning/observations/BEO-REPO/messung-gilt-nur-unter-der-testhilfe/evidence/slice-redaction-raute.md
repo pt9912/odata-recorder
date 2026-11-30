@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-raute
+**Fund:** F-2 (Review, LOW): der Eintrag an den Architect nannte, bei welchen Formen die Verbindung nach der Abweisung schließt; das galt allein für einen Client, der selbst `Connection: close` sendet. Ohne den Header blieb sie in allen vier gemessenen Formen offen. Berichtigt in `fe690f64`. Beleg: Reports `2026-11-30-slice-redaction-raute-review`, `2026-11-30-slice-redaction-raute-verifikation`.
