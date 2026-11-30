@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-045` (Matrix der Replayfähigkeit) · `SPEC-084` (Ausgangsliste der Query) · `SPEC-115` Nr. 3 und 8 (URL-Header, URL-Regel) · `SPEC-116` Nr. 5 (Vary) · `SPEC-135` Nr. 13 (Auslieferung) · `SPEC-041` Nr. 4, 6 und 11 (`harness/vertraege/`, Security-Tests).
+**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-045` (Matrix der Replayfähigkeit) · `SPEC-084` (Ausgangsliste der Query) · `SPEC-115` Nr. 3 und 8 (URL-Header, URL-Regel) · `SPEC-110` Nr. 6 (Form der Query-Namen) · `SPEC-118` Nr. 13 b und d (zieht mit der URL-Regel mit) · `SPEC-116` Nr. 5 (Vary) · `SPEC-135` Nr. 13 (Auslieferung) · `SPEC-041` Nr. 4, 6 und 11 (`harness/vertraege/`, Security-Tests).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-redaction-header-query)
@@ -42,7 +42,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Match-Key** (`record`, `replay`, Replay-Fallback in `hybrid` gleich; `mock` bildet keinen Key und redigiert nicht): Anfragen, die sich allein in den neuen Query-Namen unterscheiden, teilen den Key; ein URL-Header wirkt nur als Vary-Header.
 
-**Folgen im Betrieb:** Die Benutzerangabe eines URL-Headers fehlt auch beim Abspielen, und der Marker steht in ausgelieferten URLs; bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet, und Anfragen mit betroffenen Werten finden alte Aufzeichnungen nicht mehr.
+**Folgen im Betrieb:** Die Benutzerangabe eines URL-Headers fehlt auch beim Abspielen, und der Marker steht in ausgelieferten URLs; bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet, und Anfragen mit betroffenen Werten finden alte Aufzeichnungen nicht mehr. Steht ein gelisteter Name in der Autorität einer URL, kann ihr Host mit entfallen (`http://[REDACTED]`), und ein Eintrag mit `//` in `REDACT_QUERY_PARAMS` beendet den Start mit `ODR-E2001` (`SPEC-110` Nr. 6).
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
@@ -84,7 +84,7 @@ Liefer-Punkte:
 
 - [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 3 und 4 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15), bei der unbeschränkten Menge der URL-Regel nach `AGENTS.md` §3.17.
 - [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6), die Matrix stellt M8, M9 und die Zellen der neuen Query-Namen auf *geschwärzt* (`SPEC-041` Nr. 11); die Zahlen in `SPEC-041` und in `harness/README.md` (Stellen und Zahlen der Matrix) stimmen, und der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
-- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt der Absatz *`Location` und `Content-Location`*; in der Tabelle unter *Geschwärzte Werte* die Zeile der Query-Parameter; im Absatz *Nicht geschwärzt werden außerdem* die anderen Header und die anderen Query-Parameter; beim Abspielen der Punkt zu `Location`; der Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9).
+- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt der Absatz *`Location` und `Content-Location`*; in der Tabelle unter *Geschwärzte Werte* die Zeile der Query-Parameter; im Absatz *Nicht geschwärzt werden außerdem* die anderen Header und die anderen Query-Parameter; beim Abspielen der Punkt zu `Location`; der Satz *Die Namen der Tabelle schützen nicht jede Stelle*; in der Tabelle der Konfiguration die Zeile `REDACT_QUERY_PARAMS` (kein `//` im Namen). Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9).
 
 Ohne Zählung:
 
@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/model/redaction.go`, neu `redaktor_url.go` | update / neu | URL-Regel (`SPEC-115` Nr. 8) und URL-Header (Nr. 3) |
 | `src/hexagon/services/record/` | update / prüfen | `ende.go` ruft die Header-Redaction; Tests der Header |
 | `src/hexagon/services/replay/` | update / prüfen | URL-Header in der Antwort (`SPEC-135` Nr. 13) |
-| `src/bootstrap/konfig_werte.go` | update | Ausgangsliste der Query-Namen |
+| `src/bootstrap/konfig_werte.go` | update | Ausgangsliste der Query-Namen; `istQueryName` weist einen Namen mit `//` ab (`SPEC-110` Nr. 6) |
 | `src/bootstrap/konfig_test.go`, `m4_konfig_klassen_test.go` | update | `konfig_test.go` führt die Ausgangsliste der Query als Literal (neun Namen); `m4_konfig_klassen_test.go` liest die Listen |
 | Tests neben den genannten Dateien, `src/hexagon/model/schluessel_test.go` | update / neu | je Zusage Happy, Boundary, Negative (`LH-FA-14`) |
 | `tests/e2e/sicherheit_canary_test.go`, `sicherheit_suche_test.go`, Matrix, `harness/README.md` | update | 106 Stellen, Matrix-Zellen, Zeile des Ziels |
@@ -129,19 +129,21 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | II1 | URL-Header: die acht Namen, jede Schreibweise, Request und Response; ein neunter Header bleibt (`SPEC-115` Nr. 3) | `TestRedigiereHeaderURLHeader` (Schleife über die Menge) | ein Name fehlt | andere |
-| II2 | Parameter: Anfang `?`, `&`, `#`; Name `%XX`, ungültig, ohne `=`; leerer Wert; Ende `&`, `#`, Textende; `;`, `,`, `'`, `?` beenden nicht (`SPEC-115` Nr. 8 a) | `TestURLRegelParameter` (Alphabet bis zur Prüflänge, Orakel ohne Code der Regel) | `;` beendet; `#` kein Anfang; Name ohne Dekodierung | andere |
-| II3 | Benutzerangabe entfällt bis zum letzten `@`, ohne Marker, auch relativ `//`; ohne `@` unverändert (Nr. 8 b) | `TestURLRegelBenutzerangabe` | Marker statt Entfernen; erstes `@` | andere |
-| II4 | Grenzen: Abschnitt 4096 entfernt, 4097 bleibt; Name am Dreifachen des längsten Parameters (Nr. 8 d) | `TestURLRegelGrenzen` | Grenze um eins verschoben | andere |
+| II2 | Parameter: Anfang `?`, `&`, `#`; Name `%XX`, ungültig, ohne `=`; leerer Wert; Ende `&`, `#`, Textende; `;`, `,`, `'`, `?` beenden nicht; Namen am Eingabetext erkannt; im ersetzten Wert beginnt weder Name noch Autorität (`SPEC-115` Nr. 8 a) | `TestURLRegelParameter` (Alphabet bis zur Prüflänge, Orakel ohne Code der Regel; Beispiele `?token=a//b&u@h`, `//h&a@b=v`) | `;` beendet; `#` kein Anfang; Name ohne Dekodierung; `//` im Wert beginnt eine Autorität; Namen erst nach dem Entfernen erkannt | andere |
+| II3 | Benutzerangabe entfällt bis zum letzten `@`, ohne Marker, auch relativ `//`; ohne `@` unverändert; Autorität hinter jedem `/` nach `/` im Ergebnis, über `&` hinweg; letztes `@` in einem ersetzten Wert: Rest des Werts entfällt, Marker (Nr. 8 b) | `TestURLRegelBenutzerangabe` (jede Zeile der Beispiele Nr. 8 f) und das Orakel von II2 | Marker statt Entfernen; erstes `@`; nur nicht überlappende `//`; `&` beendet die Autorität; ohne Marker beim `@` im Wert; erst Benutzerangabe, dann Parameter | andere |
+| II4 | Grenzen: Abschnitt 4096 entfernt, 4097 bleibt, Bytes ersetzter Werte nicht gezählt (Fall `//h&token=`, 5000 mal `x`, `&b@y` ergibt `//y`); ein früher entferntes `@` bleibt entfernt, samt Marker; Name am Dreifachen des längsten Parameters (Nr. 8 d) | `TestURLRegelGrenzen` | Grenze um eins verschoben; Wert mitgezählt; bei Überlänge alles zurückgenommen | andere |
 | II5 | Profile: einzeln (Wert mit Leerzeichen ganz ersetzt) gegen eingebettet (`Link`, `Refresh`: jeder Begrenzer beendet, `rel=` bleibt, mehrere URLs) (Nr. 8 c) | `TestURLRegelProfile` (Begrenzer × Header) | Profile vertauscht | andere |
 | II6 | `REDACT_HEADERS` geht vor; ein geänderter URL-Header ist nicht „redigiert“ (`SPEC-115` Nr. 3, 5) | `TestRedigiereHeaderVorrang` | URL-Regel vor der Liste | andere |
-| II7 | Wiederholung ohne Änderung (Nr. 8 e) | `TestURLRegelWiederholung` | Marker zählt als Änderung | andere |
+| II7 | Wiederholung ohne Änderung (Nr. 8 e), über dasselbe Alphabet wie II2 | `TestURLRegelWiederholung` | Marker zählt als Änderung; `/` hinter leerem Host setzt die Folge nicht fort | andere |
 | II8 | Vary: ein URL-Header geht redigiert in den Key; anderes Geheimnis, gleicher Key (`SPEC-116` Nr. 5) | `TestMatchKeyVaryURLHeader` | Key aus dem Rohwert | andere |
 | II9 | Replay liefert URL-Header mit Marker und ohne Benutzerangabe aus (`SPEC-135` Nr. 13) | `TestReplayURLHeader` | Header weggelassen | andere |
-| II10 | Query-Ausgangsliste hat 13 Namen, die Konfiguration ergänzt (`SPEC-084`, `SPEC-110` Nr. 1) | `m4_konfig_klassen_test.go` (Liste gelesen) | ein Name fehlt | andere |
+| II10 | Query-Ausgangsliste hat 13 Namen, die Konfiguration ergänzt; ein Eintrag mit `//` (Anfang, Mitte, Ende, allein) ist `ODR-E2001`, einer mit einzelnem `/` gültig (`SPEC-084`, `SPEC-110` Nr. 1, 6) | `m4_konfig_klassen_test.go` (Liste gelesen), `konfig_test.go` (Fälle `//`) | ein Name fehlt; `//` angenommen; jedes `/` abgewiesen | andere |
 | II11 | Die neuen Namen in `raw_query`, auch `?Password=` eines Funktionsimports der Version 2: geschwärzt, gleicher Key, `key_redacted` | `TestSchluesselNeueQueryNamen` | Vergleich mit Schreibweise | andere |
 | II12 | Canary mit 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6) | `TestSicherheitListen`, `TestSicherheitCanary` | ein Name der Liste fehlt | andere |
 | II13 | Matrix: M8, M9 und die Zellen der neuen Query-Namen wechseln auf *geschwärzt*, Literale mit | `TestSicherheitMatrix` | URL-Regel eines Headers entfernt | andere |
 | II14 | Akzeptiert: die Fälle von `SPEC-115` *Ungeprüft* zur URL-Regel bleiben Klartext (Grund: Textregel ohne Dekodierung; Folge: Wert gespeichert; Maß: die dort genannten Klassen) | Matrix M18, soweit dort geführt; sonst benanntes Negativ | — | andere |
+
+**Orakel zu II2, II3 und II7** (Architect, nach offener Entscheidung 4): Es rechnet mit Indizes auf dem ganzen Text, nicht als Automat wie der Leser. Schritt 1 bestimmt allein aus dem Eingabetext die Wertintervalle (Nr. 8 a, c; ein Intervall kann leer sein). Schritt 2 geht die Positionen von links nach rechts durch und führt das Ergebnis: ein Intervall wird zum Marker und übersprungen; steht außerhalb ein `/` an und endet das bisherige Ergebnis auf `/`, ist die Autorität der **Eingabetext** dahinter bis vor `/`, `?`, `#` (im Profil *eingebettet* auch vor einem Begrenzer), auch durch Intervalle hindurch; die Schnittstelle ist ihr letztes `@` innerhalb der Grenze; liegt es in einem Intervall, wird bis zu dessen Ende übersprungen und der Marker geschrieben, sonst bis hinter das `@`. Daneben als Eigenschaften je Text: zweite Anwendung gleich und ohne Änderung. Alphabet mindestens `/`, `@`, `?`, `&`, `#`, `=`, `;`, `t`, `a`, im Profil *eingebettet* dazu Leerzeichen und `"`; `Parameter` einmal `t`, einmal mit `a@t` und `t/a` (nie mit `//`); Länge mindestens 7, die Prüfgrenze nennt der Bericht (`AGENTS.md` §3.17). Die längeren Fälle führen die Beispiele von Nr. 8 f und II4.
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 14 Zeilen, *a* = 0, *b* = 14, *f* = 0, *p* = 150):
 
@@ -210,7 +212,14 @@ dasteht.
 2. **Lastenheft.** Soll ein Satz zu den Klartext-Grenzen unter Out-of-Scope von `LH-FA-14`? — **Ausgang:** entschieden (User, 2026-11-30): ja, Lastenheft 0.12.0.
 3. **Gelisteter Query-Name hinter `;`** (Sendung aus der Closure von [slice-redaction-orte](../done/slice-redaction-orte.md), V-2): vorgelegt am 2026-11-30 mit der Empfehlung, hier zu härten, sofern ohne Nebenwirkung auf `$expand`. — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21. Beim Start am 2026-11-30 unbeantwortet: der Slice startet ohne sie, §1, Tabelle und Marke führen den Fall nicht. Ein späteres Ja ändert diesen Slice nicht; der Fall geht nach [slice-redaction-body-links](../open/slice-redaction-body-links.md) (dort bedingt in §1 und §6). Baut der Implementer die URL-Regel oder die Zerlegung der Query, entscheidet er zu `;` nichts: `SPEC-115` Nr. 8 a gilt (`;` beendet keinen Wert).
 
-4. **Zusammenwirken von `SPEC-115` Nr. 8 a und b** (Rückgabe des Implementers vor dem ersten Code-Commit, 2026-11-30, `AGENTS.md` §3.12; kein Code geschrieben). — **Ausgang:** offen; **Adresse:** der Architect. Nr. 8 a und b nennen jede für sich, was entfällt, aber nicht ihre Folge; jeder Leser entscheidet sie, und der Generator zu II2 braucht sie in seinem Orakel. `Parameter` trägt in den Beispielen `password` und `token`, Profil *einzeln*.
+4. **Zusammenwirken von `SPEC-115` Nr. 8 a und b** (Rückgabe des Implementers vor dem ersten Code-Commit, 2026-11-30, `AGENTS.md` §3.12; kein Code geschrieben). — **Ausgang:** entschieden (Architect, 2026-11-30, vor dem Code): `SPEC-115` Nr. 8 a, b, d, e, f, `SPEC-110` Nr. 6, `SPEC-118` Nr. 13 b, d. Keine neue Klartext-Grenze, keine Frage an den User. Je Frage:
+   - (α) beide am selben Eingabetext; liegt das letzte `@` in einem ersetzten Wert, entfällt der Rest des Werts und es steht der Marker (`http://[REDACTED]`, wie vorgeschlagen).
+   - (δ) wie vorgeschlagen: im ersetzten Wert beginnt keine Autorität. Das stehenbleibende `&u@h` ist ein Segment ohne `=` hinter dem Ende des Werts, wie `?token=a&u@h`.
+   - (ε) jedes `//`, auch überlappend und auch das durch die Entfernung entstandene.
+   - (β) **abweichend vom Vorschlag:** Namen werden am Eingabetext erkannt (`//h&a@b=v` bliebe sonst klar); dass ein erst entstehender Name nie trifft, trägt `SPEC-110` Nr. 6 (kein `//` in `REDACT_QUERY_PARAMS`), ohne Ausnahme von Nr. 8 e und ohne Code in der Regel.
+   - (ζ) **einfacher als vorgeschlagen:** Bytes ersetzter Werte zählen gar nicht (nie weniger entfernt als nach den Rohbytes); `SPEC-118` Nr. 13 d zieht mit.
+
+   Die Fragen der Rückgabe (`Parameter` in den Beispielen `password` und `token`, Profil *einzeln*):
 
    | Frage | Eingabe | Lesart und Ergebnis | Vorschlag |
    |---|---|---|---|
@@ -242,6 +251,11 @@ dasteht.
 | Fall | Entscheidung | Fänger |
 |---|---|---|
 | URL-Header, der auch in `REDACT_HEADERS` steht | ganzer Marker (`SPEC-115` Nr. 3) | II6 |
+| gelisteter Parameter und Benutzerangabe überschneiden sich | letztes `@` im Wert: Marker bis Wertende; Wert ganz vor dem letzten `@`: entfällt mit (`SPEC-115` Nr. 8 b) | II3 |
+| `//` in einem ersetzten Wert | beginnt nichts (Nr. 8 a) | II2 |
+| überlappende und erst entstehende `//` | jede zählt (Nr. 8 b) | II3, II7 |
+| Name über eine entfallene Benutzerangabe | Erkennung am Eingabetext (Nr. 8 a); ein Eintrag mit `//` existiert nicht (Nr. 8 e, `SPEC-110` Nr. 6) | II2, II10 |
+| ersetzter Wert und Grenze von 4096 | Wert zählt nicht (Nr. 8 d) | II4 |
 | `record` | Formen 3 und 4 (`SPEC-115` Nr. 3, `SPEC-121` Nr. 6) | II-Zeilen, Matrix |
 | `replay` | gleicher Key (`SPEC-135` Nr. 7), URL-Header ausgeliefert (Nr. 13) | II8, II9, II11 |
 | `mock` | gilt nicht: kein Match-Key, Geschriebenes wird nicht redigiert (`SPEC-053`) | akzeptiertes Negativ (Entscheidung des Owners) |
