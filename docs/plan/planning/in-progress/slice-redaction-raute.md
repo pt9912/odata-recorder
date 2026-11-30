@@ -157,6 +157,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Vertrag steht (`SPEC-136` Nr. 4 j). [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) ist **keine** Start-Bedingung: der Slice ändert keine Quelldatei jenes Slice und die Gate-Kette nicht; Handbuch und Spezifikation überschneiden sich allein textuell (§3). Er läuft in einem eigenen Worktree auf dem Zweig `slice-redaction-raute` (WIP-Limit 1 je Lauf, [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 3). Vor dem ersten Code-Commit prüft der Architect Tabelle, Raster und seinen Teil des Blocks.
 
+**Beim Start geprüft** (Planner, 2026-11-30, `main` `c13041c5` und Zweig `slice-redaction-body-links` `2fc932a9`): der Vertrag steht; die Dateien des Blocks ändert jener Zweig nicht; in `in-progress/` liegt allein jener Slice, er hält die Gate-Kette.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß oder falsch geschnitten): Die Abweisung verlangt eine Änderung an einem Port, einem Dienst, einer Quelldatei von `slice-redaction-body-links` oder an der Gate-Kette (auch an `harness/README.md` oder am Canary).
