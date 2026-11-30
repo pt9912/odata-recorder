@@ -1,0 +1,253 @@
+# Slice slice-redaction-raute: Ein rohes `#` im Request-Target wird abgewiesen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle, wie [slice-redaction-restformen](../open/slice-redaction-restformen.md), aus dem er geschnitten ist: keine Closure-Bedingung, die von der DoD verschieden ist.
+
+**Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
+
+**Berührte Spec-Stellen:** `SPEC-136` Nr. 3, 4 b, c, i, j, Nr. 8 und *Ungeprüft* · `SPEC-067` (`ODR-E5006`) · `SPEC-120` Nr. 2 · `SPEC-121` Nr. 2c und `SPEC-135` Nr. 7d (rohes `#` im Pfad) · `SPEC-294` Nr. 2 und 5 (Span, Zähler).
+Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
+
+**Verantwortlich:** pt9912 (Zweig slice-redaction-raute)
+
+**Autor:** pt9912. **Datum:** 2026-11-30.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Geheimnis hinter einem rohen `#` im Request-Target steht bei neuen Anfragen nicht mehr im Datenverzeichnis, weil die Anfrage abgewiesen wird; der 500 `ODR-E9001` dafür entfällt.
+
+**Übernimmt:** aus [slice-redaction-restformen](../open/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
+
+**Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
+
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach `slice-redaction-body-links`. Die Reihenfolge *nach* gilt für diesen Teil nicht mehr: der Planner stellt ihn daneben, weil er von der Lieferung jenes Slice nicht abhängt (§4). Der Vertrag steht in `SPEC-136` Nr. 4 j (Architect, `6dade431`), *Stand:* nicht geliefert.
+
+**Liefert** (die Regel im Einzelnen steht dort): Eine Anfrage mit rohem `#` im Request-Target wird in jedem Modus mit 400 `ODR-E5006` abgewiesen, ohne Weiterleitung, Aufzeichnung, Zuordnung und Cursor-Bewegung (`SPEC-136` Nr. 4 j).
+
+**Folgen im Betrieb:** Ein Client, der `#` unkodiert sendet, erhält 400, auch in `replay` und `mock` und auch bei `#` in einem Literal von `$filter`; er sendet `%23`. Bestehende Datenverzeichnisse behalten den Klartext.
+
+**Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
+
+- aus [slice-redaction-restformen](../open/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
+- aus [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
+- aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 27: Herkunft derselben Form.
+
+**Bedingung von M7** (Setzung des Planners, 2026-11-30): Der Slice liegt vor `Accepted` des Lastenhefts in `done/`, weil `LH-QA-04` für diese Form sonst nicht erfüllt ist.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../open/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
+- Die URLs in Strings eines Bodys und der Name hinter `;` — [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md), läuft zur selben Zeit; dieser Slice ändert keine Datei unter `src/hexagon/`, `src/bootstrap/` und `tests/e2e/`.
+- Neue Zellen der Matrix von `make test-security`, neue Stufen der Prozess-Tests und jede andere Änderung der Gate-Kette (`Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`, Stempel) — die Kette hält `slice-redaction-body-links` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7); müsste der Slice sie ändern, hält er an und meldet es dem Planner.
+- Eine neue Regel für `raw_query`, eine Änderung der Weiterleitung und ein eigener Fehlercode — in `SPEC-136` Nr. 4 j als Alternativen verworfen.
+- Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Anfragen.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+Liefer-Punkte:
+
+- [ ] **`#` im Request-Target** (`LH-QA-04`, `LH-FA-14`): Abweisung nach `SPEC-136` Nr. 4 j, am Adapter und am laufenden Prozess belegt (nichts weitergeleitet, nichts gespeichert, kein Cursor bewegt); je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
+- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` und `make katalog-check` grün: Die zwei Zeilen zu `ODR-E5006` nennen das rohe `#` und die Abhilfe `%23`; die Sätze zum alten Verhalten in `SPEC-136` (Nr. 4 j *Stand*, *Ungeprüft*) und in der Zeile zu `SPEC-067` sind nachgezogen.
+
+Ohne Zählung:
+
+- [x] Vertrag in der Spezifikation (Architect, `6dade431`).
+- [ ] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`) geprüft; weicht er ab, rechnet der Planner `schaetzung` und `marke` neu (§6, offene Entscheidung 1).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure).
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `src/adapters/driving/httpodata/server.go`, `anfrage.go` | update | Abweisung nach `SPEC-136` Nr. 4 j, hinter der Prüfung auf angehalten und vor dem Bilden der `Anfrage` |
+| `src/adapters/driving/httpodata/raute_test.go` | neu | Zeilen 14 bis 17 (`LH-QA-04`) |
+| `src/adapters/driving/httpodata/anfrage_test.go`, `klassen_test.go` | update | Bestehende Tests, die `#` bis zum Dienst führen (Leser unten) |
+| `tests/integration/raute_test.go` | neu | Zeile 18 am Prozess: `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach (`LH-QA-04`) |
+| `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 2 |
+| `spec/spezifikation.md` | update | `*Stand:*`-Sätze (DoD, Punkt 2) |
+
+**Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Planner, 2026-11-30, `main` `c13041c5`):
+
+- `src/adapters/driving/httpodata/anfrage_test.go`, `TestAnfragePfad`, führt `/a#b` unter den Pfaden, die den Dienst erreichen, samt der Zahl der Formen.
+- `src/adapters/driving/httpodata/klassen_test.go`: `TestAnfragePfadKlassen` und `TestAnfrageQueryKlassen` bilden ihre Formen aus `rohBytes`, das `#` enthält; beide sichern zu, dass jede Form den Dienst erreicht, und zählen die Formen. `#` wechselt auf die Gegenseite, die übrigen Bytes bleiben geprüft.
+- `src/hexagon/services/record/telemetrie_test.go` ruft den Dienst direkt mit `/a#b` und erwartet `ODR-E9001`: der Vertrag des Dienstes ändert sich nicht, der Fall bleibt.
+- Handbuch: die zwei Zeilen zu `ODR-E5006` nennen allein die ungültige Kodierung.
+- Unter `tests/`, `tools/gegenproben/` und `harness/vertraege/` kein Treffer für ein rohes `#` im Request-Target.
+
+**Überschneidung mit [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md)** (Zweig, Stand `2fc932a9`): keine gemeinsame Quell- oder Testdatei. Gemeinsam sind `docs/user/benutzerhandbuch.md` (andere Stellen; die Zeile `Stand:` im Kopf) und `spec/spezifikation.md` (andere Stellen; die Tabelle der Änderungen, wenn der Slice dort eine Zeile einfügt): Textkonflikte beim Merge, kein geteilter Mechanismus. Die Messung beider ist in §6, offene Entscheidung 3, genannt.
+
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, aus `slice-redaction-restformen` übernommen, Nummern beibehalten; der Architect prüft sie vor dem ersten Code-Commit, §6; Testnamen sind Vorgaben):
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| 14 | Rohes `#` im Request-Target: 400 `ODR-E5006` mit Fehlerobjekt und `X-Correlation-Id`; `Verarbeiten` nicht gerufen, Body nicht gelesen (`SPEC-136` Nr. 4 j, 8) | `TestAnfrageRaute` (Schleife: Pfad, Query, am Ende ohne Text, Methoden samt `HEAD`, Formen nach Nr. 4 c; der Fake zählt jeden Aufruf) | nur die Query geprüft; nur der Pfad geprüft; `#` am Ende übersehen | andere |
+| 15 | 503 beim angehaltenen Server geht vor (Nr. 3 b, 4 j) | `TestAnfrageRauteAngehalten` | Reihenfolge vertauscht | andere |
+| 16 | Gesamtspan und Fehlerzähler wie bei jeder abgewiesenen Anfrage; Antwort, Span, Zähler und Log nennen nichts aus dem Target (Nr. 4 j; `SPEC-294` Nr. 2, 5) | `TestAnfrageRauteTelemetrie` (Wert im Target, in jedem festgehaltenen Argument gesucht) | Zähler fehlt; Target in einem Attribut oder in der Ursache | andere |
+| 17 | `%23` ist kein `#` und geht unverändert weiter; `#` in einem Header-Wert oder im Body ist nicht berührt (Nr. 4 j). Der Admin-Listener ist ein eigener Adapter, den der Slice nicht ändert (akzeptiert ohne eigenen Fall) | `TestAnfrageRauteNichtBetroffen` | Prüfung am dekodierten Pfad; Header mitgeprüft | andere |
+| 18 | Am Prozess: nichts an den Upstream, nichts unter `DATA_DIR`, der Replay-Cursor steht, eine Wiederholung gibt dieselbe Antwort; auch ohne passenden Service (Nr. 4 j) | `TestRauteAmProzess` (`tests/integration`; `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach) | Abweisung erst im Record-Dienst; Prüfung hinter der Zuordnung | andere |
+
+**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, hier Entwurf des Planners; Teil des Planner: `basis`, `schaetzung`, `marke`):
+
+```groessenmarke
+pfad: src/adapters/driving/httpodata/server.go
+pfad: src/adapters/driving/httpodata/anfrage.go
+pfad: src/adapters/driving/httpodata/raute_test.go
+pfad: src/adapters/driving/httpodata/anfrage_test.go
+pfad: src/adapters/driving/httpodata/klassen_test.go
+pfad: tests/integration/raute_test.go
+produktcode: 40
+fakes: 0
+basis: c13041c5
+schaetzung: 440
+marke: 600
+```
+
+Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 5 Zeilen `andere`, `produktcode` 40, `fakes` 0 ergeben *S* = 440 und *M* = 600; keine Schnittfrage. Der Block nennt Dateien und kein Verzeichnis, damit die Messung keine Zeilen eines anderen Slice zählt. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Der Vertrag steht (`SPEC-136` Nr. 4 j). [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) ist **keine** Start-Bedingung: der Slice ändert keine Quelldatei jenes Slice und die Gate-Kette nicht; Handbuch und Spezifikation überschneiden sich allein textuell (§3). Er läuft in einem eigenen Worktree auf dem Zweig `slice-redaction-raute` (WIP-Limit 1 je Lauf, [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 3). Vor dem ersten Code-Commit prüft der Architect Tabelle, Raster und seinen Teil des Blocks.
+
+**Beim Start geprüft** (Planner, 2026-11-30, `main` `c13041c5` und Zweig `slice-redaction-body-links` `2fc932a9`): der Vertrag steht; die Dateien des Blocks ändert jener Zweig nicht; in `in-progress/` liegt allein jener Slice, er hält die Gate-Kette.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß oder falsch geschnitten): Die Abweisung verlangt eine Änderung an einem Port, einem Dienst, einer Quelldatei von `slice-redaction-body-links` oder an der Gate-Kette (auch an `harness/README.md` oder am Canary).
+- `in-progress` → `open` (blockiert — Carveout?): `net/http` liefert das Request-Target nicht so, wie der Vertrag annimmt; die Frage geht an den Architect.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist vollständig, `make gates` ist grün, Review und Verifikation liegen vor, der Zweig ist gemergt und die Closure-Notiz trägt den Lerneintrag. Der Verifier misst die Form am gebauten Binary, ausgehend von `2026-11-30-slice-redaction-header-query-verifikation` und `2026-11-30-slice-redaction-header-query-review`, in `record` und `replay`. Danach, außerhalb der DoD: im Integrationsschritt `make gegenproben` mit neuem Stempel; der Lasttest `abnahme` (`LH-QA-01`, Bedingung von M7) folgt auf den letzten der Härtungs-Slices.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+**Offene Entscheidungen** (`AGENTS.md` §3.13):
+
+1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** sind Entwurf des Planners aus dem Vertrag; kein Architect hat sie gesehen. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit. Bis dahin schreibt der Implementer keinen Code.
+2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Hält der Architect eine Zelle für nötig, ist das eine Änderung an der Gate-Kette und geht an den Planner (§4).
+3. **Messung der Größenmarke von [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
+4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../open/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
+
+**Risiken** (Ausgang bei der Closure):
+
+- Ein Client sendet `#` unkodiert (etwa in einem Literal von `$filter`) und erhält in `replay` oder `mock` 400, wo er bisher eine Antwort bekam.
+- Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; drei Tests in §3).
+- Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
+- Der Merge mit `slice-redaction-body-links` löst einen Textkonflikt in Handbuch oder Spezifikation falsch auf; wer zuletzt merged, prüft beide Sätze und fährt `make gates`.
+
+**Randformen** (`AGENTS.md` §3.16; Entwurf, offene Entscheidung 1):
+
+| Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| Anfrage mit `#` abweisen | ohne `#` wie bisher (`SPEC-136` Nr. 4 b) | `#` ohne Text dahinter: 400 (Nr. 4 j) | `%23`, `#` in Header-Wert oder Body, Admin-Listener: nicht berührt (Nr. 4 j) | keine eigene Regel: nichts gelesen, nichts begonnen (Nr. 4 j) | dieselbe Antwort (Nr. 4 j) |
+
+**Zusatztabelle** (Paare und Modi):
+
+| Fall | Entscheidung | Fänger |
+|---|---|---|
+| angehaltener Server und `#` | 503 (`SPEC-136` Nr. 4 j) | Zeile 15 |
+| `#` und ungültige Kodierung, jede Einstellung von `MATCH_INVALID_ENCODING` | 400 `ODR-E5006` vor dem Dienst (Nr. 4 j) | Zeile 14 (Kombination als Fall) |
+| `#` und unbekannter Service oder keine Session | 400, nicht 404 (Nr. 4 j) | Zeile 18 |
+| `record` | keine Weiterleitung, keine Aufzeichnung (Nr. 4 j) | Zeile 18 |
+| `replay` | keine Cursor-Bewegung (Nr. 4 j) | Zeile 18 |
+| `mock`, `hybrid` | die Abweisung liegt vor dem Dienst und hängt nicht am Modus (`SPEC-136` Nr. 4 j) | Zeile 14; ohne eigenen Fall je Modus akzeptiert (Grund: ein Pfad für alle Modi; Folge: eine Weiche je Modus im Adapter bliebe unbemerkt; Maß: 2 von 4 Modi ohne eigenen Fall am Prozess) |
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Noch offen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand beim Start am 2026-11-30):
+
+- `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (1×, offen): die Form fand erst die Probe am gebauten Binary; hier die Messung aus §5.
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (4×, offen): Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure; `%23` statt `#` gehört ins Handbuch.
+- `BEO-REPO/roadmap-links-brechen-im-zweig-nach-dem-start-move` (2×, offen) und `BEO-REPO/verweis-aus-dem-slice-zweig-ueberlebt-den-slice-mv-von-main` (1×, offen): der Start-Move liegt auf `main` vor dem Zweig; Zustandswechsel eines anderen Slice während der Laufzeit prüft `make docs-check` nach dem Merge von `main`.
+- `BEO-REPO/image-tag-race-von-allen-worktrees-geteilt` (2×, offen): zwei Linien laufen zugleich; schwere Läufe unter der Sperre ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 1).
+- Verkörpert und hier einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (98), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/randform-erst-im-review-entschieden` (49), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7; §6, offene Entscheidung 3), `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5; die Leser stehen in §3), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (5).
+
+Alle berührten Sub-Areas GF.
