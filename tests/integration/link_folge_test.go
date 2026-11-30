@@ -105,10 +105,6 @@ func berichtLinks(t *testing.T, report string) (status string, enden []string) {
 	return "", nil
 }
 
-// kopfAdressen sind die Header der Antwort mit Adresse, je mit dem Text davor und dahinter.
-var kopfAdressen = map[string][2]string{"Location": {}, "Content-Location": {}, "Link": {"<", `>; rel="next"`},
-	"Refresh": {"0; url=", ""}, "OData-EntityId": {}, "OData-Location": {}}
-
 // TestRundlaufLinkOhneTreffer (SPEC-115 Nr. 3 und SPEC-118 Nr. 13 *Folge im Betrieb*, LH-FA-14.a): ändert die URL-Regel den
 // Pfad eines Links oder seine Query über SPEC-115 Nr. 4 hinaus, ist die Anfrage zur ausgelieferten Adresse ODR-E5001, aus dem
 // Body wie aus jedem Header mit Adresse, die Kette des Body-Links endet im Import `seite_fehlt`, und der Wert der Folgeanfrage
@@ -137,6 +133,9 @@ func TestRundlaufLinkOhneTreffer(t *testing.T) {
 			ende: "key_redacted"},
 		{name: "Benutzerangabe der Adresse selbst", query: "$skiptoken=1", angabe: "u:S3CR3T-P@", trifft: true, status: "complete", ende: "proven"},
 	}
+	// Die Header der Antwort mit Adresse, je mit dem Text davor und dahinter.
+	kopfAdressen := map[string][2]string{"Location": {}, "Content-Location": {}, "Link": {"<", `>; rel="next"`},
+		"Refresh": {"0; url=", ""}, "OData-EntityId": {}, "OData-Location": {}}
 	for _, f := range faelle {
 		t.Run(f.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -364,16 +363,17 @@ func leerraumAdressen(ort string) (werte, marker []string) {
 	return werte, marker
 }
 
-// TestKlartextLeerraumAmNamen (LH-QA-04, SPEC-115 *Ungeprüft*): steht am Namen Leerraum, bleibt der Wert in DATA_DIR im
-// Klartext: roh und kodiert im Body von Anfrage und Antwort und im Text von `$value`, kodiert in `raw_query` und in
-// `Location`. Ohne Leerraum wird er ersetzt. Das hält das geltende Verhalten fest und ist keine Zusage.
+// TestKlartextLeerraumAmNamen (LH-QA-04, LH-FA-14.a, SPEC-115 *Ungeprüft*): steht am Namen Leerraum, bleibt der Wert in
+// DATA_DIR im Klartext: roh und kodiert im Body von Anfrage und Antwort und im Text von `$value`, kodiert in `raw_query` und
+// in `Location`. Ohne Leerraum wird er ersetzt. Das hält das geltende Verhalten fest; bestätigte Klartext-Grenze ist es für
+// Body, `$value` und `raw_query`, nicht für `Location`.
 func TestKlartextLeerraumAmNamen(t *testing.T) {
 	ctx := context.Background()
 	antwortWerte, erwartet := leerraumAdressen("KL-A")
 	anfrageWerte, anfrageMarker := leerraumAdressen("KL-R")
 	textWerte, textMarker := leerraumAdressen("KL-V")
 	erwartet = append(append(erwartet, anfrageMarker...), textMarker...)
-	erwartet = append(erwartet, "KL-Q0", "KL-Q1", "KL-Q2", "KL-H0", "KL-H1")
+	erwartet = append(erwartet, "KL-Q0", "KL-Q1", "KL-Q2", "KL-H0", "KL-H1", "KL-H2")
 	alsJSON := func(werte []string) string {
 		b, err := json.Marshal(append(werte, "http://h.example/p?token=KL-KONTROLLE"))
 		if err != nil {
@@ -387,7 +387,7 @@ func TestKlartextLeerraumAmNamen(t *testing.T) {
 			_, _ = io.WriteString(w, strings.Join(textWerte, " "))
 			return
 		}
-		w.Header().Set("Location", "http://h.example/p?access_token%20=KL-H0&+token=KL-H1")
+		w.Header().Set("Location", "http://h.example/p?access_token%20=KL-H0&+token=KL-H1&%20token=KL-H2")
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, alsJSON(antwortWerte))
 	}))
