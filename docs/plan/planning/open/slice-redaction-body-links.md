@@ -53,7 +53,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../in-progress/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](slice-redaction-header-query.md); B setzt sie voraus.
-- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen — Entscheidung, kein Code.
+- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6 — Entscheidung, kein Code.
 - Die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — offen beim User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14).
 - Umschreiben der Links auf die Adresse des Dienstes — ein anderer Vorgang als das Schwärzen; absolute Links bleiben bis auf die geschwärzten Werte, wie sie sind.
 - Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
@@ -199,7 +199,7 @@ dasteht.
 
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 
-1. **Neue Klartext-Fälle**, nicht bestätigt: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Erkennt der Owner sie an? Vorschlag: ja. Dieselbe Frage steht in [slice-redaction-header-query](slice-redaction-header-query.md) §6. — **Ausgang:** offen, **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 14.
+1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
 
 **Risiken** (Ausgang bei der Closure):
 

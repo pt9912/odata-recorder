@@ -55,7 +55,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - JSON-`$batch` und die Eigenschaft im Pfad (Formen 1 und 2) sowie der Aufbau der Matrix — [slice-redaction-orte](../in-progress/slice-redaction-orte.md); dieser Slice stellt in der Matrix allein das Soll seiner Zellen um.
 - Query-Werte in URLs innerhalb von Strings eines Bodys (Befund F-10) — [slice-redaction-body-links](slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
 - Weitere URL-Header oder eine konfigurierbare Menge — die Menge ist fest (`SPEC-115` Nr. 3, Entscheidung); `REDACT_HEADERS` ersetzt jeden weiteren Header ganz.
-- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen) und die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung bzw. offen beim User, kein Code.
+- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6) und die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung bzw. offen beim User, kein Code.
 - `token`, `code`, `key`, `sig`, `authorization`, `cookie` in die Ausgangsliste der JSON-Namen — oft Fachfelder (`2026-11-29-redaction-audit` §5.1, nicht empfohlen).
 - Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
 - Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.
@@ -204,8 +204,8 @@ dasteht.
 
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 
-1. **Neue Klartext-Fälle der Textregel**, nicht bestätigt: eine URL, die `%XX`- oder HTML-kodiert in einer anderen steht; eine URL in einem Mitgliedsnamen; eine Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes (`SPEC-115` und `SPEC-118`, *Ungeprüft*). Erkennt der Owner sie an? Vorschlag: ja. — **Ausgang:** offen, **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 14.
-2. **Lastenheft.** Soll ein Satz zu den Klartext-Grenzen unter Out-of-Scope von `LH-FA-14`? — **Ausgang:** offen, **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 19.
+1. **Neue Klartext-Fälle der Textregel**: eine URL, die `%XX`- oder HTML-kodiert in einer anderen steht; eine URL in einem Mitgliedsnamen; eine Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a`.
+2. **Lastenheft.** Soll ein Satz zu den Klartext-Grenzen unter Out-of-Scope von `LH-FA-14`? — **Ausgang:** entschieden (User, 2026-11-30): ja, Lastenheft 0.12.0.
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -270,7 +270,7 @@ Hälften.
 
 - `BEO-REPO/luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` (1×, offen): der Anlass der Härtung.
 - `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (2×, offen): ein weiterer Fall erreicht die Schwelle.
-- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (1×, offen): die neuen Klartext-Fälle der URL-Regel sind nicht bestätigt (§6).
+- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (1×, offen): bestätigt sind die drei Fälle der URL-Regel aus §6; die weiteren unter *Ungeprüft* in `SPEC-115` (etwa Parameter hinter `;`, Fragment ohne `name=`) sind es nicht.
 - Verkörpert und hier einschlägig: `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (85), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (5), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
