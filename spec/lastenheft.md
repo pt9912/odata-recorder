@@ -1,6 +1,6 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.12.0  
+**Version:** 0.13.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
 **Datum:** 2026-11-30
@@ -236,9 +236,14 @@ Redigierte Bodies sind nicht zwingend byteidentisch replayfähig.
 Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entfernen oder zu ersetzen; dort darf es im Klartext gespeichert und aus dem Gespeicherten wieder ausgegeben werden, auch wenn dasselbe Geheimnis an anderer Stelle ersetzt wird:
 
 - im Pfad einer Adresse einschließlich der Schlüssel von Entitäten;
-- in Werten von `$filter`;
+- in Werten der Abfrageoptionen `$filter`, `$search` und `$apply`;
+- unter Aliasnamen, die erst eine Abfrage vergibt (Parameter-Alias oder `$compute`), in der Anfrage wie in der Antwort;
 - in Freitext;
 - unter Namen, die keine Redaktionsregel nennt;
+- in Änderungslisten im Format JSON Patch und in Name-Wert-Paaren, bei denen der Name des Geheimnisses selbst als Wert angegeben ist;
+- in Inhalten, die als Text in einem Body-Feld verpackt sind, etwa JSON oder Formulardaten in einer Zeichenkette;
+- im Metadatendokument des Dienstes;
+- im reinen Wert (`$value`), wenn unmittelbar davor der Schlüssel einer Entität als eigener Pfadteil steht;
 - in einer Adresse, die kodiert (Prozent- oder HTML-Kodierung) in einer anderen Adresse steht;
 - in einer Adresse, die als Name eines Body-Felds dient;
 - in der Benutzerangabe einer Adresse, wenn diese Angabe `/`, `?` oder `#` unkodiert enthält oder länger als 4096 Bytes ist.
@@ -456,3 +461,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.10.0 | 2026-11-27 | Entwurf vor Accepted, Entscheidungen des fachlichen Owners, Status bleibt `Draft`: `LH-FA-14` (Negative): bei nicht angehängtem Austausch ist `incomplete` an der Session die Markierung; `LH-FA-02` (Happy Path): „abrufbar“ ist über Wiedergabe und Angaben der Verwaltungsschnittstelle erfüllt; `LH-RB-03` (Nachweis): reproduzierbar heißt byte-gleiches Programm aus zwei Bauten, die Image-Kennung darf abweichen; Messaufbau von `LH-QA-01`, 100 Testläufe (`LH-QA-02`) und 20 Workspaces (`LH-QA-03`) als bestätigt geführt, Werte unverändert; `LH-QA-01` bis `LH-QA-07` und `LH-RB-01` bis `LH-RB-04` als **Muss** gekennzeichnet | — |
 | 0.11.0 | 2026-11-29 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: Messmethode von `LH-QA-06`: der Satz, der einen Lauf über `make` als Ersatz für den CI-Test anerkennt, ist gestrichen, da die CI besteht; die Anforderung ist damit verschärft, die übrige Messmethode unverändert, Status bleibt `Draft` | — |
 | 0.12.0 | 2026-11-30 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: `LH-FA-14` (Out-of-Scope) zählt die Stellen auf, an denen ein Geheimnis im Klartext bleiben darf (Pfad und Schlüssel, `$filter`, Freitext, nicht genannte Namen, kodierte Adresse in einer Adresse, Adresse als Name eines Body-Felds, ungewöhnlich geformte oder überlange Benutzerangabe); `LH-QA-04` nimmt diese Stellen für persistente Recordings aus, die Zusagen zu regulären Logs und zum Zugriffsschutz der Verwaltungsschnittstellen bleiben; beide Anforderungen sind damit enger als zuvor, Status bleibt `Draft` | — |
+| 0.13.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `$search` und `$apply`, Aliasnamen aus Abfragen, JSON Patch und Name-Wert-Paare, als Text verpackte Inhalte, das Metadatendokument und `$value` hinter einem Schlüssel als Pfadteil; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, Status bleibt `Draft` | — |

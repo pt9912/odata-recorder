@@ -54,7 +54,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../in-progress/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](slice-redaction-header-query.md); B setzt sie voraus.
 - Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6 — Entscheidung, kein Code.
-- Die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — offen beim User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14).
+- Die weiteren Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — am 2026-11-30 als Klartext-Grenzen bestätigt ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14), kein Code.
 - Umschreiben der Links auf die Adresse des Dienstes — ein anderer Vorgang als das Schwärzen; absolute Links bleiben bis auf die geschwärzten Werte, wie sie sind.
 - Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
 - Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.

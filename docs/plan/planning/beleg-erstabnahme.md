@@ -86,11 +86,12 @@ Keine dieser Formen ist als Grenze anerkannt; sie werden behoben (nächster Absa
 - Werte, die ein Client in `mock` oder `hybrid` schreibt, auch unter gelisteten Namen (2026-11-27 und 2026-11-28).
 - Core-Dumps, Swap, Diagnose-Dumps und Body-Logging in Middleware als Pflicht des Betreibers (2026-11-27 und 2026-11-28).
 - Als dokumentierte Grenze bewusst Klartext (2026-11-30): **Pfad und Schlüssel** (Datenbank und Admin-API), **`$filter`**, **Freitext**, **nicht gelistete Namen**, dazu aus der URL-Regel eine **URL kodiert in einer anderen URL**, eine **URL in einem Mitgliedsnamen** und eine **Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes**. Der Eintrag steht in `LH-FA-14.a` (Architect) und seit Lastenheft 0.12.0 unter Out-of-Scope von `LH-FA-14`, mit Bezugnahme bei `LH-QA-04`. Das Handbuch nennt den Pfad im Kapitel *Aufzeichnen und Wiedergeben*, das Kapitel *Schutz der Daten* nicht.
+- Ebenso bewusst Klartext (2026-11-30, seit Lastenheft 0.13.0): `$search`, `$apply`, Parameter-Alias, Alias aus `$compute`, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14); keiner der Härtungs-Slices ändert an ihnen etwas.
 
-**Nicht bestätigt** ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14)
+**Nicht bestätigt**, dem Owner nicht vorgelegt, in der Spezifikation unter *Ungeprüft* und nicht im Lastenheft
 
-- `$search`, `$apply`, Parameter-Alias, Alias aus `$compute`, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment: in der Spezifikation (*Ungeprüft*) oder allein im Audit; keiner der zwei Slices ändert an ihnen etwas.
-- `null` und Wahrheitswert unter einem treffenden Namen: in der Spezifikation (*Ungeprüft*), dem Owner nicht vorgelegt.
+- `null` und Wahrheitswert unter einem treffenden Namen.
+- Weitere Reste: ein Parameter hinter `;`, ein Fragment ohne `name=`, ein konfigurierter Name mit `?`, `"`, `<` oder `>`, Namen, die sich allein in der Schreibweise jenseits von ASCII unterscheiden, und eine `%XX`- oder HTML-kodierte URL, die weder in einer anderen URL noch in Freitext oder einem verpackten Inhalt steht.
 
 **`LH-RB-04`.** Das Audit bewertet diese Anforderung nicht. Zugriffskontrolle, Aufbewahrung und Audit sind davon nicht berührt. Offen bleibt, ob Redaktionsregeln mit den Lücken oben und ein Test auf Geheimnisoffenlegung, der sie nicht findet, „abgesichert“ erfüllen. Das [Benutzerhandbuch](../../user/benutzerhandbuch.md), Kapitel *Aufzeichnen und Wiedergeben*, beschreibt die Lücken ([slice-handbuch-record-replay](done/slice-handbuch-record-replay.md)); die komplexe Property und die weiteren Header mit URL nennt es nicht einzeln, allein die allgemeinen Sätze tragen sie. Die Sätze sind nach der letzten Auflage der Verifikation nicht erneut geprüft, und kein Gate bindet sie.
 
@@ -118,7 +119,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 **Zuerst: die Redaction**
 
 - `LH-QA-04` und `LH-FA-14` sind verletzt (Abschnitt *Redaction*). Der Owner hat entschieden, die Härtung (A und B) vor `Accepted` zu liefern (User, 2026-11-30); bis dahin steht `Accepted` nicht an.
-- Offen ist, ob er auch die übrigen Klartext-Grenzen anerkennt ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14). Die bestätigten stehen seit Lastenheft 0.12.0 unter Out-of-Scope von `LH-FA-14`.
+- Die ihm genannten Klartext-Grenzen hat er anerkannt; sie stehen seit Lastenheft 0.13.0 vollständig unter Out-of-Scope von `LH-FA-14`. Nicht vorgelegte Reste: Abschnitt *Redaction*, *Nicht bestätigt*.
 
 **Was die Entscheidung bewirkt**
 
@@ -126,7 +127,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 
 **Offene Fragen mit Bezug zum Lastenheft**
 
-- `LH-QA-04`, `LH-FA-14`: ob der Owner die nicht bestätigten Klartext-Grenzen anerkennt (Offene Entscheidungen Nr. 14); Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen und drei Fälle der URL-Regel sind bestätigt (Abschnitt *Redaction*).
+- `LH-QA-04`, `LH-FA-14`: die nicht vorgelegten Reste (Abschnitt *Redaction*, *Nicht bestätigt*) deckt das Lastenheft nicht; wer vor `Accepted` auch sie ausnehmen will, ändert es noch ohne Change Request.
 - `LH-FA-18` sagt „nicht autorisierter Admin-Client“; umgesetzt ist „ohne gültiges Token“, Rollen gibt es nicht ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 12).
 - Die Fehlversuche an der Verwaltungsschnittstelle sind nicht begrenzt, nur ihre Audit-Einträge (`SPEC-301`); ein selbst gewähltes, kurzes Token kann geraten werden.
 - Der Audit-Eintrag eines `restore` nennt den Snapshot nicht (Offene Entscheidungen Nr. 11).

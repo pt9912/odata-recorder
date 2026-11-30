@@ -55,7 +55,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - JSON-`$batch` und die Eigenschaft im Pfad (Formen 1 und 2) sowie der Aufbau der Matrix — [slice-redaction-orte](../in-progress/slice-redaction-orte.md); dieser Slice stellt in der Matrix allein das Soll seiner Zellen um.
 - Query-Werte in URLs innerhalb von Strings eines Bodys (Befund F-10) — [slice-redaction-body-links](slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
 - Weitere URL-Header oder eine konfigurierbare Menge — die Menge ist fest (`SPEC-115` Nr. 3, Entscheidung); `REDACT_HEADERS` ersetzt jeden weiteren Header ganz.
-- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6) und die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung bzw. offen beim User, kein Code.
+- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6), dazu die weiteren Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung, kein Code.
 - `token`, `code`, `key`, `sig`, `authorization`, `cookie` in die Ausgangsliste der JSON-Namen — oft Fachfelder (`2026-11-29-redaction-audit` §5.1, nicht empfohlen).
 - Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
 - Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.

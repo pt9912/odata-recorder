@@ -80,7 +80,7 @@ Nicht Gegenstand: die Maßnahmen selbst (Redaction `SPEC-115`, `SPEC-118`, Token
     | M14 | Query-Namen ohne Gegenstück in J (`token`, `apikey`, `key`, `sig`, `signature`, `code`) als JSON-Mitglied | 6 | Klartext (nicht gelisteter Name) |
     | M15 | die Namen H als Query-Parameter und als JSON-Mitglied | H × 2: 14 | Klartext (nicht gelisteter Name) |
     | M16 | Pfadsegment, Schlüssel `('c')`, `$filter`, Freitext einer Fehlermeldung, nicht gelisteter Header, nicht gelisteter Query-Name | 6 | Klartext (bestätigte Grenze, `LH-FA-14.a`) |
-    | M17 | `$search`, Parameter-Alias `@p`, `$apply`, JSON Patch, Name-Wert-Paar, JSON in einem String, `DefaultValue` im `$metadata`, `$value` mit Schlüssel als Segment | 8 | Klartext (ungeprüft, `SPEC-115` und `SPEC-118`) |
+    | M17 | `$search`, Parameter-Alias `@p`, `$apply`, JSON Patch, Name-Wert-Paar, JSON in einem String, `DefaultValue` im `$metadata`, `$value` mit Schlüssel als Segment | 8 | Klartext (bestätigte Grenze, `LH-FA-14.a`) |
     | M18 | URL in einem Mitgliedsnamen, `%XX`-kodierte URL in einem Parameter, `&amp;token=` | 3 | Klartext (bestätigte Grenze, `LH-FA-14.a`) |
 
     *Zählung* (Literale im Test): 591 Zellen, davon 513 geschwärzt (M1 bis M4, M8 bis M13), 41 verworfen (M5 bis M7) und 37 Klartext (M14 bis M18). Eine Zelle, deren Regel noch nicht geliefert ist (*Stand* an ihrer Stelle), führt der Test als *Klartext* mit ihr als Grund und zählt sie dort; mit der Lieferung wechselt ihr Soll, und die Literale ändern sich mit. Heute betrifft das M1 bis M3 (`SPEC-118` Nr. 12), M6 (`SPEC-118` Nr. 3), M8 und M9 außer den heutigen Query-Namen in `Location` und `Content-Location` (`SPEC-115` Nr. 3 und 8, `SPEC-084`) und M11 bis M13 (`SPEC-118` Nr. 13).
