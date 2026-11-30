@@ -14,7 +14,7 @@ import (
 const pfadMarker = `"[REDACTED]"`
 
 // escAt ist das Zeichen `@` in der Escape-Schreibweise eines JSON-Strings: Backslash, u, 0040.
-var escAt = string([]byte{0x5c, 0x75, 0x30, 0x30, 0x34, 0x30})
+func escAt() string { return string([]byte{0x5c, 0x75, 0x30, 0x30, 0x34, 0x30}) }
 
 func pfadEin(pfad string, ct ...string) model.BodyEingang {
 	if len(ct) == 0 {
@@ -253,7 +253,7 @@ func TestRedigiereBodyGeheimnisPfadZahl(t *testing.T) {
 func TestRedigiereBodyGeheimnisPfadAnnotation(t *testing.T) {
 	// Die Formen eines ausgenommenen Werts mit Zahl und String; keine darf sich ändern oder verwerfen.
 	werte := []string{`"s"`, `7`, `null`, `{}`, `[]`, `{"a":"s","b":7}`, `["s",7]`, `[[{"a":[7,"s"]}]]`, `{"@x":{"y":7},"z":"s"}`}
-	namen := []string{`"@a"`, `"@"`, `"@odata.context"`, `"@odata.nextLink.sehr.lang.und.laenger.als.jedes.muster"`, `"` + escAt + `a"`}
+	namen := []string{`"@a"`, `"@"`, `"@odata.context"`, `"@odata.nextLink.sehr.lang.und.laenger.als.jedes.muster"`, `"` + escAt() + `a"`}
 	n := 0
 	for _, name := range namen {
 		for _, w := range werte {
@@ -272,9 +272,10 @@ func TestRedigiereBodyGeheimnisPfadAnnotation(t *testing.T) {
 	if n != 5*9 {
 		t.Errorf("%d Fälle, erwartet %d", n, 5*9)
 	}
-	// Nur der Anfang zählt.
+	// Nur der Anfang zählt, und er gilt je Name neu: auch ein leerer Name nach einem `@`-Namen ist nicht ausgenommen.
 	for _, name := range []string{`"a@"`, `"a@b"`, `" @a"`, `""`} {
 		pfadSoll(t, "keine Ausnahme "+name, pfadLauf(t, "/E/password", `{`+name+`:"s"}`), `{`+name+`:`+pfadMarker+`}`, model.RedactionApplied, "")
+		pfadSoll(t, "keine Ausnahme nach @ "+name, pfadLauf(t, "/E/password", `{"@a":"s",`+name+`:"s"}`), `{"@a":"s",`+name+`:`+pfadMarker+`}`, model.RedactionApplied, "")
 	}
 	// Die Namensregel gilt im ausgenommenen Teilbaum.
 	pfadSoll(t, "Namensregel im Teilbaum", pfadLauf(t, "/E/password", `{"@a":{"password":"p","b":"s"},"c":"s"}`),
@@ -284,9 +285,9 @@ func TestRedigiereBodyGeheimnisPfadAnnotation(t *testing.T) {
 	pfadSoll(t, "zwei Annotationen", pfadLauf(t, "/E/password", `{"@a":{"x":1},"m":"s","@b":2,"n":"s"}`),
 		`{"@a":{"x":1},"m":`+pfadMarker+`,"@b":2,"n":`+pfadMarker+`}`, model.RedactionApplied, "")
 	// In jeder Zerlegung des Stroms, auch mit dem `@` als Escape über Read-Grenzen.
-	ein := `{"` + escAt + `a":{"b":1},"c":"s"}`
+	ein := `{"` + escAt() + `a":{"b":1},"c":"s"}`
 	for _, z := range zerlegungen(ein) {
-		pfadSoll(t, z.name, redigiere(t, z.leser(), pfadEin("/E/password"), pfadRegeln(t)), `{"`+escAt+`a":{"b":1},"c":`+pfadMarker+`}`, model.RedactionApplied, "")
+		pfadSoll(t, z.name, redigiere(t, z.leser(), pfadEin("/E/password"), pfadRegeln(t)), `{"`+escAt()+`a":{"b":1},"c":`+pfadMarker+`}`, model.RedactionApplied, "")
 	}
 	// Ohne Muster-Länge: das längste Muster ist ein Zeichen, der Name beginnt mit `@` und ist länger.
 	kurz := pfadRegeln(t)
@@ -373,7 +374,7 @@ func blattMenge() []knoten {
 }
 
 func namenMenge() []knotenName {
-	return []knotenName{{`"a"`, "a"}, {`"@a"`, "@a"}, {`"` + escAt + `a"`, "@a"}, {`"a@"`, "a@"}, {`"password"`, "password"}, {`"@password"`, "@password"}}
+	return []knotenName{{`"a"`, "a"}, {`"@a"`, "@a"}, {`"` + escAt() + `a"`, "@a"}, {`"a@"`, "a@"}, {`"password"`, "password"}, {`"@password"`, "@password"}, {`""`, ""}}
 }
 
 func objektVon(namen []knotenName, kinder ...knoten) knoten {
@@ -414,7 +415,7 @@ func TestRedigiereBodyGeheimnisPfadBaum(t *testing.T) {
 			baeume = append(baeume, knoten{art: "a", kinder: []knoten{v, b}}, objektVon([]knotenName{{`"@a"`, "@a"}, {`"b"`, "b"}}, v, b))
 		}
 	}
-	if len(werte) != 9+2+6*9+9*4 || len(baeume) != 101+101*(36+2*9) {
+	if len(werte) != 9+2+7*9+9*4 || len(baeume) != 110+110*(7*7+2*9) {
 		t.Fatalf("%d Werte und %d Bäume", len(werte), len(baeume))
 	}
 	regeln := pfadRegeln(t)

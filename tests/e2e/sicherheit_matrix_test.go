@@ -33,7 +33,6 @@ const (
 	sicherheitOffenString = "noch nicht geliefert: URL in Strings (SPEC-118 Nr. 13)"
 	sicherheitUngelistet  = "nicht gelisteter Name"
 	sicherheitGrenze      = "bestätigte Grenze (LH-FA-14.a)"
-	sicherheitUngeprueft  = "ungeprüft (SPEC-115, SPEC-118)"
 )
 
 // sicherheitMatrixEnt ist der Wert unter einem Namen aus J in der Entity der Collection, die der Import liest; er ist keine Zelle und steht nirgends.
@@ -261,10 +260,10 @@ func (m *sicherheitMatrix) grenzen() {
 	frei.anfrage.header["X-Frei"] = []string{grenze("Header")}
 }
 
-// ungeprueft sind die Zeilen M17 und M18. Der Wert im `$metadata` steht in der Antwort, die zugleich das Modell des Imports ist.
-func (m *sicherheitMatrix) ungeprueft() {
+// weitereGrenzen sind die Zeilen M17 und M18. Der Wert im `$metadata` steht in der Antwort, die zugleich das Modell des Imports ist.
+func (m *sicherheitMatrix) weitereGrenzen() {
 	const js = "application/json"
-	z := func(zeile, ort string) string { return m.zelle(zeile, ort, sicherheitKlartext, sicherheitUngeprueft) }
+	z := func(zeile, ort string) string { return m.zelle(zeile, ort, sicherheitKlartext, sicherheitGrenze) }
 	// `password` ist im Modell eine Property: ein Mitglied, das der Typ nicht nennt, wiese der Import ab (SPEC-126 Nr. 9 d).
 	csdl := strings.Replace(fixture.CSDL, `<Property Name="Name" Type="Edm.String"/>`,
 		`<Property Name="Name" Type="Edm.String" DefaultValue="`+z("M17", "DefaultValue")+`"/><Property Name="password" Type="Edm.String"/>`, 1)
@@ -289,7 +288,7 @@ func sicherheitNeueMatrix() *sicherheitMatrix {
 	m.namensBodies()
 	m.urlStrings()
 	m.grenzen()
-	m.ungeprueft()
+	m.weitereGrenzen()
 	return m
 }
 
@@ -467,6 +466,131 @@ func sicherheitMatrixUpstream(t *testing.T, m *sicherheitMatrix) *httptest.Serve
 	return srv
 }
 
+// sicherheitStrom ist ein durchsuchter Strom mit seinem Namen.
+type sicherheitStrom struct {
+	name string
+	b    []byte
+}
+
+// sicherheitStromFunde trägt jeden Wert eines Stroms mit dessen Namen in fund ein.
+func sicherheitStromFunde(fund map[string]string, stroeme ...sicherheitStrom) {
+	for _, s := range stroeme {
+		hier := map[string]bool{}
+		sicherheitWerte(s.b, hier)
+		for w := range hier {
+			fund[w] = s.name
+		}
+	}
+}
+
+// sicherheitMatrixLauf ist ein Durchgang der Matrix auf einer Arbeitswurzel.
+type sicherheitMatrixLauf struct {
+	m           *sicherheitMatrix
+	root, data  string
+	upstream    string
+	umgebung    []string
+	rec, rep    *prozess
+	admin       *adminProz
+	session, ws string
+	antworten   bytes.Buffer
+	ok          int
+}
+
+// nimmAuf fährt jeden Austausch im Modus record, wartet auf jeden Spurwert unter DATA_DIR und prüft jede Zelle.
+func (l *sicherheitMatrixLauf) nimmAuf(t *testing.T) {
+	t.Helper()
+	m := l.m
+	adminAdresse := freierPort(t)
+	rec := starte(t, konfig{modus: "record", dir: l.data, upstream: l.upstream, extra: append(slices.Clone(l.umgebung), "ADMIN_LISTEN="+adminAdresse)})
+	rec.bereitOhneRequest()
+	for i, a := range m.austausche {
+		if w := holen(t, rec.adresse, a.anfrage); w.status != a.status {
+			t.Fatalf("Aufnahme %s %s: Status %d, erwartet %d\n%s", a.anfrage.methode, m.spur(i), w.status, a.status, w.body)
+		}
+	}
+	sicherheitWarte(t, rec, "jeder Spurwert steht in einer Datei", func() bool {
+		_, _, b := sicherheitArtefakte(t, l.data)
+		return !slices.ContainsFunc(m.austausche, func(a *sicherheitAustausch) bool {
+			return !bytes.Contains(b, []byte(a.anfrage.header["X-Test-Marker"][0]))
+		})
+	})
+	sicherheitWarteStill(t, rec, []string{l.root})
+	m.pruefeAufnahme(t, "nach der Aufzeichnung", l.root, rec)
+	tok, err := os.ReadFile(filepath.Join(l.data, "admin.token"))
+	if err != nil {
+		t.Fatalf("Token-Datei: %v\nstderr: %s", err, rec.fehl)
+	}
+	l.rec, l.admin = rec, &adminProz{t: t, p: rec, dir: l.data, adresse: adminAdresse, token: strings.TrimSpace(string(tok))}
+}
+
+// uebernimm beendet die Session, importiert sie, legt Workspace und Snapshot an, beendet den Prozess und prüft erneut jede Zelle.
+func (l *sicherheitMatrixLauf) uebernimm(t *testing.T) {
+	t.Helper()
+	admin := l.admin
+	l.session = admin.session()
+	admin.rufe(200, "POST", "/__admin/sessions/"+l.session+"/close", "")
+	if n := len(admin.exchanges(l.session)); n != len(l.m.austausche) {
+		t.Errorf("%d Exchanges in der Liste, erwartet %d", n, len(l.m.austausche))
+	}
+	imp := admin.rufe(201, "POST", "/__admin/imports", `{"import_id":"matrix","service_id":"ref","source_session_ids":["`+l.session+`"]}`)
+	l.ws = admin.feld(admin.rufe(201, "POST", "/__admin/workspaces", `{"baseline_snapshot_id":"`+admin.feld(imp, "baseline_snapshot_id")+`"}`), "id")
+	admin.rufe(201, "POST", "/__admin/workspaces/"+l.ws+"/snapshots", `{"name":"matrix"}`)
+	admin.rufe(200, "GET", "/__admin/workspaces/"+l.ws+"/snapshots", "")
+	if code := l.rec.beende(); code != 0 {
+		t.Fatalf("SIGTERM: Exit %d\nstderr: %s", code, l.rec.fehl)
+	}
+	l.m.pruefeAufnahme(t, "nach Import, Workspace, Snapshot und Herunterfahren", l.root, l.rec)
+}
+
+// spieleAb sendet jede Anfrage erneut an dasselbe DATA_DIR im Modus replay mit REPLAY_REDACTED_BODIES=true.
+func (l *sicherheitMatrixLauf) spieleAb(t *testing.T) {
+	t.Helper()
+	m := l.m
+	l.rep = starte(t, konfig{modus: "replay", dir: l.data, upstream: l.upstream, extra: append(slices.Clone(l.umgebung), "REPLAY_REDACTED_BODIES=true")})
+	l.rep.bereit()
+	zuordnung := map[string][]string{"X-Recorder-Workspace": {l.ws}, "X-Recorder-Recording-Session": {l.session}, "X-Recorder-Replay-Session": {"matrix"}}
+	for _, a := range m.austausche {
+		q := a.anfrage
+		q.header = zusammen(q.header, zuordnung)
+		w := holen(t, l.rep.adresse, q)
+		if w.status == 200 {
+			l.ok++
+		}
+		_ = w.header.Write(&l.antworten)
+		l.antworten.Write(w.body)
+		l.antworten.WriteString("\n")
+	}
+	if code := l.rep.beende(); code != 0 {
+		t.Fatalf("SIGTERM des Replay: Exit %d\nstderr: %s", code, l.rep.fehl)
+	}
+}
+
+// pruefeFolgen durchsucht nach dem Abspielen jede Datei, beide Ströme beider Prozesse und die Antworten. Kontrollen: der Spurwert der importierten
+// Entity steht in einer Antwort oder Datei, eine Antwort des Replay ist 200, und die Suche findet in den Antworten der Verwaltungsschnittstelle und des
+// Replay den Wert einer Zelle Klartext (Pfad in der Liste der Exchanges, Antwort-Body eines abgespielten Austauschs). Den Erfolg des Imports verlangt
+// uebernimm.
+func (l *sicherheitMatrixLauf) pruefeFolgen(t *testing.T) {
+	t.Helper()
+	admin, replay := sicherheitStrom{"Antworten der Verwaltungsschnittstelle", l.admin.antworten.Bytes()}, sicherheitStrom{"Antworten des Replay", l.antworten.Bytes()}
+	fund, _, dateien := sicherheitArtefakte(t, l.root)
+	sicherheitStromFunde(fund, sicherheitStrom{"stderr der Aufnahme", l.rec.fehl.bytes()}, sicherheitStrom{"stdout der Aufnahme", l.rec.aus.bytes()},
+		sicherheitStrom{"stderr des Replay", l.rep.fehl.bytes()}, sicherheitStrom{"stdout des Replay", l.rep.aus.bytes()}, admin, replay)
+	l.m.pruefeLeer(t, "nach dem Abspielen", fund)
+	if !bytes.Contains(replay.b, []byte(sicherheitMatrixSpur)) && !bytes.Contains(dateien, []byte(sicherheitMatrixSpur)) {
+		t.Errorf("der Spurwert der importierten Entity steht in keiner Antwort und keiner Datei")
+	}
+	if l.ok == 0 {
+		t.Errorf("keine Antwort des Replay ist 200")
+	}
+	for _, s := range []sicherheitStrom{admin, replay} {
+		hier := map[string]string{}
+		sicherheitStromFunde(hier, s)
+		if len(hier) == 0 {
+			t.Errorf("die Suche findet in den %s keinen Wert: ohne ihn ist ihr Leerstand nichts wert", s.name)
+		}
+	}
+}
+
 // TestSicherheitMatrix (I12 bis I14): die Zählung der Zellen und Namensmengen, dann ein Prozess im Modus record mit jedem Austausch, die Prüfung jeder
 // Zelle nach der Synchronisation und nach dem Herunterfahren, davor Import, Workspace und Snapshot über die Verwaltungsschnittstelle, danach dasselbe
 // DATA_DIR im Modus replay mit REPLAY_REDACTED_BODIES=true und jeder Anfrage erneut.
@@ -480,7 +604,6 @@ func TestSicherheitMatrix(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	data := filepath.Join(root, "data")
 	// Die Collection der Products ist der eine Austausch, den der Import liest.
 	products := m.lege("GET", "/Products", "", "", 200, "application/json", "")
 	srv := sicherheitMatrixUpstream(t, m)
@@ -488,91 +611,10 @@ func TestSicherheitMatrix(t *testing.T) {
 		sicherheitMatrixEnt + `"}]}`
 	m.aufbau(t)
 	t.Chdir(filepath.Join(root, "cwd"))
-	umgebung := []string{"TMPDIR=" + filepath.Join(root, "tmp"), "HOME=" + filepath.Join(root, "home")}
-
-	adminAdresse := freierPort(t)
-	rec := starte(t, konfig{modus: "record", dir: data, upstream: srv.URL, extra: append(slices.Clone(umgebung), "ADMIN_LISTEN="+adminAdresse)})
-	rec.bereitOhneRequest()
-	for i, a := range m.austausche {
-		if w := holen(t, rec.adresse, a.anfrage); w.status != a.status {
-			t.Fatalf("Aufnahme %s %s: Status %d, erwartet %d\n%s", a.anfrage.methode, m.spur(i), w.status, a.status, w.body)
-		}
-	}
-	sicherheitWarte(t, rec, "jeder Spurwert steht in einer Datei", func() bool {
-		_, _, b := sicherheitArtefakte(t, data)
-		return !slices.ContainsFunc(m.austausche, func(a *sicherheitAustausch) bool {
-			return !bytes.Contains(b, []byte(a.anfrage.header["X-Test-Marker"][0]))
-		})
-	})
-	sicherheitWarteStill(t, rec, []string{root})
-	m.pruefeAufnahme(t, "nach der Aufzeichnung", root, rec)
-
-	tok, err := os.ReadFile(filepath.Join(data, "admin.token"))
-	if err != nil {
-		t.Fatalf("Token-Datei: %v\nstderr: %s", err, rec.fehl)
-	}
-	admin := &adminProz{t: t, p: rec, dir: data, adresse: adminAdresse, token: strings.TrimSpace(string(tok))}
-	session := admin.session()
-	admin.rufe(200, "POST", "/__admin/sessions/"+session+"/close", "")
-	if n := len(admin.exchanges(session)); n != len(m.austausche) {
-		t.Errorf("%d Exchanges in der Liste, erwartet %d", n, len(m.austausche))
-	}
-	imp := admin.rufe(201, "POST", "/__admin/imports", `{"import_id":"matrix","service_id":"ref","source_session_ids":["`+session+`"]}`)
-	ws := admin.feld(admin.rufe(201, "POST", "/__admin/workspaces", `{"baseline_snapshot_id":"`+admin.feld(imp, "baseline_snapshot_id")+`"}`), "id")
-	admin.rufe(201, "POST", "/__admin/workspaces/"+ws+"/snapshots", `{"name":"matrix"}`)
-	admin.rufe(200, "GET", "/__admin/workspaces/"+ws+"/snapshots", "")
-	if code := rec.beende(); code != 0 {
-		t.Fatalf("SIGTERM: Exit %d\nstderr: %s", code, rec.fehl)
-	}
-	m.pruefeAufnahme(t, "nach Import, Workspace, Snapshot und Herunterfahren", root, rec)
-
-	rep := starte(t, konfig{modus: "replay", dir: data, upstream: srv.URL, extra: append(slices.Clone(umgebung), "REPLAY_REDACTED_BODIES=true")})
-	rep.bereit()
-	var antworten bytes.Buffer
-	ok := 0
-	for _, a := range m.austausche {
-		q := a.anfrage
-		q.header = zusammen(q.header, map[string][]string{"X-Recorder-Workspace": {ws}, "X-Recorder-Recording-Session": {session}, "X-Recorder-Replay-Session": {"matrix"}})
-		w := holen(t, rep.adresse, q)
-		if w.status == 200 {
-			ok++
-		}
-		_ = w.header.Write(&antworten)
-		antworten.Write(w.body)
-		antworten.WriteString("\n")
-	}
-	if code := rep.beende(); code != 0 {
-		t.Fatalf("SIGTERM des Replay: Exit %d\nstderr: %s", code, rep.fehl)
-	}
-	fund, _, dateien := sicherheitArtefakte(t, root)
-	for _, s := range []struct {
-		name string
-		b    []byte
-	}{{"stderr der Aufnahme", rec.fehl.bytes()}, {"stdout der Aufnahme", rec.aus.bytes()}, {"stderr des Replay", rep.fehl.bytes()}, {"stdout des Replay", rep.aus.bytes()},
-		{"Antworten der Verwaltungsschnittstelle", admin.antworten.Bytes()}, {"Antworten des Replay", antworten.Bytes()}} {
-		hier := map[string]bool{}
-		sicherheitWerte(s.b, hier)
-		for w := range hier {
-			fund[w] = s.name
-		}
-	}
-	m.pruefeLeer(t, "nach dem Abspielen", fund)
-	// Kontrollen der Folgephasen: der Import trägt die Entity, der Replay liefert aus, und die Suche liest Antworten der Verwaltungsschnittstelle und des
-	// Replay: beide tragen den Wert einer Zelle Klartext (Pfad in der Liste der Exchanges, Antwort-Body eines abgespielten Austauschs).
-	if !bytes.Contains(antworten.Bytes(), []byte(sicherheitMatrixSpur)) && !bytes.Contains(dateien, []byte(sicherheitMatrixSpur)) {
-		t.Errorf("der Spurwert der importierten Entity steht in keiner Antwort und keiner Datei")
-	}
-	if ok == 0 {
-		t.Errorf("keine Antwort des Replay ist 200")
-	}
-	for _, s := range []struct {
-		name string
-		b    []byte
-	}{{"Verwaltungsschnittstelle", admin.antworten.Bytes()}, {"Replay", antworten.Bytes()}} {
-		hier := map[string]bool{}
-		sicherheitWerte(s.b, hier)
-		if len(hier) == 0 {
-			t.Errorf("die Suche findet in den Antworten (%s) keinen Wert: ohne ihn ist ihr Leerstand nichts wert", s.name)
-		}
-	}
+	l := &sicherheitMatrixLauf{m: m, root: root, data: filepath.Join(root, "data"), upstream: srv.URL,
+		umgebung: []string{"TMPDIR=" + filepath.Join(root, "tmp"), "HOME=" + filepath.Join(root, "home")}}
+	l.nimmAuf(t)
+	l.uebernimm(t)
+	l.spieleAb(t)
+	l.pruefeFolgen(t)
 }

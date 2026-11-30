@@ -110,14 +110,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code) | Vertrag der vier Formen, Matrix des Canary, Grenzen in `LH-FA-14.a` |
-| `src/hexagon/model/redaktor.go`, `redaktor_json.go`, `redaktor_text.go`, `redaction.go` | update / prüfen | Geheimnis-Pfad; `$batch` mit JSON-Typ; Feld `Pfad` |
-| `src/hexagon/services/record/capture/` (`pipeline.go`, `aufnahme.go`), `src/hexagon/services/record/ende.go` | update / prüfen | `Pfad` in beiden Richtungen (`SPEC-119`, `SPEC-121` Nr. 5) |
+| `src/hexagon/model/redaktor.go`, `redaktor_json.go`, `redaktor_pfad.go` (neu) | update / neu | Geheimnis-Pfad; `$batch` mit JSON-Typ; Feld `Pfad`; `redaktor_text.go` und `redaction.go` unverändert |
+| `src/hexagon/services/record/capture/pipeline.go`, `src/hexagon/services/record/ende.go` | update | `Pfad` in beiden Richtungen (`SPEC-119`, `SPEC-121` Nr. 5); `capture/aufnahme.go` unverändert |
 | `src/hexagon/services/replay/key.go` | update | derselbe `Pfad` wie beim Aufzeichnen (`SPEC-135` Nr. 7) |
 | Tests neben den genannten Dateien, `tests/integration/` | update / neu | je Zusage Happy, Boundary, Negative (`LH-FA-14`) |
 | `tests/e2e/`, `tools/harness/test-security.sh`, `harness/README.md` | neu / update | Matrix, Testname, Zeile des Ziels |
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
 
-Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertraege/`, Planner 2026-11-30): `RedigiereBody` rufen allein `capture/aufnahme.go` und `replay/key.go`. Die Liste ist keine Messung der Leser; der Implementer ergänzt sie.
+Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertraege/`, Planner 2026-11-30): `RedigiereBody` rufen allein `capture/aufnahme.go` und `replay/key.go`. Die Liste ist keine Messung der Leser; der Implementer ergänzt sie. Ergänzung (Implementer): im Produkt bleibt es dabei, in den Tests ruft ihn zusätzlich `replay/body_test.go`; `capture.Eingang` setzt allein `record/ende.go` (zwei Aufrufstellen); `neuerJSONRedaktor` und `klassifiziereBody` ruft allein `waehleVerarbeiter`.
 
 **Schnitt** (Planner, 2026-11-30; Naht nach dem Vorschlag des Architect, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): Der ungeschnittene Plan lag über der Schnittgrenze (29 Zeilen, *S* = 2785). Dieser Teil führt die Zeilen `I`, [slice-redaction-header-query](../open/slice-redaction-header-query.md) die Zeilen `II`; die Teile teilen keinen Produktmechanismus, Teil II stellt in der Matrix allein das Soll seiner Zellen um. [slice-redaction-body-links](../open/slice-redaction-body-links.md) nutzt die URL-Regel aus Teil II und die Matrix aus diesem Teil.
 
@@ -130,18 +130,48 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 | I1 | JSON auf einem Pfad mit Segment `$batch` ist `unsafe`/`typ` ohne Ausgabe: jede Stelle des Segments, `%24batch`, jede Schreibweise, `application/json` mit Parameter und `+json`, auch auf `/$batch/password`; `batch`, `$batchx`, `x$batch` treffen nicht (`SPEC-118` Nr. 3) | `TestRedigiereBodyBatchJSON` (Schleife Segmentform × Stelle × Typ, kaputtes JSON darunter) | Regel entfernt; nur letztes Segment; ohne Dekodierung; Schreibweise beachtet | andere |
 | I2 | Leere Eingabe auf `$batch` bleibt `none`; `multipart/mixed` bleibt `typ` (`SPEC-118` Nr. 2, 3) | `TestRedigiereBodyBatchLeerUndMultipart` | `$batch` vor der Leerprüfung | andere |
 | I3 | Geheimnis-Pfad: Segment ab dem zweiten, das erste nie, leere zählen nicht, Klammer abgeschnitten, `%XX` (auch ungültig), Schreibweise, `$`-Segmente nie, eigene Muster; leerer `Pfad` ohne Wirkung (`SPEC-118` Nr. 12) | `TestRedigiereBodyGeheimnisPfad` (Segmentform × Stelle × Muster, beide Seiten der Position) | erstes Segment zählt; Klammer nicht abgeschnitten; nur letztes Segment | andere |
-| I4 | Im Geheimnis-Pfad wird jeder Wert-String jeder Tiefe zum Marker (Mitglied, Element, Wurzel, Hülle `d`, Fehler-Body); `null` und Wahrheitswerte bleiben (`SPEC-118` Nr. 12 a) | `TestRedigiereBodyGeheimnisPfadStrings` | nur Wurzel-Mitglieder; Elemente ausgenommen; Wurzel-String ausgenommen | andere |
+| I4 | Im Geheimnis-Pfad wird jeder Wert-String jeder Tiefe zum Marker (Mitglied, Element, Wurzel, Hülle `d`, Fehler-Body); `null` und Wahrheitswerte bleiben (`SPEC-118` Nr. 12 a) | `TestRedigiereBodyGeheimnisPfadStrings`, `TestRedigiereBodyGeheimnisPfadBaum` | nur Wurzel-Mitglieder; Elemente ausgenommen; Wurzel-String ausgenommen | andere |
 | I5 | Eine Zahl im Geheimnis-Pfad ist `nichtstring` an jeder Stelle und Tiefe; die Namensregel gilt daneben (Objekt unter gelistetem Namen bleibt `nichtstring`) | `TestRedigiereBodyGeheimnisPfadZahl` | Zahl geht durch; Namensregel durch Pfadregel ersetzt | andere |
 | I6 | Ein Mitglied mit `@`-Anfang samt Teilbaum ist ausgenommen, die Namensregel gilt dort; danach gilt die Pfadregel wieder (`SPEC-118` Nr. 12 a) | `TestRedigiereBodyGeheimnisPfadAnnotation` (Zahl und String vor, in und nach dem Teilbaum) | Ausnahme entfernt; Ausnahme bleibt nach dem Teilbaum an | andere |
 | I7 | `$value`-Text im Geheimnis-Pfad wird ganz ersetzt (`/…/secret/pw/$value`); `$count` und `$metadata` unverändert (Nr. 12 b, c) | `TestRedigiereBodyGeheimnisPfadText` | nur der Name vor `$value` zählt; Zählung ersetzt | andere |
 | I8 | Status `applied` nur bei Änderung; zweite Anwendung `none` (`SPEC-118` Nr. 8) | `TestRedigiereBodyGeheimnisPfadWiederholung` | Marker zählt als Änderung | andere |
 | I9 | Record übergibt `Pfad` für Request und Response, Pipeline reicht ihn an den Redaktor (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | `TestAufnahmePfadJeRichtung` (beide Aufrufstellen) | `Pfad` nur bei Response; Pipeline lässt ihn weg | andere |
-| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` | `TestReplayPfadWieRecord` (Rundlauf Aufzeichnen und Abspielen im Paket `integration` oder `replay`) | `Pfad` in `key.go` leer | andere |
+| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` | `TestReplayPfadWieRecord` (Rundlauf im Paket `integration`), `TestReplayPfadGeheimnisUndBatch` (Paket `replay`) | `Pfad` in `key.go` leer | andere |
 | I11 | Ein JSON-`$batch` wird unverändert weitergeleitet; der Exchange ist `failed`, auch bei totem Upstream (`ODR-E4001`) (`SPEC-118` Nr. 3) | `TestRecordBatchJSONWeiterleitung` | Weiterleitung hängt an der Aufnahme | andere |
 | I12 | Matrix: Zellenzahlen als Literale je Soll, Namensmengen gleich den wirksamen Listen, Q zuzüglich der vier noch nicht gelieferten Namen als Literal (`SPEC-041` Nr. 11 a, b) | `TestSicherheitMatrix` (Zählteil) | eine Zeile oder ein Name fehlt | andere |
 | I13 | Matrix: jede Zelle hat ihr Soll am Binary; Spurwerte je Austausch und Klartext-Zellen anwesend (`SPEC-041` Nr. 11 b, c) | `TestSicherheitMatrix` | Redaction einer Zeile entfernt; Klartext-Zelle nicht gesendet | andere |
 | I14 | Matrix: nach Import, Workspace, Snapshot und Replay steht kein Wert *geschwärzt* oder *verworfen* in Artefakten und Antworten (`SPEC-041` Nr. 11 d) | `TestSicherheitMatrix` (Folgephasen) | Kontrollen der Phasen; Phase ausgelassen | andere |
 | I15 | Akzeptiert: Navigation oder Aktion mit gelistetem Namen ab dem zweiten Segment wird mitgeschwärzt, Zahlen verwerfen den Body (Grund: der Pfad allein unterscheidet sie nicht von der Eigenschaft; Folge: nur mit `REPLAY_REDACTED_BODIES` oder nicht abspielbar; Maß: jede solche Navigation) | benanntes Negativ (`SPEC-118` Nr. 12, Entscheidung) | — | andere |
+
+**Gesehen** (Implementer, `AGENTS.md` §3.10; je Mutation ein Lauf von `go test -count=1` in einem Container ohne Netz auf einer Kopie des Arbeitsbaums; kein Fänger ist vom Zufall oder von der Reihenfolge der Goroutinen abhängig, der Slice sagt nichts über Nebenläufigkeit zu):
+
+| Nr. | Mutation am geprüften Code, je für sich rot | Roter Test |
+|---|---|---|
+| I1 | `$batch`-Regel entfernt; nur letztes Segment; ohne Dekodierung; Schreibweise beachtet; nur `application/json`, nicht `+json`; Präfix statt Gleichheit | `TestRedigiereBodyBatchJSON` |
+| I2 | `$batch` vor der Leerprüfung | `TestRedigiereBodyBatchLeerUndMultipart` |
+| I3 | erstes Segment zählt; Klammer nicht abgeschnitten; nur letztes Segment; ohne Dekodierung; Klammer vor der Dekodierung abgeschnitten; leere Segmente zählen; Pfadregel nie | `TestRedigiereBodyGeheimnisPfad` |
+| I4 | nur Wurzel-Mitglieder; Elemente ausgenommen; Wurzel-String ausgenommen; `null` und Wahrheitswert verworfen | `TestRedigiereBodyGeheimnisPfadStrings`, `…Baum` |
+| I5 | Zahl geht durch; negative Zahl geht durch; Namensregel durch Pfadregel ersetzt | `TestRedigiereBodyGeheimnisPfadZahl`, `…Baum` |
+| I6 | Ausnahme entfernt; Ausnahme bleibt nach dem Teilbaum; `@` an jeder Stelle des Namens; `@` nur bei kurzem Namen erkannt; Merker nicht je Name zurückgesetzt (blieb im ersten Lauf grün: der Fall *leerer Name nach `@`-Name* fehlte und ist ergänzt, im Generator und als Fall) | `TestRedigiereBodyGeheimnisPfadAnnotation`, `…Baum` |
+| I7 | nur der Name vor `$value` zählt; Zählung ersetzt | `TestRedigiereBodyGeheimnisPfadText` |
+| I8 | Marker zählt als Änderung | `TestRedigiereBodyGeheimnisPfadWiederholung`, `…Baum` |
+| I9 | `Pfad` nur bei der Antwort; nur beim Request; Pipeline lässt ihn weg; voller Pfad samt Root beim Request; ebenso bei der Antwort | `TestAufnahmePfadJeRichtung` |
+| I10 | `Pfad` in `key.go` leer; voller Pfad samt Root | `TestReplayPfadWieRecord`, `TestReplayPfadGeheimnisUndBatch` (je beide Mutationen) |
+| I11 | auf `/$batch` Länge 0 an den Upstream (Weiterleitung verändert); JSON-`$batch` wird abgelegt | `TestRecordBatchJSONWeiterleitung` |
+| I12 | Zeilen M6 und M7 fehlen; `uri` aus A fehlt; `api_key` aus J fehlt; ein offener Query-Name fehlt; anderer Name in J bei gleicher Zahl; `passwd` in der Query-Liste des Produkts; zusätzlicher Header im Produkt | `TestSicherheitMatrix` (Zählteil) |
+| I13 | Geheimnis-Pfad entfernt (M1); `$batch`-Regel entfernt (M6); Namensregel im JSON entfernt (M10); `Location` nicht geschwärzt (M8); jeder Pfad ist geheim (Zellen *Klartext* sind dann geschwärzt); eine Klartext-Zelle nicht gesendet | `TestSicherheitMatrix` |
+| I14 | Replay schreibt den Header `Location` der Anfrage auf `stderr`; Phase Replay ausgelassen | `TestSicherheitMatrix` |
+
+**Klassen und ihre Zählung** (`AGENTS.md` §3.15, §3.17; Orakel jeweils im Test, ohne Code der Redaction): `$batch` 8 treffende Schreibweisen × 9 Stellen × 7 Typen × 7 Bodies = 3528 und 11 nicht treffende × 9 × 7 = 693; Geheimnis-Pfad 43 Segmentformen × 14 Stellen = 602, davon 160 Treffer; Zahl 10 Formen × 8 Stellen; Annotation 5 Namen × 9 Werte; Baum 7480 erzeugte Werte × 2 Pfade (Wurzel Blatt oder Container, Objekt aus zwei Mitgliedern, Array aus Wert und Blatt; Namen `a`, `@a` roh und mit Escape, `a@`, `password`, `@password`, leer). *Als ungültig* gilt eine Kodierung eines Segments wie bei `TextZiel` (`SPEC-118` Nr. 11 d): ein `%` ohne zwei Hex-Ziffern; `p%61ssword(%FF)` wird dekodiert und trifft.
+
+**Akzeptierte Negative** (Implementer):
+
+- *Prüfgrenze der unbeschränkten Mengen* (Segmentformen, Formen eines JSON-Werts). Grund: beide Grammatiken sind unbeschränkt; geführt sind die Zählungen oben, Bäume bis drei Ebenen. Folge: ein Fehler, der erst bei tieferer Verschachtelung unter `@` oder bei einer anderen Segmentform auftritt, bleibt grün.
+- *Kontrolle „der Import trägt die Entity"* (`SPEC-041` Nr. 11 d). Der Test verlangt den Erfolg des Imports und den Spurwert der Entity in einer Antwort oder Datei; die aufgezeichnete Antwort trägt ihn ohnehin. Grund: der Wortlaut nennt „Antwort oder Datei", und die Baseline liest keine Operation der Folgephasen aus. Folge: ein Import, der Erfolg meldet und keine Entity übernimmt, bleibt hier grün. Maß: 1 der 3 Kontrollen der Phasen.
+
+**Am Binary** (Implementer, Wegwerfprobe außerhalb des Repos wie das Audit, eigener Upstream auf der Loopback, nicht eingecheckt): 14 Fälle mit 20 Canary-Werten der Formen 1 und 2, mit `SERVICE_ODATA_VERSION` 4.0 und 2.0. Das Binary vom Stand auf `main` vor diesem Slice hielt in `DATA_DIR`, `stdout` und `stderr` 16 Werte, die weg sein sollen, das neue keinen; die Klartext-Werte (erstes Segment, nicht gelisteter Name) stehen bei beiden.
+
+**Messung der Größe** (Implementer, `AGENTS.md` §3.14): 1555 Zeilen (1529 Einfügungen und 26 Löschungen; Summe aus `git diff --numstat 295c4d66..<letzter Commit>` über die Pfade des Blocks), unter der Marke 2100 (*S* = 1515); der Merge von `main` berührt keinen Pfad des Blocks.
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 15 Zeilen, *a* = 0, *b* = 15, *f* = 1, *p* = 115):
 
@@ -150,6 +180,8 @@ pfad: src/hexagon/model/redaction.go
 pfad: src/hexagon/model/redaction_test.go
 pfad: src/hexagon/model/redaktor.go
 pfad: src/hexagon/model/redaktor_json.go
+pfad: src/hexagon/model/redaktor_pfad.go
+pfad: src/hexagon/model/redaktor_pfad_test.go
 pfad: src/hexagon/model/redaktor_text.go
 pfad: src/hexagon/model/redaktor_test.go
 pfad: src/hexagon/model/redaktor_text_test.go
