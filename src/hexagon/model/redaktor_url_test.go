@@ -14,10 +14,11 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// Die URL-Regel (SPEC-115 Nr. 3 und 8, LH-QA-04, LH-FA-14). Die Generator-Tests führen in beiden Profilen und mit zwei
+// Die URL-Regel (SPEC-115 Nr. 3, 4 und 8, LH-QA-04, LH-FA-14). Die Generator-Tests führen in beiden Profilen und mit zwei
 // Parameter-Mengen jeden Text eines Zeichen-Alphabets bis urlPrueflaenge und jede Folge von Bausteinen (darunter `//`, `&t=`
-// und `?t=`, damit Autorität, Wert und `@` zusammenfallen) bis urlPrueflaenge-1 Bausteine; das ist die Prüfgrenze. Ihr Orakel
-// rechnet mit Indizes auf dem ganzen Text und ohne Code der Regel.
+// und `?t=`, damit Autorität, Wert und `@` zusammenfallen, und `;t=`, `$filter=`, `&$filter=` für den Namen hinter `;` und
+// seine Ausnahmen) bis urlPrueflaenge-1 Bausteine; das ist die Prüfgrenze. Ihr Orakel rechnet mit Indizes auf dem ganzen Text
+// und ohne Code der Regel.
 
 // urlReihe ist eine Menge von Texten: alle Folgen von symbole bis laenge, im Profil eingebettet oder einzeln.
 type urlReihe struct {
@@ -30,11 +31,14 @@ type urlReihe struct {
 func urlReihen() []urlReihe {
 	zeichen := []string{"/", "@", "?", "&", "#", "=", ";", "t", "a"}
 	bausteine := []string{"/", "//", "@", "?", "&", "#", "=", "a", "&t=", "?t="}
+	semikolon := []string{"?", "&", "#", ";t=", "=", "//", "@", "t=", "&$filter=", "$filter=", " "}
 	return []urlReihe{
 		{"Zeichen einzeln", false, zeichen, urlPrueflaenge},
 		{"Zeichen eingebettet", true, append(slices.Clone(zeichen), " ", `"`), urlPrueflaenge},
 		{"Bausteine einzeln", false, bausteine, urlPrueflaenge - 1},
 		{"Bausteine eingebettet", true, append(slices.Clone(bausteine), `"`), urlPrueflaenge - 1},
+		{"Semikolon einzeln", false, semikolon, urlPrueflaenge - 1},
+		{"Semikolon eingebettet", true, semikolon, urlPrueflaenge - 1},
 	}
 }
 
@@ -72,29 +76,72 @@ func urlOrakelTrifft(name string, parameter []string) bool {
 	return slices.ContainsFunc(parameter, func(p string) bool { return urlOrakelKlein(p) == urlOrakelKlein(name) })
 }
 
-// urlOrakelWerte ist Schritt 1: allein aus dem Eingabetext je Anfang eines Werts sein Ende, sonst -1.
-func urlOrakelWerte(s string, parameter []string, eingebettet bool, enden []int) {
+// urlOrakelAusnahme sind die Schlüssel, in deren Wert kein `;` einen Namen beginnt (SPEC-115 Nr. 4).
+func urlOrakelAusnahme(name string) bool {
+	if d, err := url.PathUnescape(name); err == nil && utf8.ValidString(d) {
+		name = d
+	}
+	return slices.Contains([]string{"$filter", "$search", "$apply"}, urlOrakelKlein(name))
+}
+
+// urlOrakelWerte ist Schritt 1: allein aus dem Eingabetext und den `@`, mit denen eine Benutzerangabe entfällt (entfaellt), je
+// Anfang eines Werts sein Ende, sonst -1. Ein Name endet am ersten `=`; der hinter `?`, `&` oder `#` und der hinter `;` werden
+// je ab ihrem Anfang vorausgelesen.
+func urlOrakelWerte(s string, parameter []string, eingebettet bool, entfaellt []bool, enden []int) {
 	for i := range enden {
 		enden[i] = -1
 	}
 	anfang := func(c byte) bool { return c == '?' || c == '&' || c == '#' }
+	// gleichNach ist das `=`, an dem der Name ab j endet, sonst -1; hinter `;` endet er auch an einem weiteren `;`.
+	gleichNach := func(j int, semikolon bool) int {
+		for ; j < len(s) && !anfang(s[j]) && !urlOrakelBegrenzer(s[j], eingebettet) && (!semikolon || s[j] != ';'); j++ {
+			if s[j] == '=' {
+				return j
+			}
+		}
+		return -1
+	}
+	// frage und start: ein `?` bzw. `?` oder `#` stand; ausnahme gilt; treffer und setzt sind das `=`, an dem ein Wert bzw. die
+	// Ausnahme beginnt.
+	frage, start, ausnahme, treffer, setzt := false, false, false, -1, -1
 	for i := 0; i < len(s); i++ {
-		if !anfang(s[i]) {
-			continue
+		c := s[i]
+		if entfaellt[i] {
+			ausnahme = false
 		}
-		j := i + 1
-		for j < len(s) && s[j] != '=' && !anfang(s[j]) && !urlOrakelBegrenzer(s[j], eingebettet) {
-			j++
+		switch {
+		case urlOrakelBegrenzer(c, eingebettet):
+			frage, start, ausnahme = false, false, false
+		case anfang(c):
+			erstes := c == '?' && !frage
+			frage = frage || c == '?'
+			start = start || c != '&'
+			ausnahme = ausnahme && c == '?'
+			if j := gleichNach(i+1, false); j >= 0 {
+				if urlOrakelTrifft(s[i+1:j], parameter) {
+					treffer = j
+				}
+				if (c == '&' || erstes) && urlOrakelAusnahme(s[i+1:j]) {
+					setzt = j
+				}
+			}
+		case c == ';' && start && !ausnahme:
+			if j := gleichNach(i+1, true); j > i+1 && urlOrakelTrifft(s[i+1:j], parameter) {
+				treffer = j
+			}
+		case c == '=':
+			ausnahme = ausnahme || i == setzt
+			if i != treffer {
+				continue
+			}
+			k := i + 1
+			for ; k < len(s) && s[k] != '&' && s[k] != '#' && !urlOrakelBegrenzer(s[k], eingebettet); k++ {
+				frage, start = frage || s[k] == '?', start || s[k] == '?'
+				ausnahme = ausnahme && !entfaellt[k]
+			}
+			enden[i+1] = k
+			i = k - 1
 		}
-		if j == len(s) || s[j] != '=' || !urlOrakelTrifft(s[i+1:j], parameter) {
-			continue
-		}
-		k := j + 1
-		for k < len(s) && s[k] != '&' && s[k] != '#' && !urlOrakelBegrenzer(s[k], eingebettet) {
-			k++
-		}
-		enden[j+1] = k
-		i = k - 1
 	}
 }
 
@@ -108,9 +155,10 @@ func urlOrakelImWert(enden []int, p int) (int, bool) {
 	return 0, false
 }
 
-// urlOrakelSchnitt ist das letzte `@` der Autorität ab i innerhalb der Grenze, sonst -1. Die Autorität ist der Eingabetext bis vor
-// `/`, `?`, `#` (eingebettet auch einen Begrenzer) außerhalb eines Werts; ein Wert in ihr wird ganz durchlaufen.
-func urlOrakelSchnitt(s string, i int, enden []int, eingebettet bool) int {
+// urlOrakelSchnitt ist das letzte `@` der Autorität ab i innerhalb der Grenze, sonst -1; jedes `@` dabei trägt es in entfaellt
+// ein. Die Autorität ist der Eingabetext bis vor `/`, `?`, `#` (eingebettet auch einen Begrenzer) außerhalb eines Werts; ein
+// Wert in ihr wird ganz durchlaufen.
+func urlOrakelSchnitt(s string, i int, enden []int, eingebettet bool, entfaellt []bool) int {
 	schnitt, gezaehlt := -1, 0
 	for p := i; p < len(s); p++ {
 		_, drin := urlOrakelImWert(enden, p)
@@ -119,6 +167,7 @@ func urlOrakelSchnitt(s string, i int, enden []int, eingebettet bool) int {
 		}
 		if s[p] == '@' {
 			schnitt, gezaehlt = p, 0
+			entfaellt[p] = true
 			continue
 		}
 		if drin {
@@ -131,15 +180,30 @@ func urlOrakelSchnitt(s string, i int, enden []int, eingebettet bool) int {
 	return schnitt
 }
 
-// urlOrakel ist Schritt 2: von links nach rechts mit dem Ergebnis in der Hand.
+// urlOrakel wiederholt beide Schritte, bis die `@`, mit denen eine Benutzerangabe entfällt, feststehen: welche das sind, hängt
+// allein an den Werten davor, also steht nach jeder Runde mindestens eines mehr fest.
 func urlOrakel(s string, parameter []string, eingebettet bool) (string, bool) {
+	entfaellt := make([]bool, len(s))
+	for {
+		neu := make([]bool, len(s))
+		aus, geaendert := urlOrakelLauf(s, parameter, eingebettet, entfaellt, neu)
+		if slices.Equal(neu, entfaellt) {
+			return aus, geaendert
+		}
+		entfaellt = neu
+	}
+}
+
+// urlOrakelLauf ist Schritt 2: von links nach rechts mit dem Ergebnis in der Hand; neu nimmt die `@` auf, mit denen dabei eine
+// Benutzerangabe entfällt.
+func urlOrakelLauf(s string, parameter []string, eingebettet bool, entfaellt, neu []bool) (string, bool) {
 	var puffer [16]int
 	enden := puffer[:]
 	if len(s)+1 > len(enden) {
 		enden = make([]int, len(s)+1)
 	}
 	enden = enden[:len(s)+1]
-	urlOrakelWerte(s, parameter, eingebettet, enden)
+	urlOrakelWerte(s, parameter, eingebettet, entfaellt, enden)
 	aus, geaendert := make([]byte, 0, 32), false
 	geschrieben := -1
 	for i := 0; ; {
@@ -160,7 +224,7 @@ func urlOrakel(s string, parameter []string, eingebettet bool) (string, bool) {
 		if c != '/' || !davor {
 			continue
 		}
-		p := urlOrakelSchnitt(s, i, enden, eingebettet)
+		p := urlOrakelSchnitt(s, i, enden, eingebettet, neu)
 		if p < 0 {
 			continue
 		}
@@ -285,7 +349,7 @@ func TestURLRegelParameter(t *testing.T) {
 			{"/p#access?token=a", "/p#access?token=" + m, true},
 			{"token=a", "token=a", false},
 			{";token=a", ";token=a", false},
-			{"?x=1;token=a", "?x=1;token=a", false},
+			{"?x=1;token=a", "?x=1;token=" + m, true},
 			{"?token=a;b,c'd?e&x=1", "?token=" + m + "&x=1", true},
 			{"?token=a#f", "?token=" + m + "#f", true},
 			{"?token=", "?token=" + m, true},
@@ -338,11 +402,12 @@ func TestURLRegelParameter(t *testing.T) {
 }
 
 // urlZaehle hält die Zahl der geführten Texte gegen die Mengen (2 Parameter-Mengen × (9 und 11 Zeichen bis urlPrueflaenge,
-// 10 und 11 Bausteine bis urlPrueflaenge-1)) und gegen die feste Zahl urlPrueftexte der Bau-Variante.
+// 10 und 11 Bausteine und zweimal 11 Bausteine mit `;` bis urlPrueflaenge-1)) und gegen die feste Zahl urlPrueftexte der
+// Bau-Variante.
 func urlZaehle(t *testing.T, n int, melder *urlMelder) {
 	t.Helper()
 	l := urlPrueflaenge
-	if soll := 2 * (urlAnzahl(9, l) + urlAnzahl(11, l) + urlAnzahl(10, l-1) + urlAnzahl(11, l-1)); n != soll {
+	if soll := 2 * (urlAnzahl(9, l) + urlAnzahl(11, l) + urlAnzahl(10, l-1) + 3*urlAnzahl(11, l-1)); n != soll {
 		t.Errorf("%d Texte geführt, erwartet %d", n, soll)
 	}
 	if n != urlPrueftexte {

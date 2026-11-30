@@ -15,10 +15,12 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// Konfig ist die Konfiguration einer Pipeline (SPEC-119 Nr. 1).
+// Konfig ist die Konfiguration einer Pipeline (SPEC-119 Nr. 1); Parameter sind die
+// Query-Parameter der URL-Regel in Bodies (SPEC-118 Nr. 13).
 type Konfig struct {
 	Blobs          outbound.BlobRepository
 	Pfade          []model.JSONPfad
+	Parameter      []string
 	MaxBytes       int64
 	QueueBytes     int64
 	Frist          time.Duration
@@ -27,10 +29,11 @@ type Konfig struct {
 
 // Standard liefert die Konfiguration mit den Werten aus SPEC-053: Queue 16 MiB, Frist 30 s,
 // Verhältnis 20:1; maxBytes ist MAX_CAPTURE_BODY.
-func Standard(blobs outbound.BlobRepository, pfade []model.JSONPfad, maxBytes int64) Konfig {
+func Standard(blobs outbound.BlobRepository, pfade []model.JSONPfad, parameter []string, maxBytes int64) Konfig {
 	return Konfig{
 		Blobs:          blobs,
 		Pfade:          pfade,
+		Parameter:      parameter,
 		MaxBytes:       maxBytes,
 		QueueBytes:     16 << 20,
 		Frist:          30 * time.Second,
@@ -62,7 +65,7 @@ func New(k Konfig) (*Pipeline, error) {
 	case slices.Contains(k.Pfade, model.JSONPfad{}):
 		return nil, ungueltig("Pfadmuster ist der Nullwert")
 	}
-	k.Pfade = slices.Clone(k.Pfade)
+	k.Pfade, k.Parameter = slices.Clone(k.Pfade), slices.Clone(k.Parameter)
 	return &Pipeline{konfig: k}, nil
 }
 

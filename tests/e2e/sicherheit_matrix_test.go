@@ -30,9 +30,8 @@ const (
 
 // Die Gründe einer Zelle Klartext.
 const (
-	sicherheitOffenString = "noch nicht geliefert: URL in Strings (SPEC-118 Nr. 13)"
-	sicherheitUngelistet  = "nicht gelisteter Name"
-	sicherheitGrenze      = "bestätigte Grenze (LH-FA-14.a)"
+	sicherheitUngelistet = "nicht gelisteter Name"
+	sicherheitGrenze     = "bestätigte Grenze (LH-FA-14.a)"
 )
 
 // sicherheitMatrixEnt ist der Wert unter einem Namen aus J in der Entity der Collection, die der Import liest; er ist keine Zelle und steht nirgends.
@@ -62,11 +61,11 @@ func sicherheitMatrixA() []string {
 		"@odata.navigationLink", "@odata.associationLink", "__next", "__delta", "uri"}
 }
 
-// sicherheitMatrixZahlen sind die Zellen je Zeile und Soll. Die Summen: 303 geschwärzt, 41 verworfen, 247 Klartext, 591 Zellen.
+// sicherheitMatrixZahlen sind die Zellen je Zeile und Soll. Die Summen: 513 geschwärzt, 41 verworfen, 37 Klartext, 591 Zellen.
 func sicherheitMatrixZahlen() map[string]int {
 	return map[string]int{
 		"M1 geschwärzt": 7, "M2 geschwärzt": 7, "M3 geschwärzt": 14, "M4 geschwärzt": 7, "M5 verworfen": 7, "M6 verworfen": 27, "M7 verworfen": 7,
-		"M8 geschwärzt": 208, "M9 geschwärzt": 32, "M10 geschwärzt": 28, "M11 Klartext": 180, "M12 Klartext": 15, "M13 Klartext": 15,
+		"M8 geschwärzt": 208, "M9 geschwärzt": 32, "M10 geschwärzt": 28, "M11 geschwärzt": 180, "M12 geschwärzt": 15, "M13 geschwärzt": 15,
 		"M14 Klartext": 6, "M15 Klartext": 14, "M16 Klartext": 6, "M17 Klartext": 8, "M18 Klartext": 3,
 	}
 }
@@ -208,14 +207,14 @@ func (m *sicherheitMatrix) namensBodies() {
 	m.lege("GET", "/Zehn/fehler", "", "", 400, js, `{"error":{"code":"x","message":"m","innererror":`+glieder("Fehler-Body")+`}}`)
 }
 
-// sicherheitURL bildet eine URL mit jedem Namen aus Q im Query-Teil, Benutzerangabe und Fragment als Zellen einer Zeile.
+// sicherheitURL bildet eine URL mit jedem Namen aus Q im Query-Teil, Benutzerangabe und Fragment als geschwärzte Zellen einer Zeile.
 func (m *sicherheitMatrix) sicherheitURL(zeile, ort string) string {
 	var q []string
 	for _, n := range sicherheitMatrixQ() {
-		q = append(q, n+"="+m.zelle(zeile, ort+" "+n, sicherheitKlartext, sicherheitOffenString))
+		q = append(q, n+"="+m.zelle(zeile, ort+" "+n, sicherheitGeschwaerzt, ""))
 	}
-	angabe := m.zelle(zeile, ort+" Benutzerangabe", sicherheitKlartext, sicherheitOffenString)
-	fragment := m.zelle(zeile, ort+" Fragment", sicherheitKlartext, sicherheitOffenString)
+	angabe := m.zelle(zeile, ort+" Benutzerangabe", sicherheitGeschwaerzt, "")
+	fragment := m.zelle(zeile, ort+" Fragment", sicherheitGeschwaerzt, "")
 	return "http://" + angabe + "@h.example/odata/p?" + strings.Join(q, "&") + "#access_token=" + fragment
 }
 
@@ -269,9 +268,10 @@ func (m *sicherheitMatrix) weitereGrenzen() {
 	m.lege("POST", "/Siebzehn", js, `{"name":"password","value":"`+z("M17", "Name-Wert-Paar")+`"}`, 204, "", "")
 	m.lege("POST", "/Siebzehn", js, `{"daten":"{\"password\":\"`+z("M17", "JSON in einem String")+`\"}"}`, 204, "", "")
 	m.lege("GET", "/Zellen/abc/$value", "", "", 200, "text/plain", z("M17", "$value mit Schlüssel als Segment"))
+	// Das `?` vor `&amp;token=` ist kodiert: hinter einem rohen `?` begänne das `;` der Zeichenreferenz einen Namen (SPEC-115 Nr. 4).
 	m.lege("POST", "/Achtzehn", js, `{"http://h.example/p?access_token=`+z("M18", "URL im Mitgliedsnamen")+`":true,`+
 		`"a":"http://h.example/p?weiter=http%3A%2F%2Fh.example%2F%3Ftoken%3D`+z("M18", "kodierte URL")+`",`+
-		`"b":"http://h.example/p?a=1&amp;token=`+z("M18", "&amp;token=")+`"}`, 204, "", "")
+		`"b":"http://h.example/p%3Fa=1&amp;token=`+z("M18", "&amp;token=")+`"}`, 204, "", "")
 }
 
 func sicherheitNeueMatrix() *sicherheitMatrix {
@@ -300,8 +300,8 @@ func (m *sicherheitMatrix) zaehle(t *testing.T) {
 	if fmt.Sprint(ist) != fmt.Sprint(sicherheitMatrixZahlen()) {
 		t.Fatalf("Zellen je Zeile und Soll:\n%v\nerwartet\n%v", ist, sicherheitMatrixZahlen())
 	}
-	if len(m.zellen) != 591 || soll[sicherheitGeschwaerzt] != 303 || soll[sicherheitVerworfen] != 41 || soll[sicherheitKlartext] != 247 {
-		t.Fatalf("%d Zellen, %v; erwartet 591 mit 303 geschwärzt, 41 verworfen, 247 Klartext", len(m.zellen), soll)
+	if len(m.zellen) != 591 || soll[sicherheitGeschwaerzt] != 513 || soll[sicherheitVerworfen] != 41 || soll[sicherheitKlartext] != 37 {
+		t.Fatalf("%d Zellen, %v; erwartet 591 mit 513 geschwärzt, 41 verworfen, 37 Klartext", len(m.zellen), soll)
 	}
 	k, err := bootstrap.LadeKonfiguration(konfig{modus: "record", dir: t.TempDir(), upstream: "http://127.0.0.1:9"}.env("127.0.0.1:8080"))
 	if err != nil {

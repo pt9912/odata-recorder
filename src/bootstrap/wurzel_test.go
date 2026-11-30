@@ -434,7 +434,7 @@ func TestWerteErreichenVerbraucher(t *testing.T) {
 		"MatchInvalidEncoding": r.recorder.Regeln.InvalidEncoding == model.KodierungReject && p.replay.Regeln.InvalidEncoding == model.KodierungReject,
 		"MatchBodyMode":        r.recorder.Regeln.BodyMode == model.BodyJSONCanonical && p.replay.Regeln.BodyMode == model.BodyJSONCanonical,
 		"RedactHeaders":        gl(r.recorder.Regeln.RedactHeaders, k.RedactHeaders) && gl(p.replay.Regeln.RedactHeaders, k.RedactHeaders),
-		"RedactQueryParams":    gl(r.recorder.Regeln.RedactQueryParams, k.RedactQueryParams) && gl(p.replay.Regeln.RedactQueryParams, k.RedactQueryParams),
+		"RedactQueryParams":    gl(r.recorder.Regeln.RedactQueryParams, k.RedactQueryParams) && gl(p.replay.Regeln.RedactQueryParams, k.RedactQueryParams) && gl(r.pipeline.Parameter, k.RedactQueryParams),
 		"VolatileHeaders":      gl(r.recorder.Regeln.VolatileHeaders, k.VolatileHeaders) && gl(p.replay.Regeln.VolatileHeaders, k.VolatileHeaders),
 		"RedactJSONPaths":      gl(r.pipeline.Pfade, pfade) && gl(p.replay.Pfade, pfade),
 		"MaxCaptureBody":       r.pipeline.MaxBytes == k.MaxCaptureBody && p.replay.MaxBytes == k.MaxCaptureBody,

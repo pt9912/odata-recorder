@@ -84,10 +84,13 @@ func (e BodyEingang) Gueltig() bool {
 	return n <= 1 && e.Wert == (e.Name != "")
 }
 
-// BodyRegeln sind die wirksamen Pfadmuster und die Grenze MAX_CAPTURE_BODY (SPEC-118).
+// BodyRegeln sind die wirksamen Pfadmuster, die Query-Parameter der URL-Regel in Strings und im
+// Text eines `$value` (SPEC-118 Nr. 13; leer: allein die Benutzerangabe entfällt) und die Grenze
+// MAX_CAPTURE_BODY (SPEC-118).
 type BodyRegeln struct {
-	Pfade    []JSONPfad
-	MaxBytes int64
+	Pfade     []JSONPfad
+	Parameter []string
+	MaxBytes  int64
 }
 
 // Größe der festen Puffer je Richtung (SPEC-118 Nr. 6): sie hängen nicht vom Strom ab. Der
@@ -97,9 +100,10 @@ type BodyRegeln struct {
 const (
 	bodyEinPuffer   = 32 << 10
 	bodyAusSchwelle = 32 << 10
-	// bodyAusReserve ist die längste Ausgabe eines einzelnen Eingabebytes (der Marker samt
-	// Anführungszeichen); der Ausgabepuffer hat diesen Spielraum über der Schwelle, weil er erst
-	// nach dem Byte geleert wird, das sie erreicht.
+	// bodyAusReserve ist der Spielraum über der Schwelle für das, was ein Eingabebyte nach ihr
+	// anhängt (der Marker samt Anführungszeichen); der Ausgabepuffer wird erst nach dem Byte
+	// geleert, das die Schwelle erreicht. Den Abschnitt, den der URL-Leser auf einmal freigibt,
+	// leert block dazwischen.
 	bodyAusReserve = len(Marker) + 2
 )
 
@@ -116,7 +120,7 @@ func RedigiereBody(dst io.Writer, src io.Reader, ein BodyEingang, regeln BodyReg
 		aus:    &bodyAusgabe{dst: dst, puffer: make([]byte, 0, bodyAusSchwelle+bodyAusReserve)},
 		puffer: make([]byte, bodyEinPuffer),
 	}
-	return l.lauf(ein, regeln.Pfade)
+	return l.lauf(ein, regeln)
 }
 
 func pruefeBodyArgumente(dst io.Writer, src io.Reader, ein BodyEingang, regeln BodyRegeln) error {
@@ -143,32 +147,46 @@ type bodyVerarbeiter interface {
 	status() RedactionStatus
 }
 
-// bodyAusgabe puffert die Ausgabe und schreibt sie in dst.
+// bodyAusgabe puffert die Ausgabe und schreibt sie in dst; nach einem Fehler von dst schreibt sie
+// nichts mehr und meldet ihn jedes Mal (SPEC-118 Nr. 7).
 type bodyAusgabe struct {
 	dst    io.Writer
 	puffer []byte
+	fehler error
 }
 
 func (a *bodyAusgabe) byte(c byte)   { a.puffer = append(a.puffer, c) }
 func (a *bodyAusgabe) text(s string) { a.puffer = append(a.puffer, s...) }
 func (a *bodyAusgabe) voll() bool    { return len(a.puffer) >= bodyAusSchwelle }
 
+// block hängt p an und leert den Puffer, sooft er die Schwelle erreicht.
+func (a *bodyAusgabe) block(p []byte) {
+	for _, c := range p {
+		a.byte(c)
+		if a.voll() && a.leere() != nil {
+			return
+		}
+	}
+}
+
 // leere schreibt den Puffer nach dst; ein kurzes Schreiben ohne Fehler ist io.ErrShortWrite.
 func (a *bodyAusgabe) leere() error {
-	if len(a.puffer) == 0 {
-		return nil
+	if a.fehler != nil || len(a.puffer) == 0 {
+		return a.fehler
 	}
 	n, err := a.dst.Write(a.puffer)
 	if err == nil && n < len(a.puffer) {
 		err = io.ErrShortWrite
 	}
 	a.puffer = a.puffer[:0]
+	a.fehler = err
 	return err
 }
 
-// schreibeVoll leert den Puffer, wenn er die Schwelle erreicht hat, und meldet einen Fehler von dst.
+// schreibeVoll leert den Puffer, wenn er die Schwelle erreicht hat, und meldet einen Fehler von dst,
+// auch einen aus block.
 func (a *bodyAusgabe) schreibeVoll() *UnsicherFehler {
-	if !a.voll() {
+	if a.fehler == nil && !a.voll() {
 		return nil
 	}
 	if err := a.leere(); err != nil {
@@ -206,7 +224,7 @@ func (l *bodyLauf) leseDaten() (int, error) {
 	}
 }
 
-func (l *bodyLauf) lauf(ein BodyEingang, pfade []JSONPfad) (RedactionStatus, error) {
+func (l *bodyLauf) lauf(ein BodyEingang, regeln BodyRegeln) (RedactionStatus, error) {
 	n, rerr := l.leseDaten()
 	if n == 0 {
 		if rerr == io.EOF {
@@ -214,7 +232,7 @@ func (l *bodyLauf) lauf(ein BodyEingang, pfade []JSONPfad) (RedactionStatus, err
 		}
 		return RedactionUnsafe, unsicher(GrundEingabe, rerr)
 	}
-	if f := l.waehleVerarbeiter(ein, pfade); f != nil {
+	if f := l.waehleVerarbeiter(ein, regeln); f != nil {
 		return RedactionUnsafe, f
 	}
 	var verarbeitet int64
@@ -265,11 +283,13 @@ func (l *bodyLauf) scheitere(f *UnsicherFehler) (RedactionStatus, error) {
 
 // waehleVerarbeiter wählt nach dem Typ (SPEC-118 Nr. 3) den Automaten; auf einem Geheimnis-Pfad
 // (Nr. 12) ersetzt der JSON-Redaktor jeden Wert-String und der Text eines `$value` seinen Inhalt.
-func (l *bodyLauf) waehleVerarbeiter(ein BodyEingang, pfade []JSONPfad) *UnsicherFehler {
+// Was nicht ganz ersetzt wird, folgt in beiden der URL-Regel (Nr. 13).
+func (l *bodyLauf) waehleVerarbeiter(ein BodyEingang, regeln BodyRegeln) *UnsicherFehler {
+	pfade := regeln.Pfade
 	geheim := geheimnisPfad(ein.Pfad, pfade)
 	switch klassifiziereBody(ein) {
 	case bodyJSON:
-		l.v = neuerJSONRedaktor(pfade, geheim, l.aus)
+		l.v = neuerJSONRedaktor(pfade, geheim, neueURLRegel(regeln.Parameter), l.aus)
 	case bodyEDMX:
 		l.v = &edmxPruefer{aus: l.aus}
 	case bodyText:
@@ -279,7 +299,7 @@ func (l *bodyLauf) waehleVerarbeiter(ein BodyEingang, pfade []JSONPfad) *Unsiche
 		if ein.Zaehlung {
 			l.v = &zaehlungPruefer{aus: l.aus}
 		} else {
-			w := neuerWertRedaktor(ein.Name, pfade, l.aus)
+			w := neuerWertRedaktor(ein.Name, pfade, neueURLRegel(regeln.Parameter), l.aus)
 			w.trifft = w.trifft || geheim
 			l.v = w
 		}

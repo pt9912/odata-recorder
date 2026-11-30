@@ -108,8 +108,9 @@ func RedigiereHeader(h map[string][]string, namen, parameter []string) map[strin
 	return out
 }
 
-// RedigiereQuery ersetzt den Wert jedes Parameters aus parameter durch Marker (SPEC-115 Nr. 4)
-// und meldet, ob sich ein Wert änderte. Sie scheitert nie.
+// RedigiereQuery ersetzt den Wert jedes Parameters aus parameter durch Marker, auch den hinter
+// einem Namen nach `;` bis zum Ende des Segments (SPEC-115 Nr. 4), und meldet, ob sich ein Wert
+// änderte. Sie scheitert nie.
 func RedigiereQuery(rawQuery string, parameter []string) (string, bool) {
 	if rawQuery == "" {
 		return "", false
@@ -118,23 +119,64 @@ func RedigiereQuery(rawQuery string, parameter []string) (string, bool) {
 	segmente := strings.Split(rawQuery, "&")
 	geaendert := false
 	for i, s := range segmente {
-		schluessel, wert, hatWert := strings.Cut(s, "=")
-		if !hatWert {
+		gleich := queryTreffer(s, treffer)
+		if gleich < 0 {
 			continue
 		}
-		name := schluessel
-		if d, ok := dekodiereProzent(schluessel); ok {
-			name = d
-		}
-		if !treffer[asciiKlein(name)] {
-			continue
-		}
-		if wert != Marker {
+		if s[gleich+1:] != Marker {
 			geaendert = true
 		}
-		segmente[i] = schluessel + "=" + Marker
+		segmente[i] = s[:gleich+1] + Marker
 	}
 	return strings.Join(segmente, "&"), geaendert
+}
+
+// queryTreffer ist die Stelle des `=` eines Segments, hinter dem der Wert ersetzt wird, sonst -1
+// (SPEC-115 Nr. 4): das erste `=`, wenn der Schlüssel trifft, sonst das erste, an dem ein
+// nichtleerer Name trifft, den ein `;` begann. Im Segment eines Schlüssels der Ausnahme beginnt
+// kein `;` einen Namen.
+func queryTreffer(segment string, treffer map[string]bool) int {
+	schluessel, _, hatWert := strings.Cut(segment, "=")
+	switch {
+	case !hatWert:
+		return -1
+	case treffer[vergleichsName(schluessel)]:
+		return len(schluessel)
+	case ausnahmeSchluessel(schluessel):
+		return -1
+	}
+	anfang := -1
+	for i := 0; i < len(segment); i++ {
+		switch segment[i] {
+		case ';':
+			anfang = i + 1
+		case '=':
+			if anfang >= 0 && anfang < i && treffer[vergleichsName(segment[anfang:i])] {
+				return i
+			}
+			anfang = -1
+		}
+	}
+	return -1
+}
+
+// vergleichsName ist ein Name in der Form, in der er mit der Liste verglichen wird: einmal
+// `%XX`-dekodiert, bei ungültiger Kodierung unverändert, in ASCII-Kleinschreibung (SPEC-115 Nr. 4).
+func vergleichsName(name string) string {
+	if d, ok := dekodiereProzent(name); ok {
+		name = d
+	}
+	return asciiKlein(name)
+}
+
+// ausnahmeSchluessel meldet die Schlüssel, in deren Wert kein `;` einen Namen beginnt
+// (SPEC-115 Nr. 4).
+func ausnahmeSchluessel(name string) bool {
+	switch vergleichsName(name) {
+	case "$filter", "$search", "$apply":
+		return true
+	}
+	return false
 }
 
 // OhneRedigierte liefert die Map ohne jeden Header, der mindestens einen Wert hat und dessen
