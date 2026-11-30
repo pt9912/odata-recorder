@@ -403,7 +403,7 @@ Hingenommen und benannt: die Negative in §3.
 - **Offen:** drei Fragen an den User, Nr. 36 (`%20` und `+` im Namen in Headern), Nr. 40 (weitere Fragment-Formen), Nr. 41 (gepackte Bytes oder Chunk-Rahmen ohne Kopfzeile), und die Prüfung zu Nr. 42 beim Architect (anderer Zeichensatz ohne `charset`). An diesen Stellen steht ein gelisteter Wert im Datenverzeichnis (Nr. 36 und 40 am Binary gemessen, Nr. 41 und 42 nicht), und das Lastenheft nennt sie nicht unter Out-of-Scope.
 - `LH-QA-04` und `LH-FA-14` sind damit **nicht als erfüllt belegt**; eine entschiedene, nicht gelieferte Härtung gibt es nicht mehr. Vorhandene Datenverzeichnisse behalten den Klartext.
 
-**Vor `Accepted` außerdem offen** (M7, [Roadmap](roadmap.md)):
+**Vor `Accepted` außerdem offen** (M7, [Roadmap](../in-progress/roadmap.md)):
 
 - Bedingungen der Roadmap: die Antworten zu Nr. 36, 40 und 41 (bei *Grenze* ein Nachtrag in Lastenheft und `LH-FA-14.a` durch den Architect, bei *härten* ein weiterer Slice), der Lasttest `abnahme` nach dem Merge (nach einer etwaigen weiteren Härtung) und `Accepted` selbst. Dazu liegt dieser Slice erst nach seinem Merge auf `main`.
 - Keine Bedingung der Roadmap, vor der Entscheidung zu wissen: kein CI-Lauf auf dem Code nach der Härtung (braucht einen Push auf Anweisung); `make gates` auf `main` und `make gegenproben` samt Stempel nach dem Merge; V-1 ohne unabhängige Prüfung; die Bewertung von `LH-RB-04`, die der Beleg-Stand unter Vorbehalt führt; Nr. 42.
