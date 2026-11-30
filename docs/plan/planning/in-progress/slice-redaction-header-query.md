@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/services/record/` | update / prüfen | `ende.go` ruft die Header-Redaction; Tests der Header |
 | `src/hexagon/services/replay/` | update / prüfen | URL-Header in der Antwort (`SPEC-135` Nr. 13) |
 | `src/bootstrap/konfig_werte.go` | update | Ausgangsliste der Query-Namen; `istQueryName` weist einen Namen mit `//` ab (`SPEC-110` Nr. 6) |
-| `src/bootstrap/konfig_test.go`, `m4_konfig_klassen_test.go` | update | `konfig_test.go` führt die Ausgangsliste der Query als Literal (neun Namen); `m4_konfig_klassen_test.go` liest die Listen |
+| `src/bootstrap/konfig_test.go`, `m4_konfig_klassen_test.go`, `admin_inspektion_test.go` | update | `konfig_test.go` und `admin_inspektion_test.go` führen die Ausgangsliste der Query als Literal (13 Namen), `konfig_test.go` dazu `TestKonfigQueryNameDoppelschraeg`; `m4_konfig_klassen_test.go` liest die Listen (unverändert) |
 | Tests neben den genannten Dateien, `src/hexagon/model/schluessel_test.go` | update / neu | je Zusage Happy, Boundary, Negative (`LH-FA-14`) |
 | `tests/e2e/sicherheit_canary_test.go`, `sicherheit_suche_test.go`, Matrix, `harness/README.md` | update | 106 Stellen, Matrix-Zellen, Zeile des Ziels |
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
@@ -145,6 +145,35 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 
 **Orakel zu II2, II3 und II7** (Architect, nach offener Entscheidung 4): Es rechnet mit Indizes auf dem ganzen Text, nicht als Automat wie der Leser. Schritt 1 bestimmt allein aus dem Eingabetext die Wertintervalle (Nr. 8 a, c; ein Intervall kann leer sein). Schritt 2 geht die Positionen von links nach rechts durch und führt das Ergebnis: ein Intervall wird zum Marker und übersprungen; steht außerhalb ein `/` an und endet das bisherige Ergebnis auf `/`, ist die Autorität der **Eingabetext** dahinter bis vor `/`, `?`, `#` (im Profil *eingebettet* auch vor einem Begrenzer), auch durch Intervalle hindurch; die Schnittstelle ist ihr letztes `@` innerhalb der Grenze; liegt es in einem Intervall, wird bis zu dessen Ende übersprungen und der Marker geschrieben, sonst bis hinter das `@`. Daneben als Eigenschaften je Text: zweite Anwendung gleich und ohne Änderung. Alphabet mindestens `/`, `@`, `?`, `&`, `#`, `=`, `;`, `t`, `a`, im Profil *eingebettet* dazu Leerzeichen und `"`; `Parameter` einmal `t`, einmal mit `a@t` und `t/a` (nie mit `//`); Länge mindestens 7, die Prüfgrenze nennt der Bericht (`AGENTS.md` §3.17). Die längeren Fälle führen die Beispiele von Nr. 8 f und II4.
 
+**Umsetzung** (Implementer, 2026-11-30): Die URL-Regel ist der Byte-Leser `urlLeser` in `redaktor_url.go` (Schritt je Byte, `ende`, Ausgabe nur, was feststeht; er hält den Namen bis zum Dreifachen des längsten Eintrags und den Abschnitt der Autorität seit ihrem Beginn bzw. letzten `@`). Er entscheidet und schreibt je Byte dasselbe Byte; für Strings eines Bodys (`SPEC-118` Nr. 13 a, b, d: am dekodierten Zeichen entscheiden, Rohbytes schreiben und zählen) braucht [slice-redaction-body-links](../open/slice-redaction-body-links.md) einen Schritt mit Zeichen und Rohbytes. Zu `;` entscheidet der Code nichts über Nr. 8 a hinaus. Die Autorität reicht über einen Wert hinweg, der in ihr beginnt: ein `/` oder `?` darin beendet sie nicht (§6, offene Entscheidung 5).
+
+**Zusage · Mutation · roter Test** (Implementer; Mutationen an der Quelle, Lauf ohne Netz; alle Klasse `andere`: die Regel ist eine reine Funktion ohne gemeinsamen Zustand, keine Zusage über Nebenläufigkeit und keine Rate). Läufe mit `tools/harness/mutationslauf.sh` (Image `odata-recorder:test`, 4 g, Host-Last 5,6 bis 6,9 bei 4 CPU): 40 von 40 rot, kein Übersetzungsfehler. II10 mit einem Skript im Container (4 von 4 rot), II12 und II13 mit `make test-security` an der veränderten Quelle (rot, danach zurückgenommen).
+
+| Zusage | Mutation (je eine) | roter Test |
+|---|---|---|
+| II1 | `x-original-url` fehlt; `odata-location` fehlt | `TestRedigiereHeaderURLHeader` |
+| II2 | `;` beendet den Wert; `#` kein Anfang; ohne `%XX`-Dekodierung; ungültige Kodierung wird leer; `/` im Wert beginnt eine Autorität; Entfernen verwirft den offenen Namen; ein neuer Anfang im Namen zählt nicht | `TestURLRegelParameter` |
+| II3 | Marker statt Entfernen; erstes `@`; nur nicht überlappende `//`; `&` beendet die Autorität; ohne Marker beim `@` im Wert; `/`, `?` im Wert beendet die Autorität; späteres `@` hält den Marker | `TestURLRegelBenutzerangabe` |
+| II4 | Grenze um eins nach unten und oben; Wert mitgezählt; Überlänge verwirft den Marker; Namenspuffer um eins kürzer; Namensgrenze das Zweifache | `TestURLRegelGrenzen` |
+| II5 | `Link`/`Refresh` einzeln; Leerzeichen, `>`, U+007F kein Begrenzer; Begrenzer beendet die Autorität nicht; Begrenzer verwirft den Namen nicht | `TestURLRegelProfile` |
+| II6 | URL-Regel vor der Liste | `TestRedigiereHeaderVorrang` |
+| II7 | Marker zählt als Änderung; `/` hinter leerer Folge setzt sie nicht fort; `/`, `?` im Wert beendet die Autorität | `TestURLRegelWiederholung` |
+| II8 | Key aus dem Rohwert; ohne Parameter | `TestMatchKeyVaryURLHeader` |
+| II9 | `Location` weggelassen | `TestReplayURLHeader` |
+| II10 | `passwd` fehlt; `//` angenommen; jedes `/` abgewiesen; nur `//` am Anfang abgewiesen | `TestKonfigDefaults`, `TestKonfigQueryNameDoppelschraeg` |
+| II11 | Vergleich mit Schreibweise | `TestSchluesselNeueQueryNamen` |
+| Aufrufstellen | `ende.go` ohne Parameter, ohne Redaction; `recorder.go` mit rohen Request-Headern; `schluessel.go` ohne Parameter | `TestURLHeaderAufnahme` |
+| II12 | `passwd` fehlt in der Ausgangsliste | `TestSicherheitListen`, `TestSicherheitCanary` (Stellen `qq-passwd`, `ql-passwd`, `qc-passwd`), `TestSicherheitMatrix` |
+| II13 | `referer` kein URL-Header | `TestSicherheitMatrix` (M8, M9 `Referer`) |
+
+**Prüfgrenze zu II2, II3, II7:** zwei Parameter-Mengen (`t`; `t`, `a@t`, `t/a`), je jeder Text über neun Zeichen (`einzeln`) bzw. elf (`eingebettet`) bis Länge 7 und jede Folge von zehn bzw. elf Bausteinen (darunter `//`, `&t=`, `?t=`) bis sechs Bausteinen: 59 753 112 Texte, `TestURLRegelParameter` (Orakel) und `TestURLRegelWiederholung`. Unter dem Detektor (`make test-race`) allein Länge 5 bzw. vier Bausteine (`urlPrueflaenge`). Längere Fälle führen die Beispiele und II4.
+
+**Akzeptierte Negative** (Grund, Folge, Maß):
+
+- Der Speicher des Lesers ist an Ausgaben nicht zu sehen: ohne Grenze des Namenspuffers oder mit gehaltenen Wertbytes liefert die Regel dasselbe. Folge: ein Kopfzeilenwert wüchse den Speicher um seine Länge (in Headern durch die Header-Grenze des Servers beschränkt; in Bodies erst mit [slice-redaction-body-links](../open/slice-redaction-body-links.md)). Maß: 2 von 2 Speicher-Zusagen aus `SPEC-115` Nr. 8 d bzw. `SPEC-118` Nr. 13 d ohne Fänger.
+- II14: die Klassen unter *Ungeprüft* in `SPEC-115` zur URL-Regel; Matrix M18 führt die kodierte URL im Body, nicht im Header.
+- Die Prüfgrenze oben: ein Fehler, der erst in längeren oder anderen Texten auftritt, bleibt grün; `%XX`-Namen führen allein die Goldens.
+
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 14 Zeilen, *a* = 0, *b* = 14, *f* = 0, *p* = 150):
 
 ```groessenmarke
@@ -152,12 +181,16 @@ pfad: src/hexagon/model/redaction.go
 pfad: src/hexagon/model/redaction_test.go
 pfad: src/hexagon/model/redaktor_url.go
 pfad: src/hexagon/model/redaktor_url_test.go
+pfad: src/hexagon/model/urlpruefung_voll_test.go
+pfad: src/hexagon/model/urlpruefung_detektor_test.go
+pfad: src/hexagon/model/export_test.go
 pfad: src/hexagon/model/schluessel_test.go
 pfad: src/hexagon/services/record
 pfad: src/hexagon/services/replay
 pfad: src/bootstrap/konfig_werte.go
 pfad: src/bootstrap/konfig_test.go
 pfad: src/bootstrap/m4_konfig_klassen_test.go
+pfad: src/bootstrap/admin_inspektion_test.go
 pfad: tests/e2e
 produktcode: 150
 fakes: 0
@@ -228,6 +261,8 @@ dasteht.
    | (ε) Zählt jedes `//`, auch ein überlappendes? | `///u:pw@h`, `////u:pw@h`, `file:///x@y/z`; `//a@/b@c` | jedes: `///h`, `////h`, `file:///y/z`; dann ergibt `//a@/b@c` in einem Durchgang `///b@c`, und Nr. 8 e verlangt `///c`. Nur nicht überlappende: `///u:pw@h` und `file:///x@y/z` bleiben unverändert (`////u:pw@h` wird weiter `////h`), die Benutzerangabe in `///u:pw@h` steht im Klartext | jedes `//`; Nr. 8 e gilt auch für das durch die Entfernung entstandene `//` |
    | (β) Namen vor oder nach der Entfernung der Benutzerangabe lesen (trifft allein konfigurierte Namen mit `/` oder `@`) | `REDACT_QUERY_PARAMS=x//y`, Eingabe `?x//u@y=v` | Name vor der Entfernung: erster Durchgang `?x//y=v`, der zweite ersetzt `v` (gegen Nr. 8 e). Danach gelesen: sofort `?x//y=[REDACTED]` | folgt aus (α) und (δ); sonst als *Ungeprüft* mit Ausnahme von Nr. 8 e |
    | (ζ) Misst die Grenze von Nr. 8 d den Abschnitt vor oder nach dem Ersetzen eines Werts darin? | `//h&token=`, dann 5000 mal `x`, dann `&b@y` | vorher gemessen: der Abschnitt ist zu lang, allein der Wert wird ersetzt (`//h&token=[REDACTED]&b@y`); der zweite Durchgang misst 20 Bytes und liefert `//y` (gegen Nr. 8 e). Nachher gemessen: sofort `//y` | ein ersetzter Wert zählt mit der Länge des Markers; `SPEC-118` Nr. 13 d (Rohbytes im Body) zieht mit |
+
+5. **Autorität über einen Wert** (Implementer, 2026-11-30, beim Bauen, `AGENTS.md` §3.13). `SPEC-115` Nr. 8 b sagt „bis vor das erste `/`, `?` oder `#` …, über `&`, `=` und darin beginnende Werte hinweg“, das Orakel oben „auch durch Intervalle hindurch“. Gebaut ist: ein `/` oder `?` in einem Wert, der in der Autorität beginnt, beendet sie nicht (`//u&token=a/b@c&d@e` ergibt `//e`). Die andere Lesart (beendet sie) widerspricht Nr. 8 e: aus `//&token=/&@` würde `//&token=[REDACTED]&@` und beim zweiten Durchgang `//`. Die Zeichen-Reihe des Orakels bis Länge 7 sieht diesen Fall nicht (er braucht acht Zeichen); die Goldens und die Bausteine-Reihe führen ihn. — **Ausgang:** offen; **Adresse:** der Architect (den Wortlaut von Nr. 8 b bestätigen oder schärfen, mit einem Beispiel in Nr. 8 f).
 
 **Risiken** (Ausgang bei der Closure):
 

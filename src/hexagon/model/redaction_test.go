@@ -120,9 +120,9 @@ func locationFaelle() []locationFall {
 		{"", ""},
 		{"?", "?"},
 		{"http://x?", "http://x?"},
-		{"http://x/p?a=1&api_key=k#frag?token=1", "http://x/p?a=1&api_key=[REDACTED]#frag?token=1"},
+		{"http://x/p?a=1&api_key=k#frag?token=1", "http://x/p?a=1&api_key=[REDACTED]#frag?token=[REDACTED]"},
 		{"/p?token=1#f", "/p?token=[REDACTED]#f"},
-		{"/p#token=1", "/p#token=1"},
+		{"/p#token=1", "/p#token=[REDACTED]"},
 		{"/p#f?token=1", "/p#f?token=[REDACTED]"},
 	}
 }
@@ -144,8 +144,8 @@ func TestRedigiereLocation(t *testing.T) {
 	if !reflect.DeepEqual(got, hmap{"Location": {"[REDACTED]"}}) {
 		t.Errorf("ganz redigiert gewinnt: %v", got)
 	}
-	if got := model.RedigiereHeader(hmap{"Referer": {"/a?token=1"}}, nil, standardParameter()); got["Referer"][0] != "/a?token=1" {
-		t.Errorf("Referer wird nicht untersucht: %v", got)
+	if got := model.RedigiereHeader(hmap{"Origin": {"/a?token=1"}}, nil, standardParameter()); got["Origin"][0] != "/a?token=1" {
+		t.Errorf("Origin ist kein URL-Header: %v", got)
 	}
 }
 

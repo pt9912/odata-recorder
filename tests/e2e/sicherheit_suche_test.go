@@ -23,17 +23,17 @@ const (
 	sicherheitEigenQuery  = "canary_eigen"
 	sicherheitEigenJSON   = "$..canary_eigen"
 	sicherheitPraefix     = "CANARY-"
-	sicherheitStellenZahl = 94
+	sicherheitStellenZahl = 106
 )
 
-// sicherheitHeaderDefault sind die sieben Header der Liste von LH-FA-14.a, sicherheitQueryDefault die neun Namen von SPEC-084 und sicherheitJSONDefault die
+// sicherheitHeaderDefault sind die sieben Header der Liste von LH-FA-14.a, sicherheitQueryDefault die dreizehn Namen von SPEC-084 und sicherheitJSONDefault die
 // sieben Pfade von SPEC-085.
 func sicherheitHeaderDefault() []string {
 	return []string{"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-API-Key", "X-Auth-Token", "X-CSRF-Token"}
 }
 
 func sicherheitQueryDefault() []string {
-	return []string{"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret"}
+	return []string{"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret", "password", "passwd", "secret", "refresh_token"}
 }
 
 func sicherheitJSONDefault() []string {
@@ -77,7 +77,7 @@ func sicherheitSlug(name string) string {
 	return strings.ToLower(strings.NewReplacer("_", "-", "$..", "").Replace(name))
 }
 
-// sicherheitStellen erzeugt die 94 Stellen aus den Listen: 8 Header in Anfrage und Antwort, 10 Query-Namen in der Query der Anfrage und in den zwei Headern der
+// sicherheitStellen erzeugt die 106 Stellen aus den Listen: 8 Header in Anfrage und Antwort, 14 Query-Namen in der Query der Anfrage und in den zwei Headern der
 // Antwort, 8 JSON-Namen in Anfrage und Antwort in drei Tiefen (Wurzel, verschachteltes Objekt, Objekt in einem Array).
 func sicherheitStellen() []sicherheitStelle {
 	var aus []sicherheitStelle
@@ -227,17 +227,17 @@ func sicherheitSuche(t *testing.T, wurzeln []sicherheitWurzel, strom map[string]
 	return e
 }
 
-// TestSicherheitListen (TS09, M-Liste): die Literale der Mengen haben 7, 9, 7 und mit dem konfigurierten Eintrag 8, 10, 8 Elemente, zusammen 26, und 94 Stellen,
-// davon 42 der Anfrage und 52 der Antwort; die wirksamen Listen der Konfiguration (ohne und mit REDACT_*; Header ohne Beachtung der Schreibweise) gleichen ihnen.
+// TestSicherheitListen (TS09, M-Liste): die Literale der Mengen haben 7, 13, 7 und mit dem konfigurierten Eintrag 8, 14, 8 Elemente, zusammen 30, und 106 Stellen,
+// davon 46 der Anfrage und 60 der Antwort; die wirksamen Listen der Konfiguration (ohne und mit REDACT_*; Header ohne Beachtung der Schreibweise) gleichen ihnen.
 func TestSicherheitListen(t *testing.T) {
 	h, q, j := sicherheitHeaderDefault(), sicherheitQueryDefault(), sicherheitJSONDefault()
-	if len(h) != 7 || len(q) != 9 || len(j) != 7 {
-		t.Fatalf("die Default-Listen haben %d, %d und %d Elemente, erwartet 7, 9 und 7", len(h), len(q), len(j))
+	if len(h) != 7 || len(q) != 13 || len(j) != 7 {
+		t.Fatalf("die Default-Listen haben %d, %d und %d Elemente, erwartet 7, 13 und 7", len(h), len(q), len(j))
 	}
 	stellen := sicherheitStellen()
-	if n := len(h) + len(q) + len(j) + 3; n != 26 || len(stellen) != sicherheitStellenZahl ||
-		len(sicherheitAnfrageSeite(stellen, true)) != 42 || len(sicherheitAnfrageSeite(stellen, false)) != 52 {
-		t.Errorf("%d Elemente, %d Stellen (%d der Anfrage, %d der Antwort); erwartet 26, 94, 42 und 52", len(h)+len(q)+len(j)+3, len(stellen),
+	if n := len(h) + len(q) + len(j) + 3; n != 30 || len(stellen) != sicherheitStellenZahl ||
+		len(sicherheitAnfrageSeite(stellen, true)) != 46 || len(sicherheitAnfrageSeite(stellen, false)) != 60 {
+		t.Errorf("%d Elemente, %d Stellen (%d der Anfrage, %d der Antwort); erwartet 30, 106, 46 und 60", len(h)+len(q)+len(j)+3, len(stellen),
 			len(sicherheitAnfrageSeite(stellen, true)), len(sicherheitAnfrageSeite(stellen, false)))
 	}
 	for _, mit := range []bool{false, true} {
@@ -278,7 +278,7 @@ func sicherheitDatei(t *testing.T, dir, name string, inhalt []byte) {
 }
 
 // TestSicherheitFormen (TS15, M-Form): je eine Datei mit nur der rohen, nur der Query-kodierten, nur der JSON-maskierten Form und nur dem Präfix mit fremdem Rest
-// wird mit je einem Fund der richtigen Form gemeldet; die drei Formen jeder der 94 Stellen sind paarweise verschieden, und keine Kennung steht als Anfang vor der
+// wird mit je einem Fund der richtigen Form gemeldet; die drei Formen jeder der 106 Stellen sind paarweise verschieden, und keine Kennung steht als Anfang vor der
 // einer anderen.
 func TestSicherheitFormen(t *testing.T) {
 	stellen := sicherheitStellen()

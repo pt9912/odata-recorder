@@ -129,10 +129,11 @@ func TestKonfigDefaults(t *testing.T) {
 		ReplayStrategy: "sequential", ReplayAssignment: "explicit", ReplayRedactedBodies: false,
 		MatchVaryHeaders:     []string{"Accept", "Content-Type", "If-Match", "Odata-Version", "Prefer"},
 		MatchInvalidEncoding: "literal", MatchBodyMode: "bytes",
-		RedactHeaders:     []string{"Authorization", "Cookie", "Proxy-Authorization", "Set-Cookie", "X-Api-Key", "X-Auth-Token", "X-Csrf-Token"},
-		RedactQueryParams: []string{"access_token", "api_key", "apikey", "client_secret", "code", "key", "sig", "signature", "token"},
-		RedactJSONPaths:   []string{"$..access_token", "$..api_key", "$..client_secret", "$..passwd", "$..password", "$..refresh_token", "$..secret"},
-		MaxCaptureBody:    8 << 20, UpstreamTimeout: 30 * time.Second, UpstreamTLSVerify: true,
+		RedactHeaders: []string{"Authorization", "Cookie", "Proxy-Authorization", "Set-Cookie", "X-Api-Key", "X-Auth-Token", "X-Csrf-Token"},
+		RedactQueryParams: []string{"access_token", "api_key", "apikey", "client_secret", "code", "key", "passwd", "password", "refresh_token", "secret",
+			"sig", "signature", "token"},
+		RedactJSONPaths: []string{"$..access_token", "$..api_key", "$..client_secret", "$..passwd", "$..password", "$..refresh_token", "$..secret"},
+		MaxCaptureBody:  8 << 20, UpstreamTimeout: 30 * time.Second, UpstreamTLSVerify: true,
 		ShutdownTimeout: 10 * time.Second, RetentionMaxAge: 0, SQLiteBusyTimeout: 5000 * time.Millisecond,
 		VolatileHeaders: []string{"Age", "Date", "Server", "Traceparent", "Via", "X-Correlation-Id", "X-Request-Id"},
 		LinkRewrite:     "off", StrictCoverage: true,
@@ -156,6 +157,30 @@ func TestKonfigDefaults(t *testing.T) {
 	if fi, err := os.Stat("data"); err != nil || !fi.IsDir() {
 		t.Errorf("data liegt nicht im Arbeitsverzeichnis: %v", err)
 	}
+}
+
+// TestKonfigQueryNameDoppelschraeg (SPEC-110 Nr. 6): ein Eintrag von REDACT_QUERY_PARAMS mit der Folge `//` am Anfang, in der
+// Mitte, am Ende, allein oder neben gültigen Einträgen ist ODR-E2001 am Schlüssel; ein einzelnes `/` an jeder Stelle ist gültig.
+func TestKonfigQueryNameDoppelschraeg(t *testing.T) {
+	for _, name := range []string{"//a", "a//b", "a//", "//", "///", "x/y//z", "a///b"} {
+		if bootstrap.IstQueryName(name) {
+			t.Errorf("Name %q gilt als gültig", name)
+		}
+		for _, wert := range []string{name, "p_a," + name, name + ",p_b"} {
+			erwarteVerstoss(t, "REDACT_QUERY_PARAMS", append(basis(t), "REDACT_QUERY_PARAMS="+wert)...)
+		}
+	}
+	for _, name := range []string{"/", "/a", "a/b", "a/", "/a/b/c/", "a/b/c"} {
+		if !bootstrap.IstQueryName(name) {
+			t.Errorf("Name %q gilt als ungültig", name)
+		}
+		k := erwarteGueltig(t, append(basis(t), "REDACT_QUERY_PARAMS="+name)...)
+		if !slices.Contains(k.RedactQueryParams, name) {
+			t.Errorf("Name %q fehlt: %v", name, k.RedactQueryParams)
+		}
+	}
+	// Ein Eintrag mit `/` am Rand und einer daneben bilden kein `//`: die Folge zählt je Eintrag.
+	erwarteGueltig(t, append(basis(t), "REDACT_QUERY_PARAMS=a/,/b")...)
 }
 
 func TestKonfigListenErgaenzen(t *testing.T) {

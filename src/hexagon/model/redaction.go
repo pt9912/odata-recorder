@@ -83,20 +83,22 @@ func fasseNamenZusammen(h map[string][]string) map[string][]string {
 }
 
 // RedigiereHeader liefert eine neue Map, in der jeder Header, dessen Name ohne Beachtung der
-// ASCII-Schreibweise in namen steht, genau den Wert Marker trägt (SPEC-115 Nr. 2). In
-// Location und Content-Location, die nicht ganz redigiert sind, ersetzt sie die Werte der
-// Query-Parameter aus parameter (Nr. 3). Das Ergebnis ist nie nil, die Eingabe bleibt unverändert.
+// ASCII-Schreibweise in namen steht, genau den Wert Marker trägt (SPEC-115 Nr. 2). Jeder Wert
+// eines URL-Headers, der nicht ganz redigiert ist, folgt der URL-Regel mit parameter (Nr. 3
+// und 8). Das Ergebnis ist nie nil, die Eingabe bleibt unverändert.
 func RedigiereHeader(h map[string][]string, namen, parameter []string) map[string][]string {
 	redigiert := mengeKlein(namen)
+	regel := neueURLRegel(parameter)
 	out := fasseNamenZusammen(h)
 	for name, werte := range out {
+		eingebettet, url := urlProfil(name)
 		switch {
 		case redigiert[asciiKlein(name)]:
 			out[name] = []string{Marker}
-		case urlHeader(name):
+		case url:
 			neu := make([]string, len(werte))
 			for i, w := range werte {
-				neu[i] = redigiereURLWert(w, parameter)
+				neu[i], _ = regel.redigiere(w, eingebettet)
 			}
 			out[name] = neu
 		default:
@@ -104,25 +106,6 @@ func RedigiereHeader(h map[string][]string, namen, parameter []string) map[strin
 		}
 	}
 	return out
-}
-
-func urlHeader(name string) bool {
-	k := asciiKlein(name)
-	return k == "location" || k == "content-location"
-}
-
-// redigiereURLWert redigiert den Query-Teil (nach dem ersten ? bis zum ersten # oder Ende).
-func redigiereURLWert(w string, parameter []string) string {
-	vor, rest, ok := strings.Cut(w, "?")
-	if !ok {
-		return w
-	}
-	query, fragment := rest, ""
-	if i := strings.IndexByte(rest, '#'); i >= 0 {
-		query, fragment = rest[:i], rest[i:]
-	}
-	neu, _ := RedigiereQuery(query, parameter)
-	return vor + "?" + neu + fragment
 }
 
 // RedigiereQuery ersetzt den Wert jedes Parameters aus parameter durch Marker (SPEC-115 Nr. 4)
