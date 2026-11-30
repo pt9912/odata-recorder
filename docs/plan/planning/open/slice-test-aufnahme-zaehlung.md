@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 14 (die Goroutine jeder Aufnahme endet). Der Slice ändert keine Stelle.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig `slice-test-aufnahme-zaehlung`, Worktree `/Development/odata-recorder-wt-zaehl`; der Zweig entsteht von `main` nach den Start-Commits, der Start liegt auf `main`)
 
 **Autor:** pt9912 (Planner, nach dem roten CI-Lauf auf `main`). **Datum:** 2026-11-30.
 
