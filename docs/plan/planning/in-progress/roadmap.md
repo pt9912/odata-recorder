@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-redaction-body-links](../done/slice-redaction-body-links.md) (Redaction in URLs innerhalb eines Bodys und der Name hinter `;`; Zweig `slice-redaction-body-links`; hält die Gate-Kette) · [slice-redaction-raute](slice-redaction-raute.md) (Abweisung eines rohen `#` im Request-Target; Zweig `slice-redaction-raute`; ändert die Gate-Kette nicht).
+In Arbeit: [slice-redaction-raute](slice-redaction-raute.md) (Abweisung eines rohen `#` im Request-Target; Zweig `slice-redaction-raute`; ändert die Gate-Kette nicht).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
