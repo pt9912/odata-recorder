@@ -1,6 +1,6 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.13.0  
+**Version:** 0.14.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
 **Datum:** 2026-11-30
@@ -246,7 +246,10 @@ Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entferne
 - im reinen Wert (`$value`), wenn unmittelbar davor der Schlüssel einer Entität als eigener Pfadteil steht;
 - in einer Adresse, die kodiert (Prozent- oder HTML-Kodierung) in einer anderen Adresse steht;
 - in einer Adresse, die als Name eines Body-Felds dient;
-- in der Benutzerangabe einer Adresse, wenn diese Angabe `/`, `?` oder `#` unkodiert enthält oder länger als 4096 Bytes ist.
+- in der Benutzerangabe einer Adresse, wenn diese Angabe `/`, `?` oder `#` unkodiert enthält oder länger als 4096 Bytes ist;
+- in den Inhalten von Anfrage und Antwort unter einer Adresse, die ein Feld mit vorangestelltem Namensraum nennt (etwa `/Users(1)/NS.password`);
+- in der Antwort einer zeitversetzt abgeholten Batch-Anfrage (asynchroner `$batch`), deren Abrufadresse nicht mehr als Batch erkennbar ist, einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies ihrer Teile (etwa `Authorization`, `Cookie`, `Set-Cookie`);
+- in den Inhalten von Anfrage und Antwort unter einer Adresse in einer Schreibweise, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses (etwa `password`) deutet, etwa bei dreifacher Kodierung; bei einer Batch-Anfrage in solcher Schreibweise einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies ihrer Teile.
 
 ---
 
@@ -462,3 +465,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.11.0 | 2026-11-29 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: Messmethode von `LH-QA-06`: der Satz, der einen Lauf über `make` als Ersatz für den CI-Test anerkennt, ist gestrichen, da die CI besteht; die Anforderung ist damit verschärft, die übrige Messmethode unverändert, Status bleibt `Draft` | — |
 | 0.12.0 | 2026-11-30 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: `LH-FA-14` (Out-of-Scope) zählt die Stellen auf, an denen ein Geheimnis im Klartext bleiben darf (Pfad und Schlüssel, `$filter`, Freitext, nicht genannte Namen, kodierte Adresse in einer Adresse, Adresse als Name eines Body-Felds, ungewöhnlich geformte oder überlange Benutzerangabe); `LH-QA-04` nimmt diese Stellen für persistente Recordings aus, die Zusagen zu regulären Logs und zum Zugriffsschutz der Verwaltungsschnittstellen bleiben; beide Anforderungen sind damit enger als zuvor, Status bleibt `Draft` | — |
 | 0.13.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `$search` und `$apply`, Aliasnamen aus Abfragen, JSON Patch und Name-Wert-Paare, als Text verpackte Inhalte, das Metadatendokument und `$value` hinter einem Schlüssel als Pfadteil; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, Status bleibt `Draft` | — |
+| 0.14.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich die Inhalte unter einem Feldnamen mit vorangestelltem Namensraum in der Adresse, die Antwort eines zeitversetzt abgeholten `$batch` und Schreibweisen einer Adresse, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses deutet; in den beiden Batch-Fällen einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies der Teile; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
