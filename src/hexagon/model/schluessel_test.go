@@ -640,6 +640,46 @@ func TestKeyEingabeUnveraendert(t *testing.T) {
 	}
 }
 
+// TestSchluesselSemikolon (SPEC-115 Nr. 4, SPEC-116 Nr. 4 und 7): ein anderer Wert hinter `;` ergibt denselben Key mit
+// KeyRedacted, die Darstellung trägt den Marker; die Paare ändern sich nicht: der Key gleicht dem der redigierten Query, und
+// `a;b=1` bleibt ein Paar.
+func TestSchluesselSemikolon(t *testing.T) {
+	m := model.Marker
+	r := schluesselRegeln()
+	a, b := key(t, q("x;token=eins&y=1"), r), key(t, q("x;token=zwei&y=1"), r)
+	if a.MatchKey != b.MatchKey || !a.KeyRedacted || a.RawQuery != "x;token="+m+"&y=1" {
+		t.Errorf("anderer Wert: %v / %v", a, b)
+	}
+	gleichUndVerschieden(t, "redigierte Form", r, q("x;token=eins&y=1"), q("x;token="+m+"&y=1"), true)
+	gleichUndVerschieden(t, "anderer Schlüssel davor", r, q("x;token=eins"), q("z;token=eins"), false)
+	gleichUndVerschieden(t, "Paare", r, q("a;b=1&token=x"), q("a&b=1&token=x"), false)
+	if s := key(t, q("x;y=1"), r); s.KeyRedacted {
+		t.Errorf("nicht gelisteter Name: %v", s)
+	}
+}
+
+// TestSchluesselURLImRequestBody (SPEC-116 Nr. 7, SPEC-118 Nr. 13, LH-FA-14): der Key eines Request-Bodys mit URL entsteht aus
+// der redigierten Form: ein anderer Wert unter dem gelisteten Namen und eine andere Benutzerangabe ergeben denselben Key mit
+// KeyRedacted.
+func TestSchluesselURLImRequestBody(t *testing.T) {
+	r := schluesselRegeln()
+	schluessel := func(in string) model.Schluessel {
+		var aus bytes.Buffer
+		st, err := model.RedigiereBody(&aus, strings.NewReader(in), jsonEingang(), model.BodyRegeln{Parameter: r.RedactQueryParams, MaxBytes: 1 << 10})
+		if err != nil || st != model.RedactionApplied {
+			t.Fatalf("%s: %q %v", in, st, err)
+		}
+		return key(t, mit(func(e *model.SchluesselEingabe) { e.Body, e.RequestRedaction = aus.Bytes(), st }), r)
+	}
+	s := bsl('/')
+	a := schluessel(`{"u":"` + s + s + `a:S1@h` + s + `p?token=S2"}`)
+	b := schluessel(`{"u":"` + s + s + `b:S3@h` + s + `p?token=S4"}`)
+	c := schluessel(`{"u":"` + s + s + `h` + s + `q?token=S2"}`)
+	if a.MatchKey != b.MatchKey || a.MatchKey == c.MatchKey || !a.KeyRedacted || !b.KeyRedacted {
+		t.Errorf("Keys: %v / %v / %v", a, b, c)
+	}
+}
+
 func TestKeyDeterministisch(t *testing.T) {
 	h := hmap{"Accept": {"a"}, "Accept-Language": {"de"}, "X-Tenant": {"t"}, "x-tenant": {"u"}, "Authorization": {"s"}, "Cookie": {"c"}}
 	in := model.SchluesselEingabe{Method: "GET", ServiceID: "s", Path: "/a", RawQuery: "z=1&y=2&x=3&w&v=&u=%41", Header: h, Body: []byte(`{"b":1,"a":2}`), RequestRedaction: model.RedactionNone}

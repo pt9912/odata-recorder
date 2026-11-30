@@ -36,9 +36,9 @@ const (
 type stringArt uint8
 
 const (
-	saWert stringArt = iota
-	saName
-	saErsetzt
+	saWert    stringArt = iota // ein Wert-String; die URL-Regel schreibt seinen Inhalt (SPEC-118 Nr. 13)
+	saName                     // ein Mitgliedsname
+	saErsetzt                  // ein Wert-String, den der Marker ganz ersetzt
 )
 
 const (
@@ -48,8 +48,9 @@ const (
 	ersatz = `"` + Marker + `"`
 )
 
-// jsonRedaktor liest den Body Byte für Byte (SPEC-118 Nr. 4, 5 und 12 a). Sein Speicher hängt an der
-// Tiefe, am längsten Muster und an den Puffern der Ausgabe, nicht an der Länge des Bodys.
+// jsonRedaktor liest den Body Byte für Byte (SPEC-118 Nr. 4, 5, 12 a und 13). Sein Speicher hängt an
+// der Tiefe, am längsten Muster, an den Grenzen des URL-Lesers und an den Puffern der Ausgabe, nicht an
+// der Länge des Bodys.
 type jsonRedaktor struct {
 	pfade   []JSONPfad
 	maxName int
@@ -81,14 +82,21 @@ type jsonRedaktor struct {
 	mPos      int // so viele Rohbytes des Inhalts gleichen dem Anfang von Marker
 	mAbw      bool
 	geaendert bool
+
+	url urlLeser // liest den Inhalt jedes Wert-Strings, im Profil eingebettet
+	// roh hält die Rohbytes der laufenden Escape-Folge eines Wert-Strings, solange der URL-Leser
+	// zurückhält; sonst gehen sie sofort in die Ausgabe, und roh bleibt leer.
+	roh  [6]byte
+	rohN int
 }
 
-func neuerJSONRedaktor(pfade []JSONPfad, geheim bool, aus *bodyAusgabe) *jsonRedaktor {
+func neuerJSONRedaktor(pfade []JSONPfad, geheim bool, regel urlRegel, aus *bodyAusgabe) *jsonRedaktor {
 	maxName := 0
 	for _, p := range pfade {
 		maxName = max(maxName, len(p.name))
 	}
-	return &jsonRedaktor{pfade: pfade, maxName: maxName, geheim: geheim, aus: aus, name: make([]byte, 0, maxName)}
+	return &jsonRedaktor{pfade: pfade, maxName: maxName, geheim: geheim, aus: aus, name: make([]byte, 0, maxName),
+		url: urlLeser{regel: regel, eingebettet: true}}
 }
 
 func (s *jsonRedaktor) schreibe(p []byte) *UnsicherFehler {
@@ -245,7 +253,9 @@ func (s *jsonRedaktor) wertStart(c byte) UnsicherGrund {
 		s.beginneString(saWert)
 		if trifft || geheim {
 			s.art, s.mPos, s.mAbw, s.stumm = saErsetzt, 0, false, true
+			return ""
 		}
+		s.url.reset()
 		return ""
 	}
 	return s.skalarStart(c)
@@ -300,13 +310,17 @@ func (s *jsonRedaktor) beginneString(art stringArt) {
 }
 
 // zeichen liest ein Byte im Inhalt eines Strings. Ein ersetzter String schreibt nichts; sein
-// Inhalt wird geprüft und nur auf Gleichheit mit dem Marker verglichen.
+// Inhalt wird geprüft und nur auf Gleichheit mit dem Marker verglichen. Den Inhalt eines
+// Wert-Strings schreibt der URL-Leser, das schließende Anführungszeichen step.
 func (s *jsonRedaktor) zeichen(c byte) UnsicherGrund {
-	if s.art == saErsetzt {
+	switch s.art {
+	case saErsetzt:
 		s.stumm = true
 		if s.z != jzString || c != '"' {
 			s.markerByte(c)
 		}
+	case saWert:
+		s.stumm = s.z != jzString || c != '"'
 	}
 	switch s.z {
 	case jzEscape:
@@ -332,13 +346,14 @@ func (s *jsonRedaktor) stringByte(c byte) UnsicherGrund {
 	case c == '"':
 		s.stringEnde()
 	case c == '\\':
-		s.z = jzEscape
+		s.z, s.rohN = jzEscape, 0
+		s.escapeByte(c)
 	case c < 0x20:
 		return GrundSyntax
 	case c >= 0x80:
 		return s.mehrbyteStart(c)
 	default:
-		s.nameByte(c)
+		s.inhaltByte(c)
 	}
 	return ""
 }
@@ -369,7 +384,7 @@ func (s *jsonRedaktor) mehrbyteStart(c byte) UnsicherGrund {
 	default:
 		return GrundUTF8
 	}
-	s.nameByte(c)
+	s.inhaltByte(c)
 	return ""
 }
 
@@ -379,13 +394,14 @@ func (s *jsonRedaktor) folgebyte(c byte) UnsicherGrund {
 	}
 	s.utf8Rest--
 	s.lo, s.hi = 0x80, 0xBF
-	s.nameByte(c)
+	s.inhaltByte(c)
 	return ""
 }
 
 func (s *jsonRedaktor) escape(c byte) UnsicherGrund {
 	if c == 'u' {
 		s.z, s.hexN, s.cp = jzHex, 0, 0
+		s.escapeByte(c)
 		return ""
 	}
 	i := strings.IndexByte(escapeEin, c)
@@ -393,7 +409,8 @@ func (s *jsonRedaktor) escape(c byte) UnsicherGrund {
 		return GrundSyntax
 	}
 	s.z = jzString
-	s.nameByte(escapeAus[i])
+	s.escapeByte(c)
+	s.escapeEnde(rune(escapeAus[i]))
 	return ""
 }
 
@@ -402,25 +419,66 @@ func (s *jsonRedaktor) hex(c byte) UnsicherGrund {
 	if v < 0 {
 		return GrundSyntax
 	}
+	s.escapeByte(c)
 	s.cp = s.cp<<4 | rune(v)
 	s.hexN++
 	if s.hexN == 4 {
 		s.z = jzString
-		var b [utf8.UTFMax]byte
-		for _, x := range b[:utf8.EncodeRune(b[:], s.cp)] {
-			s.nameByte(x)
-		}
+		s.escapeEnde(s.cp)
 	}
 	return ""
+}
+
+// escapeByte nimmt ein geprüftes Byte einer Escape-Folge in einem Wert-String: solange der URL-Leser
+// zurückhält, bleibt es bis zum Ende der Folge, sonst geht es sofort in die Ausgabe (SPEC-118 Nr. 9).
+func (s *jsonRedaktor) escapeByte(c byte) {
+	switch {
+	case s.art != saWert:
+	case s.url.haelt():
+		s.roh[s.rohN] = c
+		s.rohN++
+	default:
+		s.aus.byte(c)
+	}
+}
+
+// escapeEnde gibt das Zeichen einer vollständigen Escape-Folge dem Namen oder dem URL-Leser
+// (SPEC-118 Nr. 13 a).
+func (s *jsonRedaktor) escapeEnde(zeichen rune) {
+	var b [utf8.UTFMax]byte
+	dekodiert := b[:utf8.EncodeRune(b[:], zeichen)]
+	switch s.art {
+	case saName:
+		for _, x := range dekodiert {
+			s.nameByte(x)
+		}
+	case saWert:
+		s.url.lies(dekodiert, s.roh[:s.rohN])
+		s.leereURL()
+	}
+}
+
+// inhaltByte gibt ein rohes Byte des Inhalts dem Namen oder dem URL-Leser.
+func (s *jsonRedaktor) inhaltByte(c byte) {
+	switch s.art {
+	case saName:
+		s.nameByte(c)
+	case saWert:
+		s.url.liesByte(c)
+		s.leereURL()
+	}
+}
+
+// leereURL gibt in die Ausgabe, was beim URL-Leser feststeht.
+func (s *jsonRedaktor) leereURL() {
+	s.aus.block(s.url.aus)
+	s.url.aus = s.url.aus[:0]
 }
 
 // nameByte merkt am ersten dekodierten Byte eines Namens, ob er mit `@` beginnt, und hängt jedes Byte an
 // den Namen, solange er nicht länger ist als das längste Muster; ein längerer Name trifft nie und wird
 // nicht weiter gehalten.
 func (s *jsonRedaktor) nameByte(b byte) {
-	if s.art != saName {
-		return
-	}
 	if s.nameLeer {
 		s.nameLeer, s.nameAt = false, b == '@'
 	}
@@ -446,6 +504,9 @@ func (s *jsonRedaktor) stringEnde() {
 		}
 		s.wertFertig()
 	default:
+		s.url.ende()
+		s.leereURL()
+		s.geaendert = s.geaendert || s.url.geaendert
 		s.wertFertig()
 	}
 }

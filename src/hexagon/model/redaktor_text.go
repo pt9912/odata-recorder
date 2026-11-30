@@ -90,7 +90,8 @@ func (*zaehlungPruefer) status() RedactionStatus { return RedactionNone }
 
 // wertRedaktor prüft den Inhalt eines `$value` als UTF-8 und ersetzt ihn bei einem treffenden
 // Namen als Ganzes durch den Marker (SPEC-118 Nr. 11 b). Bei einem Treffer erreicht kein Byte
-// des Inhalts den Puffer; der Marker steht erst am Ende des Stroms.
+// des Inhalts den Puffer; der Marker steht erst am Ende des Stroms. Ohne Treffer folgt der Inhalt
+// der URL-Regel im Profil eingebettet (Nr. 13).
 type wertRedaktor struct {
 	aus      *bodyAusgabe
 	trifft   bool
@@ -98,10 +99,11 @@ type wertRedaktor struct {
 	lo, hi   byte  // zulässiger Bereich des nächsten Folgebytes
 	mPos     int   // so viele Rohbytes des Inhalts gleichen dem Anfang von Marker
 	mAbweich bool
+	url      urlLeser
 }
 
-func neuerWertRedaktor(name string, pfade []JSONPfad, aus *bodyAusgabe) *wertRedaktor {
-	w := &wertRedaktor{aus: aus}
+func neuerWertRedaktor(name string, pfade []JSONPfad, regel urlRegel, aus *bodyAusgabe) *wertRedaktor {
+	w := &wertRedaktor{aus: aus, url: urlLeser{regel: regel, eingebettet: true}}
 	for _, p := range pfade {
 		if p.Passt(name) {
 			w.trifft = true
@@ -117,7 +119,8 @@ func (w *wertRedaktor) schreibe(p []byte) *UnsicherFehler {
 			return unsicher(GrundUTF8, nil)
 		}
 		if !w.trifft {
-			w.aus.byte(c)
+			w.url.liesByte(c)
+			w.leereURL()
 			if f := w.aus.schreibeVoll(); f != nil {
 				return f
 			}
@@ -174,19 +177,28 @@ func utf8Anfang(c byte) (rest uint8, lo, hi byte, ok bool) {
 }
 
 // ende urteilt über das Ende des Stroms: eine halbe Mehrbyte-Folge ist kein gültiges UTF-8; bei
-// einem Treffer schreibt erst jetzt der Marker.
+// einem Treffer schreibt erst jetzt der Marker, sonst schließt der URL-Leser den Text.
 func (w *wertRedaktor) ende() *UnsicherFehler {
 	if w.rest > 0 {
 		return unsicher(GrundUTF8, nil)
 	}
 	if w.trifft {
 		w.aus.text(Marker)
+		return nil
 	}
+	w.url.ende()
+	w.leereURL()
 	return nil
 }
 
+// leereURL gibt in die Ausgabe, was beim URL-Leser feststeht.
+func (w *wertRedaktor) leereURL() {
+	w.aus.block(w.url.aus)
+	w.url.aus = w.url.aus[:0]
+}
+
 func (w *wertRedaktor) status() RedactionStatus {
-	if w.trifft && (w.mAbweich || w.mPos != len(Marker)) {
+	if w.url.geaendert || w.trifft && (w.mAbweich || w.mPos != len(Marker)) {
 		return RedactionApplied
 	}
 	return RedactionNone

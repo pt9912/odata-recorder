@@ -75,12 +75,13 @@ func TestNewArgumente(t *testing.T) {
 func TestStandard(t *testing.T) {
 	blobs := neueBlobs()
 	pfade := []model.JSONPfad{pfad(t, "$..password"), pfad(t, "$..token")}
-	k := capture.Standard(blobs, pfade, 7)
+	parameter := []string{"token", "sig"}
+	k := capture.Standard(blobs, pfade, parameter, 7)
 	if k.QueueBytes != 16<<20 || k.Frist != 30*time.Second || k.MaxVerhaeltnis != 20 {
 		t.Errorf("Standard setzt %d, %v, %d; erwartet 16 MiB, 30 s, 20", k.QueueBytes, k.Frist, k.MaxVerhaeltnis)
 	}
-	if k.Blobs != blobs || !slices.Equal(k.Pfade, pfade) || k.MaxBytes != 7 {
-		t.Errorf("Standard reicht Blobs, Pfade oder MaxBytes nicht durch: %+v", k)
+	if k.Blobs != blobs || !slices.Equal(k.Pfade, pfade) || !slices.Equal(k.Parameter, parameter) || k.MaxBytes != 7 {
+		t.Errorf("Standard reicht Blobs, Pfade, Parameter oder MaxBytes nicht durch: %+v", k)
 	}
 	if _, err := capture.New(k); err != nil {
 		t.Errorf("New(Standard) = %v", err)

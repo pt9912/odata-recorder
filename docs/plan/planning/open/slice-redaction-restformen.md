@@ -33,9 +33,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Bei neuen Aufzeichnungen steht ein Geheimnis in zwei weiteren Formen nicht mehr im Datenverzeichnis: unter einem Kopfzeilennamen mit Leerzeichen am Ende und unter einem gelisteten Namen im Fragment-Routing.
 
-**Geschnitten** (Planner, 2026-11-30): die dritte Form, ein rohes `#` im Request-Target, liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md) und läuft neben [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md); sie teilt mit den zwei Formen hier keinen Mechanismus. Die Nummern 14 bis 18 der Tabelle sind dorthin gewandert.
+**Geschnitten** (Planner, 2026-11-30): die dritte Form, ein rohes `#` im Request-Target, liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md) und läuft neben [slice-redaction-body-links](../done/slice-redaction-body-links.md); sie teilt mit den zwei Formen hier keinen Mechanismus. Die Nummern 14 bis 18 der Tabelle sind dorthin gewandert.
 
-**Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md), nicht in diesem. Der Vertrag steht in der Spezifikation (Architect, `6dade431`), *Stand:* nicht geliefert.
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach [slice-redaction-body-links](../done/slice-redaction-body-links.md), nicht in diesem. Der Vertrag steht in der Spezifikation (Architect, `6dade431`), *Stand:* nicht geliefert.
 
 **Liefert** (die Regeln im Einzelnen stehen dort und werden hier nicht wiederholt):
 
@@ -46,7 +46,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
-- aus [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) §1, bedingte Sendungen (a) und (b): die Bedingung „Ja des Users“ ist eingetreten, der Nehmer ist nach seiner Entscheidung dieser Slice; die Sendung (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md);
+- aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendungen (a) und (b): die Bedingung „Ja des Users“ ist eingetreten, der Nehmer ist nach seiner Entscheidung dieser Slice; die Sendung (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md);
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 7 und 8: Herkunft derselben zwei Formen;
 - aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 25 und 26;
 - aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35: das Handbuch nennt die bleibenden Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) als Stellen, an denen der Wert stehen bleibt (DoD, *Handbuch und Stand*).
@@ -60,7 +60,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - `Content-Type` und `Content-Encoding` mit Leerzeichen im Namen — ohne erkannten Typ wird der Body nicht gespeichert (`SPEC-115` Nr. 2).
 - Die Abweisung eines rohen `#` im Request-Target — [slice-redaction-raute](../in-progress/slice-redaction-raute.md).
 - Neue Zellen der Matrix von `make test-security` und neue Stufen der Prozess-Tests — §6, offene Entscheidung 1; damit ändert der Slice die Gate-Kette nicht.
-- Die URLs in Strings eines Bodys selbst und der Name hinter `;` — [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md); dieser Slice setzt dessen Leser voraus.
+- Die URLs in Strings eines Bodys selbst und der Name hinter `;` — [slice-redaction-body-links](../done/slice-redaction-body-links.md); dieser Slice setzt dessen Leser voraus.
 - Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
 | `spec/spezifikation.md` | update | `*Stand:*`-Sätze (DoD, Punkt 3) |
 
-**Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `harness/vertraege/`, `docs/user/`; Planner, 2026-11-30, `main` `6dade431` und lesend im Zweig von [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) `d13ff911`; der Implementer liest nach dessen Merge erneut):
+**Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `harness/vertraege/`, `docs/user/`; Planner, 2026-11-30, `main` `6dade431` und lesend im Zweig von [slice-redaction-body-links](../done/slice-redaction-body-links.md) `d13ff911`; der Implementer liest nach dessen Merge erneut):
 
 - `RedigiereHeader` rufen `services/record/ende.go` und `model/schluessel.go`; `OhneRedigierte` (`services/replay/antwort.go`) vergleicht allein Marker.
 - `src/hexagon/model/redaktor_url_test.go` führt `Location ` mit Leerzeichen unter den Namen, die nicht untersucht werden; das ist das alte Verhalten. Der Name wechselt auf die Gegenseite, die übrigen Namen bleiben geprüft.
@@ -146,14 +146,14 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) liegt in `done/` **und ist nach `main` gemergt** (gemeinsamer Leser der URL-Regel, Handbuch-Kapitel), und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). [slice-redaction-raute](../in-progress/slice-redaction-raute.md) ist davon ausgenommen: er überschneidet sich allein textuell in Handbuch und Spezifikation. Vor dem ersten Code-Commit liest der Planner die Leser aus §3 am neuen Stand, der Architect prüft Tabelle und Raster, und der Block der Größenmarke entsteht.
+**Start** (`next` → `in-progress`): [slice-redaction-body-links](../done/slice-redaction-body-links.md) liegt in `done/` **und ist nach `main` gemergt** (gemeinsamer Leser der URL-Regel, Handbuch-Kapitel), und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). [slice-redaction-raute](../in-progress/slice-redaction-raute.md) ist davon ausgenommen: er überschneidet sich allein textuell in Handbuch und Spezifikation. Vor dem ersten Code-Commit liest der Planner die Leser aus §3 am neuen Stand, der Architect prüft Tabelle und Raster, und der Block der Größenmarke entsteht.
 
 **Größe:** Block und Marke entstehen beim Start (`AGENTS.md` §3.14, `SPEC-128` Nr. 1); bis dahin trägt der Plan keinen Block. Der Schnitt vor dem Code ist gezogen ([slice-redaction-raute](../in-progress/slice-redaction-raute.md)). Ergibt die Rechnung dennoch eine Schnittfrage, benennt der Planner beim Start einen weiteren Schnitt oder den Grund.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der zwei Formen verlangt eine Änderung an einem Port, einem Dienst oder am Format des Match-Keys, die der Vertrag nicht nennt.
-- `in-progress` → `open` (blockiert — Carveout?): Das Fragment-Routing lässt sich mit dem Leser nach [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) nicht wiederholbar umsetzen (`SPEC-115` Nr. 8 e), oder `net/http` liefert den Kopfzeilennamen nicht so, wie der Vertrag annimmt; die Frage geht an den Architect.
+- `in-progress` → `open` (blockiert — Carveout?): Das Fragment-Routing lässt sich mit dem Leser nach [slice-redaction-body-links](../done/slice-redaction-body-links.md) nicht wiederholbar umsetzen (`SPEC-115` Nr. 8 e), oder `net/http` liefert den Kopfzeilennamen nicht so, wie der Vertrag annimmt; die Frage geht an den Architect.
 
 ## 5. Closure-Trigger
 
@@ -175,12 +175,12 @@ dasteht.
 1. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen. Grund: Der Slice führt keinen Body-Typ, kein Pfad-Ziel und keinen Header mit Adresse ein (Nr. 11 f); Kopfzeilenname und Fragment-Form gehen auf den Wegen in die Ablage, die M8, M9 und M11 bis M13 führen, und die Regel fangen die Tests der Zeilen 1 bis 13. Den Weg, den die Matrix nicht führt, die Kopfzeile mit Leerzeichen aus Rohbytes des Upstreams, fängt Zeile 6. Hält der Architect eine Zelle für nötig, schreibt er `SPEC-041` vor dem ersten Code-Commit.
 2. **Tabelle, Raster und sein Teil des Blocks.** Beide sind Entwurf des Planners aus dem Vertrag. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit.
 3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): die Antwort des Users zu Nr. 26 nennt allein `#/name=` und `#!name=`. — **Ausgang:** entschieden (User, 2026-11-30): bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35); Handbuch-Satz in §1 *Sendungen*.
-4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. Der Plan wird während seiner Fix-Runde nur in seinem Zweig geschrieben. — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice.
+4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. Der Plan wird während seiner Fix-Runde nur in seinem Zweig geschrieben. — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice.
 
 **Risiken** (Ausgang bei der Closure):
 
 - Ein vorhandener Test hält das alte Verhalten fest und wird beim Anpassen gelockert (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`; eine Stelle in §3).
-- Der zusätzliche Vergleich im Fragment bricht die Wiederholbarkeit zusammen mit der Ausnahme oder dem Namen hinter `;` aus [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) (dort §6 Nr. 4).
+- Der zusätzliche Vergleich im Fragment bricht die Wiederholbarkeit zusammen mit der Ausnahme oder dem Namen hinter `;` aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) (dort §6 Nr. 4).
 - Die Menge der Fragment-Schreibweisen ist unbeschränkt; die Härtung deckt die entschiedenen Formen, nicht die Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`).
 - Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
 
