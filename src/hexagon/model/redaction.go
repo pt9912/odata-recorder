@@ -85,15 +85,17 @@ func fasseNamenZusammen(h map[string][]string) map[string][]string {
 // RedigiereHeader liefert eine neue Map, in der jeder Header, dessen Name ohne Beachtung der
 // ASCII-Schreibweise in namen steht, genau den Wert Marker trägt (SPEC-115 Nr. 2). Jeder Wert
 // eines URL-Headers, der nicht ganz redigiert ist, folgt der URL-Regel mit parameter (Nr. 3
-// und 8). Das Ergebnis ist nie nil, die Eingabe bleibt unverändert.
+// und 8). Beide Vergleiche lassen Leerzeichen und Tabulatoren am Ende des Namens außer Acht;
+// der Name des Ergebnisses behält sie. Das Ergebnis ist nie nil, die Eingabe bleibt unverändert.
 func RedigiereHeader(h map[string][]string, namen, parameter []string) map[string][]string {
 	redigiert := mengeKlein(namen)
 	regel := neueURLRegel(parameter)
 	out := fasseNamenZusammen(h)
 	for name, werte := range out {
-		eingebettet, url := urlProfil(name)
+		vergleich := strings.TrimRight(name, " \t")
+		eingebettet, url := urlProfil(vergleich)
 		switch {
-		case redigiert[asciiKlein(name)]:
+		case redigiert[asciiKlein(vergleich)]:
 			out[name] = []string{Marker}
 		case url:
 			neu := make([]string, len(werte))

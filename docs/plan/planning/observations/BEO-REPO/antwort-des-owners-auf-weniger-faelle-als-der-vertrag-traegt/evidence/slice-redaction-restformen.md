@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-restformen
+**Fund:** die Antwort zu den Resten des Fragment-Routings (offene Entscheidungen Nr. 35) nannte fünf Formen; unter demselben Verhalten bleibt eine Klasse im Klartext (`#!/seite/name=`, `#seite/name=`, `#!//name=`, `#!/!name=`), die Spezifikation führt sie als offen, das Handbuch beschreibt sie schon. Neue Frage Nr. 40. Beleg: Plan §6 Nr. 6; Report `2026-11-30-slice-redaction-restformen-review` F-1.

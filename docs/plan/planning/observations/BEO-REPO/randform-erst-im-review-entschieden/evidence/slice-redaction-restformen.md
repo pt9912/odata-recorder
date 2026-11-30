@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-restformen
+**Fund:** der gepackte Body, der unter `Content-Encoding` mit Leerzeichen die Prüfung seines Typs besteht, war vor dem Code nicht entschieden; der Implementer fand ihn an der Probe der Fix-Runde, die Verifikation belegte den gespeicherten Wert (V-1), der Vertrag entstand danach (`2b7b621a`). Beleg: Plan §6 Nr. 7; Report `2026-11-30-slice-redaction-restformen-verifikation`.

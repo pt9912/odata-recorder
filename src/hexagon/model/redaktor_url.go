@@ -15,6 +15,10 @@ const urlAbschnittGrenze = 4096
 // hält der Leser einen Namen auch dann, wenn die Parameter kürzer sind.
 const urlAusnahmeLaenge = 3 * len("$search")
 
+// urlFragmentLaenge ist die Länge des längsten Anfangs, ohne den ein Name hinter `#` zusätzlich verglichen wird (`!/`); um so
+// viel hält der Leser einen Namen über die Grenze hinaus, damit sie für den Rest dahinter gilt (SPEC-115 Nr. 8 a und d).
+const urlFragmentLaenge = len("!/")
+
 // urlProfil liefert für einen URL-Header (SPEC-115 Nr. 3), ob sein Profil eingebettet ist (Nr. 8 c); ok ist falsch für jeden
 // anderen Header.
 func urlProfil(name string) (eingebettet, ok bool) {
@@ -58,6 +62,19 @@ func (r urlRegel) trifft(name []byte) bool {
 	return r.parameter[string(name)]
 }
 
+// trifftFragment ist der zusätzliche Vergleich eines Namens, den ein `#` beginnt: ohne ein `!` und danach ohne ein `/` am
+// Anfang. Ein leerer Rest und ein Rest, der dann noch mit `/` beginnt, treffen nie (SPEC-115 Nr. 8 a).
+func (r urlRegel) trifftFragment(name []byte) bool {
+	rest := name
+	if len(rest) > 0 && rest[0] == '!' {
+		rest = rest[1:]
+	}
+	if len(rest) > 0 && rest[0] == '/' {
+		rest = rest[1:]
+	}
+	return len(rest) > 0 && rest[0] != '/' && r.trifft(rest)
+}
+
 // redigiere wendet die Regel auf einen Text an und meldet, ob sie ihn änderte (SPEC-115 Nr. 8 e).
 func (r urlRegel) redigiere(text string, eingebettet bool) (string, bool) {
 	l := &urlLeser{regel: r, eingebettet: eingebettet, aus: make([]byte, 0, len(text))}
@@ -79,9 +96,11 @@ type urlLeser struct {
 
 	// name sammelt den Namen hinter `?`, `&` oder `#`, teil den zusätzlichen hinter `;` (SPEC-115 Nr. 4); ein Name über der
 	// Grenze trifft nie. nameAusnahme: der offene Name steht hinter `&` oder hinter dem ersten `?` und kann die Ausnahme setzen.
+	// nameFragment: der offene Name steht hinter `#` und wird zusätzlich nach Nr. 8 a verglichen.
 	name         []byte
 	nameOffen    bool
 	nameAusnahme bool
+	nameFragment bool
 	teil         []byte
 	teilOffen    bool
 
@@ -218,6 +237,7 @@ func (l *urlLeser) liesName(zeichen []byte, begrenzer bool) {
 func (l *urlLeser) beginneName(c byte) {
 	l.name, l.nameOffen, l.teilOffen = l.name[:0], true, false
 	l.nameAusnahme = c == '&' || c == '?' && !l.frage
+	l.nameFragment = c == '#'
 	l.frage = l.frage || c == '?'
 	l.start = l.start || c != '&'
 	l.ausnahme = l.ausnahme && c == '?'
@@ -225,7 +245,7 @@ func (l *urlLeser) beginneName(c byte) {
 
 // sammle hängt eine Einheit an die offenen Namen; ein `;` gehört zum Namen davor und beginnt zusätzlich einen (SPEC-115 Nr. 4).
 func (l *urlLeser) sammle(zeichen []byte) {
-	if l.nameOffen && len(l.name) <= max(l.regel.nameGrenze, urlAusnahmeLaenge) {
+	if l.nameOffen && len(l.name) <= max(l.regel.nameGrenze, urlAusnahmeLaenge)+urlFragmentLaenge {
 		l.name = append(l.name, zeichen...)
 	}
 	switch {
@@ -236,9 +256,11 @@ func (l *urlLeser) sammle(zeichen []byte) {
 	}
 }
 
-// beendeName vergleicht am `=` beide offenen Namen; ein leerer Name hinter `;` trifft nie (SPEC-115 Nr. 4).
+// beendeName vergleicht am `=` beide offenen Namen, den hinter `#` zusätzlich ohne seinen Anfang (SPEC-115 Nr. 8 a); ein
+// leerer Name hinter `;` trifft nie (Nr. 4).
 func (l *urlLeser) beendeName() {
-	treffer := l.nameOffen && l.regel.trifft(l.name) || l.teilOffen && len(l.teil) > 0 && l.regel.trifft(l.teil)
+	treffer := l.nameOffen && (l.regel.trifft(l.name) || l.nameFragment && l.regel.trifftFragment(l.name)) ||
+		l.teilOffen && len(l.teil) > 0 && l.regel.trifft(l.teil)
 	// Ein Schlüssel der Ausnahme beginnt im Text mit `$` oder `%`.
 	l.ausnahme = l.ausnahme || l.nameOffen && l.nameAusnahme && len(l.name) > 0 && (l.name[0] == '$' || l.name[0] == '%') &&
 		ausnahmeSchluessel(string(l.name))

@@ -676,6 +676,73 @@ func TestRedigiereBodyURLOhneParameter(t *testing.T) {
 	}
 }
 
+// TestRedigiereBodyURLFragmentRouting (SPEC-115 Nr. 8 a, SPEC-118 Nr. 8 und 13, LH-FA-14): `#`, `!` und `/` hinter `#` wirken in
+// jeder Schreibweise eines JSON-Strings gleich, unabhängig von der Zerlegung in Reads, im JSON und im Text eines `$value`.
+func TestRedigiereBodyURLFragmentRouting(t *testing.T) {
+	m := model.Marker
+	regeln := urlBodyRegeln(t, "token")
+	faelle := 0
+	for _, anfang := range fragmentAnfaenge() {
+		vorn := jsonFormen('#')
+		for i := range len(anfang) {
+			var weiter []string
+			for _, vor := range vorn {
+				for _, e := range jsonFormen(anfang[i]) {
+					weiter = append(weiter, vor+e)
+				}
+			}
+			vorn = weiter
+		}
+		for _, vor := range vorn {
+			faelle++
+			urlString(t, regeln, "Anfang "+anfang, "x"+vor+"token=S3&y", "x"+vor+"token="+m+"&y")
+		}
+	}
+	// 3 Schreibweisen von `#` und `!`, 4 von `/`: `#!` 9, `#/` 12, `#!/` 36.
+	if faelle != 9+12+36 {
+		t.Errorf("%d Schreibweisen, erwartet 57", faelle)
+	}
+	// Auch in Escape-Schreibweise zählen genau ein `!` und danach ein `/`, und `%21` und `%2F` sind keine Anfänge.
+	for _, e := range jsonFormen('/') {
+		in := "#" + e + e + "token=v"
+		urlString(t, regeln, "zwei /", in, in)
+		for _, a := range jsonFormen('!') {
+			in = "#" + e + a + "token=v"
+			urlString(t, regeln, "/ vor !", in, in)
+		}
+	}
+	for _, e := range jsonFormen('%') {
+		for _, in := range []string{"#" + e + "21token=v", "#" + e + "2Ftoken=v"} {
+			urlString(t, regeln, "Prozent", in, in)
+		}
+	}
+	// Die Länge gilt für den Rest, dekodiert aus den Escapes: ein Eintrag ganz `%XX`-kodiert an der Grenze.
+	lang := urlBodyRegeln(t, "refresh_token")
+	kodiert := pctAlle("refresh_token", hexGross)
+	vor := uEsc('#', hexKlein) + uEsc('!', hexKlein) + bsl('/')
+	urlString(t, lang, "an der Grenze", vor+uAlle(kodiert)+"=v", vor+uAlle(kodiert)+"="+m)
+	urlString(t, lang, "darüber", vor+uAlle(kodiert+"x")+"=v", vor+uAlle(kodiert+"x")+"=v")
+
+	s := bsl('/')
+	json := `{"a":"https:` + s + s + `h` + s + `cb#` + s + `token=S1","b":["#` + uEsc('!', hexKlein) + `token=S2",` +
+		`"` + uEsc('#', hexGross) + `!` + s + `token=S3` + uEsc('#', hexKlein) + `x","#` + s + s + `token=bleibt"]}`
+	jsonAus := `{"a":"https:` + s + s + `h` + s + `cb#` + s + `token=` + m + `","b":["#` + uEsc('!', hexKlein) + `token=` + m + `",` +
+		`"` + uEsc('#', hexGross) + `!` + s + `token=` + m + uEsc('#', hexKlein) + `x","#` + s + s + `token=bleibt"]}`
+	text := "x#/token=S1 #!token=S2 " + zeichenEu + "#!/token=S3#x #//token=bleibt"
+	textAus := "x#/token=" + m + " #!token=" + m + " " + zeichenEu + "#!/token=" + m + "#x #//token=bleibt"
+	for _, f := range []struct {
+		name, ein, aus string
+		eingang        model.BodyEingang
+	}{{"JSON", json, jsonAus, jsonEingang()}, {"Text", text, textAus, wertEin("Name", "text/plain")}} {
+		for _, z := range append(zerlegungen(f.ein), zerlegung{name: "ein Read", teile: []string{f.ein}}) {
+			g := redigiere(t, z.leser(), f.eingang, regeln)
+			if g.err != nil || g.aus != f.aus || g.status != model.RedactionApplied {
+				t.Fatalf("%s %s: %q %q %v, erwartet %q", f.name, z.name, g.aus, g.status, g.err, f.aus)
+			}
+		}
+	}
+}
+
 // TestRedigiereBodyURLSemikolon (SPEC-115 Nr. 4, SPEC-118 Nr. 13, LH-FA-14): der Name hinter `;` in der URL-Regel, in URL-Headern
 // und im Body, mit `;` auch in Escape-Schreibweise, und seine Ausnahmen. Die erzeugten Texte führen TestURLRegelParameter und
 // TestURLRegelWiederholung.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-restformen
+**Fund:** V-1 (Verifikation): ein mit `deflate` gepackter `$value` unter `Content-Encoding : …` stand mit gelistetem Wert im Datenverzeichnis, weder von der Regel erfasst noch unter Out-of-Scope; geschlossen in `28e22dc3`. F-1 (Review): Fragment-Formen wie `#!/seite/name=` bleiben am Binary im Klartext und sind nicht als Grenze bestätigt (offene Entscheidungen Nr. 40). Beleg: Reports `2026-11-30-slice-redaction-restformen-review`, `2026-11-30-slice-redaction-restformen-verifikation`; Plan §6 Nr. 6 und 7.

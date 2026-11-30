@@ -34,6 +34,21 @@ func werteVon(h map[string][]string, klein string) []string {
 	return werte
 }
 
+// codierungVon liefert für eine Richtung die Werte von Content-Encoding an Tee (SPEC-121 Nr. 5).
+// Endet ein Name auf Leerzeichen oder Tabulatoren und gleicht er ohne sie Content-Encoding oder
+// Transfer-Encoding, liefert sie ein leeres Glied und damit eine unbekannte Kette: Tee liest den
+// Body nicht und endet mit dem Grund encoding (SPEC-115 Nr. 2, SPEC-119 Nr. 6). Der Name genügt,
+// die Werte zählen nicht.
+func codierungVon(h map[string][]string) []string {
+	for n := range h {
+		ohne := strings.TrimRight(n, " \t")
+		if k := asciiKlein(ohne); ohne != n && (k == "content-encoding" || k == "transfer-encoding") {
+			return []string{""}
+		}
+	}
+	return werteVon(h, "content-encoding")
+}
+
 // hopByHop meldet die feste Liste der Hop-by-Hop-Header (SPEC-121 Nr. 4); klein ist der Name in
 // Kleinbuchstaben.
 func hopByHop(klein string) bool {
