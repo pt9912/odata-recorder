@@ -86,7 +86,7 @@ func (a *Aufnahme) verarbeite(ctx context.Context) Ergebnis {
 		begin:   func() (outbound.CaptureWriter, error) { return a.p.konfig.Blobs.Begin(ctx, a.p.konfig.MaxBytes) },
 		behalte: a.richtung == Request,
 	}
-	regeln := model.BodyRegeln{Pfade: a.p.konfig.Pfade, MaxBytes: a.p.konfig.MaxBytes}
+	regeln := model.BodyRegeln{Pfade: a.p.konfig.Pfade, Parameter: a.p.konfig.Parameter, MaxBytes: a.p.konfig.MaxBytes}
 	status, err := model.RedigiereBody(w, zl, a.eingang, regeln)
 	a.entpackt = zl.n
 	if err != nil {

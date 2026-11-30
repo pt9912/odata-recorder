@@ -439,7 +439,7 @@ func (h *Handle) baueMock(db *sqlite.DB, r ablageRepos, waechter *maintenance.Bl
 
 func (h *Handle) verdrahteRecord(db *sqlite.DB, waechter *maintenance.BlobWaechter, v vorlaeufig) error {
 	k, b := h.k, h.b
-	pipeline, err := b.NeuePipeline(capture.Standard(waechter, v.pfade, k.MaxCaptureBody))
+	pipeline, err := b.NeuePipeline(capture.Standard(waechter, v.pfade, k.RedactQueryParams, k.MaxCaptureBody))
 	if err != nil {
 		return err
 	}

@@ -45,7 +45,7 @@ func (r *Replayer) redigiereBody(a inbound.Anfrage, pfad string) ([]byte, model.
 	aus := begrenzt.Neu(r.k.MaxBytes)
 	st, err := model.RedigiereBody(aus, a.Body,
 		model.BodyEingang{ContentType: werteVon(a.Header, "content-type"), Metadata: false, Pfad: pfad},
-		model.BodyRegeln{Pfade: r.k.Pfade, MaxBytes: r.k.MaxBytes})
+		model.BodyRegeln{Pfade: r.k.Pfade, Parameter: r.k.Regeln.RedactQueryParams, MaxBytes: r.k.MaxBytes})
 	switch {
 	case errors.Is(err, context.Canceled):
 		return nil, "", context.Canceled

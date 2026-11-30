@@ -156,7 +156,7 @@ func queryFaelle() []queryFall {
 		{"", ""}, {"?", "?"}, {"a", "a"}, {"a=", "a="}, {"=v", "=v"}, {"&&", "&&"},
 		{"token=x&token=y", "token=[REDACTED]&token=[REDACTED]"},
 		{"TOKEN=x", "TOKEN=[REDACTED]"}, {"tok%65n=x", "tok%65n=[REDACTED]"}, {"to%ken=x", "to%ken=x"},
-		{"a=1;token=x", "a=1;token=x"}, {"token", "token"}, {"?token=x", "?token=x"},
+		{"a=1;token=x", "a=1;token=[REDACTED]"}, {"token", "token"}, {"?token=x", "?token=x"},
 		{"token=%zz", "token=[REDACTED]"}, {"token=", "token=[REDACTED]"},
 		{"a=1&token=x&b=2&api_key=y&c", "a=1&token=[REDACTED]&b=2&api_key=[REDACTED]&c"},
 		{"token=a=b", "token=[REDACTED]"}, {"a+b=1", "a+b=1"}, {"tok%2Bn=1", "tok%2Bn=1"},
@@ -300,6 +300,137 @@ func TestParseJSONPfad(t *testing.T) {
 		if _, err := model.ParseJSONPfad(s); !errors.Is(err, model.ErrUngueltig) {
 			t.Errorf("%q: %v, erwartet ErrUngueltig", s, err)
 		}
+	}
+}
+
+// semikolonParameter sind die Ausgangswerte von SPEC-084.
+func semikolonParameter() []string {
+	return []string{"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret", "password",
+		"passwd", "secret", "refresh_token"}
+}
+
+func queryPruefe(t *testing.T, parameter []string, in, soll string) {
+	t.Helper()
+	got, geaendert := model.RedigiereQuery(in, parameter)
+	if got != soll || geaendert != (in != soll) {
+		t.Errorf("%q: %q %v, erwartet %q %v", in, got, geaendert, soll, in != soll)
+	}
+	if zwei, nochmal := model.RedigiereQuery(got, parameter); zwei != got || nochmal {
+		t.Errorf("zweite Anwendung %q: %q %v", in, zwei, nochmal)
+	}
+}
+
+// queryOrakel ist der Name hinter `;` ohne Code der Funktion (SPEC-115 Nr. 4): je Segment das erste `=`, an dem der Schlüssel oder
+// der Text hinter dem letzten `;` ohne `=` dazwischen trifft.
+func queryOrakel(raw string, parameter []string) string {
+	segmente := strings.Split(raw, "&")
+	for i, s := range segmente {
+		erstes := strings.Index(s, "=")
+		if erstes < 0 {
+			continue
+		}
+		for e := erstes; e < len(s); e++ {
+			if s[e] != '=' {
+				continue
+			}
+			vor := s[:e]
+			semikolon := strings.LastIndex(vor, ";")
+			hinter := semikolon >= 0 && semikolon >= strings.LastIndex(vor, "=") && semikolon+1 < e &&
+				!urlOrakelAusnahme(s[:erstes]) && urlOrakelTrifft(vor[semikolon+1:], parameter)
+			if e == erstes && urlOrakelTrifft(vor, parameter) || hinter {
+				segmente[i] = s[:e+1] + model.Marker
+				break
+			}
+		}
+	}
+	return strings.Join(segmente, "&")
+}
+
+// TestRedigiereQuerySemikolon (SPEC-115 Nr. 4, LH-FA-14): die Beispiele für raw_query, die Grenzformen und jeder Text über
+// `; = & a t` bis zur Länge 8 mit zwei Parameter-Mengen gegen queryOrakel.
+func TestRedigiereQuerySemikolon(t *testing.T) {
+	m := model.Marker
+	p := semikolonParameter()
+	for _, f := range [][2]string{
+		{"x=1;access_token=abc", "x=1;access_token=" + m},
+		{"$top=1;api_key=abc", "$top=1;api_key=" + m},
+		{"access_token=a;b&y=2", "access_token=" + m + "&y=2"},
+		{"x=1;access_token=a;b&y=2", "x=1;access_token=" + m + "&y=2"},
+		{"x;access" + pct('_', hexGross) + "token=abc", "x;access" + pct('_', hexGross) + "token=" + m},
+		{"x=1;token", "x=1;token"},
+		{"x=1%3Btoken=abc", "x=1%3Btoken=abc"},
+		{"$expand=Items($select=Id;$top=1)", "$expand=Items($select=Id;$top=1)"},
+		{"$filter=n%20eq%20'a;code=1'", "$filter=n%20eq%20'a;code=1'"},
+		{"$expand=A($filter=n%20eq%20'a;code=1')", "$expand=A($filter=n%20eq%20'a;code=" + m},
+		{";token=a", ";token=" + m},
+		{"x;token=", "x;token=" + m},
+		{"x;token=" + m, "x;token=" + m},
+		{"x;;=a;=b", "x;;=a;=b"},
+		{"x;to;token=a", "x;to;token=" + m},
+		{"x;token;y=a", "x;token;y=a"},
+		{"x=a=b;token=c=d", "x=a=b;token=" + m},
+		{"x;y=1;z=2;password=3;4", "x;y=1;z=2;password=" + m},
+		{"x;?token=a", "x;?token=a"},
+		{"x;a?b;token=a#c", "x;a?b;token=" + m},
+		{"x=1;TOKEN=a", "x=1;TOKEN=" + m},
+		{"x;token&=a", "x;token&=a"},
+		{"token=a;password=b", "token=" + m},
+	} {
+		queryPruefe(t, p, f[0], f[1])
+	}
+	// Ein leerer Name hinter `;` trifft auch dann nicht, wenn die Liste ihn führt.
+	queryPruefe(t, []string{""}, "x;=a", "x;=a")
+	for name := range urlHeaderNamen() {
+		in := "/p?x;=a"
+		if got := model.RedigiereHeader(hmap{name: {in}}, nil, []string{"", "t"}); got[http.CanonicalHeaderKey(name)][0] != in {
+			t.Errorf("%s: leerer Name trifft: %q", name, got)
+		}
+	}
+	// `;` beendet keinen Wert, der Segmentschlüssel wirkt daneben, auch mit `;` im gelisteten Namen.
+	queryPruefe(t, []string{"a;t"}, "a;t=v;w&t=x", "a;t="+m+"&t=x")
+	n, melder := 0, &urlMelder{t: t}
+	for _, menge := range [][]string{{"t"}, {"t", "a;t"}} {
+		n += urlWoerter([]string{";", "=", "&", "a", "t"}, 8, func(s string) {
+			got, geaendert := model.RedigiereQuery(s, menge)
+			if soll := queryOrakel(s, menge); got != soll || geaendert != (soll != s) {
+				melder.melde("%v %q: %q %v, erwartet %q", menge, s, got, geaendert, soll)
+			}
+			if zwei, nochmal := model.RedigiereQuery(got, menge); zwei != got || nochmal {
+				melder.melde("%v %q: zweite Anwendung %q %v", menge, s, zwei, nochmal)
+			}
+		})
+	}
+	if n != 2*urlAnzahl(5, 8) || melder.n > 10 {
+		t.Errorf("%d Texte, %d Fehler; erwartet %d Texte", n, melder.n, 2*urlAnzahl(5, 8))
+	}
+}
+
+// TestRedigiereQuerySemikolonAusnahmen (SPEC-115 Nr. 4): im Wert von `$filter`, `$search` und `$apply`, in jeder Schreibweise des
+// Schlüssels, beginnt bis zum nächsten `&` kein `;` einen Namen; dahinter wieder.
+func TestRedigiereQuerySemikolonAusnahmen(t *testing.T) {
+	m := model.Marker
+	p := semikolonParameter()
+	faelle := 0
+	for _, option := range []string{"$filter", "$search", "$apply"} {
+		gross := strings.ToUpper(option)
+		for _, key := range []string{option, gross, "$" + strings.ToUpper(option[1:2]) + option[2:], pct('$', hexGross) + option[1:],
+			pct('$', hexGross) + pct(option[1], hexKlein) + option[2:], pctAlle(option, hexGross), pctAlle(gross, hexKlein)} {
+			faelle++
+			queryPruefe(t, p, key+"=a;token=b", key+"=a;token=b")
+			queryPruefe(t, p, key+"=a;code=1;token=b=c;password=d", key+"=a;code=1;token=b=c;password=d")
+			queryPruefe(t, p, key+"=a&y;token=b", key+"=a&y;token="+m)
+			queryPruefe(t, p, key+"=a;token=b&y;token=c", key+"=a;token=b&y;token="+m)
+			queryPruefe(t, p, "y;token=c&"+key+"=a;token=b", "y;token="+m+"&"+key+"=a;token=b")
+		}
+		// Kein Schlüssel der Ausnahme.
+		for _, key := range []string{option + "s", option[1:], "x;" + option, option + " "} {
+			queryPruefe(t, p, key+"=a;token=b", key+"=a;token="+m)
+		}
+		// Ein Schlüssel der Ausnahme, den die Liste führt, wird ersetzt.
+		queryPruefe(t, []string{option}, option+"=a;b=c", option+"="+m)
+	}
+	if faelle != 21 {
+		t.Errorf("%d Schreibweisen", faelle)
 	}
 }
 
