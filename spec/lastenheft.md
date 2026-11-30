@@ -1,6 +1,6 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.15.0  
+**Version:** 0.16.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
 **Datum:** 2026-11-30
@@ -254,7 +254,13 @@ Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entferne
 - im Fragment einer Adresse (nach `#`), soweit der Wert dort nicht hinter einem Namen mit `=` steht;
 - in einer Adresse in Kopfzeilen oder Body-Inhalten unter einem selbst eingestellten Namen eines Abfrageparameters, der `?`, `"`, `<` oder `>` enthält;
 - unter einem Namen, der sich von einem genannten allein in der Groß- und Kleinschreibung von Zeichen außerhalb von ASCII unterscheidet (etwa `ä` und `Ä`);
-- in einer Adresse, deren Trennzeichen selbst kodiert sind (Prozent- oder HTML-Kodierung, etwa `%3Ftoken%3D`), auch wenn sie nicht in einer anderen Adresse steht, etwa allein als Wert eines Body-Felds oder einer Kopfzeile.
+- in einer Adresse, deren Trennzeichen selbst kodiert sind (Prozent- oder HTML-Kodierung, etwa `%3Ftoken%3D`), auch wenn sie nicht in einer anderen Adresse steht, etwa allein als Wert eines Body-Felds oder einer Kopfzeile;
+- in den Kopfzeilen `Link` und `Refresh` und in Adressen in Body-Inhalten im Rest eines Werts ab einem unkodierten Leerzeichen, Steuerzeichen, `"`, `<` oder `>`, ebenso in einer Benutzerangabe, die eines dieser Zeichen enthält;
+- in der Benutzerangabe einer Adresse, die statt hinter `//` hinter `\\` oder hinter nur einem `/` steht (etwa `https:\\name:geheim@host` oder `https:/name:geheim@host`);
+- in der Abfrage einer Anfrage unter einem genannten Namen, der unmittelbar hinter `??` steht (etwa `??password=…`);
+- in einer Adresse, die unkodiert als Wert eines nicht genannten Abfrageparameters in der Abfrage einer Anfrage steht (etwa `?redirect_uri=https://host/cb?token=…` oder `?next=//name:geheim@host`), auch dann, wenn ein Client diese Adresse einem Link aus einer Antwort entnimmt, in dem dasselbe Geheimnis beim Speichern ersetzt wurde, und sie dem Dienst selbst wieder sendet, etwa beim Weiterblättern;
+- in einer Adresse in einer Kopfzeile unter einem Namen eines Abfrageparameters, in dem Leerraum steht (etwa `?password =…` oder `? password=…`), auch wenn der Leerraum durch eine auf mehrere Zeilen umgebrochene (gefaltete) Kopfzeile entsteht;
+- in einer Kopfzeile, der der Doppelpunkt hinter dem Namen fehlt (etwa `Location https://host/?secret=…`).
 
 ---
 
@@ -472,3 +478,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.13.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `$search` und `$apply`, Aliasnamen aus Abfragen, JSON Patch und Name-Wert-Paare, als Text verpackte Inhalte, das Metadatendokument und `$value` hinter einem Schlüssel als Pfadteil; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, Status bleibt `Draft` | — |
 | 0.14.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich die Inhalte unter einem Feldnamen mit vorangestelltem Namensraum in der Adresse, die Antwort eines zeitversetzt abgeholten `$batch` und Schreibweisen einer Adresse, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses deutet; in den beiden Batch-Fällen einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies der Teile; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
 | 0.15.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `null` und Wahrheitswerte unter einem genannten Namen, das Fragment einer Adresse ohne Name mit `=`, selbst eingestellte Parameternamen mit `?`, `"`, `<` oder `>`, Namen, die sich allein in der Groß- und Kleinschreibung außerhalb von ASCII unterscheiden, und Adressen mit kodierten Trennzeichen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
+| 0.16.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich den Rest eines Werts hinter unkodierten Leerzeichen und Sonderzeichen in `Link`, `Refresh` und Adressen in Body-Inhalten, Benutzerangaben hinter `\\` oder nur einem `/`, Namen hinter `??` in der Abfrage, unkodierte Adressen in nicht genannten Abfrageparametern einschließlich der vom Client selbst zurückgesendeten, Leerraum im Namen eines Parameters in Kopfzeilen und Kopfzeilen ohne Doppelpunkt; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
