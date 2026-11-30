@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-115` Nr. 2 (*Name mit Leerzeichen am Ende*), Nr. 3, Nr. 8 a (*Fragment-Routing*), d, e und *Ungeprüft* · `SPEC-118` Nr. 13 (Strings eines Bodys und `$value`) · `SPEC-120` Nr. 5.
+**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-115` Nr. 2 (*Name mit Leerzeichen am Ende*), Nr. 3, Nr. 8 a (*Fragment-Routing*), d, e und *Ungeprüft* · `SPEC-118` Nr. 13 (Strings eines Bodys und `$value`) · `SPEC-120` Nr. 5 · `SPEC-136` *Ungeprüft*.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-redaction-restformen)
@@ -59,6 +59,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Die sechs Formen, die der Owner am 2026-11-30 als Klartext-Grenzen anerkannt hat (offene Entscheidungen Nr. 24 und 28 bis 32, Lastenheft 0.16.0), darunter die Kopfzeile ohne Doppelpunkt, und die früher bestätigten Grenzen aus `LH-FA-14.a` — Entscheidung, kein Code.
 - Die Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) — bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; §6, offene Entscheidung 3), kein Code; allein der Handbuch-Satz gehört hierher (Sendungen).
+- Weitere Formen derselben Klasse, die das Lastenheft nicht nennt (etwa `#!/seite/name=`, `#seite/name=`, `#!//name=`, `#!/!name=`): kein Code und keine Änderung am Lastenheft; Handbuch und `SPEC-115` *Ungeprüft* beschreiben die Klasse, die Entscheidung des Owners steht aus (§6, offene Entscheidung 6).
 - `Content-Type` und `Content-Encoding` mit Leerzeichen im Namen — ohne erkannten Typ wird der Body nicht gespeichert (`SPEC-115` Nr. 2).
 - Die Abweisung eines rohen `#` im Request-Target — [slice-redaction-raute](../done/slice-redaction-raute.md).
 - Neue Zellen der Matrix von `make test-security` und neue Stufen der Prozess-Tests — §6, offene Entscheidung 1; damit ändert der Slice die Gate-Kette nicht.
@@ -114,8 +115,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/model/redaction.go`, `redaktor_url.go` | update | Namensvergleich ohne Leerzeichen am Ende (`SPEC-115` Nr. 2); zusätzlicher Vergleich im Fragment (Nr. 8 a) |
 | Tests unter `src/hexagon/model/` und `src/hexagon/services/record/` | neu / update | Happy, Boundary, Negative je Zusage (`LH-FA-14`) |
 | `tests/integration/kopfname_test.go`, `link_test.go` | neu / update | Verdrahtung: roher Upstream mit `Location : …` und `Set-Cookie : …`; Fall im Rundlauf (`LH-QA-04`) |
-| `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
-| `spec/spezifikation.md` | update | `*Stand:*`-Sätze (DoD, Punkt 3) |
+| `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3; Fix-Runde: Klartext-Klasse im Fragment, Folge eines `Content-Encoding` mit Leerzeichen |
+| `spec/spezifikation.md` | update | `*Stand:*`-Sätze (DoD, Punkt 3); Fix-Runde: `SPEC-115` Nr. 2 und *Ungeprüft*, `SPEC-136` *Ungeprüft* |
+| `docs/plan/planning/offene-entscheidungen.md` | update | Fix-Runde: Frage zur Klartext-Klasse im Fragment (§6 Nr. 6) |
 
 **Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `harness/vertraege/`, `docs/user/`; Planner beim Start, 2026-11-30, `main` `38f297d0`):
 
@@ -145,7 +147,10 @@ Aussagen-Berührung steht hier gar nicht.
 | 11 | Zusammenwirken mit der Benutzerangabe und Wiederholung: die zweite Anwendung ist gleich und ohne Änderung (Nr. 8 a, e; `#//x@access_token=v`) | Orakel der Zeile 8 mit `@` im Alphabet, je Ergebnis zweimal angewandt | Präfix am Ergebnis statt an der Eingabe erkannt | andere |
 | 12 | In Strings eines Bodys und im Text von `$value` gilt dieselbe Regel, auch für `#`, `!`, `/` in Escape-Schreibweise, unabhängig von der Zerlegung in Reads (`SPEC-118` Nr. 8, 13) | `TestRedigiereBodyURLFragmentRouting` (Escapes aus Bytewerten, jede Zweiteilung) | Regel nur für Header; Escape von `!` als gewöhnliches Zeichen | andere |
 | 13 | Request-Body mit der Form: Record und Replay bilden denselben Key, ein anderer Wert trifft; die geänderte Antwort braucht `REPLAY_REDACTED_BODIES=true` (`SPEC-115` Nr. 8 a, Folge) | `TestSchluesselFragmentRouting` (Request-Body durch den Redaktor; `Referer` in `MATCH_VARY_HEADERS`), Fall in `TestRundlaufGeschwaerzterNextLink` | zusätzlicher Vergleich entfernt; Replay redigiert den Request-Body nicht (Rundlauf) | andere |
-| 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `LH-FA-14.a` als Grenze und in `SPEC-115` *Ungeprüft* genannten Formen) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
+| 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `LH-FA-14.a` als Grenze genannten Formen; die Klasse darüber hinaus in Zeile 20) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
+| 20 | Fix-Runde: Hinter `#`, `#!`, `#/`, `#!/` zählt allein der unmittelbar folgende Name; steht anderes davor (Pfad, weitere `/` oder `!`, `%21`, `%2F`, `\`), bleibt der Wert; mit `?`, `&`, `;` oder `#` unmittelbar vor dem Namen wird er ersetzt (Beschreibung in Handbuch und `SPEC-115` *Ungeprüft*; die Klasse ist nur für die Formen in `LH-FA-14.a` als Grenze bestätigt, §6 Nr. 6) | `TestURLRegelFragmentRoutingUnmittelbar` (Formen des Handbuchs; jedes Zwischenstück bis vier der Bausteine `!`, `/`, `s`, `=`, `%21`, `%2f`, `\`: 2801, direkt und mit vier Trennern, beide Profile) | alle `!` und `/` übersprungen; letztes Pfadstück verglichen; `%2F` übersprungen; `\` übersprungen; `?` bzw. `;` beginnt im Fragment keinen Namen | andere |
+| 21 | Fix-Runde: Eine Kopfzeile des Upstreams mit Leerzeichen vor dem `:` erreicht den Client weder beim Aufzeichnen noch beim Abspielen | `TestKopfnameMitLeerzeichenBeimClient` (`tests/integration`: Header mit Adresse, gelisteter, zwei nicht genannte, `Content-Type` und `Content-Encoding`; Kontrolle ohne Leerzeichen in beiden Modi) | der Adapter kürzt den Namen (ganz; ein Leerzeichen); allein der Record-Dienst kürzt; allein die Wiedergabe kürzt | andere |
+| 22 | Fix-Runde: Nach `Content-Encoding` mit Leerzeichen wird nicht entpackt; ein gzip-gepackter JSON-Body wird nicht gespeichert (Handbuch; Abspielen `ODR-E5008` nach dem Vertrag eines nicht gespeicherten Bodys) | `TestInhaltstypMitLeerzeichenAmEnde` (Zeile 5, Fall *Coding*); die übrigen Fälle des Handbuch-Satzes (`deflate`, `$metadata`, `$value`, `$count`) allein an der Probe, siehe *Negative* | Zeile 5 | andere |
 
 **Orakel der Fragment-Regel** (Architect; ohne Code des Lesers, `AGENTS.md` §3.17):
 
@@ -206,7 +211,25 @@ Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 14 Zeilen `and
 
 *Laufzeit unter dem Detektor* (`go test -race ./src/hexagon/model/`, Container mit 4 CPU, 4 GiB, je ein Lauf, Implementer): Basis 172,8 s (Last des Hosts davor 7,23, danach 5,72), neuer Stand 180,6 s (5,72, 6,63). Ein Lauf je Seite belegt weder Gewinn noch Verlust; beide liegen unter der Schwelle von 450 s aus `SPEC-122` Nr. 5. Im Lauf von `make gates` auf `65a5ae8a` (alle Pakete zugleich) nannte die Stufe `race` für `hexagon/model` 244,8 s.
 
+**Fix-Runde nach dem Review** (Implementer, 2026-11-30; Produktcode unverändert). Je Mutation eine frische Kopie des Baums in einem Container ohne Netz und Mount, ein Lauf je Mutation, Nullprobe grün; alle Klasse `andere`, kein `mutationslauf.sh`, weil die Fehlertexte je Mutation gelesen wurden.
+
+| Zeile | Mutation | roter Test und Grund |
+|---|---|---|
+| 20 | alle `!` und `/` am Anfang übersprungen | `TestURLRegelFragmentRoutingUnmittelbar`: `#//`, `#!//`, `#!/!`, `#!!` ersetzt |
+| 20 | der Teil hinter dem letzten `/` verglichen | ebenda: `#!/seite/`, `#seite/`, `#/seite/` ersetzt |
+| 20 | `%2F` übersprungen; `\` übersprungen | ebenda: `#%2F…` bzw. `#\…` ersetzt |
+| 20 | `?` bzw. `;` beginnt im Fragment keinen Namen | ebenda: `#!/seite?` bzw. `#!/seite;` bleibt stehen |
+| 21 | Adapter kürzt den Namen (ganz; ein Leerzeichen) | `TestKopfnameMitLeerzeichenBeimClient`: Zeilen `record` und `replay` |
+| 21 | allein der Record-Dienst kürzt | ebenda: allein `record` |
+| 21 | allein die Wiedergabe kürzt | ebenda: allein `replay` |
+
+*Probe zu Zeile 22* (Prozess im Test-Container, roher TCP-Upstream, `Content-Encoding : …`): der Client erhält die gepackten Bytes byte-gleich ohne `Content-Encoding`; `gzip` und `deflate` (Stufen 0, 6, 9) bei JSON, `$metadata`, `$value` und `$count`: 24 von 24 nicht gespeichert; `identity`: gespeichert; Abspielen eines gepackten JSON ist 422 `ODR-E5008`, mit und ohne `REPLAY_REDACTED_BODIES=true`. Von 866495 Texten bis drei Zeichen sind mit `deflate` bei Stufe 9 16772 gepackt gültiges UTF-8 (Stufen 1 und 6: keiner); ein solcher `$value` (`~q `) wird gepackt gespeichert und beim Abspielen mit 200 ohne `Content-Encoding` ausgeliefert.
+
 **Negative** (`AGENTS.md` §3.15):
+
+- Prüfgrenze der Zeile 20: Zwischenstücke über vier Bausteine und andere Zeichen als die sieben führt kein Generator (die Menge ist unbeschränkt); Folge: eine Abweichung, die erst eine längere Folge zeigt, bleibt ungesehen.
+- Zeile 21 führt HTTP/1.1; HTTP/2 (Listener mit TLS), `HEAD` und die Modi `mock` und `hybrid` führt kein Fall; Folge: ein Weg, auf dem die Laufzeit den Namen nicht wegließe, bliebe ungesehen.
+- Zeile 22: `deflate`, `$metadata`, `$value`, `$count` und `ODR-E5008` hält für diese Form kein Test (allein die Probe). Ein kurzer, mit `deflate` gepackter `$value`, dessen Bytes gültiges UTF-8 sind, wird gepackt gespeichert (§6 Nr. 7); Grund: die Fix-Runde ändert kein Verhalten; Folge: ein Wert steht gepackt, nicht geschwärzt, im Datenverzeichnis, und der Client erhält beim Abspielen gepackte Bytes ohne Coding.
 
 - Die Bedingung „der Rest ist nicht leer" in `trifftFragment` ist gleichwertig entfernbar (Mutation gesehen grün): kein Eintrag von `REDACT_QUERY_PARAMS` ist leer. Folge: keine.
 - Folgen über der Prüfgrenze des Generators und Einträge außerhalb seiner zwei Mengen führt kein Generator (die Menge ist unbeschränkt); Folge: eine Abweichung, die erst eine längere Folge zeigt, bleibt ungesehen. Länge und Escapes führen die Zeilen 10 und 12.
@@ -249,7 +272,9 @@ dasteht.
 2. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** waren Entwurf des Planners; zu prüfen waren auch `fakes`, `produktcode` und ob die Orakel ohne Code des Lesers auskommen. — **Ausgang:** entschieden (Architect, 2026-11-30, vor dem ersten Code-Commit): Der Vertrag (`SPEC-115` Nr. 2 und 8 a) trägt, keine Randform fehlt, keine Folge-ADR, keine Spec-Änderung. `fakes` 1, `produktcode` 60 und die Pfade stehen; Zeilenzahl und Klassen unverändert, `schaetzung` und `marke` bleiben. Beide Orakel kommen ohne Code des Lesers aus (§3 *Orakel der Fragment-Regel*). Geschärft: Fänger der Zeilen 8, 10 und 13 (drei Mutationen wären sonst grün oder nicht fahrbar), drei Zeilen der Zusatztabelle. Keine neue Zelle von `make test-security` (Nr. 1 bestätigt). Die Redaction der Query der Anfrage (`RedigiereQuery`) bleibt unberührt: die Fragment-Regel gilt dort nicht.
 3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): die Antwort des Users zu Nr. 26 nennt allein `#/name=` und `#!name=`. — **Ausgang:** entschieden (User, 2026-11-30): bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35); Handbuch-Satz in §1 *Sendungen*.
 4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../done/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. — **Ausgang:** erledigt (Planner, Closure jenes Slice, dort §6 Nr. 14): die drei Stellen sind berichtigt.
-5. **Wortlaut in `SPEC-115` Nr. 2** (Implementer, 2026-11-30): Der Satz „ein anderer Name … wird nur nach seiner ASCII-Schreibweise mit `Namen` verglichen“ steht unverändert neben *Name mit Leerzeichen am Ende*, der ein solches Ende beim Vergleich auslässt; der Code folgt dem zweiten. — **Ausgang:** offen (Architect).
+5. **Wortlaut in `SPEC-115` Nr. 2** (Implementer, 2026-11-30): Der Satz „ein anderer Name … wird nur nach seiner ASCII-Schreibweise mit `Namen` verglichen“ steht unverändert neben *Name mit Leerzeichen am Ende*, der ein solches Ende beim Vergleich auslässt; der Code folgt dem zweiten. — **Ausgang:** erledigt (Implementer in der Fix-Runde nach dem Review, F-2, auf Anweisung des Orchestrators): beide Sätze in `SPEC-115` Nr. 2 nennen den Vergleich ohne Leerzeichen und Tabulatoren am Ende; kein Verhalten geändert.
+6. **Klartext-Formen im Fragment über die bestätigten hinaus** (Review F-1): „Zählen diese Fragment-Formen zur bekannten Grenze (Lastenheft-Wortlaut ergänzen) oder wird gehärtet?“ Betroffen ist ein genannter Name, der nicht unmittelbar hinter `#`, `#!`, `#/`, `#!/`, `?`, `&` oder `;` steht, etwa `#!/seite/name=`, `#seite/name=`, `#!//name=`, `#!/!name=`. Empfehlung des Orchestrators: bekannte Grenze; die allgemeine Genehmigung „deine Empfehlungen sind genehmigt“ gilt hier nicht als Antwort. — **Ausgang:** offen; **Adresse:** der User, zusammen mit Nr. 36 der [offenen Entscheidungen](../offene-entscheidungen.md) zu stellen (dort Nr. 40). Das Lastenheft bleibt bis zur Antwort unverändert.
+7. **Gepackter `$value` nach `Content-Encoding` mit Leerzeichen** (Implementer, Fix-Runde, an der Probe): Sind die mit `deflate` gepackten Bytes gültiges UTF-8 (beobachtet bei sehr kurzen Werten, Stufe 9), speichert der Dienst sie gepackt und spielt sie ohne `Content-Encoding` ab; die Randform ist im Vertrag nicht entschieden, `SPEC-115` Nr. 2 und das Handbuch beschreiben das Verhalten. — **Ausgang:** offen; **Adresse:** Architect (so lassen oder den Body verwerfen), einen Slice schneidet danach der Planner, falls sich das Verhalten ändert.
 
 **Risiken** (Ausgang bei der Closure):
 

@@ -946,6 +946,48 @@ func TestURLRegelFragmentRoutingEigenerName(t *testing.T) {
 	})
 }
 
+// TestURLRegelFragmentRoutingUnmittelbar (SPEC-115 Nr. 4, 8 a und Ungeprüft, LH-QA-04, LH-FA-14): hinter `#` trifft der Name
+// unmittelbar hinter `#`, `#!`, `#/` und `#!/`; steht anderes davor, bleibt der Text. Mit `?`, `&`, `;` oder `#` unmittelbar vor
+// dem Namen wird er ersetzt. Geführt werden die Formen, die das Handbuch nennt, und jedes Zwischenstück bis vier der sieben
+// Bausteine (die Prüfgrenze), in beiden Profilen.
+func TestURLRegelFragmentRoutingUnmittelbar(t *testing.T) {
+	regel := model.URLRegel([]string{"access_token"})
+	melder := &urlMelder{t: t}
+	pruefe := func(text string, ersetzt bool) {
+		soll := text
+		if ersetzt {
+			soll = strings.TrimSuffix(text, "v") + model.Marker
+		}
+		for _, eingebettet := range []bool{false, true} {
+			if got, geaendert := regel(text, eingebettet); got != soll || geaendert != ersetzt {
+				melder.melde("%q (eingebettet %v): %q %v, erwartet %q %v", text, eingebettet, got, geaendert, soll, ersetzt)
+			}
+		}
+	}
+	for _, vor := range []string{
+		"#!/seite/", "#seite/", "#/seite/", "#//", "#!//", "#!/!", "#!!", "#/!",
+		"#" + pct('/', hexGross), "#" + pct('!', hexGross), "#!/seite/mehr/", "#/seite", "#a=1/",
+	} {
+		pruefe("https://h.example/app"+vor+"access_token=v", false)
+	}
+	for _, vor := range []string{"#!/seite?", "#!/seite&", "#!/seite;", "#!/seite#", "#a=1&"} {
+		pruefe("https://h.example/app"+vor+"access_token=v", true)
+	}
+	symbole := []string{"!", "/", "s", "=", pct('!', hexGross), pct('/', hexKlein), `\`}
+	n := urlWoerter(symbole, 4, func(zwischen string) {
+		pruefe("#"+zwischen+"access_token=v", slices.Contains([]string{"", "!", "/", "!/"}, zwischen))
+		for _, trenner := range []string{"?", "&", ";", "#"} {
+			pruefe("#"+zwischen+trenner+"access_token=v", true)
+		}
+	})
+	if n != 2801 {
+		t.Errorf("%d Zwischenstücke, erwartet 2801", n)
+	}
+	if melder.n > 10 {
+		t.Errorf("%d Fehler insgesamt", melder.n)
+	}
+}
+
 // TestURLRegelFragmentRoutingLaenge (SPEC-115 Nr. 8 a und d): die Grenze eines Namens gilt für den Rest hinter dem Anfang. Ein
 // ganz `%XX`-kodierter Eintrag an der Grenze trifft hinter jedem Anfang, ein längerer Rest nie.
 func TestURLRegelFragmentRoutingLaenge(t *testing.T) {
