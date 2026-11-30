@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-raute
+**Fund:** V-1 (Verifikation, INFO): die Negative zum Test am Prozess nannten die Achse Methode nicht; er sendet allein `GET` und `POST`, und ein Schreiben in die Standardströme allein bei `HEAD` blieb grün. F-4 (Review, INFO): Ausnahmen der Prüfung für HTTP/1.0, TLS und `Upgrade` blieben grün, ohne benanntes Negativ. Beide stehen jetzt als akzeptiertes Negativ im Plan §3. Beleg: Reports `2026-11-30-slice-redaction-raute-review`, `2026-11-30-slice-redaction-raute-verifikation`.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-raute
+**Fund:** F-1 (Review, MEDIUM): der Kommentar des Tests am Prozess nannte den einen Strom, den er dem Start übergibt, die Ausgabe des Prozesses samt Log und Spans; ein Schreiben auf die Fehlerausgabe des Betriebssystems oder ins Standard-Log blieb grün. Behoben in `fe690f64`: der Test startet den Dienst in einem eigenen Prozess und durchsucht Standard- und Fehlerausgabe. Beleg: Reports `2026-11-30-slice-redaction-raute-review`, `2026-11-30-slice-redaction-raute-verifikation`.

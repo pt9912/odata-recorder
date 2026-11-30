@@ -484,7 +484,7 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 | `ODR-E5003` | Die Zuordnung zu Workspace und Replay fehlt, ist leer oder mehrdeutig. |
 | `ODR-E5004` | Die Zuordnung gehört zu einem anderen Service. |
 | `ODR-E5005` | Für den Pfad ist kein Service konfiguriert. |
-| `ODR-E5006` | Die Kodierung der Anfrage ist ungültig. |
+| `ODR-E5006` | Die Kodierung der Anfrage ist ungültig, oder Pfad oder Query tragen ein unkodiertes `#`. |
 | `ODR-E5007` | Der nächste erwartete Austausch hat einen anderen Match-Key. |
 | `ODR-E5008` | Der gefundene Austausch lässt sich nicht abspielen. |
 | `ODR-E5009` | Keine Aufnahme-Session des Services nimmt die Anfrage an. |
@@ -558,7 +558,7 @@ Eine Antwort des Dienstes mit Fehlercode ist ein JSON-Objekt mit dem Mitglied `e
 | `ODR-E5003` `Workspace or replay assignment missing or ambiguous` (400) | Beim Abspielen fehlt einer der drei Header, ist leer oder steht mehrfach, oder `X-Recorder-Replay-Session` trägt unerlaubte Zeichen. Beim Aufzeichnen sind mehrere Sessions des Service offen, oder `X-Recorder-Recording-Session` ist leer oder steht mehrfach. | Sende jeden Header mit genau einem Wert. Sind beim Aufzeichnen mehrere Sessions offen, nenne eine im Header `X-Recorder-Recording-Session`. |
 | `ODR-E5004` `Assignment belongs to another service` (409) | Der Workspace oder die Session gehört zu einem anderen Service als der Pfad der Anfrage. | Nimm Kennungen des Service, unter dessen Pfad du anfragst. |
 | `ODR-E5005` `No service configured for the path` (404) | Der Pfad liegt unter keinem Service-Root, oder die Anfrage ist in absoluter Form. | Prüfe `SERVICE_ROOT_PATH`, und sprich den Dienst als Server an, nicht als HTTP-Proxy. |
-| `ODR-E5006` `Invalid request encoding` (400) | Bei `MATCH_INVALID_ENCODING=reject` ist eine `%`-Kodierung der Query ungültig. | Kodiere die Anfrage gültig oder setze `MATCH_INVALID_ENCODING=literal`. |
+| `ODR-E5006` `Invalid request encoding` (400) | Pfad oder Query tragen ein unkodiertes `#`; eine solche Anfrage leitet der Dienst in keinem Modus weiter, zeichnet sie nicht auf und spielt nichts dafür ab. Oder bei `MATCH_INVALID_ENCODING=reject` ist eine `%`-Kodierung der Query ungültig. | Sende das Zeichen als `%23`, auch in einem Text von `$filter`. Bei der `%`-Kodierung: Kodiere die Anfrage gültig oder setze `MATCH_INVALID_ENCODING=literal`. |
 | `ODR-E5007` `Next expected exchange has a different match key` (409) | Bei `REPLAY_STRATEGY=strict` ist eine andere Anfrage an der Reihe, oder die Replay-Session hängt an einem Austausch, den der Dienst nicht abspielen kann. | Sende die Anfragen in der Reihenfolge der Aufzeichnung oder beginne mit einer neuen Kennung der Replay-Session. Hängt die Session, hilft beides nicht: siehe Abschnitt `Welche Antwort beim Abspielen kommt`. |
 | `ODR-E5008` `Matched exchange is not replayable` (422) | Der passende Austausch ist nicht vollständig aufgezeichnet, oder sein Antwort-Body ist geschwärzt. | Zeichne erneut auf (Abschnitt `Was unterstützt ist`); bei geschwärztem Body setze `REPLAY_REDACTED_BODIES=true`. |
 | `ODR-E5009` `No recording session accepts the request` (409) | Beim Aufzeichnen ist keine Session des Service offen, oder `X-Recorder-Recording-Session` nennt eine, die nicht offen ist. | Lege eine Session an (`POST /__admin/sessions`) oder starte den Dienst erneut; nenne im Header eine offene. |

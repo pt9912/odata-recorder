@@ -132,18 +132,19 @@ func rohBytes(aus ...byte) []byte {
 	return out
 }
 
-// A4 über die Klasse: jedes Rohbyte und jedes Escape %00 bis %FF (groß und klein) im Pfad bleiben
-// byte-gleich (Rohbyte innen, am Ende und am Anfang: 3 × 220, dazu 512 Escapes = 1172 Formen je Bindung).
+// A4 über die Klasse: jedes Rohbyte außer `#` (abgewiesen, TestAnfrageRaute) und jedes Escape %00 bis
+// %FF (groß und klein) im Pfad bleiben byte-gleich (Rohbyte innen, am Ende und am Anfang: 3 × 219,
+// dazu 512 Escapes = 1169 Formen je Bindung).
 func TestAnfragePfadKlassen(t *testing.T) {
 	var formen []string
-	for _, c := range rohBytes('%', '?') {
+	for _, c := range rohBytes('%', '?', '#') {
 		formen = append(formen, "/a"+string([]byte{c})+"b", "/a"+string([]byte{c}), "/"+string([]byte{c})+"b")
 	}
 	for c := 0; c < 256; c++ {
 		formen = append(formen, fmt.Sprintf("/p%%%02X", c), fmt.Sprintf("/p%%%02x", c))
 	}
-	if len(formen) != 220*3+512 {
-		t.Fatalf("Zahl der Formen = %d, erwartet 1172", len(formen))
+	if len(formen) != 219*3+512 {
+		t.Fatalf("Zahl der Formen = %d, erwartet 1169", len(formen))
 	}
 	for _, b := range bindungen() {
 		u := neuUmgebung(t, b, nil)
@@ -161,19 +162,20 @@ func TestAnfragePfadKlassen(t *testing.T) {
 	}
 }
 
-// A5 über die Klasse: jedes Rohbyte und jedes Escape in der Query und die Formen mit ? am Ende
-// (Rohbyte innen, am Ende und am Anfang: 3 × 222, dazu 512 Escapes und 4 Randformen = 1182 Formen je Bindung).
+// A5 über die Klasse: jedes Rohbyte außer `#` (abgewiesen, TestAnfrageRaute) und jedes Escape in der
+// Query und die Formen mit ? am Ende (Rohbyte innen, am Ende und am Anfang: 3 × 221, dazu 512 Escapes
+// und 4 Randformen = 1179 Formen je Bindung).
 func TestAnfrageQueryKlassen(t *testing.T) {
 	var formen []string
-	for _, c := range rohBytes() {
+	for _, c := range rohBytes('#') {
 		formen = append(formen, "a"+string([]byte{c})+"b", "a"+string([]byte{c}), string([]byte{c})+"b")
 	}
 	for c := 0; c < 256; c++ {
 		formen = append(formen, fmt.Sprintf("q=%%%02X", c), fmt.Sprintf("q=%%%02x", c))
 	}
 	formen = append(formen, "a?", "?", "a=1&", "&")
-	if len(formen) != 222*3+512+4 {
-		t.Fatalf("Zahl der Formen = %d, erwartet 1182", len(formen))
+	if len(formen) != 221*3+512+4 {
+		t.Fatalf("Zahl der Formen = %d, erwartet 1179", len(formen))
 	}
 	for _, b := range bindungen() {
 		u := neuUmgebung(t, b, nil)
