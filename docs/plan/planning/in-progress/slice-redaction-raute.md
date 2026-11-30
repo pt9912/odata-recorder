@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle, wie [slice-redaction-restformen](../next/slice-redaction-restformen.md), aus dem er geschnitten ist: keine Closure-Bedingung, die von der DoD verschieden ist.
+**Welle:** ohne Welle, wie [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), aus dem er geschnitten ist: keine Closure-Bedingung, die von der DoD verschieden ist.
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Geheimnis hinter einem rohen `#` im Request-Target steht bei neuen Anfragen nicht mehr im Datenverzeichnis, weil die Anfrage abgewiesen wird; der 500 `ODR-E9001` dafür entfällt.
 
-**Übernimmt:** aus [slice-redaction-restformen](../next/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
+**Übernimmt:** aus [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
 
 **Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../done/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
 
@@ -45,7 +45,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
-- aus [slice-redaction-restformen](../next/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
+- aus [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
 - aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 27: Herkunft derselben Form.
 
@@ -53,7 +53,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../next/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
+- Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
 - Die URLs in Strings eines Bodys und der Name hinter `;` — [slice-redaction-body-links](../done/slice-redaction-body-links.md), läuft zur selben Zeit; dieser Slice ändert keine Datei unter `src/hexagon/`, `src/bootstrap/` und `tests/e2e/`.
 - Neue Zellen der Matrix von `make test-security`, neue Stufen der Prozess-Tests und jede andere Änderung der Gate-Kette (`Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`, Stempel) — die Kette hält `slice-redaction-body-links` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7); müsste der Slice sie ändern, hält er an und meldet es dem Planner.
 - Eine neue Regel für `raw_query`, eine Änderung der Weiterleitung und ein eigener Fehlercode — in `SPEC-136` Nr. 4 j als Alternativen verworfen.
@@ -184,7 +184,7 @@ dasteht.
 1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** sind Entwurf des Planners aus dem Vertrag; kein Architect hat sie gesehen. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit. Bis dahin schreibt der Implementer keinen Code.
 2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Hält der Architect eine Zelle für nötig, ist das eine Änderung an der Gate-Kette und geht an den Planner (§4).
 3. **Messung der Größenmarke von [slice-redaction-body-links](../done/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
-4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../next/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
+4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
 
 **Risiken** (Ausgang bei der Closure):
 
