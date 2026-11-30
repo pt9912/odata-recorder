@@ -78,6 +78,7 @@ func (x *austausch) leite(ctx, actx context.Context) (inbound.Antwort, error) {
 			Zaehlung:        zaehlung,
 			Wert:            wert,
 			Name:            name,
+			Pfad:            x.e.Path,
 		})
 		if err != nil {
 			return inbound.Antwort{}, x.ohneTee(actx, err)
@@ -99,6 +100,7 @@ func (x *austausch) nimmRequestAuf(ctx context.Context) (io.Reader, int64, error
 		Richtung:        capture.Request,
 		ContentType:     werteVon(a.Header, "content-type"),
 		ContentEncoding: werteVon(a.Header, "content-encoding"),
+		Pfad:            x.e.Path,
 	})
 	if err != nil {
 		return nil, 0, err

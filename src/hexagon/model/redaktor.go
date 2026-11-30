@@ -62,12 +62,15 @@ func (e *UnsicherFehler) Unwrap() []error {
 // Werte des Headers Content-Type, Metadata ist wahr genau für die Antwort auf `$metadata`.
 // Zaehlung, Wert und Name sind die Ziele des Typs Text (TextZiel); höchstens eines der Ziele
 // Metadata, Zaehlung, Wert ist wahr, Wert verlangt einen Namen und Name verlangt Wert.
+// Pfad ist der OData-Pfad nach dem Service-Root mit seinen Escapes und ohne Query, in beiden
+// Richtungen; ein leerer Pfad heißt: keine Regel aus dem Pfad (Nr. 3 `$batch`, Nr. 12).
 type BodyEingang struct {
 	ContentType []string
 	Metadata    bool
 	Zaehlung    bool
 	Wert        bool
 	Name        string
+	Pfad        string
 }
 
 // Gueltig prüft die Kombination der Ziele (SPEC-118 Nr. 1).
@@ -260,11 +263,13 @@ func (l *bodyLauf) scheitere(f *UnsicherFehler) (RedactionStatus, error) {
 	return RedactionUnsafe, f
 }
 
-// waehleVerarbeiter wählt nach dem Typ (SPEC-118 Nr. 3) den Automaten.
+// waehleVerarbeiter wählt nach dem Typ (SPEC-118 Nr. 3) den Automaten; auf einem Geheimnis-Pfad
+// (Nr. 12) ersetzt der JSON-Redaktor jeden Wert-String und der Text eines `$value` seinen Inhalt.
 func (l *bodyLauf) waehleVerarbeiter(ein BodyEingang, pfade []JSONPfad) *UnsicherFehler {
+	geheim := geheimnisPfad(ein.Pfad, pfade)
 	switch klassifiziereBody(ein) {
 	case bodyJSON:
-		l.v = neuerJSONRedaktor(pfade, l.aus)
+		l.v = neuerJSONRedaktor(pfade, geheim, l.aus)
 	case bodyEDMX:
 		l.v = &edmxPruefer{aus: l.aus}
 	case bodyText:
@@ -274,7 +279,9 @@ func (l *bodyLauf) waehleVerarbeiter(ein BodyEingang, pfade []JSONPfad) *Unsiche
 		if ein.Zaehlung {
 			l.v = &zaehlungPruefer{aus: l.aus}
 		} else {
-			l.v = neuerWertRedaktor(ein.Name, pfade, l.aus)
+			w := neuerWertRedaktor(ein.Name, pfade, l.aus)
+			w.trifft = w.trifft || geheim
+			l.v = w
 		}
 	default:
 		return unsicher(GrundTyp, nil)
@@ -292,7 +299,8 @@ const (
 )
 
 // klassifiziereBody liest genau einen Content-Type: den Media-Type bis zum ersten `;`, ohne
-// Leerzeichen und Tabulatoren am Rand und ohne Beachtung der ASCII-Schreibweise.
+// Leerzeichen und Tabulatoren am Rand und ohne Beachtung der ASCII-Schreibweise. JSON auf einem
+// Pfad mit dem Segment `$batch` ist unbekannt (SPEC-118 Nr. 3).
 func klassifiziereBody(ein BodyEingang) bodyTyp {
 	if len(ein.ContentType) != 1 {
 		return bodyUnbekannt
@@ -301,9 +309,11 @@ func klassifiziereBody(ein BodyEingang) bodyTyp {
 	mt = asciiKlein(strings.Trim(mt, " \t"))
 	const anwendung, json = "application/", "+json"
 	switch {
-	case mt == "application/json":
-		return bodyJSON
-	case strings.HasPrefix(mt, anwendung) && strings.HasSuffix(mt, json) && len(mt) > len(anwendung)+len(json):
+	case mt == "application/json",
+		strings.HasPrefix(mt, anwendung) && strings.HasSuffix(mt, json) && len(mt) > len(anwendung)+len(json):
+		if batchPfad(ein.Pfad) {
+			return bodyUnbekannt
+		}
 		return bodyJSON
 	case mt == "application/xml" && ein.Metadata:
 		return bodyEDMX

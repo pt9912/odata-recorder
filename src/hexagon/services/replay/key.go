@@ -18,7 +18,7 @@ func (r *Replayer) bildeKey(a inbound.Anfrage, d Dienst, pfad string) (string, e
 	)
 	if a.Body != nil && a.Laenge != 0 {
 		var err error
-		if body, rr, err = r.redigiereBody(a); err != nil {
+		if body, rr, err = r.redigiereBody(a, pfad); err != nil {
 			return "", err
 		}
 	}
@@ -36,14 +36,15 @@ func (r *Replayer) bildeKey(a inbound.Anfrage, d Dienst, pfad string) (string, e
 }
 
 // redigiereBody prüft Content-Encoding und leitet den Body durch den Redaktor (SPEC-135 Nr. 7 b, c): jeder
-// Fehler ist ODR-E5001, ein Kontextfehler kehrt ohne Code zurück. Der Key entsteht aus der Ausgabe.
-func (r *Replayer) redigiereBody(a inbound.Anfrage) ([]byte, model.RedactionStatus, error) {
+// Fehler ist ODR-E5001, ein Kontextfehler kehrt ohne Code zurück. Der Key entsteht aus der Ausgabe. pfad ist
+// der OData-Pfad, derselbe wie beim Aufzeichnen (SPEC-121 Nr. 5), sonst liefen die Match-Keys auseinander.
+func (r *Replayer) redigiereBody(a inbound.Anfrage, pfad string) ([]byte, model.RedactionStatus, error) {
 	if !nurIdentity(werteVon(a.Header, "content-encoding")) {
 		return nil, "", mitCode(model.CodeE5001, nil)
 	}
 	aus := begrenzt.Neu(r.k.MaxBytes)
 	st, err := model.RedigiereBody(aus, a.Body,
-		model.BodyEingang{ContentType: werteVon(a.Header, "content-type"), Metadata: false},
+		model.BodyEingang{ContentType: werteVon(a.Header, "content-type"), Metadata: false, Pfad: pfad},
 		model.BodyRegeln{Pfade: r.k.Pfade, MaxBytes: r.k.MaxBytes})
 	switch {
 	case errors.Is(err, context.Canceled):

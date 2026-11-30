@@ -68,7 +68,8 @@ func New(k Konfig) (*Pipeline, error) {
 
 // Eingang beschreibt den Body, den Tee aufnimmt: ContentType und ContentEncoding sind alle
 // Werte des jeweiligen Headers; Metadata, Zaehlung, Wert und Name setzt der Aufrufer wie bei
-// model.BodyEingang und nie für einen Request (SPEC-119 Nr. 2).
+// model.BodyEingang und nie für einen Request (SPEC-119 Nr. 2). Pfad ist der OData-Pfad wie bei
+// model.BodyEingang, in beiden Richtungen.
 type Eingang struct {
 	Richtung        Richtung
 	ContentType     []string
@@ -77,12 +78,13 @@ type Eingang struct {
 	Zaehlung        bool
 	Wert            bool
 	Name            string
+	Pfad            string
 }
 
 // bodyEingang ist der Teil des Eingangs, den der Redaktor liest.
 func (e Eingang) bodyEingang() model.BodyEingang {
 	return model.BodyEingang{ContentType: slices.Clone(e.ContentType), Metadata: e.Metadata,
-		Zaehlung: e.Zaehlung, Wert: e.Wert, Name: e.Name}
+		Zaehlung: e.Zaehlung, Wert: e.Wert, Name: e.Name, Pfad: e.Pfad}
 }
 
 func pruefeEingang(ctx context.Context, src io.Reader, ein Eingang) error {
