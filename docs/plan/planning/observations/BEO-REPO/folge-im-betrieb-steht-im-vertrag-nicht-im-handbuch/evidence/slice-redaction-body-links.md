@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-body-links
+**Fund:** F-3 (Review, MEDIUM): `LH-FA-14.a` nannte, dass Schlüssel im ersetzten Teil dieselbe Entity sind; das Handbuch nannte weder `ODR-E6101` noch, dass der ganze Import scheitert. V-3 (Verifikation, LOW): dass die Collection mit `@odata.count` dann `partial` ist, fehlte ebenso. Beide nachgezogen. Beleg: Reports `2026-11-30-slice-redaction-body-links-review`, `2026-11-30-slice-redaction-body-links-verifikation`.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-body-links
+**Fund:** F-1 (Review, HIGH): den gespeicherten Link schreibt die URL-Regel, die Folge-Anfrage dazu liest die Redaction von `raw_query`. Wo beide verschieden ändern, trifft die Anfrage nicht, obwohl Spezifikation und Handbuch den Treffer zusagten; kein Test hielt das Paar über die Klasse der Links. Vom User hingenommen und benannt. Verwandte Form: nicht Codec und Codec, sondern zwei Redaktionswege. Beleg: Report `2026-11-30-slice-redaction-body-links-review`; Plan §6, offene Entscheidung 8.
