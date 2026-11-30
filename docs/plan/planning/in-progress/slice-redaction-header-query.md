@@ -129,14 +129,14 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | II1 | URL-Header: die acht Namen, jede Schreibweise, Request und Response; ein neunter Header bleibt (`SPEC-115` Nr. 3) | `TestRedigiereHeaderURLHeader` (Schleife über die Menge) | ein Name fehlt | andere |
-| II2 | Parameter: Anfang `?`, `&`, `#`; Name `%XX`, ungültig, ohne `=`; leerer Wert; Ende `&`, `#`, Textende; `;`, `,`, `'`, `?` beenden nicht; Namen am Eingabetext erkannt; im ersetzten Wert beginnt weder Name noch Autorität (`SPEC-115` Nr. 8 a) | `TestURLRegelParameter` (Alphabet bis zur Prüflänge, Orakel ohne Code der Regel; Beispiele `?token=a//b&u@h`, `//h&a@b=v`) | `;` beendet; `#` kein Anfang; Name ohne Dekodierung; `//` im Wert beginnt eine Autorität; Namen erst nach dem Entfernen erkannt | andere |
+| II2 | Parameter: Anfang `?`, `&`, `#`; Name `%XX` (genau einmal dekodiert, auch der Schlüssel der Query, Nr. 4), ungültig, ohne `=`; leerer Wert; Ende `&`, `#`, Textende; `;`, `,`, `'`, `?` beenden nicht; Namen am Eingabetext erkannt; im ersetzten Wert beginnt weder Name noch Autorität (`SPEC-115` Nr. 8 a) | `TestURLRegelParameter` (Alphabet bis zur Prüflänge, Orakel ohne Code der Regel; Beispiele `?token=a//b&u@h`, `//h&a@b=v`), `TestNameEinmalDekodiert`, `TestNameEinmalDekodiertAlphabet` | `;` beendet; `#` kein Anfang; Name ohne Dekodierung; zweimal dekodiert; `//` im Wert beginnt eine Autorität; Namen erst nach dem Entfernen erkannt | andere |
 | II3 | Benutzerangabe entfällt bis zum letzten `@`, ohne Marker, auch relativ `//`; ohne `@` unverändert; Autorität hinter jedem `/` nach `/` im Ergebnis, über `&` hinweg; letztes `@` in einem ersetzten Wert: Rest des Werts entfällt, Marker (Nr. 8 b) | `TestURLRegelBenutzerangabe` (jede Zeile der Beispiele Nr. 8 f) und das Orakel von II2 | Marker statt Entfernen; erstes `@`; nur nicht überlappende `//`; `&` beendet die Autorität; ohne Marker beim `@` im Wert; erst Benutzerangabe, dann Parameter | andere |
 | II4 | Grenzen: Abschnitt 4096 entfernt, 4097 bleibt, Bytes ersetzter Werte nicht gezählt (Fall `//h&token=`, 5000 mal `x`, `&b@y` ergibt `//y`); ein früher entferntes `@` bleibt entfernt, samt Marker; Name am Dreifachen des längsten Parameters (Nr. 8 d) | `TestURLRegelGrenzen` | Grenze um eins verschoben; Wert mitgezählt; bei Überlänge alles zurückgenommen | andere |
 | II5 | Profile: einzeln (Wert mit Leerzeichen ganz ersetzt) gegen eingebettet (`Link`, `Refresh`: jeder Begrenzer beendet, `rel=` bleibt, mehrere URLs) (Nr. 8 c) | `TestURLRegelProfile` (Begrenzer × Header) | Profile vertauscht | andere |
 | II6 | `REDACT_HEADERS` geht vor; ein geänderter URL-Header ist nicht „redigiert“ (`SPEC-115` Nr. 3, 5) | `TestRedigiereHeaderVorrang` | URL-Regel vor der Liste | andere |
 | II7 | Wiederholung ohne Änderung (Nr. 8 e), über dasselbe Alphabet wie II2 | `TestURLRegelWiederholung` | Marker zählt als Änderung; `/` hinter leerem Host setzt die Folge nicht fort | andere |
 | II8 | Vary: ein URL-Header geht redigiert in den Key; anderes Geheimnis, gleicher Key (`SPEC-116` Nr. 5) | `TestMatchKeyVaryURLHeader` | Key aus dem Rohwert | andere |
-| II9 | Replay liefert URL-Header mit Marker und ohne Benutzerangabe aus (`SPEC-135` Nr. 13) | `TestReplayURLHeader` | Header weggelassen | andere |
+| II9 | Replay liefert die acht URL-Header mit allen Werten, mit Marker und ohne Benutzerangabe aus (`SPEC-135` Nr. 13) | `TestReplayURLHeader` (Schleife über die acht Namen, je zwei Werte) | Header weggelassen; ein Wert weggelassen | andere |
 | II10 | Query-Ausgangsliste hat 13 Namen, die Konfiguration ergänzt; ein Eintrag mit `//` (Anfang, Mitte, Ende, allein) ist `ODR-E2001`, einer mit einzelnem `/` gültig (`SPEC-084`, `SPEC-110` Nr. 1, 6) | `m4_konfig_klassen_test.go` (Liste gelesen), `konfig_test.go` (Fälle `//`) | ein Name fehlt; `//` angenommen; jedes `/` abgewiesen | andere |
 | II11 | Die neuen Namen in `raw_query`, auch `?Password=` eines Funktionsimports der Version 2: geschwärzt, gleicher Key, `key_redacted` | `TestSchluesselNeueQueryNamen` | Vergleich mit Schreibweise | andere |
 | II12 | Canary mit 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6) | `TestSicherheitListen`, `TestSicherheitCanary` | ein Name der Liste fehlt | andere |
@@ -179,7 +179,15 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 | F-5 | Länge je Bau-Variante (`make test`, `make test-race`); Enden der ersten Autorität mit vorgemerktem Marker: `/`, `?`, `#`, Grenze 4096, je Begrenzer (4 `einzeln` + 41 `eingebettet`) | `urlZaehle` gegen `urlPrueftexte` (59 753 112 bzw. 541 604); `TestURLRegelBenutzerangabe` (Golden `//u&token=x@h&a/p//v` und Schleife) | Länge 5; *Länge 6*; *Länge 4 unter dem Detektor*; Marker bleibt nach Ende der Autorität; *allein beim Ende an der Grenze*; *allein bei `?`, `#`*; *allein an einem Begrenzer* |
 | F-8 | Kommentare in `redaktor_url.go`, die eine Speichergrenze zusagen (Kopf, `name`): beide ohne diese Zusage | keiner (akzeptiertes Negativ unten) | Namenspuffer ohne Grenze bleibt grün: gesehen |
 
-**Größe** (Stand nach der Fix-Runde): 1193 von der Marke 1800.
+**Fix-Runde nach der Verifikation** (Implementer, 2026-11-30; Report `2026-11-30-slice-redaction-header-query-verifikation`, V-1 und V-2; V-3 und V-4 sind nicht Teil dieser Runde). Allein Tests, kein Produktcode. Mutationen mit `tools/harness/mutationslauf.sh` (Image `odata-recorder:test`, 4 g, Host-Last 3,4 bis 3,5 bei 4 CPU, ein Lauf): 14 von 14 rot, kein Übersetzungsfehler. Klasse `andere`, keine Rate.
+
+| Befund | Menge und Achsen (Elemente) | Fänger | Mutation, rot (*kursiv*: im Befund nicht genannt) |
+|---|---|---|---|
+| V-1 | Der Satz „ein Name wird einmal `%XX`-dekodiert“ an seinen zwei Stellen: URL-Regel und Schlüssel der Query (2). Feste Menge: kodierte Stelle in `token` (5 und alle: 6) × Hex-Schreibweise (2) × Tiefe und Form der zweiten Schicht (Tiefe 1; Tiefe 2 mit `%` allein, erster, zweiter, beiden Ziffern kodiert; Tiefe 3: 6) = 72 Namen; URL: × Header (8) × Anfang `?`, `&`, `#` (3) = 1728 Fälle; Query: 72. Orakel: Tiefe 1 trifft, jede höhere nie | `TestNameEinmalDekodiert` | URL-Regel zweimal; *Query zweimal*; *allein bei Tiefe 3*; *allein bei kodierter zweiter Ziffer*; *allein, wo nach dem ersten Durchgang das erste Zeichen kein `%` ist*; *allein hinter `#`* |
+| V-1 | Namen aus `%`, `2`, `5`, `7`, `4`, `t` bis Länge 7 (335 923) × Parameter-Menge (`t`; die `%XX`-Form von `t`; je mit einem langen Eintrag: 2) × Stelle (2). Orakel `urlOrakelTrifft` (`url.PathUnescape` einmal), dazu die Zahl der Treffer je Menge (3 und 1) | `TestNameEinmalDekodiertAlphabet` | URL-Regel zweimal; *Query zweimal*; *keine Dekodierung, wo der Name mit der Kodierung von `%` beginnt* |
+| V-2 | URL-Header (8) × Werte je Header (2: mit Parameter-Wert, Benutzerangabe allein); je Header eigene Werte | `TestReplayURLHeader` | `Refresh` weggelassen; `Odata-Location` weggelassen; `Referer` weggelassen; *allein der erste Wert von `Refresh`*; *der erste Wert von `Odata-Location` fehlt* |
+
+**Größe** (Stand nach der Fix-Runde nach der Verifikation): 1319 von der Marke 1800.
 
 **Prüfgrenze zu II2, II3, II7:** zwei Parameter-Mengen (`t`; `t`, `a@t`, `t/a`), je jeder Text über neun Zeichen (`einzeln`) bzw. elf (`eingebettet`) bis Länge 7 und jede Folge von zehn bzw. elf Bausteinen (darunter `//`, `&t=`, `?t=`) bis sechs Bausteinen: 59 753 112 Texte, `TestURLRegelParameter` (Orakel) und `TestURLRegelWiederholung`. Unter dem Detektor (`make test-race`) allein Länge 5 bzw. vier Bausteine: 541 604 Texte. Länge und Zahl stehen je Bau-Variante fest (`urlPrueflaenge`, `urlPrueftexte`). Längere Fälle führen die Beispiele und II4.
 
@@ -187,7 +195,7 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 
 - Der Speicher des Lesers ist an Ausgaben nicht zu sehen: ohne Grenze des Namenspuffers oder mit gehaltenen Wertbytes liefert die Regel dasselbe; ihre Kommentare sagen keine Speichergrenze zu. Folge: ein Kopfzeilenwert wüchse den Speicher um seine Länge (in Headern durch die Header-Grenze des Servers beschränkt; in Bodies erst mit [slice-redaction-body-links](../open/slice-redaction-body-links.md)). Maß: 2 von 2 Speicher-Zusagen aus `SPEC-115` Nr. 8 d bzw. `SPEC-118` Nr. 13 d ohne Fänger.
 - II14: die Klassen unter *Ungeprüft* in `SPEC-115` zur URL-Regel; Matrix M18 führt die kodierte URL im Body, nicht im Header.
-- Die Prüfgrenze oben: ein Fehler, der erst in längeren oder anderen Texten auftritt, bleibt grün; `%XX`-Namen führen allein die Goldens.
+- Die Prüfgrenze oben: ein Fehler, der erst in längeren oder anderen Texten auftritt, bleibt grün. `%XX`-Namen führen die Goldens und, allein für die Zahl der Dekodier-Durchgänge, `TestNameEinmalDekodiert` (Name `token`) und `TestNameEinmalDekodiertAlphabet` (sechs Zeichen bis Länge 7, ohne weitere Zeichen und ohne längere Namen).
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 14 Zeilen, *a* = 0, *b* = 14, *f* = 0, *p* = 150):
 
@@ -293,6 +301,8 @@ dasteht.
 - F-8: Der Kopfkommentar von `redaktor_url.go` sagt die Speichergrenze nicht zu, solange kein Test sie prüft (`AGENTS.md` §3.11), oder er bekommt den Fänger über `export_test.go`; die erste Möglichkeit genügt, der Folge-Slice führt seine Speicher-Zusage selbst (`SPEC-118` Nr. 13 d).
 - F-6 ohne Auftrag: bestätigte Grenze, im Handbuch genannt.
 - **Stand** (Implementer, 2026-11-30): F-1 bis F-5 und F-8 erledigt, Mengen und Mutationen in §3. Die Beispiele von F-2 laufen in beiden Profilen, damit die verschobene Zeile ihr Profil *eingebettet* behält. Die Entscheidungen 6 und 7 bleiben offen (Nr. 24, 25).
+
+**Fix-Runde nach der Verifikation** (Implementer, 2026-11-30; Report `2026-11-30-slice-redaction-header-query-verifikation`): V-1 und V-2 erledigt, Mengen und Mutationen in §3; kein Produktcode geändert. V-3 und V-4 gehören nicht zu diesem Auftrag.
 
 **Risiken** (Ausgang bei der Closure):
 

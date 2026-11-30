@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"unicode/utf8"
 
@@ -349,6 +350,119 @@ func urlZaehle(t *testing.T, n int, melder *urlMelder) {
 	}
 	if melder.n > 10 {
 		t.Errorf("%d Fehler insgesamt", melder.n)
+	}
+}
+
+// TestNameEinmalDekodiertAlphabet (II2, II11, SPEC-115 Nr. 4 und 8 a): jeder Name aus `%`, `2`, `5`, `7`, `4` und `t` bis Länge 7
+// (die Prüfgrenze), in der URL-Regel und in RedigiereQuery gegen urlOrakelTrifft. Die zwei Parameter-Mengen führen `t` bzw.
+// seine `%XX`-Form als Eintrag; der lange Eintrag hält die Namensgrenze über der Prüfgrenze.
+func TestNameEinmalDekodiertAlphabet(t *testing.T) {
+	m := model.Marker
+	symbole := []string{"%", "2", "5", "7", "4", "t"}
+	lang := "refresh_token"
+	melder := &urlMelder{t: t}
+	// treffer je Menge: bei `t` der Name `t` und die `%XX`-Formen von `t` und `T`, bei der `%XX`-Form allein ihre zweite Kodierung.
+	for _, tc := range []struct {
+		parameter []string
+		treffer   int64
+	}{{[]string{"t", lang}, 3}, {[]string{pct('t', hexGross), lang}, 1}} {
+		regel := model.URLRegel(tc.parameter)
+		var treffer atomic.Int64
+		n := urlWoerter(symbole, 7, func(name string) {
+			ist := urlOrakelTrifft(name, tc.parameter)
+			soll, sollQuery := "?"+name+"=v", name+"=v"
+			if ist {
+				treffer.Add(1)
+				soll, sollQuery = "?"+name+"="+m, name+"="+m
+			}
+			if got, g := regel("?"+name+"=v", false); got != soll || g != ist {
+				melder.melde("URL %q %q: %q %v, erwartet %q %v", tc.parameter, name, got, g, soll, ist)
+			}
+			if got, g := model.RedigiereQuery(name+"=v", tc.parameter); got != sollQuery || g != ist {
+				melder.melde("Query %q %q: %q %v, erwartet %q %v", tc.parameter, name, got, g, sollQuery, ist)
+			}
+		})
+		if n != urlAnzahl(6, 7) || n != 335923 {
+			t.Errorf("%d Namen geführt, erwartet 335923", n)
+		}
+		if treffer.Load() != tc.treffer {
+			t.Errorf("%q: %d Treffer, erwartet %d", tc.parameter, treffer.Load(), tc.treffer)
+		}
+	}
+	if melder.n > 10 {
+		t.Errorf("%d Fehler insgesamt", melder.n)
+	}
+}
+
+// TestNameEinmalDekodiert (II2, II11, SPEC-115 Nr. 4 und 8 a): der gelistete Name `token`, an jeder seiner Stellen und ganz
+// kodiert, trifft einmal kodiert und zwei- oder dreimal kodiert nie, hinter `?`, `&` und `#` in jedem URL-Header und als
+// Schlüssel der Query. Die zweite Schicht kodiert das `%` allein oder dazu eine oder beide Hex-Ziffern.
+func TestNameEinmalDekodiert(t *testing.T) {
+	// Der lange Eintrag hält jede Eingabe unter der Namensgrenze von Nr. 8 d.
+	parameter := []string{"token", strings.Repeat("x", 40)}
+	prozent := pct('%', hexGross)
+	type form struct {
+		tiefe int
+		bilde func(c byte, ziffern string) string
+	}
+	formen := []form{
+		{1, pct},
+		{3, func(c byte, z string) string { return prozent + prozent[1:] + pct(c, z)[1:] }},
+	}
+	for maske := range 4 {
+		formen = append(formen, form{2, func(c byte, z string) string {
+			out, ziffern := prozent, pct(c, z)[1:]
+			for i := range 2 {
+				if maske&(1<<i) != 0 {
+					out += pct(ziffern[i], hexGross)
+				} else {
+					out += ziffern[i : i+1]
+				}
+			}
+			return out
+		}})
+	}
+	const name = "token"
+	namen, faelle := 0, 0
+	// stelle ist die kodierte Stelle des Namens, len(name) steht für alle Stellen.
+	for stelle := range len(name) + 1 {
+		for _, ziffern := range []string{hexGross, hexKlein} {
+			for _, f := range formen {
+				var b strings.Builder
+				for i := range len(name) {
+					if stelle == i || stelle == len(name) {
+						b.WriteString(f.bilde(name[i], ziffern))
+					} else {
+						b.WriteByte(name[i])
+					}
+				}
+				kodiert, ist := b.String(), f.tiefe == 1
+				namen++
+				if len(kodiert) > 3*40 {
+					t.Fatalf("%q liegt über der Namensgrenze", kodiert)
+				}
+				wert := "v"
+				if ist {
+					wert = model.Marker
+				}
+				if got, g := model.RedigiereQuery(kodiert+"=v", parameter); got != kodiert+"="+wert || g != ist {
+					t.Errorf("Query Tiefe %d %q: %q %v", f.tiefe, kodiert, got, g)
+				}
+				for header := range urlHeaderNamen() {
+					for _, anfang := range []string{"?", "&", "#"} {
+						faelle++
+						in, soll := "/p"+anfang+kodiert+"=v", "/p"+anfang+kodiert+"="+wert
+						got := model.RedigiereHeader(hmap{header: {in}}, nil, parameter)[http.CanonicalHeaderKey(header)]
+						if !reflect.DeepEqual(got, []string{soll}) {
+							t.Errorf("%s Tiefe %d: %q, erwartet %q", header, f.tiefe, got, soll)
+						}
+					}
+				}
+			}
+		}
+	}
+	if namen != 6*2*6 || faelle != 6*2*6*8*3 {
+		t.Errorf("%d Namen, %d Header-Fälle; erwartet 72 und 1728", namen, faelle)
 	}
 }
 
