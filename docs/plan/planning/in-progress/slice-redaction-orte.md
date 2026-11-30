@@ -85,22 +85,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 1 und 2 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15).
-- [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Matrix nach `SPEC-041` Nr. 11 (nach `2026-11-29-redaction-audit` §6): Orte als literale Liste, über die Namenslisten gekreuzt, jede Zelle mit Soll *geschwärzt*, *verworfen* oder *Klartext* mit Grund (bestätigte Grenze, ungeprüft oder noch nicht geliefert; die Zellen von [slice-redaction-header-query](../open/slice-redaction-header-query.md) und [slice-redaction-body-links](../open/slice-redaction-body-links.md) sind noch nicht geliefert), dazu die Folgephasen Import, Workspace, Snapshot und Replay; die Zellenzahlen in `SPEC-041` und in `harness/README.md` stimmen, der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
-- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Einzelne Property ohne `$value`* und *`$batch` als JSON*; unter *Was unterstützt ist* die Zeile *Bodies* (`$batch` als JSON); im Absatz *Nicht geschwärzt werden außerdem* die bestätigte Grenze Freitext und, was diese Formen dort falsch machen; ebenso im Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Das Handbuch sagt, dass bestehende Datenverzeichnisse den Klartext behalten und neu aufzuzeichnen sind. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9). Die Sätze zu `Location`, den Query-Parametern und den anderen Headern gehören [slice-redaction-header-query](../open/slice-redaction-header-query.md).
+- [x] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 1 und 2 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15). Die Verifikation fand den Punkt *teilweise* (V-1: ein Fänger fehlte, das Verhalten entsprach dem Vertrag); die Fänger sind danach nachgezogen (`0f78d535`, §3) und nicht erneut geprüft.
+- [x] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Matrix nach `SPEC-041` Nr. 11 (nach `2026-11-29-redaction-audit` §6): Orte als literale Liste, über die Namenslisten gekreuzt, jede Zelle mit Soll *geschwärzt*, *verworfen* oder *Klartext* mit Grund (bestätigte Grenze, ungeprüft oder noch nicht geliefert; die Zellen von [slice-redaction-header-query](../open/slice-redaction-header-query.md) und [slice-redaction-body-links](../open/slice-redaction-body-links.md) sind noch nicht geliefert), dazu die Folgephasen Import, Workspace, Snapshot und Replay; die Zellenzahlen in `SPEC-041` und in `harness/README.md` stimmen, der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
+- [x] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Einzelne Property ohne `$value`* und *`$batch` als JSON*; unter *Was unterstützt ist* die Zeile *Bodies* (`$batch` als JSON); im Absatz *Nicht geschwärzt werden außerdem* die bestätigte Grenze Freitext und, was diese Formen dort falsch machen; ebenso im Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Das Handbuch sagt, dass bestehende Datenverzeichnisse den Klartext behalten und neu aufzuzeichnen sind. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9). Die Sätze zu `Location`, den Query-Parametern und den anderen Headern gehören [slice-redaction-header-query](../open/slice-redaction-header-query.md).
 
 Ohne Zählung:
 
 - [x] Vor dem ersten Code-Commit (Architect, für den ungeschnittenen Plan): Vertrag der vier Formen in der Spezifikation, `SPEC-041` fortgeschrieben, die bestätigten Klartext-Grenzen mit Grund in `LH-FA-14.a`, Raster in §6 gefüllt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün: auf `e3176edb`, belegt durch den Stempel unter `.harness/state/` (§7, *Gates*).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](../open/slice-redaction-body-links.md) nicht belegt.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](../open/slice-redaction-body-links.md) nicht belegt.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -288,14 +288,18 @@ dasteht.
 2. **Neue Klartext-Fälle der Textregel** (URL in einer URL kodiert, URL in einem Mitgliedsnamen, Benutzerangabe mit unkodiertem Trennzeichen oder über der Grenze): die Matrix dieses Slice führt die ersten zwei in M18. — **Ausgang:** entschieden (User, 2026-11-30): anerkannt, `LH-FA-14.a`; M18 nennt sie als bestätigte Grenze, die Zahl der Zellen bleibt.
 3. **Rest der Pfadschreibweisen** (Review F-4; `LH-FA-14`, `LH-QA-04`; Frage an den User): Bleiben diese drei Fälle Klartext-Grenzen im *Out-of-Scope* von `LH-FA-14`, oder werden sie gehärtet? (a) ein qualifizierter Name im Pfad (`/Users(1)/NS.password`); (b) die JSON-Antwort eines asynchronen `$batch` unter einer Statusadresse ohne den Teil `$batch`; (c) Schreibweisen, die erst der Dienst als `$batch` oder gelisteten Namen deutet und die `SPEC-118` Nr. 14 nicht erfasst. Vorschlag des Architect: Grenze, alle drei. Der Satz „unter Namen, die keine Redaktionsregel nennt" lässt sich darauf lesen, ist dafür aber nicht bestätigt; die Spezifikation führt sie als *Ungeprüft*. — **Ausgang:** entschieden (User, 2026-11-30): ja, alle drei sind Klartext-Grenzen, keine Härtung; Lastenheft 0.14.0 (`LH-FA-14` Out-of-Scope), `LH-FA-14.a`, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 20. Am Verhalten ändert sich nichts; `SPEC-118` *Ungeprüft* und das Handbuch nennen die Fälle als Grenze.
 
-**Vermerkt aus der Verifikation** (V-3, `2026-11-30-slice-redaction-orte-verifikation`) — **Ausgang:** offen, Planner bei der Closure: die Risiken *Match-Key* und *Property-Regel* stehen unten in einer Zeile, jedes braucht seinen Ausgang; die Tabelle in §3 hat 17 Zeilen, die Schätzung 1515 stammt von 15 (`make groessenmarke` nennt den Wert der Tabelle, die Messung liegt unter der Marke).
+4. **Gelisteter Name hinter `;` in der Query** (Verifikation V-2; `LH-FA-14`, `LH-QA-04`): `raw_query` wird allein an `&` zerlegt, der Wert hinter `;access_token=` steht im Klartext. Bestand, nicht von diesem Slice eingeführt. Dem User am 2026-11-30 vorgelegt, mit der Empfehlung: härten in Teil II, sofern ohne Nebenwirkung auf `$expand`. — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21.
+5. **Fünf weitere unbestätigte Randfälle** (`LH-FA-14`): `null` und Wahrheitswert unter treffendem Namen; Fragment ohne `name=`; konfigurierter Name mit `?`, `"`, `<` oder `>`; Groß- und Kleinschreibung jenseits von ASCII; kodierte URL außerhalb von URL, Freitext und verpacktem Inhalt. Dem User am 2026-11-30 vorgelegt, mit der Empfehlung: alle fünf als Grenze. — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 22.
 
-**Risiken** (Ausgang bei der Closure):
+**Vermerkt aus der Verifikation** (V-3, `2026-11-30-slice-redaction-orte-verifikation`) — **Ausgang:** entfallen; die zwei Risiken stehen unten getrennt, jedes mit Ausgang. Die Tabelle in §3 hat 17 Zeilen (I16 und I17 aus der Fix-Runde), die Schätzung 1515 stammt von 15; die Marke ist vor dem Code gesetzt und bleibt (§7, *Größe*).
 
-- Record und Replay laufen im Match-Key auseinander, weil nur eine Seite den `Pfad` übergibt (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`).- Die Property-Regel verwirft oder schwärzt mehr als gemeint (Entity-Set oder Navigation mit gelistetem Namen, Hülle der Version 2), und Replay oder Import brechen.
-- Die Härtung deckt die gemessenen Fälle, nicht die Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`); das Audit maß jede Zelle einmal und nicht Version 2, Trailer, TLS, mehrere Services, den schreibenden Upstream-Fallback und freie Seiten der Datenbank (§7 dort).
-- Ein Handbuch-Satz bleibt falsch stehen, weil kein Gate ihn bindet (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
-- Eine Folge im Betrieb aus §1 fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`).
+**Risiken** (Ausgang: Planner, Closure, 2026-11-30):
+
+- Record und Replay laufen im Match-Key auseinander, weil nur eine Seite den `Pfad` übergibt (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`). — **Ausgang:** entfallen; beide Seiten übergeben den Pfad (I9, I10), die Verifikation sah am Binary in `replay` mit anderem Wert 22 Treffer mit `X-Recorder-Match-Redacted`. Ohne eigenen Rundlauf bleiben die Formen aus `SPEC-118` Nr. 14 und ein Geheimnis-Pfad in `hybrid` (akzeptierte Negative in §3).
+- Die Property-Regel verwirft oder schwärzt mehr als gemeint (Entity-Set oder Navigation mit gelistetem Namen, Hülle der Version 2), und Replay oder Import brechen. — **Ausgang:** entfallen; der erste Teil des Pfads zählt nie, Import und Replay blieben in Review und Verifikation heil. Die Mitschwärzung einer Navigation ist vertraglich und steht im Handbuch (akzeptiertes Negativ I15).
+- Die Härtung deckt die gemessenen Fälle, nicht die Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`); das Audit maß jede Zelle einmal und nicht Version 2, Trailer, TLS, mehrere Services, den schreibenden Upstream-Fallback und freie Seiten der Datenbank (§7 dort). — **Ausgang:** weiter offen; Register `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`. Im Slice trat die Form zweimal auf und ist behoben (Pfadschreibweisen, F-4; Fänger der Text-Antwort, V-1). Weiter ungemessen: Trailer, TLS, mehrere Services, der schreibende Upstream-Fallback, freie Seiten der Datenbank, Version 2 beim Abspielen; geführt im [Beleg-Stand](../beleg-erstabnahme.md), *Redaction*.
+- Ein Handbuch-Satz bleibt falsch stehen, weil kein Gate ihn bindet (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`). — **Ausgang:** entfallen für diesen Slice; die Verifikation fand alle Absätze aus DoD Punkt 3 berichtigt. Die Sätze zu Kopfzeilen und Query ändert Teil II, die zu Links im Body [slice-redaction-body-links](../open/slice-redaction-body-links.md).
+- Eine Folge im Betrieb aus §1 fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`). — **Ausgang:** entfallen; die Folgen aus §1 stehen im Handbuch. Eine Grenze außerhalb von §1 (V-4, Durchgang mit ungültiger Kodierung) fehlte und ist nachgetragen; sie zählt im Register.
 
 **Randformen** (`AGENTS.md` §3.16):
 
@@ -331,7 +335,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Noch offen.
+**Closure** (Planner, 2026-11-30, Zweig `slice-redaction-orte`, Stand `e3176edb`). Geliefert: ein `$batch` als JSON wird in beiden Richtungen nicht gespeichert; unter einem Pfad, der eine gelistete Eigenschaft nennt, werden Strings geschwärzt, und eine Zahl verwirft den Body; beides mit der Vergleichsform der Pfade (`SPEC-118` Nr. 3, 12, 14); Record und Replay übergeben denselben Pfad; `make test-security` führt die Matrix der Orte; das Handbuch beschreibt beide Formen.
+
+**Beleg-Stand** (`LH-FA-14`, `LH-QA-04`):
+
+- **Belegt durch Teil I:** aus dem Audit die zwei klar verletzten Fälle (JSON-`$batch` samt `Authorization`, `Cookie`, `Set-Cookie` und `url` seiner Teile; Einzel- und komplexe Eigenschaft `password` und `secret`), in den Formen aus `SPEC-118` Nr. 14, nur für neue Aufzeichnungen. Fänger: Unit- und Rundlauf-Tests (I1 bis I11, I16, I17), Matrix mit 591 Zellen (99 geschwärzt, 41 verworfen, 451 Klartext) samt Import, Workspace, Snapshot und Replay.
+- **Offen:** Kopfzeilen mit Adressen samt Benutzerangabe und Fragment, vier Query-Namen ([slice-redaction-header-query](../open/slice-redaction-header-query.md)); Query-Werte in Links im Body ([slice-redaction-body-links](../open/slice-redaction-body-links.md)); Nr. 21 und 22 der [offenen Entscheidungen](../offene-entscheidungen.md). `LH-FA-14` und `LH-QA-04` sind damit weiter nicht erfüllt.
+
+**Befunde** (je ein Lauf, keine zweite Runde): Review `2026-11-30-slice-redaction-orte-review` (1 MEDIUM, 2 LOW, 4 INFO), Verifikation `2026-11-30-slice-redaction-orte-verifikation` (V-1 bis V-4).
+
+- F-1 (MEDIUM), F-2, F-3, F-4, F-5: in der Fix-Runde bearbeitet (§3); F-4 mit `SPEC-118` Nr. 14 und drei vom User bestätigten Grenzen, F-5 mit `SPEC-041` Nr. 11 d. F-6, F-7 (INFO): ohne Code, als Negative in §3.
+- V-1 (MEDIUM) und V-4 (INFO): in `0f78d535` umgesetzt; Produktcode unverändert, **nicht erneut geprüft**. V-2 (LOW): Nr. 21. V-3 (INFO): §6.
+- Gesehen, ohne Folge-Auftrag (Verifikation): unter einem Geheimnis-Pfad wird auch `value@odata.type` zum Marker (nur ein `@` am Anfang des Namens nimmt aus); ein typisierter Client kann mit `REPLAY_REDACTED_BODIES=true` daran scheitern. Das entspricht dem Vertrag.
+
+**Gates:** `make gates` auf `e3176edb` (enthält `main` `d6b7a876`): der Stempel unter `.harness/state/` nennt diesen HEAD und passt zum Arbeitsbaum (Zeitpunkt 11:31). Die Closure hat den Lauf nicht wiederholt und kennt seine Ausgabe nicht; ob `test` und `race` darin ausgeführt wurden oder aus dem Schicht-Cache kamen, belegt der Stempel nicht. Frisch (`--no-cache-filter`) belegt sind beide Stufen allein durch die Verifikation auf `17d5fad6`, vor den Tests zu V-1. Für die Änderungen der Closure (nur Doku) sind `make docs-check`, `make zeichen-check` und `make groessenmarke` gefahren. `make gegenproben` ist nicht gefahren.
+
+**Größe:** 2063 Zeilen von Marke 2100 (`make groessenmarke`, auf `e3176edb` vor der Closure), darin 53 aus `main` über das Verzeichnis `src/hexagon/services/record`; ohne sie 2010. Die Schätzung 1515 stammt von 15 Tabellenzeilen, die Tabelle hat 17 (`SPEC-128` ergibt 1675). Die Marke ist nicht ersetzt, kein Eintrag `ueberschreitung`.
+
+**Abweichung zu §5:** *der Zweig ist gemergt* ist beim Wechsel nach `done/` noch nicht erfüllt; der Merge gehört dem Integrationsschritt.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker):
+
+- Neuer Sensor: die Matrix der Orte in `make test-security` (`SPEC-041` Nr. 11) führt Ort mal Name als literale Liste mit Soll je Zelle, auch die Zellen, die bewusst Klartext sind. Sie ist der Ort, an dem Teil II und die Body-Links ihr Soll umstellen. Sie prüft die Formen ihrer Zeilen, nicht jede Pfadschreibweise.
+- Benannte Spec-Lücke (`LH-FA-14`, `LH-QA-04`): ein gelisteter Query-Name hinter `;` wird nicht erkannt; das Lastenheft nennt den Fall nicht ausdrücklich, und ob seine Grenze *nicht gelistete Namen* ihn deckt, ist Lesart (Nr. 21).
+- Gezählt, nicht verkörpert (Test): ein Fänger für eine neue Redaction-Regel führt mindestens einen Fall, in dem keine ältere Regel dasselbe Ergebnis erzeugt. In jedem `$value`-Fall der Aufrufer-Tests und der Matrix stand der gelistete Name unmittelbar vor `$value`; dort schwärzt schon die Namensregel, und die Mutation am `Pfad` blieb grün (V-1).
+- Gezählt, nicht verkörpert (Vertrag): vergleicht eine Regel Namen in einem Pfad, gehört die Vergleichsform (Kodierung, Trennzeichen, Zusätze) vor den Code; sie kam erst mit dem Review (F-4).
+
+**Register:** je eine Datei `evidence/slice-redaction-orte.md` in `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (V-1), `fixture-gleicht-dem-wert-der-mutation` (V-1), `vertrag-sagt-mehr-zu-als-ein-gate-prueft` (F-1), `akzeptiertes-negativ-ohne-folge` (F-2), `randform-erst-im-review-entschieden` (F-4), `folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (V-4), `bedingter-blockpfad-zaehlt-fremde-zeilen` (53 Zeilen). `folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` erreicht damit 3×; ihr Ausgang gehört dem Lese-Schritt der nächsten Welle-Closure, dieser Slice weist keinen zu (§8 hatte ihn *bei der Closure* genannt). Die Zeile *Stand* von `luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` ist nachgezogen.
+
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slices: [slice-redaction-header-query](../open/slice-redaction-header-query.md) und [slice-redaction-body-links](../open/slice-redaction-body-links.md) bestehen unter `open/` und führen die Sendung in §1. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
+
+**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` ist Eingabe), CI-Lauf nach einem Push auf Anweisung des Users; danach der Stand `basis` für Teil II. Der Lasttest `abnahme` folgt nach den drei Härtungs-Slices (Roadmap, M7).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

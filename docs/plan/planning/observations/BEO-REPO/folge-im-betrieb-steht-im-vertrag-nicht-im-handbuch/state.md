@@ -1,1 +1,1 @@
-**Stand:** offen; erster Vorgang mit `slice-admin-abweisen-begrenzen` (Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Der Fall des ersten Belegs ist entschieden: `SPEC-301` Nr. 8 verlangt zum Rücksprung der Systemzeit keinen Satz im Handbuch (akzeptiertes Negativ mit Grund dort); keine offene Adresse
+**Stand:** offen; Schwelle 3x erreicht (`evidence/`), Ausgang steht aus: Lese-Schritt der nächsten Welle-Closure; kein Zielort

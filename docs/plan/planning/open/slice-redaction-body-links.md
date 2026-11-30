@@ -264,7 +264,7 @@ Hälften.
 **Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-11-30):
 
 - `BEO-REPO/luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` (1×, offen): der Anlass der Härtung.
-- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (2×, offen): ein weiterer Fall erreicht die Schwelle.
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (3×, offen): Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure.
 - Verkörpert und hier einschlägig: `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (85), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte

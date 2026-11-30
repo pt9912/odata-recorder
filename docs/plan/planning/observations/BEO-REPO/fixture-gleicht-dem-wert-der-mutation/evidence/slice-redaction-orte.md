@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-orte
+**Fund:** V-1 (Verifikation, MEDIUM): in jedem `$value`-Fall der Aufrufer-Tests und der Matrix stand der gelistete Name unmittelbar vor `$value`. Dort schwärzt schon die ältere Namensregel, sodass die Fixtures mit und ohne den übergebenen `Pfad` dasselbe Ergebnis haben; die neue Regel hatte an der Aufrufstelle keinen Fänger. Die neuen Pfade nennen vor `$value` kein gelistetes Wort (`/Users(7)/password/hash`). Beleg: Verifikation `2026-11-30-slice-redaction-orte-verifikation`.

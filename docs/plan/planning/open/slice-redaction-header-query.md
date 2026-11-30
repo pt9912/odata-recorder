@@ -48,7 +48,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die dieser Teil falsch macht (DoD, Punkt 3), und die Canary-Stellen der neuen Query-Namen samt den Matrix-Zellen der Header (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund V-3 (Benutzerangabe und Fragment in `Location`);
-- aus [slice-redaction-orte](../in-progress/slice-redaction-orte.md) §1: die Formen 3 und 4.
+- aus [slice-redaction-orte](../in-progress/slice-redaction-orte.md) §1: die Formen 3 und 4;
+- aus der Closure von [slice-redaction-orte](../in-progress/slice-redaction-orte.md): **bedingt**, allein bei einem Ja des Users auf [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21 (gelisteter Query-Name hinter `;`): die Härtung samt Fänger, mit dem Vertrag des Architect vor dem Code. Ohne Antwort gehört sie nicht zum Slice (§6, offene Entscheidung 3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -162,7 +163,7 @@ schaetzung: 1270
 marke: 1800
 ```
 
-`basis` ist der Stand von `main` beim Schnitt. Dieser Slice startet erst nach dem Merge von Teil I, der dieselben Verzeichnisse ändert: der Planner setzt `basis` beim Start auf den dann geltenden Stand von `main` (§4); `schaetzung` und `marke` bleiben. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
+`basis` ist der Stand von `main` beim Schnitt. Dieser Slice startet erst nach dem Merge von Teil I, der dieselben Verzeichnisse ändert: der Planner setzt `basis` beim Start auf den Stand von `main` nach diesem Merge (§4); `schaetzung` und `marke` bleiben. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
 
 **Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay` und `tests/e2e` nennen auch [slice-redaction-orte](../in-progress/slice-redaction-orte.md) (vor diesem Slice in `done/`) und [slice-redaction-body-links](slice-redaction-body-links.md) (startet nach ihm): die drei laufen nacheinander.
 
@@ -171,7 +172,7 @@ marke: 1800
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-orte](../in-progress/slice-redaction-orte.md) liegt in `done/` (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nachgezogen, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
+**Start** (`next` → `in-progress`): [slice-redaction-orte](../in-progress/slice-redaction-orte.md) liegt in `done/` **und ist nach `main` gemergt** (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nach diesem Merge gesetzt (heute steht dort `295c4d66`, der Stand beim Schnitt), und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
 
 **Größe:** Marke 1800 Zeilen (Summe aus `git diff --numstat` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1270, keine Schnittfrage).
 
@@ -206,6 +207,7 @@ dasteht.
 
 1. **Neue Klartext-Fälle der Textregel**: eine URL, die `%XX`- oder HTML-kodiert in einer anderen steht; eine URL in einem Mitgliedsnamen; eine Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a`.
 2. **Lastenheft.** Soll ein Satz zu den Klartext-Grenzen unter Out-of-Scope von `LH-FA-14`? — **Ausgang:** entschieden (User, 2026-11-30): ja, Lastenheft 0.12.0.
+3. **Gelisteter Query-Name hinter `;`** (Sendung aus der Closure von [slice-redaction-orte](../in-progress/slice-redaction-orte.md), V-2): vorgelegt am 2026-11-30 mit der Empfehlung, hier zu härten, sofern ohne Nebenwirkung auf `$expand`. — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21. Der Planner liest die Antwort beim Start; ein Ja nach dem Start ändert §1, Tabelle und Marke (`AGENTS.md` §3.9).
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -269,7 +271,8 @@ Hälften.
 **Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-11-30; beim Start neu zu lesen):
 
 - `BEO-REPO/luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` (1×, offen): der Anlass der Härtung.
-- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (2×, offen): ein weiterer Fall erreicht die Schwelle.
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (3×, offen): Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure.
+- `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (verkörpert; zuletzt in Teil I): ein Fänger an der Aufrufstelle führt mindestens einen Fall, in dem keine ältere Regel dasselbe Ergebnis erzeugt (Lerneintrag von [slice-redaction-orte](../in-progress/slice-redaction-orte.md) §7).
 - `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (1×, offen): bestätigt sind die drei Fälle der URL-Regel aus §6; die weiteren unter *Ungeprüft* in `SPEC-115` (etwa Parameter hinter `;`, Fragment ohne `name=`) sind es nicht.
 - Verkörpert und hier einschlägig: `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (85), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (5), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
 

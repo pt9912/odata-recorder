@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-orte
+**Fund:** V-4 (Verifikation, INFO): der Vertrag sagt, dass ein Dekodier-Durchgang mit ungültiger Kodierung den Text lässt, wie er ist (`SPEC-118` Nr. 14 b); das Handbuch sagte „bis zu zweimal“ ohne diese Grenze, der Wert unter `/Users(1)/%2570assword;q=50%25` bleibt Klartext. Im Slice nachgetragen (`0f78d535`). Beleg: Verifikation `2026-11-30-slice-redaction-orte-verifikation`.
