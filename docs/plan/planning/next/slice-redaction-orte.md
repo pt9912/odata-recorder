@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Dieser Slice, [slice-redaction-header-query](slice-redaction-header-query.md) und [slice-redaction-body-links](slice-redaction-body-links.md) haben keine Closure-Bedingung, die mehr beobachtet als ihre DoD: Der neue Lasttest und das Urteil über `LH-QA-04` sind Bedingungen des Meilensteins M7 und stehen in der [Roadmap](../in-progress/roadmap.md) (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht).
+**Welle:** ohne Welle. Dieser Slice, [slice-redaction-header-query](../open/slice-redaction-header-query.md) und [slice-redaction-body-links](../open/slice-redaction-body-links.md) haben keine Closure-Bedingung, die mehr beobachtet als ihre DoD: Der neue Lasttest und das Urteil über `LH-QA-04` sind Bedingungen des Meilensteins M7 und stehen in der [Roadmap](../in-progress/roadmap.md) (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht).
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,9 +33,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Beim Aufzeichnen legt der Dienst in den zwei Body-Formen unten keinen Klartext eines gelisteten Geheimnisses mehr ab, Record und Replay bilden weiter denselben Match-Key, und der Canary führt die Orte als Matrix.
 
-**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Die Härtung läuft in zwei Slices, A und B, beide vor `Accepted` des Lastenhefts. Grundlage ist `2026-11-29-redaction-audit` (§4.1, §5.1, §5.4, §6). Dem User wurde Slice A so genannt: JSON-`$batch` nicht mehr speichern, einzelne Eigenschaft `password`/`secret`, Kopfzeilen mit Adressen, Query-Standardliste. B ist [slice-redaction-body-links](slice-redaction-body-links.md).
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Die Härtung läuft in zwei Slices, A und B, beide vor `Accepted` des Lastenhefts. Grundlage ist `2026-11-29-redaction-audit` (§4.1, §5.1, §5.4, §6). Dem User wurde Slice A so genannt: JSON-`$batch` nicht mehr speichern, einzelne Eigenschaft `password`/`secret`, Kopfzeilen mit Adressen, Query-Standardliste. B ist [slice-redaction-body-links](../open/slice-redaction-body-links.md).
 
-**Schnitt** (Planner, 2026-11-30, vor dem ersten Code-Commit, `AGENTS.md` §3.14): A liegt als Ganzes über der Schnittgrenze und ist in zwei Teile geschnitten. Teil I ist dieser Slice (Formen 1 und 2, Aufbau der Matrix), Teil II [slice-redaction-header-query](slice-redaction-header-query.md) (Formen 3 und 4: Kopfzeilen mit Adressen, Query-Standardliste). Reihenfolge: I, II, B.
+**Schnitt** (Planner, 2026-11-30, vor dem ersten Code-Commit, `AGENTS.md` §3.14): A liegt als Ganzes über der Schnittgrenze und ist in zwei Teile geschnitten. Teil I ist dieser Slice (Formen 1 und 2, Aufbau der Matrix), Teil II [slice-redaction-header-query](../open/slice-redaction-header-query.md) (Formen 3 und 4: Kopfzeilen mit Adressen, Query-Standardliste). Reihenfolge: I, II, B.
 
 **Die zwei Formen** (Regeln im Einzelnen in der Spezifikation, Vorschlag aus `2026-11-29-redaction-audit` §5.1; die Nummern sind die Zählung von A):
 
@@ -50,12 +50,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die dieser Teil falsch macht (DoD, Punkt 3), und die Matrix des Canary nach `2026-11-29-redaction-audit` §6 (DoD, Punkt 2);
 - aus den offenen Entscheidungen Nr. 14, soweit am 2026-11-30 bestätigt: die Klartext-Grenzen in `LH-FA-14.a` (DoD, erster Punkt ohne Zählung);
-- aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: die Befunde V-1 (Einzel-Property) und V-2 (`$batch` als JSON); V-3 geht an [slice-redaction-header-query](slice-redaction-header-query.md).
+- aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: die Befunde V-1 (Einzel-Property) und V-2 (`$batch` als JSON); V-3 geht an [slice-redaction-header-query](../open/slice-redaction-header-query.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Header mit URL und die vier Query-Namen `password`, `passwd`, `secret`, `refresh_token` (Formen 3 und 4) — [slice-redaction-header-query](slice-redaction-header-query.md); eigener Mechanismus (URL-Regel), teilt keinen Produktmechanismus mit diesem Teil. Die Matrix führt ihre Zellen hier als *Klartext* (noch nicht geliefert).
-- Query-Werte in URLs innerhalb von Strings eines Bodys (`@odata.nextLink`, `__next`, `uri` und verwandte; Befund F-10) — [slice-redaction-body-links](slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
+- Header mit URL und die vier Query-Namen `password`, `passwd`, `secret`, `refresh_token` (Formen 3 und 4) — [slice-redaction-header-query](../open/slice-redaction-header-query.md); eigener Mechanismus (URL-Regel), teilt keinen Produktmechanismus mit diesem Teil. Die Matrix führt ihre Zellen hier als *Klartext* (noch nicht geliefert).
+- Query-Werte in URLs innerhalb von Strings eines Bodys (`@odata.nextLink`, `__next`, `uri` und verwandte; Befund F-10) — [slice-redaction-body-links](../open/slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
 - `token`, `code`, `key`, `sig`, `authorization`, `cookie` in die Ausgangsliste der JSON-Namen — oft Fachfelder; ein Objekt darunter verwirft den Body, ein geschwärzter Schlüssel bricht den Import (`2026-11-29-redaction-audit` §5.1, nicht empfohlen). Der Betreiber ergänzt sie selbst.
 - Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen: Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen — kein Code; sie werden dokumentiert und im Canary als *akzeptiert Klartext* geführt.
 - Die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Parameter-Alias, Alias aus `$compute`, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — offen beim User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14); der Slice ändert an ihnen nichts.
@@ -84,8 +84,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 Liefer-Punkte:
 
 - [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 1 und 2 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15).
-- [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Matrix nach `SPEC-041` Nr. 11 (nach `2026-11-29-redaction-audit` §6): Orte als literale Liste, über die Namenslisten gekreuzt, jede Zelle mit Soll *geschwärzt*, *verworfen* oder *Klartext* mit Grund (bestätigte Grenze, ungeprüft oder noch nicht geliefert; die Zellen von [slice-redaction-header-query](slice-redaction-header-query.md) und [slice-redaction-body-links](slice-redaction-body-links.md) sind noch nicht geliefert), dazu die Folgephasen Import, Workspace, Snapshot und Replay; die Zellenzahlen in `SPEC-041` und in `harness/README.md` stimmen, der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
-- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Einzelne Property ohne `$value`* und *`$batch` als JSON*; unter *Was unterstützt ist* die Zeile *Bodies* (`$batch` als JSON); im Absatz *Nicht geschwärzt werden außerdem* die bestätigte Grenze Freitext und, was diese Formen dort falsch machen; ebenso im Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Das Handbuch sagt, dass bestehende Datenverzeichnisse den Klartext behalten und neu aufzuzeichnen sind. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9). Die Sätze zu `Location`, den Query-Parametern und den anderen Headern gehören [slice-redaction-header-query](slice-redaction-header-query.md).
+- [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Matrix nach `SPEC-041` Nr. 11 (nach `2026-11-29-redaction-audit` §6): Orte als literale Liste, über die Namenslisten gekreuzt, jede Zelle mit Soll *geschwärzt*, *verworfen* oder *Klartext* mit Grund (bestätigte Grenze, ungeprüft oder noch nicht geliefert; die Zellen von [slice-redaction-header-query](../open/slice-redaction-header-query.md) und [slice-redaction-body-links](../open/slice-redaction-body-links.md) sind noch nicht geliefert), dazu die Folgephasen Import, Workspace, Snapshot und Replay; die Zellenzahlen in `SPEC-041` und in `harness/README.md` stimmen, der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
+- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Einzelne Property ohne `$value`* und *`$batch` als JSON*; unter *Was unterstützt ist* die Zeile *Bodies* (`$batch` als JSON); im Absatz *Nicht geschwärzt werden außerdem* die bestätigte Grenze Freitext und, was diese Formen dort falsch machen; ebenso im Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Das Handbuch sagt, dass bestehende Datenverzeichnisse den Klartext behalten und neu aufzuzeichnen sind. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9). Die Sätze zu `Location`, den Query-Parametern und den anderen Headern gehören [slice-redaction-header-query](../open/slice-redaction-header-query.md).
 
 Ohne Zählung:
 
@@ -95,7 +95,7 @@ Ohne Zählung:
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](slice-redaction-body-links.md) nicht belegt.
+- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](../open/slice-redaction-body-links.md) nicht belegt.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertraege/`, Planner 2026-11-30): `RedigiereBody` rufen allein `capture/aufnahme.go` und `replay/key.go`. Die Liste ist keine Messung der Leser; der Implementer ergänzt sie.
 
-**Schnitt** (Planner, 2026-11-30; Naht nach dem Vorschlag des Architect, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): Der ungeschnittene Plan lag über der Schnittgrenze (29 Zeilen, *S* = 2785). Dieser Teil führt die Zeilen `I`, [slice-redaction-header-query](slice-redaction-header-query.md) die Zeilen `II`; die Teile teilen keinen Produktmechanismus, Teil II stellt in der Matrix allein das Soll seiner Zellen um. [slice-redaction-body-links](slice-redaction-body-links.md) nutzt die URL-Regel aus Teil II und die Matrix aus diesem Teil.
+**Schnitt** (Planner, 2026-11-30; Naht nach dem Vorschlag des Architect, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): Der ungeschnittene Plan lag über der Schnittgrenze (29 Zeilen, *S* = 2785). Dieser Teil führt die Zeilen `I`, [slice-redaction-header-query](../open/slice-redaction-header-query.md) die Zeilen `II`; die Teile teilen keinen Produktmechanismus, Teil II stellt in der Matrix allein das Soll seiner Zellen um. [slice-redaction-body-links](../open/slice-redaction-body-links.md) nutzt die URL-Regel aus Teil II und die Matrix aus diesem Teil.
 
 **Folge des Schnitts für die Matrix** (Planner): `SPEC-041` Nr. 11 führt die Namensmengen als Literale, Q mit den dreizehn Namen von `SPEC-084`; die wirksame Liste der Query hat bis zur Closure von Teil II neun. Die Matrix dieses Teils führt alle 591 Zellen; die Zellen der vier fehlenden Namen und die der noch nicht gelieferten Header stehen mit Soll *Klartext* und ihrer Regel als Grund (`SPEC-041` Nr. 11 b). Der Abgleich der Namensmengen mit den wirksamen Listen (I12) nennt die vier Query-Namen als Literal der noch nicht gelieferten; Teil II streicht die Ausnahme.
 
@@ -167,14 +167,14 @@ marke: 2100
 
 Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt (etwa eine weitere Datei unter `src/hexagon/model/`), im Block (`AGENTS.md` §3.9).
 
-**Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` nennen auch [slice-redaction-header-query](slice-redaction-header-query.md) (außer `tests/integration`) und [slice-redaction-body-links](slice-redaction-body-links.md); beide starten erst nach diesem Slice. Unter `tests/integration` nennen [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) einzelne Dateien. Wird einer davon vor dem Ende dieses Slice gemergt und per `git merge main` aufgenommen, zählt die Messung seine Zeilen mit (`SPEC-128` Nr. 10 g); der Eintrag `ueberschreitung` oder die Handoff-Notiz nennt sie dann.
+**Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` nennen auch [slice-redaction-header-query](../open/slice-redaction-header-query.md) (außer `tests/integration`) und [slice-redaction-body-links](../open/slice-redaction-body-links.md); beide starten erst nach diesem Slice. Unter `tests/integration` nennen [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](../open/slice-v2-rundlauf.md) einzelne Dateien. Wird einer davon vor dem Ende dieses Slice gemergt und per `git merge main` aufgenommen, zählt die Messung seine Zeilen mit (`SPEC-128` Nr. 10 g); der Eintrag `ueberschreitung` oder die Handoff-Notiz nennt sie dann.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Architect ist fertig (Spezifikation, `SPEC-041`, Raster, Tabelle, Teil des Blocks nach `SPEC-128`), der Planner hat geschnitten und die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` und den Treiber von `make test-security` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Reihenfolge: dieser Slice, [slice-redaction-header-query](slice-redaction-header-query.md), [slice-redaction-body-links](slice-redaction-body-links.md); alle drei vor den offenen Handbuch-Slices, weil nur sie an M7 hängen (Setzung des Planners).
+**Start** (`next` → `in-progress`): Der Architect ist fertig (Spezifikation, `SPEC-041`, Raster, Tabelle, Teil des Blocks nach `SPEC-128`), der Planner hat geschnitten und die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` und den Treiber von `make test-security` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Reihenfolge: dieser Slice, [slice-redaction-header-query](../open/slice-redaction-header-query.md), [slice-redaction-body-links](../open/slice-redaction-body-links.md); alle drei vor den offenen Handbuch-Slices, weil nur sie an M7 hängen (Setzung des Planners).
 
 **Größe:** Marke 2100 Zeilen (Summe aus `git diff --numstat` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1515, keine Schnittfrage).
 
@@ -189,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist vollständig, `make test-security` mit der Matrix und `make gates` sind grün, Review und Verifikation liegen vor, der Zweig ist gemergt und die Closure-Notiz trägt den Lerneintrag. Der neue Lasttest ist keine Bedingung dieses Slice; er läuft nach [slice-redaction-body-links](slice-redaction-body-links.md) (Roadmap, M7). `make gegenproben` und der Stempel gehören dem Integrationsschritt.
+Die DoD ist vollständig, `make test-security` mit der Matrix und `make gates` sind grün, Review und Verifikation liegen vor, der Zweig ist gemergt und die Closure-Notiz trägt den Lerneintrag. Der neue Lasttest ist keine Bedingung dieses Slice; er läuft nach [slice-redaction-body-links](../open/slice-redaction-body-links.md) (Roadmap, M7). `make gegenproben` und der Stempel gehören dem Integrationsschritt.
 
 ## 6. Risiken und offene Punkte
 
@@ -198,12 +198,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-**Fragen an den Architect** (vor dem ersten Code-Commit, `AGENTS.md` §3.12; Frage 3 und 4 führt [slice-redaction-header-query](slice-redaction-header-query.md)):
+**Fragen an den Architect** (vor dem ersten Code-Commit, `AGENTS.md` §3.12; Frage 3 und 4 führt [slice-redaction-header-query](../open/slice-redaction-header-query.md)):
 
 1. `$batch` als JSON — **Ausgang:** entschieden, `SPEC-118` Nr. 3: jedes Segment, einmal dekodiert, ohne Beachtung der Schreibweise; jeder JSON-Typ; beide Richtungen, V2 wie V4, auch eine JSON-Fehlerantwort; `unsafe`/`typ`, `failed`, Weiterleitung unverändert, auch bei totem Upstream.
 2. Eigenschaft im Pfad — **Ausgang:** entschieden, `SPEC-118` Nr. 12: Segmente ab dem zweiten, eigene Muster eingeschlossen; jeder String jeder Tiefe (damit sind Hülle `d`, Sammlungen und Fehler-Bodies gedeckt und nicht verworfen), Zahl `nichtstring`, `@`-Mitglieder ausgenommen; `Pfad` in beiden Richtungen; Import liest Property-Pfade nicht (`SPEC-127` Nr. 8 b).
 5. `LH-FA-14.a` — **Ausgang:** eingetragen, im bestätigten Umfang. Ob eine Grenze zusätzlich ins Lastenheft gehört, entscheidet der Architect nicht: offene Entscheidung 1 unten. Der Start hängt nicht daran.
-6. Canary — **Ausgang:** entschieden, `SPEC-041` Nr. 11: Matrix M1 bis M18 mit Soll je Zeile, 591 Zellen, Folgephasen; dieser Slice stellt M1 bis M3 und M6 um, [slice-redaction-header-query](slice-redaction-header-query.md) M8, M9 und die neuen Query-Namen, [slice-redaction-body-links](slice-redaction-body-links.md) M11 bis M13.
+6. Canary — **Ausgang:** entschieden, `SPEC-041` Nr. 11: Matrix M1 bis M18 mit Soll je Zeile, 591 Zellen, Folgephasen; dieser Slice stellt M1 bis M3 und M6 um, [slice-redaction-header-query](../open/slice-redaction-header-query.md) M8, M9 und die neuen Query-Namen, [slice-redaction-body-links](../open/slice-redaction-body-links.md) M11 bis M13.
 
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 

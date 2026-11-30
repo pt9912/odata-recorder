@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle, aus demselben Grund wie beim Vorgänger [slice-redaction-orte](slice-redaction-orte.md).
+**Welle:** ohne Welle, aus demselben Grund wie beim Vorgänger [slice-redaction-orte](../next/slice-redaction-orte.md).
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Beim Aufzeichnen legt der Dienst in Header-Werten, die eine Adresse tragen, und unter den vier neuen Query-Namen keinen Klartext eines gelisteten Geheimnisses mehr ab, und Record und Replay bilden weiter denselben Match-Key.
 
-**Herkunft:** Teil II des Slice A der Härtung. Der fachliche Owner hat A und B vor `Accepted` des Lastenhefts entschieden (User, 2026-11-30, Antwort „a und b, ja“; Grundlage `2026-11-29-redaction-audit` §4.1, §5.1, §5.4, §6). Der Planner hat A vor dem ersten Code-Commit nach dem Vorschlag des Architect geschnitten (`AGENTS.md` §3.14): Teil I ist [slice-redaction-orte](slice-redaction-orte.md), Teil II dieser Slice.
+**Herkunft:** Teil II des Slice A der Härtung. Der fachliche Owner hat A und B vor `Accepted` des Lastenhefts entschieden (User, 2026-11-30, Antwort „a und b, ja“; Grundlage `2026-11-29-redaction-audit` §4.1, §5.1, §5.4, §6). Der Planner hat A vor dem ersten Code-Commit nach dem Vorschlag des Architect geschnitten (`AGENTS.md` §3.14): Teil I ist [slice-redaction-orte](../next/slice-redaction-orte.md), Teil II dieser Slice.
 
 **Die zwei Formen** (Regeln im Einzelnen in der Spezifikation; die Nummern 3 und 4 sind die Zählung von A):
 
@@ -48,11 +48,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die dieser Teil falsch macht (DoD, Punkt 3), und die Canary-Stellen der neuen Query-Namen samt den Matrix-Zellen der Header (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund V-3 (Benutzerangabe und Fragment in `Location`);
-- aus [slice-redaction-orte](slice-redaction-orte.md) §1: die Formen 3 und 4.
+- aus [slice-redaction-orte](../next/slice-redaction-orte.md) §1: die Formen 3 und 4.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- JSON-`$batch` und die Eigenschaft im Pfad (Formen 1 und 2) sowie der Aufbau der Matrix — [slice-redaction-orte](slice-redaction-orte.md); dieser Slice stellt in der Matrix allein das Soll seiner Zellen um.
+- JSON-`$batch` und die Eigenschaft im Pfad (Formen 1 und 2) sowie der Aufbau der Matrix — [slice-redaction-orte](../next/slice-redaction-orte.md); dieser Slice stellt in der Matrix allein das Soll seiner Zellen um.
 - Query-Werte in URLs innerhalb von Strings eines Bodys (Befund F-10) — [slice-redaction-body-links](slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
 - Weitere URL-Header oder eine konfigurierbare Menge — die Menge ist fest (`SPEC-115` Nr. 3, Entscheidung); `REDACT_HEADERS` ersetzt jeden weiteren Header ganz.
 - Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen) und die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung bzw. offen beim User, kein Code.
@@ -120,7 +120,7 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 
 **Voraussetzung des Folge-Slice** (Architect): [slice-redaction-body-links](slice-redaction-body-links.md) setzt voraus, dass die URL-Regel hier als Byte-Leser gebaut wird, den er in Strings eines Bodys streamend nutzt. Baut der Implementer sie anders, nennt er es im Plan und im Bericht (§6, Risiko).
 
-**Schnitt** (Planner, 2026-11-30, vor dem Code): Naht und Aufteilung nach dem Vorschlag des Architect. Der ungeschnittene Plan lag bei *S* = 2785 über der Schnittgrenze (`SPEC-128` Nr. 1); die zwei Teile teilen keinen Produktmechanismus. Reihenfolge: [slice-redaction-orte](slice-redaction-orte.md), dieser, [slice-redaction-body-links](slice-redaction-body-links.md).
+**Schnitt** (Planner, 2026-11-30, vor dem Code): Naht und Aufteilung nach dem Vorschlag des Architect. Der ungeschnittene Plan lag bei *S* = 2785 über der Schnittgrenze (`SPEC-128` Nr. 1); die zwei Teile teilen keinen Produktmechanismus. Reihenfolge: [slice-redaction-orte](../next/slice-redaction-orte.md), dieser, [slice-redaction-body-links](slice-redaction-body-links.md).
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Architect; Testnamen sind Vorgaben, die der Implementer im Plan nachzieht; Orakel und Erwartungen entstehen im Test ohne Code der Redaction):
 
@@ -164,14 +164,14 @@ marke: 1800
 
 `basis` ist der Stand von `main` beim Schnitt. Dieser Slice startet erst nach dem Merge von Teil I, der dieselben Verzeichnisse ändert: der Planner setzt `basis` beim Start auf den dann geltenden Stand von `main` (§4); `schaetzung` und `marke` bleiben. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
 
-**Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay` und `tests/e2e` nennen auch [slice-redaction-orte](slice-redaction-orte.md) (vor diesem Slice in `done/`) und [slice-redaction-body-links](slice-redaction-body-links.md) (startet nach ihm): die drei laufen nacheinander.
+**Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay` und `tests/e2e` nennen auch [slice-redaction-orte](../next/slice-redaction-orte.md) (vor diesem Slice in `done/`) und [slice-redaction-body-links](slice-redaction-body-links.md) (startet nach ihm): die drei laufen nacheinander.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-orte](slice-redaction-orte.md) liegt in `done/` (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nachgezogen, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
+**Start** (`next` → `in-progress`): [slice-redaction-orte](../next/slice-redaction-orte.md) liegt in `done/` (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nachgezogen, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
 
 **Größe:** Marke 1800 Zeilen (Summe aus `git diff --numstat` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1270, keine Schnittfrage).
 
