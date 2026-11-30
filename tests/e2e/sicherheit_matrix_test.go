@@ -268,7 +268,7 @@ func (m *sicherheitMatrix) weitereGrenzen() {
 	m.lege("POST", "/Siebzehn", js, `{"name":"password","value":"`+z("M17", "Name-Wert-Paar")+`"}`, 204, "", "")
 	m.lege("POST", "/Siebzehn", js, `{"daten":"{\"password\":\"`+z("M17", "JSON in einem String")+`\"}"}`, 204, "", "")
 	m.lege("GET", "/Zellen/abc/$value", "", "", 200, "text/plain", z("M17", "$value mit Schlüssel als Segment"))
-	// Das `?` vor `&amp;token=` ist kodiert: hinter einem rohen `?` begänne das `;` der Zeichenreferenz einen Namen (SPEC-115 Nr. 4).
+	// Das `?` vor `&amp;token=` ist kodiert (`%3F`): ohne rohes `?` oder `#` davor beginnt das `;` der Zeichenreferenz keinen Namen (SPEC-115 Nr. 4).
 	m.lege("POST", "/Achtzehn", js, `{"http://h.example/p?access_token=`+z("M18", "URL im Mitgliedsnamen")+`":true,`+
 		`"a":"http://h.example/p?weiter=http%3A%2F%2Fh.example%2F%3Ftoken%3D`+z("M18", "kodierte URL")+`",`+
 		`"b":"http://h.example/p%3Fa=1&amp;token=`+z("M18", "&amp;token=")+`"}`, 204, "", "")
