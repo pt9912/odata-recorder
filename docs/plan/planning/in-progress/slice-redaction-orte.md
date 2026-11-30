@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `LH-FA-14.a` und `LH-FA-01.a` in der Spezifikation · `SPEC-045` und `SPEC-046` (Matrix der Replayfähigkeit, Capture) · `SPEC-118` Nr. 3, 12 (`$batch`, Geheimnis-Pfad) · `SPEC-119`, `SPEC-121` Nr. 5, `SPEC-135` Nr. 7 (Aufrufer) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix).
+**Berührte Spec-Stellen:** `LH-FA-14.a` und `LH-FA-01.a` in der Spezifikation · `SPEC-045` und `SPEC-046` (Matrix der Replayfähigkeit, Capture) · `SPEC-118` Nr. 3, 12 (`$batch`, Geheimnis-Pfad), Nr. 14 (Teile des Pfads) · `SPEC-119`, `SPEC-121` Nr. 5, `SPEC-135` Nr. 7 (Aufrufer) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-redaction-orte)
@@ -40,11 +40,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Die zwei Formen** (Regeln im Einzelnen in der Spezifikation, Vorschlag aus `2026-11-29-redaction-audit` §5.1; die Nummern sind die Zählung von A):
 
 1. **`$batch` als JSON** wird in beiden Richtungen nicht gespeichert, wie ein unbekannter Medientyp (`SPEC-118` Nr. 3).
-2. **Eigenschaft im Pfad.** Nennt ein Pfadsegment ab dem zweiten einen gelisteten JSON-Namen, wird in Anfrage und Antwort jeder String des Bodys geschwärzt und eine Zahl verwirft ihn (`SPEC-118` Nr. 12).
+2. **Eigenschaft im Pfad.** Nennt ein Teil des Pfads ab dem zweiten einen gelisteten JSON-Namen, wird in Anfrage und Antwort jeder String des Bodys geschwärzt und eine Zahl verwirft ihn (`SPEC-118` Nr. 12).
+
+Beide Formen vergleichen die Teile des Pfads nach `SPEC-118` Nr. 14 (mehrfache und trennende Kodierung, `;`-Zusatz, Punkt und Leerzeichen am Ende; Entscheidung des Architect zum Review, F-4). Nicht erfasst und nicht bestätigt: §6, offene Entscheidung 3.
 
 **Match-Key** (`record`, `replay`, Replay-Fallback in `hybrid` gleich, weil beide Seiten denselben Pfad übergeben; `mock` bildet keinen Key und redigiert nicht): ein JSON-`$batch` hat keinen Key; ein Request unter einem Geheimnis-Pfad trifft mit jedem Wert denselben Key (`key_redacted`).
 
-**Folgen im Betrieb:** Ein aufgezeichneter JSON-`$batch` ist nicht abspielbar (`ODR-E5001`), die Weiterleitung bleibt unverändert; Antworten unter einem Geheimnis-Pfad, auch ihre Fehler-Bodies, brauchen `REPLAY_REDACTED_BODIES=true`; trägt eine Navigation oder Aktion ab dem zweiten Segment einen gelisteten Namen, gilt dasselbe, und ein Body mit Zahlen wird dort nicht gespeichert; bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet, und Anfragen mit betroffenen Werten finden alte Aufzeichnungen nicht mehr.
+**Folgen im Betrieb:** Ein aufgezeichneter JSON-`$batch` ist nicht abspielbar (`ODR-E5001`), die Weiterleitung bleibt unverändert; Antworten unter einem Geheimnis-Pfad, auch ihre Fehler-Bodies, brauchen `REPLAY_REDACTED_BODIES=true`; trägt eine Navigation oder Aktion ab dem zweiten Segment einen gelisteten Namen, gilt dasselbe, und ein Body mit Zahlen wird dort nicht gespeichert; ebenso ein Schlüssel als Segment, aus dem nach `SPEC-118` Nr. 14 ein Teil mit gelistetem Namen entsteht; bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet, und Anfragen mit betroffenen Werten finden alte Aufzeichnungen nicht mehr.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
@@ -109,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code) | Vertrag der vier Formen, Matrix des Canary, Grenzen in `LH-FA-14.a` |
+| `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code und nach dem Review) | Vertrag der vier Formen, Matrix des Canary, Grenzen in `LH-FA-14.a`; beim Code ergänzt vom Implementer: `SPEC-041` Nr. 11 c (`$metadata` nennt den Namen als Property, `SPEC-126` Nr. 9 d; vom Architect angenommen, F-3) und die `*Stand:*`-Sätze; nach dem Review: `SPEC-118` Nr. 14, `SPEC-041` Nr. 10 n und 11 d |
 | `src/hexagon/model/redaktor.go`, `redaktor_json.go`, `redaktor_pfad.go` (neu) | update / neu | Geheimnis-Pfad; `$batch` mit JSON-Typ; Feld `Pfad`; `redaktor_text.go` und `redaction.go` unverändert |
 | `src/hexagon/services/record/capture/pipeline.go`, `src/hexagon/services/record/ende.go` | update | `Pfad` in beiden Richtungen (`SPEC-119`, `SPEC-121` Nr. 5); `capture/aufnahme.go` unverändert |
 | `src/hexagon/services/replay/key.go` | update | derselbe `Pfad` wie beim Aufzeichnen (`SPEC-135` Nr. 7) |
@@ -136,12 +138,14 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 | I7 | `$value`-Text im Geheimnis-Pfad wird ganz ersetzt (`/…/secret/pw/$value`); `$count` und `$metadata` unverändert (Nr. 12 b, c) | `TestRedigiereBodyGeheimnisPfadText` | nur der Name vor `$value` zählt; Zählung ersetzt | andere |
 | I8 | Status `applied` nur bei Änderung; zweite Anwendung `none` (`SPEC-118` Nr. 8) | `TestRedigiereBodyGeheimnisPfadWiederholung` | Marker zählt als Änderung | andere |
 | I9 | Record übergibt `Pfad` für Request und Response, Pipeline reicht ihn an den Redaktor (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | `TestAufnahmePfadJeRichtung` (beide Aufrufstellen) | `Pfad` nur bei Response; Pipeline lässt ihn weg | andere |
-| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` | `TestReplayPfadWieRecord` (Rundlauf im Paket `integration`), `TestReplayPfadGeheimnisUndBatch` (Paket `replay`) | `Pfad` in `key.go` leer | andere |
+| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` (derselbe Dienst) | `TestReplayPfadWieRecord` (Rundlauf im Paket `integration`), `TestReplayPfadGeheimnisUndBatch` (Paket `replay`); den unveränderten Pfad im Replay-Fallback von `hybrid` fängt `TestM4/Replay-Fallback` | `Pfad` in `key.go` leer; veränderter Pfad im Replay-Fallback | andere |
 | I11 | Ein JSON-`$batch` wird unverändert weitergeleitet; der Exchange ist `failed`, auch bei totem Upstream (`ODR-E4001`) (`SPEC-118` Nr. 3) | `TestRecordBatchJSONWeiterleitung` | Weiterleitung hängt an der Aufnahme | andere |
 | I12 | Matrix: Zellenzahlen als Literale je Soll, Namensmengen gleich den wirksamen Listen, Q zuzüglich der vier noch nicht gelieferten Namen als Literal (`SPEC-041` Nr. 11 a, b) | `TestSicherheitMatrix` (Zählteil) | eine Zeile oder ein Name fehlt | andere |
 | I13 | Matrix: jede Zelle hat ihr Soll am Binary; Spurwerte je Austausch und Klartext-Zellen anwesend (`SPEC-041` Nr. 11 b, c) | `TestSicherheitMatrix` | Redaction einer Zeile entfernt; Klartext-Zelle nicht gesendet | andere |
-| I14 | Matrix: nach Import, Workspace, Snapshot und Replay steht kein Wert *geschwärzt* oder *verworfen* in Artefakten und Antworten (`SPEC-041` Nr. 11 d) | `TestSicherheitMatrix` (Folgephasen) | Kontrollen der Phasen; Phase ausgelassen | andere |
+| I14 | Matrix: nach Import, Workspace, Snapshot und Replay steht kein Wert *geschwärzt* oder *verworfen* in Artefakten und Antworten; Kontrolle des Imports über `entity_count` (`SPEC-041` Nr. 11 d) | `TestSicherheitMatrix` (Folgephasen) | Kontrollen der Phasen; Phase ausgelassen; Import meldet Erfolg und übernimmt die Entity nicht | andere |
 | I15 | Akzeptiert: Navigation oder Aktion mit gelistetem Namen ab dem zweiten Segment wird mitgeschwärzt, Zahlen verwerfen den Body (Grund: der Pfad allein unterscheidet sie nicht von der Eigenschaft; Folge: nur mit `REPLAY_REDACTED_BODIES` oder nicht abspielbar; Maß: jede solche Navigation) | benanntes Negativ (`SPEC-118` Nr. 12, Entscheidung) | — | andere |
+| I16 | Teile des Pfads (`SPEC-118` Nr. 14 a bis e) gelten für `$batch` und Geheimnis-Pfad gleich | `TestRedigiereBodyBatchJSON`, `TestRedigiereBodyGeheimnisPfad` und ein Erzeuger über das Alphabet (Auftrag A2) | je Buchstabe eine, Liste in A2 | andere |
+| I17 | `Pfad` der Antwort gilt für jeden Status mit Body (`SPEC-118` Nr. 3 und 12, `SPEC-121` Nr. 5; F-1) | `TestAufnahmePfadJeRichtung` (Schleife über Status, Auftrag A1) | `Pfad` nur unter 400; nur 2xx; nur 200 | andere |
 
 **Gesehen** (Implementer, `AGENTS.md` §3.10; je Mutation ein Lauf von `go test -count=1` in einem Container ohne Netz auf einer Kopie des Arbeitsbaums; kein Fänger ist vom Zufall oder von der Reihenfolge der Goroutinen abhängig, der Slice sagt nichts über Nebenläufigkeit zu):
 
@@ -167,7 +171,22 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 **Akzeptierte Negative** (Implementer):
 
 - *Prüfgrenze der unbeschränkten Mengen* (Segmentformen, Formen eines JSON-Werts). Grund: beide Grammatiken sind unbeschränkt; geführt sind die Zählungen oben, Bäume bis drei Ebenen. Folge: ein Fehler, der erst bei tieferer Verschachtelung unter `@` oder bei einer anderen Segmentform auftritt, bleibt grün.
-- *Kontrolle „der Import trägt die Entity"* (`SPEC-041` Nr. 11 d). Der Test verlangt den Erfolg des Imports und den Spurwert der Entity in einer Antwort oder Datei; die aufgezeichnete Antwort trägt ihn ohnehin. Grund: der Wortlaut nennt „Antwort oder Datei", und die Baseline liest keine Operation der Folgephasen aus. Folge: ein Import, der Erfolg meldet und keine Entity übernimmt, bleibt hier grün. Maß: 1 der 3 Kontrollen der Phasen.
+- *Matrix: geschwärzt gegen verworfen und Ankunft je Zelle* (Review F-6; Text und Maß in `SPEC-041` Nr. 10 n). Grund: die Zusage ist die Abwesenheit des Werts; den Unterschied fangen die Unit-Tests (I4, I5). Folge: eine Redaction, die verwirft statt zu schwärzen, und eine nicht mehr gesendete Zelle dieser zwei Soll bleiben in der Matrix grün.
+- *Zeile von `make test-security` in `harness/README.md`* (Review F-7): bleibt auf Stichworte gekürzt. Grund: die Zelle ist durch das Gate begrenzt, die Zusagen trägt `SPEC-041`, auf den die Zeile zeigt. Folge: die Zeile allein nennt nicht jede Zusage.
+- *Modus `hybrid` ohne eigenen Fall mit Geheimnis-Pfad* (I10, Review F-2). Grund: `hybrid` ruft denselben Dienst, den unveränderten Pfad fängt `TestM4/Replay-Fallback`. Folge: ein Weg in `hybrid`, der allein den Pfad eines Geheimnisses oder eines `$batch` anders übergäbe, bliebe grün. Maß: 0 von 2 Formen in `hybrid` mit eigenem Fall.
+
+**Fix-Runde nach dem Review** (Architect, 2026-11-30, `2026-11-30-slice-redaction-orte-review`; einmalig). Ausgänge: F-1 an den Implementer (A1); F-2 im Plan nachgezogen (I10, Negativ oben); F-3 angenommen, Zeile in der Tabelle oben; F-4 im Vertrag erfasst (`SPEC-118` Nr. 14, A2), der Rest ist offene Entscheidung 3 in §6; F-5 Vertrag berichtigt (`SPEC-041` Nr. 11 d, A3); F-6 und F-7 ohne Code, Negative oben.
+
+- **A1 (F-1).** `TestAufnahmePfadJeRichtung` führt die Antwort als Schleife über die Status 200, 201, 299, 300, 399, 400, 401, 404, 499, 500, 599, je mit Geheimnis-Pfad und `$batch`: der Wert wird geschwärzt bzw. der Body verworfen. Mutationen, je für sich rot: `Pfad` der Antwort nur bei Status unter 400; nur bei 2xx; nur bei 200.
+- **A2 (F-4, `SPEC-118` Nr. 14).** Eine Funktion in `redaktor_pfad.go` für beide Regeln; Kopfkommentar, `*Stand:*`-Sätze (`SPEC-118` Nr. 3, 12, 14, `LH-FA-14.a`) und die Zählungen oben nachziehen.
+  - Umziehende Fälle: `%2524batch`, `a%2F$batch`, `$batch()`, `$batch(1)` treffen jetzt; `%2570assword`, `a%2Fpassword`, `password ` (mit Leerzeichen), `password;v=1` treffen jetzt. Ein Segment mit `%2F` trägt zwei Teile: `/a%2Fpassword` trifft auch an erster Stelle.
+  - Neu treffend: `$batch;jsessionid=1`, `$batch%2F`, `x%2F$batch`, `$batch%20`, `$batch.`, `password.`, `password%20`, `password%00`, `password.;x`, `x%5Cpassword`, `Users(1)%2Fpassword`, `pass%2577ord`, `/./password`, `/it's/x%2Fpassword`, `/Users(1)/%2570assword/$value` (Text).
+  - Weiter nicht treffend: `password.x`, `NS.password`, `%252570assword`, `%252524batch`, `%20password`, `Files('a%2Fpassword')`, `Products('x%2F$batch')`.
+  - Fänger der Klasse (`AGENTS.md` §3.17): Erzeuger über die Symbole `password` bzw. `$batch`, `a`, `/`, `%2F`, `%252F`, `\`, `'`, `(`, `)`, `;`, `.`, `%20`, Orakel ohne Code der Redaction, Länge als genannte Prüfgrenze.
+  - Mutationen, je für sich rot: nur ein Dekodier-Durchgang; nach dem Dekodieren nicht an `/` geteilt; nicht an `\` geteilt; Hochkommas beim Teilen ignoriert; Hochkomma-Zustand läuft ins nächste Segment; `;` schneidet nicht; am Ende nicht gekürzt; nur Leerzeichen gekürzt (`.` bleibt); Steuerbytes bleiben; auch am Anfang gekürzt; gekürzt vor dem Schneiden an `(` und `;`; Leere an der Vergleichsform statt am Teil entschieden; Vergleichsform nur in der Geheimnis-Regel; nur in der `$batch`-Regel; `$batch` ohne Schnitt an `(`.
+  - Handbuch: die Absätze *Eigenschaft im Pfad* (womit verglichen wird) und *`$batch` als JSON* nachziehen; unter *Nicht geschwärzt werden außerdem* den qualifizierten Namen und die Statusadresse eines asynchronen `$batch` nennen, ohne Kennung und ohne sie als zugesagt darzustellen; `make handbuch-check`.
+- **A3 (F-5).** Die Folgephasen der Matrix prüfen `entity_count` der Import-Antwort gegen ein Literal; die Prüfung des Spurwerts nach dem Replay entfällt, ebenso im *Stand* von `SPEC-041` der Satz zu `entity_count`. Mutation: der Import meldet Erfolg und übernimmt die Entity der Collection nicht, rot aus diesem Grund. `make test-security`.
+- Danach: `make gates`, Messung der Größe neu, die Mutationen in *Gesehen* nachtragen.
 
 **Am Binary** (Implementer, Wegwerfprobe außerhalb des Repos wie das Audit, eigener Upstream auf der Loopback, nicht eingecheckt): 14 Fälle mit 20 Canary-Werten der Formen 1 und 2, mit `SERVICE_ODATA_VERSION` 4.0 und 2.0. Das Binary vom Stand auf `main` vor diesem Slice hielt in `DATA_DIR`, `stdout` und `stderr` 16 Werte, die weg sein sollen, das neue keinen; die Klartext-Werte (erstes Segment, nicht gelisteter Name) stehen bei beiden.
 
@@ -241,6 +260,7 @@ dasteht.
 
 1. **Lastenheft.** `LH-QA-04` sagt „Konfigurierte Geheimnisse dürfen nicht in persistenten Recordings … erscheinen“. Dasselbe Passwort in Pfad, `$filter` oder Freitext steht nach der bestätigten Grenze im Klartext; die Spezifikation kann das Lastenheft nicht verengen. Soll `LH-FA-14` (Out-of-Scope) oder `LH-QA-04` einen Satz dazu bekommen, solange das Lastenheft `Draft` ist? Vorschlag des Architect: ein Satz in `LH-FA-14` Out-of-Scope („Werte in Pfad und Schlüssel, in `$filter`, in Freitext und unter nicht konfigurierten Namen“). — **Ausgang:** entschieden (User, 2026-11-30): ja; Lastenheft 0.12.0, `LH-FA-14` Out-of-Scope mit allen bestätigten Grenzen und Bezugnahme bei `LH-QA-04`.
 2. **Neue Klartext-Fälle der Textregel** (URL in einer URL kodiert, URL in einem Mitgliedsnamen, Benutzerangabe mit unkodiertem Trennzeichen oder über der Grenze): die Matrix dieses Slice führt die ersten zwei in M18. — **Ausgang:** entschieden (User, 2026-11-30): anerkannt, `LH-FA-14.a`; M18 nennt sie als bestätigte Grenze, die Zahl der Zellen bleibt.
+3. **Rest der Pfadschreibweisen** (Review F-4; `LH-FA-14`, `LH-QA-04`; Frage an den User): Bleiben diese drei Fälle Klartext-Grenzen im *Out-of-Scope* von `LH-FA-14`, oder werden sie gehärtet? (a) ein qualifizierter Name im Pfad (`/Users(1)/NS.password`); (b) die JSON-Antwort eines asynchronen `$batch` unter einer Statusadresse ohne den Teil `$batch`; (c) Schreibweisen, die erst der Dienst als `$batch` oder gelisteten Namen deutet und die `SPEC-118` Nr. 14 nicht erfasst. Vorschlag des Architect: Grenze, alle drei. Der Satz „unter Namen, die keine Redaktionsregel nennt" lässt sich darauf lesen, ist dafür aber nicht bestätigt; die Spezifikation führt sie als *Ungeprüft* und nicht bestätigt. — **Ausgang:** offen; **Adresse:** der User. Die Fix-Runde hängt nicht daran, die Closure nennt den Stand.
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -253,8 +273,8 @@ dasteht.
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
-| `$batch` als JSON verwerfen | kein `Content-Type`: `typ` (`SPEC-118` Nr. 3); `Pfad` leer: keine Regel (`SPEC-118` Eingang `Pfad`) | leerer Body: `none` (`SPEC-118` Nr. 2, 3) | Segment `batch`, `$batchx`: keine Regel; anderer Typ: wie bisher (`SPEC-118` Nr. 3) | `SPEC-118` Nr. 7 (`eingabe`) und Nr. 9; Upstream tot: `SPEC-118` Nr. 3 | `SPEC-118` Nr. 8 |
-| Body unter Geheimnis-Pfad schwärzen | kein Segment ab dem zweiten: keine Regel (`SPEC-118` Nr. 12) | leere Segmente zählen nicht (Nr. 12); leerer String: Änderung wie Nr. 5; leerer Body: Nr. 2 | nicht gelisteter Name, ungültiges `%XX`, `$`-Segment (Nr. 12) | `SPEC-118` Nr. 7, 9 | `SPEC-118` Nr. 8 |
+| `$batch` als JSON verwerfen | kein `Content-Type`: `typ` (`SPEC-118` Nr. 3); `Pfad` leer: keine Regel (`SPEC-118` Eingang `Pfad`) | leerer Body: `none` (`SPEC-118` Nr. 2, 3) | Teil `batch`, `$batchx`: keine Regel; anderer Typ: wie bisher (`SPEC-118` Nr. 3); andere Schreibweisen: Nr. 14 | `SPEC-118` Nr. 7 (`eingabe`) und Nr. 9; Upstream tot: `SPEC-118` Nr. 3 | `SPEC-118` Nr. 8 |
+| Body unter Geheimnis-Pfad schwärzen | kein Teil ab dem zweiten: keine Regel (`SPEC-118` Nr. 12) | leere Teile zählen nicht (Nr. 14 d), leere Vergleichsform trifft nie (Nr. 12); leerer String: Änderung wie Nr. 5; leerer Body: Nr. 2 | nicht gelisteter Name, `$`-Teil (Nr. 12); ungültiges `%XX`, qualifizierter Name, `;`, Hochkomma (Nr. 14) | `SPEC-118` Nr. 7, 9 | `SPEC-118` Nr. 8 |
 | Match-Key beim Abspielen bilden | Request ohne Body: `SPEC-135` Nr. 7 a | leerer Body: `SPEC-116` Nr. 6 | nicht redigierbarer Body (`$batch`, Zahl im Geheimnis-Pfad): `ODR-E5001` (`SPEC-135` Nr. 7 c) | Kontextfehler ohne Code (`SPEC-135` Nr. 7 c) | `SPEC-116` Nr. 8 (Idempotenz) |
 
 **Zusatztabelle** (Paare von Verstößen und Modi):
@@ -267,7 +287,7 @@ dasteht.
 | `record` | Formen 1 und 2 (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | I9, I11, Matrix |
 | `replay` | gleicher Key (`SPEC-135` Nr. 7) | I10, I14 |
 | `mock` | gilt nicht: kein Match-Key, Geschriebenes wird nicht redigiert (`SPEC-053`) | akzeptiertes Negativ (Entscheidung des Owners) |
-| `hybrid` | Replay-Fallback wie `replay`; der Upstream-Fallback speichert nichts | I10 (gemeinsamer Aufruf; am Modus `hybrid` ohne eigenen Fall: akzeptiert, derselbe Dienst) |
+| `hybrid` | Replay-Fallback wie `replay`; der Upstream-Fallback speichert nichts | I10 (`TestM4/Replay-Fallback` für den Pfad; Geheimnis-Pfad in `hybrid`: Negativ in §3) |
 
 ## 7. Closure-Notiz
 
