@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -40,8 +41,8 @@ const folgeCSDL = `<?xml version="1.0" encoding="utf-8"?>
 </edmx:Edmx>
 `
 
-// folgeDienst liefert $metadata und je Anfrage den Body, den seite nennt.
-func folgeDienst(t *testing.T, seite func(basis string, r *http.Request) string) *httptest.Server {
+// folgeDienst liefert $metadata und je Anfrage den Body, den seite nennt; seite darf Header der Antwort setzen.
+func folgeDienst(t *testing.T, seite func(basis string, r *http.Request, h http.Header) string) *httptest.Server {
 	t.Helper()
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,8 +52,8 @@ func folgeDienst(t *testing.T, seite func(basis string, r *http.Request) string)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"@odata.context":"`+srv.URL+`/odata/$metadata#`+strings.TrimPrefix(r.URL.Path, "/odata/")+`",`+
-			seite(srv.URL, r)+`}`)
+		_, _ = io.WriteString(w, `{"@odata.context":"`+srv.URL+`/odata/$metadata#`+r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]+`",`+
+			seite(srv.URL, r, w.Header())+`}`)
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -104,16 +105,25 @@ func berichtLinks(t *testing.T, report string) (status string, enden []string) {
 	return "", nil
 }
 
-// TestRundlaufLinkOhneTreffer (SPEC-118 Nr. 13 *Folge im Betrieb*, LH-FA-14.a): ändert die URL-Regel die Query eines Links
-// über SPEC-115 Nr. 4 hinaus, ist die Anfrage zum ausgelieferten Link ODR-E5001, die Kette endet im Import `seite_fehlt`, und
-// der Wert der Folgeanfrage steht in DATA_DIR. Die übrigen Fälle treffen.
+// kopfAdressen sind die Header der Antwort mit Adresse, je mit dem Text davor und dahinter.
+var kopfAdressen = map[string][2]string{"Location": {}, "Content-Location": {}, "Link": {"<", `>; rel="next"`},
+	"Refresh": {"0; url=", ""}, "OData-EntityId": {}, "OData-Location": {}}
+
+// TestRundlaufLinkOhneTreffer (SPEC-115 Nr. 3 und SPEC-118 Nr. 13 *Folge im Betrieb*, LH-FA-14.a): ändert die URL-Regel den
+// Pfad eines Links oder seine Query über SPEC-115 Nr. 4 hinaus, ist die Anfrage zur ausgelieferten Adresse ODR-E5001, aus dem
+// Body wie aus jedem Header mit Adresse, die Kette des Body-Links endet im Import `seite_fehlt`, und der Wert der Folgeanfrage
+// steht in DATA_DIR. Die übrigen Fälle treffen.
 func TestRundlaufLinkOhneTreffer(t *testing.T) {
 	faelle := []struct {
 		name, query, angabe string
 		trifft              bool
 		status, ende        string
-		bleibt              string
+		bleibt, pfad        string
 	}{
+		{name: "gelisteter Name hinter & im Pfad", pfad: "/Kunden('M&Code=5')", query: "$skiptoken=1", status: "partial", ende: "seite_fehlt"},
+		{name: "Benutzerangabe im Pfad", pfad: "//Nutzer('a@b.example')", query: "$skiptoken=1", status: "partial", ende: "seite_fehlt"},
+		{name: "anderer Name im Pfad", pfad: "/Kunden('M&Land=5')", query: "$skiptoken=1&token=S3CR3T-L", trifft: true,
+			status: "partial", ende: "seite_nicht_lesbar"},
 		{name: "Benutzerangabe in der Query", query: "$skiptoken=1&cb=//S3CR3T-U@h.example", status: "partial", ende: "seite_fehlt", bleibt: "S3CR3T-U"},
 		{name: "Filter in der Form einer Benutzerangabe", query: "$filter=Url%20eq%20'http://a.example'%20or%20Ziel%20eq%20'x@y.example'",
 			status: "partial", ende: "seite_fehlt"},
@@ -130,11 +140,14 @@ func TestRundlaufLinkOhneTreffer(t *testing.T) {
 	for _, f := range faelle {
 		t.Run(f.name, func(t *testing.T) {
 			ctx := context.Background()
-			srv := folgeDienst(t, func(basis string, r *http.Request) string {
+			srv := folgeDienst(t, func(basis string, r *http.Request, h http.Header) string {
 				if r.URL.RawQuery != "" {
 					return `"value":[{"Url":"b"}]`
 				}
-				link := strings.Replace(basis, "http://", "http://"+f.angabe, 1) + "/odata/Links?" + f.query
+				link := strings.Replace(basis, "http://", "http://"+f.angabe, 1) + "/odata" + f.pfad + "/Links?" + f.query
+				for name, um := range kopfAdressen {
+					h.Set(name, um[0]+link+um[1])
+				}
 				return `"value":[{"Url":"a"}],"@odata.nextLink":"` + link + `"`
 			})
 			dir := t.TempDir()
@@ -169,7 +182,7 @@ func TestRundlaufLinkOhneTreffer(t *testing.T) {
 					t.Errorf("%s steht nicht in DATA_DIR", f.bleibt)
 				}
 			}
-			rep := hochgefahren(ctx, t, konfig(t, "replay", dir, srv.URL+"/odata", "REPLAY_REDACTED_BODIES=true"))
+			rep := hochgefahren(ctx, t, konfig(t, "replay", dir, srv.URL+"/odata", "REPLAY_REDACTED_BODIES=true", "REPLAY_STRATEGY=first"))
 			pc := neuerClient(t, rep.Adresse())
 			z := map[string]string{"X-Recorder-Workspace": ws.ID, "X-Recorder-Recording-Session": sitzung, "X-Recorder-Replay-Session": "rep-folge"}
 			w := pc.hole(anfrage{"/odata/Links", acceptJSON}, z)
@@ -180,19 +193,26 @@ func TestRundlaufLinkOhneTreffer(t *testing.T) {
 			if _, err := url.Parse(ausgeliefert); err != nil || ausgeliefert == original {
 				t.Fatalf("ausgelieferter Link %q (%v), original %q", ausgeliefert, err, original)
 			}
-			folge := pc.hole(folgeAnfrage(t, ausgeliefert), z)
-			switch {
-			case f.trifft && folge.status != 200:
-				t.Errorf("Link %q: %d %s", ausgeliefert, folge.status, folge.body)
-			case !f.trifft && (folge.status != 404 || odrCode(folge.body) != "ODR-E5001"):
-				t.Errorf("Link %q: %d %s, erwartet ODR-E5001", ausgeliefert, folge.status, folge.body)
+			ziele := map[string]string{"Body": ausgeliefert}
+			for name, um := range kopfAdressen {
+				ziele[name] = strings.TrimSuffix(strings.TrimPrefix(w.header.Get(name), um[0]), um[1])
+			}
+			for ort, ziel := range ziele {
+				folge := pc.hole(folgeAnfrage(t, ziel), z)
+				switch {
+				case f.trifft && folge.status != 200:
+					t.Errorf("%s %q: %d %s", ort, ziel, folge.status, folge.body)
+				case !f.trifft && (folge.status != 404 || odrCode(folge.body) != "ODR-E5001"):
+					t.Errorf("%s %q: %d %s, erwartet ODR-E5001", ort, ziel, folge.status, folge.body)
+				}
 			}
 		})
 	}
 }
 
-// mockLinks zählt die Entities, die der Mock unter /odata/Links aus der Baseline liefert.
-func mockLinks(ctx context.Context, t *testing.T, dir, baseline string) int {
+// mockLinks zählt die Entities, die der Mock unter /odata/Links aus der Baseline liefert; liefert er einen Fehler, nennt
+// code ihn.
+func mockLinks(ctx context.Context, t *testing.T, dir, baseline string) (n int, code string) {
 	t.Helper()
 	mock := hochgefahren(ctx, t, konfig(t, "mock", dir, "", "PUBLIC_BASE_URL=http://mock.example"))
 	ws, err := mock.Workspaces().Create(ctx, baseline, "")
@@ -203,10 +223,13 @@ func mockLinks(ctx context.Context, t *testing.T, dir, baseline string) int {
 	var s struct {
 		Value []map[string]any `json:"value"`
 	}
-	if err := json.Unmarshal(w.body, &s); w.status != 200 || err != nil {
+	if w.status != 200 {
+		return 0, odrCode(w.body)
+	}
+	if err := json.Unmarshal(w.body, &s); err != nil {
 		t.Fatalf("Mock: %d %s (%v)", w.status, w.body, err)
 	}
-	return len(s.Value)
+	return len(s.Value), ""
 }
 
 // linkEntity ist eine Entity, deren Schlüssel eine URL mit dem Parameter ist.
@@ -216,7 +239,9 @@ func linkEntity(parameter, ziel string) string {
 
 // TestImportSchluesselImGeschwaerztenTeil (LH-FA-14.a *Redaction und Import*): zwei Entities, deren Schlüssel sich allein im
 // geschwärzten Teil unterscheiden, sind im Import dieselbe: mit verschiedenen Werten scheitert er (ODR-E6101), mit gleichen
-// bleibt eine, auf einer Seite wie auf zwei. Unter einem nicht gelisteten Namen bleiben beide.
+// bleibt eine, auf einer Seite wie auf zwei. Unter einem nicht gelisteten Namen bleiben beide. Nennt die erste Seite
+// `@odata.count` 2 und bleibt eine, ist die Collection `partial` (`anzahl_abweichend`) und der Mock antwortet ODR-E6003;
+// sonst ist sie `complete`.
 func TestImportSchluesselImGeschwaerztenTeil(t *testing.T) {
 	faelle := []struct {
 		name, parameter, ziel1, ziel2 string
@@ -227,16 +252,20 @@ func TestImportSchluesselImGeschwaerztenTeil(t *testing.T) {
 		{"nicht gelistet", "land", "eins", "zwei", 2},
 	}
 	for _, f := range faelle {
-		for _, seiten := range []int{1, 2} {
-			t.Run(f.name+"/"+strings.Repeat("S", seiten), func(t *testing.T) {
+		for _, lauf := range []struct {
+			seiten int
+			anzahl string
+		}{{1, ""}, {2, ""}, {1, `"@odata.count":2,`}, {2, `"@odata.count":2,`}} {
+			seiten := lauf.seiten
+			t.Run(f.name+"/"+strings.Repeat("S", seiten)+lauf.anzahl, func(t *testing.T) {
 				ctx := context.Background()
 				eins, zwei := linkEntity(f.parameter+"=DE", f.ziel1), linkEntity(f.parameter+"=FR", f.ziel2)
-				srv := folgeDienst(t, func(basis string, r *http.Request) string {
+				srv := folgeDienst(t, func(basis string, r *http.Request, _ http.Header) string {
 					switch {
 					case seiten == 1:
-						return `"value":[` + eins + `,` + zwei + `]`
+						return lauf.anzahl + `"value":[` + eins + `,` + zwei + `]`
 					case r.URL.RawQuery == "":
-						return `"value":[` + eins + `],"@odata.nextLink":"` + basis + `/odata/Links?$skiptoken=1"`
+						return lauf.anzahl + `"value":[` + eins + `],"@odata.nextLink":"` + basis + `/odata/Links?$skiptoken=1"`
 					default:
 						return `"value":[` + zwei + `]`
 					}
@@ -267,11 +296,18 @@ func TestImportSchluesselImGeschwaerztenTeil(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Import: %v", err)
 				}
+				status, ende, anzahl, code := "complete", "proven", f.entities, ""
+				if lauf.anzahl != "" && f.entities == 1 {
+					status, ende, anzahl, code = "partial", "anzahl_abweichend", 0, "ODR-E6003"
+				}
+				if s, e := berichtLinks(t, erg.Import.ReportJSON); s != status || !slices.Equal(e, []string{ende}) {
+					t.Errorf("Coverage %s %v, erwartet %s %s", s, e, status, ende)
+				}
 				if err := rec.Herunterfahren(ctx); err != nil {
 					t.Fatalf("Herunterfahren(record): %v", err)
 				}
-				if n := mockLinks(ctx, t, dir, erg.Import.BaselineSnapshotID); n != f.entities {
-					t.Errorf("%d Entities, erwartet %d", n, f.entities)
+				if n, c := mockLinks(ctx, t, dir, erg.Import.BaselineSnapshotID); n != anzahl || c != code {
+					t.Errorf("Mock: %d Entities, %q, erwartet %d, %q", n, c, anzahl, code)
 				}
 			})
 		}
@@ -282,7 +318,7 @@ func TestImportSchluesselImGeschwaerztenTeil(t *testing.T) {
 // Session, importiert die andere Session; die eigene scheitert (ODR-E6101).
 func TestImportEigeneSession(t *testing.T) {
 	ctx := context.Background()
-	srv := folgeDienst(t, func(_ string, r *http.Request) string {
+	srv := folgeDienst(t, func(_ string, r *http.Request, _ http.Header) string {
 		if r.URL.Path == "/odata/Links" {
 			return `"value":[` + linkEntity("code=DE", "eins") + `,` + linkEntity("code=FR", "zwei") + `]`
 		}
@@ -315,5 +351,64 @@ func TestImportEigeneSession(t *testing.T) {
 	var fe *inbound.Fehler
 	if !errors.As(err, &fe) || fe.Code != model.CodeE6101 {
 		t.Errorf("eigene Session: %v, erwartet ODR-E6101", err)
+	}
+}
+
+// leerraumAdressen sind Adressen mit Leerraum am Namen, roh (die ersten fünf) und kodiert; je Form ein Wert `<ort><Nummer>`.
+func leerraumAdressen(ort string) (werte, marker []string) {
+	for i, f := range []string{"a=1&password =", "a=1& token=", "? access_token=", "a=1&token\t=", "a=1&\ntoken=",
+		"access_token%20=", "+token=", "%20token="} {
+		marker = append(marker, ort+strconv.Itoa(i))
+		werte = append(werte, "http://h.example/p?"+f+marker[i])
+	}
+	return werte, marker
+}
+
+// TestKlartextLeerraumAmNamen (LH-QA-04, SPEC-115 *Ungeprüft*): steht am Namen Leerraum, bleibt der Wert in DATA_DIR im
+// Klartext: roh und kodiert im Body von Anfrage und Antwort und im Text von `$value`, kodiert in `raw_query` und in
+// `Location`. Ohne Leerraum wird er ersetzt. Das hält das geltende Verhalten fest und ist keine Zusage.
+func TestKlartextLeerraumAmNamen(t *testing.T) {
+	ctx := context.Background()
+	antwortWerte, erwartet := leerraumAdressen("KL-A")
+	anfrageWerte, anfrageMarker := leerraumAdressen("KL-R")
+	textWerte, textMarker := leerraumAdressen("KL-V")
+	erwartet = append(append(erwartet, anfrageMarker...), textMarker...)
+	erwartet = append(erwartet, "KL-Q0", "KL-Q1", "KL-Q2", "KL-H0", "KL-H1")
+	alsJSON := func(werte []string) string {
+		b, err := json.Marshal(append(werte, "http://h.example/p?token=KL-KONTROLLE"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return `{"v":` + string(b) + `}`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/$value") {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			_, _ = io.WriteString(w, strings.Join(textWerte, " "))
+			return
+		}
+		w.Header().Set("Location", "http://h.example/p?access_token%20=KL-H0&+token=KL-H1")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, alsJSON(antwortWerte))
+	}))
+	t.Cleanup(srv.Close)
+	dir := t.TempDir()
+	rec := hochgefahren(ctx, t, konfig(t, "record", dir, srv.URL+"/odata"))
+	rc := neuerClient(t, rec.Adresse())
+	rc.sende(http.MethodPost, "/odata/Links?access_token%20=KL-Q0&+token=KL-Q1&%20token=KL-Q2&token=KL-KONTROLLE",
+		alsJSON(anfrageWerte), "", nil)
+	rc.hole(anfrage{"/odata/Links('a')/Url/$value", acceptText}, nil)
+	if err := rec.Herunterfahren(ctx); err != nil {
+		t.Fatalf("Herunterfahren: %v", err)
+	}
+	_, funde := durchsuche(t, dir, append(erwartet, "KL-KONTROLLE"))
+	var da []string
+	for _, f := range funde {
+		da = append(da, f.geheimnis)
+	}
+	slices.Sort(da)
+	slices.Sort(erwartet)
+	if da = slices.Compact(da); !slices.Equal(da, erwartet) {
+		t.Errorf("in DATA_DIR: %v, erwartet %v", da, erwartet)
 	}
 }
