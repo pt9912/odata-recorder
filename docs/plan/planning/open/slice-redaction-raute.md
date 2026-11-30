@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-136` Nr. 3, 4 b, c, i, j, Nr. 8 und *Ungeprüft* · `SPEC-067` (`ODR-E5006`) · `SPEC-120` Nr. 2 · `SPEC-121` Nr. 2c und `SPEC-135` Nr. 7d (rohes `#` im Pfad) · `SPEC-294` Nr. 2 und 5 (Span, Zähler).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-redaction-raute)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
