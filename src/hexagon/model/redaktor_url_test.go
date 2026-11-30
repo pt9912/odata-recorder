@@ -336,16 +336,16 @@ func TestURLRegelParameter(t *testing.T) {
 	urlZaehle(t, n, melder)
 }
 
-// urlZaehle hält die Zahl der geführten Texte gegen die Mengen: 2 Parameter-Mengen × (9 und 11 Zeichen bis urlPrueflaenge,
-// 10 und 11 Bausteine bis urlPrueflaenge-1).
+// urlZaehle hält die Zahl der geführten Texte gegen die Mengen (2 Parameter-Mengen × (9 und 11 Zeichen bis urlPrueflaenge,
+// 10 und 11 Bausteine bis urlPrueflaenge-1)) und gegen die feste Zahl urlPrueftexte der Bau-Variante.
 func urlZaehle(t *testing.T, n int, melder *urlMelder) {
 	t.Helper()
 	l := urlPrueflaenge
 	if soll := 2 * (urlAnzahl(9, l) + urlAnzahl(11, l) + urlAnzahl(10, l-1) + urlAnzahl(11, l-1)); n != soll {
 		t.Errorf("%d Texte geführt, erwartet %d", n, soll)
 	}
-	if l == 7 && n != 59753112 {
-		t.Errorf("%d Texte bei Länge 7, erwartet 59753112", n)
+	if n != urlPrueftexte {
+		t.Errorf("%d Texte bei Länge %d geführt, erwartet %d", n, l, urlPrueftexte)
 	}
 	if melder.n > 10 {
 		t.Errorf("%d Fehler insgesamt", melder.n)
@@ -365,11 +365,14 @@ func TestURLRegelBenutzerangabe(t *testing.T) {
 		{"//a@/b@c", "///c", true},
 		{"file:///x@y/z", "file:///y/z", true},
 		{"?x//u@y=v", "?x//y=v", true},
+		{"//u&token=a/b@c&d", "//" + m + "&d", true},
 	}
 	urlFaelle(t, p, false, beispiele)
+	// Keine Zeile trägt einen Begrenzer: im Profil eingebettet gilt dasselbe Ergebnis.
+	urlFaelle(t, p, true, beispiele)
 	urlFaelle(t, []string{"password", "token", "a@b"}, false, []urlFall{{"//h&a@b=v", "//b=" + m, true}})
-	if len(beispiele)+1 != 9 {
-		t.Errorf("%d Beispiele, Nr. 8 f führt 9", len(beispiele)+1)
+	if len(beispiele)+1 != 10 {
+		t.Errorf("%d Beispiele, Nr. 8 f führt 10", len(beispiele)+1)
 	}
 	faelle := []urlFall{
 		{"http://u:pw@h/p", "http://h/p", true},
@@ -402,7 +405,6 @@ func TestURLRegelBenutzerangabe(t *testing.T) {
 		// Ein `/` oder `?` in einem Wert beendet die Autorität nicht: sie reicht über den Wert hinweg.
 		{"//u&token=a/b@c&d@e", "//e", true},
 		{"//u&token=a?b@c&d@e", "//e", true},
-		{"//u&token=a/b@c&d", "//" + m + "&d", true},
 		{"//u&token=a/b&d@e", "//e", true},
 		{"//u&token=a/b", "//u&token=" + m, true},
 		{"//&token=/&@", "//", true},
@@ -411,9 +413,32 @@ func TestURLRegelBenutzerangabe(t *testing.T) {
 		{"//u&token=" + m + "@h", "//" + m, true},
 		{"//u&token=@h", "//" + m, true},
 		{"//u@h&token=" + m, "//h&token=" + m, true},
+		// Zwei Autoritäten nacheinander mit Marker in der ersten: die zweite trägt keinen.
+		{"//u&token=x@h&a/p//v", "//" + m + "&a/p//v", true},
+		// Eine Adresse ohne Pfad im Wert eines Namens außerhalb der Liste: sie entfällt bis zum `@` eines folgenden Parameters.
+		{"?redirect_uri=https://app.example&login_hint=user@corp.example", "?redirect_uri=https://corp.example", true},
 	}
 	for _, eingebettet := range []bool{false, true} {
 		urlFaelle(t, p, eingebettet, faelle)
+	}
+	// Der vorgemerkte Marker endet mit seiner Autorität, gleich wodurch sie endet: `/`, `?`, `#`, die Grenze von Nr. 8 d und im
+	// Profil eingebettet jeder Begrenzer; die folgende Autorität ohne `@` trägt keinen.
+	n := 0
+	for _, eingebettet := range []bool{false, true} {
+		enden := []string{"/", "?", "#", strings.Repeat("a", 4096)}
+		for i := range 256 {
+			if urlOrakelBegrenzer(byte(i), eingebettet) {
+				enden = append(enden, string([]byte{byte(i)}))
+			}
+		}
+		for _, ende := range enden {
+			n++
+			rest := "&a" + ende + "p//v"
+			urlFaelle(t, p, eingebettet, []urlFall{{"//u&token=x@h" + rest, "//" + m + rest, true}})
+		}
+	}
+	if n != 4+4+37 {
+		t.Errorf("%d Enden der ersten Autorität, erwartet 45", n)
 	}
 }
 
@@ -536,6 +561,8 @@ func TestURLRegelProfile(t *testing.T) {
 		{"Link", `<http://u:p@h/a?token=1>; rel="next", <//v@h?x=2&token=3#token=4>; rel="prev"`,
 			`<http://h/a?token=` + m + `>; rel="next", <//h?x=2&token=` + m + `#token=` + m + `>; rel="prev"`},
 		{"Refresh", "0; url=http://u:p@h/?token=1", "0; url=http://h/?token=" + m},
+		{"Refresh", "0; url=https://host.example/?token=abc def", "0; url=https://host.example/?token=" + m + " def"},
+		{"Refresh", "0; url=https://name:pass wort@host.example/", "0; url=https://name:pass wort@host.example/"},
 		{"Location", "http://u:p@h/a b?token=1 2&x=3", "http://h/a b?token=" + m + "&x=3"},
 	} {
 		got := model.RedigiereHeader(hmap{tc.name: {tc.in}}, nil, p)[tc.name]

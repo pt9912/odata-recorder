@@ -1,8 +1,7 @@
 package model
 
-// Die URL-Regel (SPEC-115 Nr. 8) als Byte-Leser: er liest einen Text in einem Durchlauf, ohne ihn als URL zu parsen, und hält
-// höchstens den Namen bis zur Grenze und den Abschnitt der Autorität seit ihrem Beginn bzw. dem letzten `@`; die Bytes eines
-// ersetzten Werts hält er nicht. Namen und Werte erkennt er an den Eingabebytes, auch an denen, die als Benutzerangabe entfallen.
+// Die URL-Regel (SPEC-115 Nr. 8) als Byte-Leser: er liest einen Text in einem Durchlauf, ohne ihn als URL zu parsen. Namen und
+// Werte erkennt er an den Eingabebytes, auch an denen, die als Benutzerangabe entfallen.
 
 // urlAbschnittGrenze ist die Grenze eines Abschnitts der Autorität ohne `@` außerhalb ersetzter Werte (SPEC-115 Nr. 8 d).
 const urlAbschnittGrenze = 4096
@@ -64,7 +63,7 @@ type urlLeser struct {
 	// letztes ist das letzte Byte in aus; ein `/` dahinter beginnt eine Autorität (SPEC-115 Nr. 8 b).
 	letztes byte
 
-	// name sammelt den offenen Namen, höchstens ein Byte über die Grenze der Regel.
+	// name sammelt den offenen Namen; ein Name über der Grenze der Regel trifft nie (SPEC-115 Nr. 8 d).
 	name      []byte
 	nameOffen bool
 

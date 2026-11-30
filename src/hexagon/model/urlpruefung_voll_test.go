@@ -2,5 +2,9 @@
 
 package model_test
 
-// urlPrueflaenge ist die Länge, bis zu der die Generator-Tests der URL-Regel jeden Text ihres Alphabets führen (`make test`).
-const urlPrueflaenge = 7
+// urlPrueflaenge ist die Länge, bis zu der die Generator-Tests der URL-Regel jeden Text ihres Alphabets führen (`make test`);
+// urlPrueftexte ist die Zahl der Texte, die jeder von ihnen dabei führt.
+const (
+	urlPrueflaenge = 7
+	urlPrueftexte  = 59753112
+)

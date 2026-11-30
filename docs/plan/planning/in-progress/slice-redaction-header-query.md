@@ -168,13 +168,24 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 
 **Probe am gebauten Binary** (Implementer, ohne Netz): `record` mit 17 Canary-Werten in allen acht URL-Headern (sechs in der Antwort, `Referer` als Vary-Header und `X-Original-URL` in der Anfrage) und unter `Password` und `refresh_token` in der Query; kein Canary-Wert im Datenverzeichnis vor und nach dem Ende und keiner auf `stderr`; nach Import und Workspace trifft `replay` mit anderen Werten (201, `X-Recorder-Match-Redacted: true`) und liefert die URL-Header mit Marker und ohne Benutzerangabe; `REDACT_QUERY_PARAMS=a//b` endet mit `ODR-E2001`.
 
-**Größe** (Stand der Übergabe): `make groessenmarke` misst 1159 von der Marke 1800.
+**Fix-Runde nach dem Review** (Implementer, 2026-11-30; Aufträge in §6). Am Code der Regel ändern sich allein zwei Kommentare (F-8). Mutationen mit `tools/harness/mutationslauf.sh` (Image `odata-recorder:test`, 4 g, Host-Last 3,0 bis 3,3 bei 4 CPU): 14 von 14 rot, kein Übersetzungsfehler; die Detektor-Variante zu F-5 in einem Container mit `go test -race` (die Nullprobe des Werkzeugs scheitert, das Paket braucht unter dem Detektor 143 s gegen seine Grenze von 2 min). Klasse `andere`, keine Rate.
 
-**Prüfgrenze zu II2, II3, II7:** zwei Parameter-Mengen (`t`; `t`, `a@t`, `t/a`), je jeder Text über neun Zeichen (`einzeln`) bzw. elf (`eingebettet`) bis Länge 7 und jede Folge von zehn bzw. elf Bausteinen (darunter `//`, `&t=`, `?t=`) bis sechs Bausteinen: 59 753 112 Texte, `TestURLRegelParameter` (Orakel) und `TestURLRegelWiederholung`. Unter dem Detektor (`make test-race`) allein Länge 5 bzw. vier Bausteine (`urlPrueflaenge`). Längere Fälle führen die Beispiele und II4.
+| Befund | Menge und Achsen (Elemente) | Fänger | Mutation, rot (*kursiv*: im Befund nicht genannt) |
+|---|---|---|---|
+| F-2 | Zeilen der Beispiele Nr. 8 f (10), in beiden Profilen; Zeichen, die in einem Wert die Autorität nicht beenden (`/`, `?`) | `TestURLRegelBenutzerangabe` | `/` und `?` im Wert beenden die Autorität; *allein `?`*; *eine Beispielzeile fehlt* |
+| F-1 | Begrenzer (37) × Header (`Link`, `Refresh`) × Lage (Rest eines Werts, Benutzerangabe); Handbuch | `TestURLRegelProfile`, dazu die zwei Beispiele des Handbuchs als Goldens | *`<` kein Begrenzer*; *U+0001 kein Begrenzer*; *`Refresh` im Profil einzeln* |
+| F-3 | Zeichen zwischen Host und `@`: `/`, `?`, `#` halten, jedes andere lässt entfallen; Handbuch | `TestURLRegelBenutzerangabe` (Golden `?redirect_uri=…&login_hint=…`) | *`=` beendet die Autorität* |
+| F-4 | Was in einem Vary-URL-Header abweicht: gelisteter Wert, Benutzerangabe, Wert außerhalb der Liste (3) × acht Header; Handbuch | `TestMatchKeyVaryURLHeader` (neuer Fall außerhalb der Liste) | *jeder Name gilt als gelistet* |
+| F-5 | Länge je Bau-Variante (`make test`, `make test-race`); Enden der ersten Autorität mit vorgemerktem Marker: `/`, `?`, `#`, Grenze 4096, je Begrenzer (4 `einzeln` + 41 `eingebettet`) | `urlZaehle` gegen `urlPrueftexte` (59 753 112 bzw. 541 604); `TestURLRegelBenutzerangabe` (Golden `//u&token=x@h&a/p//v` und Schleife) | Länge 5; *Länge 6*; *Länge 4 unter dem Detektor*; Marker bleibt nach Ende der Autorität; *allein beim Ende an der Grenze*; *allein bei `?`, `#`*; *allein an einem Begrenzer* |
+| F-8 | Kommentare in `redaktor_url.go`, die eine Speichergrenze zusagen (Kopf, `name`): beide ohne diese Zusage | keiner (akzeptiertes Negativ unten) | Namenspuffer ohne Grenze bleibt grün: gesehen |
+
+**Größe** (Stand nach der Fix-Runde): 1193 von der Marke 1800.
+
+**Prüfgrenze zu II2, II3, II7:** zwei Parameter-Mengen (`t`; `t`, `a@t`, `t/a`), je jeder Text über neun Zeichen (`einzeln`) bzw. elf (`eingebettet`) bis Länge 7 und jede Folge von zehn bzw. elf Bausteinen (darunter `//`, `&t=`, `?t=`) bis sechs Bausteinen: 59 753 112 Texte, `TestURLRegelParameter` (Orakel) und `TestURLRegelWiederholung`. Unter dem Detektor (`make test-race`) allein Länge 5 bzw. vier Bausteine: 541 604 Texte. Länge und Zahl stehen je Bau-Variante fest (`urlPrueflaenge`, `urlPrueftexte`). Längere Fälle führen die Beispiele und II4.
 
 **Akzeptierte Negative** (Grund, Folge, Maß):
 
-- Der Speicher des Lesers ist an Ausgaben nicht zu sehen: ohne Grenze des Namenspuffers oder mit gehaltenen Wertbytes liefert die Regel dasselbe. Folge: ein Kopfzeilenwert wüchse den Speicher um seine Länge (in Headern durch die Header-Grenze des Servers beschränkt; in Bodies erst mit [slice-redaction-body-links](../open/slice-redaction-body-links.md)). Maß: 2 von 2 Speicher-Zusagen aus `SPEC-115` Nr. 8 d bzw. `SPEC-118` Nr. 13 d ohne Fänger.
+- Der Speicher des Lesers ist an Ausgaben nicht zu sehen: ohne Grenze des Namenspuffers oder mit gehaltenen Wertbytes liefert die Regel dasselbe; ihre Kommentare sagen keine Speichergrenze zu. Folge: ein Kopfzeilenwert wüchse den Speicher um seine Länge (in Headern durch die Header-Grenze des Servers beschränkt; in Bodies erst mit [slice-redaction-body-links](../open/slice-redaction-body-links.md)). Maß: 2 von 2 Speicher-Zusagen aus `SPEC-115` Nr. 8 d bzw. `SPEC-118` Nr. 13 d ohne Fänger.
 - II14: die Klassen unter *Ungeprüft* in `SPEC-115` zur URL-Regel; Matrix M18 führt die kodierte URL im Body, nicht im Header.
 - Die Prüfgrenze oben: ein Fehler, der erst in längeren oder anderen Texten auftritt, bleibt grün; `%XX`-Namen führen allein die Goldens.
 
@@ -281,6 +292,7 @@ dasteht.
 - F-5: Die Zahl 59 753 112 wird ohne die Bedingung `l == 7` gehalten (etwa als Konstante je Bau-Variante neben `urlPrueflaenge`, mit der Länge selbst), sodass `make test` bei kürzerer Länge rot wird; dazu ein Golden mit zwei Autoritäten nacheinander und Marker in der ersten (Vorschlag, nachzurechnen: `//u&token=x@h&a/p//v` ergibt `//[REDACTED]&a/p//v`). Beide Mutationen rot sehen.
 - F-8: Der Kopfkommentar von `redaktor_url.go` sagt die Speichergrenze nicht zu, solange kein Test sie prüft (`AGENTS.md` §3.11), oder er bekommt den Fänger über `export_test.go`; die erste Möglichkeit genügt, der Folge-Slice führt seine Speicher-Zusage selbst (`SPEC-118` Nr. 13 d).
 - F-6 ohne Auftrag: bestätigte Grenze, im Handbuch genannt.
+- **Stand** (Implementer, 2026-11-30): F-1 bis F-5 und F-8 erledigt, Mengen und Mutationen in §3. Die Beispiele von F-2 laufen in beiden Profilen, damit die verschobene Zeile ihr Profil *eingebettet* behält. Die Entscheidungen 6 und 7 bleiben offen (Nr. 24, 25).
 
 **Risiken** (Ausgang bei der Closure):
 

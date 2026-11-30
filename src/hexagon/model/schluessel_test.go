@@ -347,8 +347,8 @@ func TestKeyVaryRedigiert(t *testing.T) {
 }
 
 // TestMatchKeyVaryURLHeader (II8, SPEC-116 Nr. 5, SPEC-115 Nr. 3): jeder der acht URL-Header als Vary-Header geht redigiert in den
-// Key ein: Benutzerangabe, Fragment-Wert und Parameter ändern ihn nicht, ein anderer Pfad schon; die Darstellung trägt den
-// redigierten Wert.
+// Key ein: Benutzerangabe und die Werte gelisteter Parameter, auch im Fragment, ändern ihn nicht, ein anderer Pfad und ein anderer
+// Wert außerhalb der Liste schon; die Darstellung trägt den redigierten Wert.
 func TestMatchKeyVaryURLHeader(t *testing.T) {
 	m := model.Marker
 	for name := range urlHeaderNamen() {
@@ -359,6 +359,7 @@ func TestMatchKeyVaryURLHeader(t *testing.T) {
 			{name: name + " anderes Geheimnis", a: vary(hmap{name: {a}}), b: vary(hmap{name: {b}}), gleich: true, regeln: mitVary},
 			{name: name + " ohne Benutzerangabe", a: vary(hmap{name: {a}}), b: vary(hmap{name: {"http://h/p?token=x#api_key=y"}}), gleich: true, regeln: mitVary},
 			{name: name + " anderer Pfad", a: vary(hmap{name: {a}}), b: vary(hmap{name: {"http://u:eins@h/q?token=eins#api_key=eins"}}), gleich: false, regeln: mitVary},
+			{name: name + " anderer Wert außerhalb der Liste", a: vary(hmap{name: {a + "&x=eins"}}), b: vary(hmap{name: {a + "&x=zwei"}}), gleich: false, regeln: mitVary},
 		})
 		r := schluesselRegeln()
 		r.VaryHeaders = []string{name}
