@@ -91,7 +91,7 @@ Liefer-Punkte:
 Ohne Zählung:
 
 - [x] Vertrag in der Spezifikation (Architect, `6dade431`).
-- [ ] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`), der Planner `basis`, `schaetzung` und `marke` (§4).
+- [x] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`), der Planner `basis`, `schaetzung` und `marke` (§4).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -128,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Überschneidung mit [slice-redaction-raute](../in-progress/slice-redaction-raute.md)** (`git diff main...slice-redaction-raute`, Stand `f6e539eb`): keine gemeinsame Quell- oder Testdatei. Gemeinsam sind `docs/user/benutzerhandbuch.md` (jener Slice: die Zeile `Stand:` im Kopf und die zwei Zeilen zu `ODR-E5006`) und `spec/spezifikation.md` (jener: die Abschnitte zum HTTP-Adapter und die Zeile zum Fehlercode; beide: die Änderungs-Tabelle). Textkonflikte beim Merge, kein geteilter Mechanismus; die zwei Slices laufen nebeneinander.
 
-**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, der Architect prüft sie vor dem ersten Code-Commit, §6; Testnamen sind Vorgaben):
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, vom Architect geprüft, §6; Testnamen sind Vorgaben):
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
@@ -139,15 +139,22 @@ Aussagen-Berührung steht hier gar nicht.
 | 5 | `Content-Type` und `Content-Encoding` mit Leerzeichen gelten nicht als diese Header: ohne erkannten Typ wird der Body nicht gespeichert (Nr. 2) | `TestInhaltstypMitLeerzeichenAmEnde` (`services/record`) | der Vergleich ohne Leerzeichen gilt auch für den Typ | andere |
 | 6 | Antwort eines Upstreams mit `Location : …` und `Set-Cookie : …` in Rohbytes: kein Wert im gespeicherten Austausch (`SPEC-120` Nr. 5) | `TestKopfnameMitLeerzeichenAmEnde` (`tests/integration`, roher TCP-Upstream; Kontrolle: der Austausch ist gespeichert) | Namensvergleich ohne Kürzen | andere |
 | 7 | `#/name=`, `#!name=`, `#!/name=` zählen wie `#name=`, in beiden Profilen; Ende und Ersatz des Werts wie sonst, der Text vor `=` byte-gleich (Nr. 8 a) | `TestURLRegelFragmentRouting` (Beispiele des Vertrags; Präfixe × gelistete Namen × beide Profile) | nur `/` übersprungen; nur `!` übersprungen | andere |
-| 8 | Genau ein `!`, dann ein `/`: `#//`, `#!!`, `#/!`, `#/pfad/`, `%21`, `%2F` und `!` oder `/` hinter `?`, `&`, `;` ändern nichts; ein leerer Rest trifft nie (Nr. 8 a) | `TestURLRegelFragmentRoutingGrenzen` (jede Folge über `# ? & ; ! / = t` bis zur Prüflänge gegen ein Orakel ohne Code des Lesers) | ganze Folge aus `!` und `/` übersprungen; Regel auch hinter `?` | andere |
+| 8 | Genau ein `!`, dann ein `/`: `#//`, `#!!`, `#/!`, `#/pfad/`, `%21`, `%2F` und `!` oder `/` hinter `?`, `&`, `;` ändern nichts; ein leerer Rest trifft nie (Nr. 8 a) | `TestURLRegelFragmentRoutingGrenzen` (Generator gegen das Orakel, Alphabet, Prüfgrenze und Parameter-Mengen unter der Tabelle) | ganze Folge aus `!` und `/` übersprungen; Regel auch hinter `?`; „beginnt der Rest noch mit `/`“ entfernt (rot allein mit dem Eintrag `/t`) | andere |
 | 9 | Der Name samt `!` und `/` wird daneben wie bisher verglichen (Nr. 8 a) | `TestURLRegelFragmentRoutingEigenerName` (konfigurierter Name, der mit `/` oder `!` beginnt) | der zusätzliche Vergleich ersetzt den bisherigen | andere |
-| 10 | Die Längengrenze aus Nr. 8 d gilt für den Rest hinter dem Präfix: an der Grenze mit `#!/` trifft er, darüber nie | `TestURLRegelFragmentRoutingLaenge` | Grenze auf den Namen samt Präfix angewandt | andere |
+| 10 | Die Längengrenze aus Nr. 8 d gilt für den Rest hinter dem Präfix: an der Grenze mit `#!/` trifft er, darüber nie | `TestURLRegelFragmentRoutingLaenge` (Eintrag `refresh_token`, ganz `%XX`-kodiert an der Grenze; darüber um 1, 2, 3 und viele Bytes; die drei Präfixe) | Grenze auf den Namen samt Präfix angewandt; Sammelgrenze des Namens nicht um das Präfix erweitert (bei kurzen Einträgen unsichtbar, die Länge der Ausnahme-Schlüssel verdeckt sie) | andere |
 | 11 | Zusammenwirken mit der Benutzerangabe und Wiederholung: die zweite Anwendung ist gleich und ohne Änderung (Nr. 8 a, e; `#//x@access_token=v`) | Orakel der Zeile 8 mit `@` im Alphabet, je Ergebnis zweimal angewandt | Präfix am Ergebnis statt an der Eingabe erkannt | andere |
 | 12 | In Strings eines Bodys und im Text von `$value` gilt dieselbe Regel, auch für `#`, `!`, `/` in Escape-Schreibweise, unabhängig von der Zerlegung in Reads (`SPEC-118` Nr. 8, 13) | `TestRedigiereBodyURLFragmentRouting` (Escapes aus Bytewerten, jede Zweiteilung) | Regel nur für Header; Escape von `!` als gewöhnliches Zeichen | andere |
-| 13 | Request-Body mit der Form: Record und Replay bilden denselben Key, ein anderer Wert trifft; die geänderte Antwort braucht `REPLAY_REDACTED_BODIES=true` (`SPEC-115` Nr. 8 a, Folge) | `TestSchluesselFragmentRouting`, Fall in `TestRundlaufGeschwaerzterNextLink` | Replay ohne die Regel | andere |
+| 13 | Request-Body mit der Form: Record und Replay bilden denselben Key, ein anderer Wert trifft; die geänderte Antwort braucht `REPLAY_REDACTED_BODIES=true` (`SPEC-115` Nr. 8 a, Folge) | `TestSchluesselFragmentRouting` (Request-Body durch den Redaktor; `Referer` in `MATCH_VARY_HEADERS`), Fall in `TestRundlaufGeschwaerzterNextLink` | zusätzlicher Vergleich entfernt; Replay redigiert den Request-Body nicht (Rundlauf) | andere |
 | 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `LH-FA-14.a` als Grenze und in `SPEC-115` *Ungeprüft* genannten Formen) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
 
-**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, hier Entwurf des Planners; Teil des Planner: `basis`, `schaetzung`, `marke`):
+**Orakel der Fragment-Regel** (Architect; ohne Code des Lesers, `AGENTS.md` §3.17):
+
+- *Regel.* In `urlOrakelWerte` allein im Zweig eines Namens, den `#` beginnt (nicht `?`, `&`, `;`). Der Name *n* ist wie bisher der Eingabetext hinter `#` bis zum `=` (`gleichNach`). Er trifft, wenn `urlOrakelTrifft(n)` gilt (wie bisher) **oder** wenn für eines der drei Literale *p* aus `!`, `/`, `!/` gilt: *n* beginnt mit *p*, der Rest *w* dahinter ist nicht leer, beginnt nicht mit `/`, und `urlOrakelTrifft(w)`. Höchstens ein *p* erfüllt die ersten drei Bedingungen. Länge und Dekodierung gelten damit für *w*; `%21` und `%2F` sind keine Präfixe, weil der Vergleich am rohen *n* steht. Ende des Werts, Ausnahme (`setzt`) und der Zweig hinter `;` bleiben unverändert: `#` setzt nie eine Ausnahme. Der Leser geht zeichenweise vor; das Orakel zählt die Literale auf und übernimmt seine Schritte nicht.
+- *Bestand.* Die vorhandenen Reihen führen `#`, `/` und `t` und laufen mit dem so ergänzten Orakel unverändert weiter; `urlOrakel` und die Body-Tests erben die Regel.
+- *Generator der Zeilen 8 und 11.* Eigene Reihe mit eigener Zählung, `urlReihen` und `urlPrueftexte` bleiben: Bausteine `#`, `!`, `/`, `//`, `=`, `t`, `@`, `?`, `&`, `;`, im Profil *eingebettet* zusätzlich das Leerzeichen; jede Folge bis `urlPrueflaenge-1` Bausteine (Prüfgrenze); Parameter-Mengen {`t`} und {`t`, `/t`, `!t`}; jedes Ergebnis zweimal angewandt. Die zweite Menge ist nötig: nur ein Eintrag mit `/` am Anfang unterscheidet, ob „beginnt der Rest noch mit `/`“ gilt, und an ihm hängt die Wiederholbarkeit (`#//x@t=v`).
+- *Negativ.* Folgen über der Prüfgrenze und Einträge außerhalb der zwei Mengen führt kein Generator (die Menge ist unbeschränkt); die Länge führt Zeile 10, Escapes im Body führt Zeile 12.
+
+**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, geprüft und unverändert; Teil des Planner: `basis`, `schaetzung`, `marke`):
 
 ```groessenmarke
 pfad: src/hexagon/model/redaction.go
@@ -205,7 +212,7 @@ dasteht.
 **Offene Entscheidungen** (`AGENTS.md` §3.13):
 
 1. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen. Grund: Der Slice führt keinen Body-Typ, kein Pfad-Ziel und keinen Header mit Adresse ein (Nr. 11 f); Kopfzeilenname und Fragment-Form gehen auf den Wegen in die Ablage, die M8, M9 und M11 bis M13 führen, und die Regel fangen die Tests der Zeilen 1 bis 13. Den Weg, den die Matrix nicht führt, die Kopfzeile mit Leerzeichen aus Rohbytes des Upstreams, fängt Zeile 6. Hält der Architect eine Zelle für nötig, schreibt er `SPEC-041` vor dem ersten Code-Commit.
-2. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** sind Entwurf des Planners aus dem Vertrag; kein Architect hat sie gesehen. Zu prüfen sind auch `fakes` 1 für den rohen Upstream, `produktcode` 60 und ob die Orakel (Zeile 8 und das bestehende, §3 *Leser*) ohne Code des Lesers auskommen. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit. Bis dahin schreibt der Implementer keinen Code.
+2. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** waren Entwurf des Planners; zu prüfen waren auch `fakes`, `produktcode` und ob die Orakel ohne Code des Lesers auskommen. — **Ausgang:** entschieden (Architect, 2026-11-30, vor dem ersten Code-Commit): Der Vertrag (`SPEC-115` Nr. 2 und 8 a) trägt, keine Randform fehlt, keine Folge-ADR, keine Spec-Änderung. `fakes` 1, `produktcode` 60 und die Pfade stehen; Zeilenzahl und Klassen unverändert, `schaetzung` und `marke` bleiben. Beide Orakel kommen ohne Code des Lesers aus (§3 *Orakel der Fragment-Regel*). Geschärft: Fänger der Zeilen 8, 10 und 13 (drei Mutationen wären sonst grün oder nicht fahrbar), drei Zeilen der Zusatztabelle. Keine neue Zelle von `make test-security` (Nr. 1 bestätigt). Die Redaction der Query der Anfrage (`RedigiereQuery`) bleibt unberührt: die Fragment-Regel gilt dort nicht.
 3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): die Antwort des Users zu Nr. 26 nennt allein `#/name=` und `#!name=`. — **Ausgang:** entschieden (User, 2026-11-30): bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35); Handbuch-Satz in §1 *Sendungen*.
 4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. — **Ausgang:** erledigt (Planner, Closure jenes Slice, dort §6 Nr. 14): die drei Stellen sind berichtigt.
 
@@ -231,6 +238,9 @@ dasteht.
 | Name mit Leerzeichen in `REDACT_HEADERS` und zugleich Header mit Adresse | allein der Marker (`SPEC-115` Nr. 2) | Zeile 2 |
 | `record` | beide Schwärzungen beim Speichern | Zeilen 6, 13 |
 | `replay` | gleicher Key | Zeile 13 |
+| Name hinter `#` und Name hinter `;` darin (`#/x;t=v`, `#!/t;x=v`) | allein der `;`-Name kürzt nichts; `!` und `/` hinter `;` zählen nicht (`SPEC-115` Nr. 4, 8 a) | Zeile 8 (`;` im Alphabet) |
+| `#/$filter=x;t=v` | `#` setzt keine Ausnahme, auch nicht gekürzt: `;t` wird ersetzt (Nr. 4 (i)) | Golden in `TestURLRegelFragmentRouting`; Mutation: der gekürzte Name setzt die Ausnahme |
+| Header-Name mit Leerzeichen am Ende und Match-Key | kein Nicht-Token-Name geht in den Key ein, in beiden Modi unverändert (Nr. 2) | gilt nicht: der Slice ändert allein den Vergleich der Redaction, nicht die Vary-Folge; eine Anfrage mit solchem Namen weist `net/http` ab |
 
 ## 7. Closure-Notiz
 
