@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-header-query
+**Fund:** F-3 (Review, LOW): die URL-Regel (`SPEC-115` Nr. 8 b) entfernt bei einer Adresse ohne Pfad in einem Query-Wert Host und folgenden Parameter bis zum `@` ohne Marker; die *Folge im Betrieb* des Vertrags und das Handbuch nannten allein den Fall eines gelisteten Namens. Beides nach dem Review nachgetragen. Beleg: Report `2026-11-30-slice-redaction-header-query-review`; Plan §3 (*Fix-Runde nach dem Review*).

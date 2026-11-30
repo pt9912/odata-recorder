@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-header-query
+**Fund:** F-1 und F-7 (Review) sowie V-3 und V-4 (Verifikation): neun Formen, in denen ein Geheimnis im Klartext im Datenverzeichnis steht, jede mit dem Wortlaut der Regel vereinbar und von keinem Out-of-Scope-Punkt wörtlich genannt; dem User als offene Entscheidungen Nr. 24 bis 32 vorgelegt. Beleg: Reports `2026-11-30-slice-redaction-header-query-review`, `2026-11-30-slice-redaction-header-query-verifikation`; Plan §6 Nr. 6 bis 14.

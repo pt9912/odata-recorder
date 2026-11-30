@@ -82,22 +82,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 3 und 4 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15), bei der unbeschränkten Menge der URL-Regel nach `AGENTS.md` §3.17.
-- [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6), die Matrix stellt M8, M9 und die Zellen der neuen Query-Namen auf *geschwärzt* (`SPEC-041` Nr. 11); die Zahlen in `SPEC-041` und in `harness/README.md` (Stellen und Zahlen der Matrix) stimmen, und der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
-- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt der Absatz *`Location` und `Content-Location`*; in der Tabelle unter *Geschwärzte Werte* die Zeile der Query-Parameter; im Absatz *Nicht geschwärzt werden außerdem* die anderen Header und die anderen Query-Parameter; beim Abspielen der Punkt zu `Location`; der Satz *Die Namen der Tabelle schützen nicht jede Stelle*; in der Tabelle der Konfiguration die Zeile `REDACT_QUERY_PARAMS` (kein `//` im Namen). Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9).
+- [x] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 3 und 4 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15), bei der unbeschränkten Menge der URL-Regel nach `AGENTS.md` §3.17.
+- [x] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6), die Matrix stellt M8, M9 und die Zellen der neuen Query-Namen auf *geschwärzt* (`SPEC-041` Nr. 11); die Zahlen in `SPEC-041` und in `harness/README.md` (Stellen und Zahlen der Matrix) stimmen, und der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
+- [x] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt der Absatz *`Location` und `Content-Location`*; in der Tabelle unter *Geschwärzte Werte* die Zeile der Query-Parameter; im Absatz *Nicht geschwärzt werden außerdem* die anderen Header und die anderen Query-Parameter; beim Abspielen der Punkt zu `Location`; der Satz *Die Namen der Tabelle schützen nicht jede Stelle*; in der Tabelle der Konfiguration die Zeile `REDACT_QUERY_PARAMS` (kein `//` im Namen). Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9).
 
 Ohne Zählung:
 
 - [x] Vor dem ersten Code-Commit (Architect, für den ungeschnittenen Plan): Vertrag in der Spezifikation, `SPEC-041` fortgeschrieben, Raster in §6 gefüllt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün (Stempel auf dem Inhalt von `aa84c6fd`, §7 *Gates*).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](../open/slice-redaction-body-links.md) nicht belegt.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](../open/slice-redaction-body-links.md) und bis zur Antwort auf die offenen Entscheidungen Nr. 24 bis 32 nicht belegt.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -287,10 +287,20 @@ dasteht.
 
 5. **Autorität über einen Wert** (Implementer, 2026-11-30, beim Bauen, `AGENTS.md` §3.13). `SPEC-115` Nr. 8 b sagt „bis vor das erste `/`, `?` oder `#` …, über `&`, `=` und darin beginnende Werte hinweg“, das Orakel oben „auch durch Intervalle hindurch“. Gebaut ist: ein `/` oder `?` in einem Wert, der in der Autorität beginnt, beendet sie nicht (`//u&token=a/b@c&d@e` ergibt `//e`). Die andere Lesart (beendet sie) widerspricht Nr. 8 e: aus `//&token=/&@` würde `//&token=[REDACTED]&@` und beim zweiten Durchgang `//`. Die Zeichen-Reihe des Orakels bis Länge 7 sieht diesen Fall nicht (er braucht acht Zeichen); die Goldens und die Bausteine-Reihe führen ihn. — **Ausgang:** entschieden (Architect, 2026-11-30, nach dem Review, F-2): das gebaute Verhalten gilt. `SPEC-115` Nr. 8 b sagt „außerhalb ersetzter Werte“ und nennt den Fall, Nr. 8 f führt `//u&token=a/b@c&d` (ein Golden der Zeile II3), die Entscheidung nennt die verworfene Lesart. Keine Änderung am Code, keine neue Klartext-Grenze.
 
-6. **Rest eines Werts und Benutzerangabe an einem Begrenzer** (Review F-1; Profil *eingebettet*: `Link`, `Refresh`, mit [slice-redaction-body-links](../open/slice-redaction-body-links.md) auch Strings eines Bodys). `SPEC-115` *Ungeprüft* nennt den Fall mit Beispielen und Folge als nicht bestätigt; der Code folgt Nr. 8 c. Empfehlung: bekannte Grenze (ein unkodiertes Zeichen dieser Menge ist in einer URL ungültig, `REDACT_HEADERS` ersetzt den Header ganz). — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 24). Das Lastenheft ändert sich bis zur Antwort nicht.
+6. **Rest eines Werts und Benutzerangabe an einem Begrenzer** (Review F-1; Profil *eingebettet*: `Link`, `Refresh`, mit [slice-redaction-body-links](../open/slice-redaction-body-links.md) auch Strings eines Bodys). `SPEC-115` *Ungeprüft* nennt den Fall mit Beispielen und Folge als nicht bestätigt; der Code folgt Nr. 8 c. Empfehlung: bekannte Grenze (ein unkodiertes Zeichen dieser Menge ist in einer URL ungültig, `REDACT_HEADERS` ersetzt den Header ganz). — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 24). Das Lastenheft ändert sich bis zur Antwort nicht. Dem User am 2026-11-30 mit den Nummern 25 bis 32 gebündelt vorgelegt, Vorschlag: Grenze; die Antwort steht aus.
    - Bei „Grenze“ (Architect): ein Punkt unter Out-of-Scope von `LH-FA-14`, eine Zeile der Klartext-Grenzen in `LH-FA-14.a`, der Eintrag unter *Ungeprüft* verweist darauf. Kein Code.
    - Bei „härten“ (Architect vor dem Code, Planner schneidet): (i) `Refresh` wechselt ins Profil *einzeln* (`SPEC-115` Nr. 3; klein: `urlProfil` und Goldens; ein schließendes Anführungszeichen wie in `url='…'` fällt dann mit in den Marker, es wird mehr ersetzt, nicht weniger); (ii) `Link`: zwischen `<` und `>` beenden allein `>` und die Zeichen des Profils *einzeln* (neuer Zustand im Leser, Nr. 8 c; Orakel, Alphabet um `<` und `>`, Wiederholbarkeit Nr. 8 e neu zu prüfen); (iii) Strings eines Bodys haben keine umschließende Syntax: eine eigene Entscheidung vor dem Code von [slice-redaction-body-links](../open/slice-redaction-body-links.md), etwa *einzeln* für einen String, der mit `http://` oder `https://` beginnt (nicht geprüft). Danach die Sätze in `SPEC-115` *Ungeprüft* und im Handbuch.
-7. **Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt** (Review F-7; Bestand, nicht aus diesem Diff). Eine Antwortzeile `Location : …` bleibt unter dem Namen mit Leerzeichen im Klartext (an der Probe des Reviews gesehen); für `Set-Cookie` und die weiteren Namen folgt dasselbe aus dem Vergleich in `RedigiereHeader`, nicht gemessen. `SPEC-115` *Ungeprüft* nennt den Fall. Nicht in diesem Slice: er ändert den Namensvergleich aller Header (Nr. 2) und das Golden `"Location "` in `TestRedigiereHeaderURLHeader`, der Upstream muss dafür ungültiges HTTP senden. Empfehlung: härten, indem `RedigiereHeader` Leerzeichen am Ende des Namens für den Vergleich mit beiden Mengen weglässt. — **Ausgang:** offen; **Adresse:** der Planner ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 25).
+7. **Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt** (Review F-7; Bestand, nicht aus diesem Diff). Eine Antwortzeile `Location : …` bleibt unter dem Namen mit Leerzeichen im Klartext (an der Probe des Reviews gesehen); für `Set-Cookie` und die weiteren Namen folgt dasselbe aus dem Vergleich in `RedigiereHeader`, nicht gemessen. `SPEC-115` *Ungeprüft* nennt den Fall. Nicht in diesem Slice: er ändert den Namensvergleich aller Header (Nr. 2) und das Golden `"Location "` in `TestRedigiereHeaderURLHeader`, der Upstream muss dafür ungültiges HTTP senden. Empfehlung: härten, indem `RedigiereHeader` Leerzeichen am Ende des Namens für den Vergleich mit beiden Mengen weglässt. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 25). Gebündelt vorgelegt am 2026-11-30, Vorschlag: härten in [slice-redaction-body-links](../open/slice-redaction-body-links.md) (dort §1, bedingt).
+
+Die Nummern 8 bis 14 stammen aus der Verifikation (V-3, V-4; Planner, Closure, 2026-11-30). Die Formen sind am gebauten Binary im Klartext gesehen, von keinem Out-of-Scope-Punkt des Lastenhefts wörtlich genannt und dem User mit Nr. 24 und 25 am 2026-11-30 gebündelt vorgelegt; die Antwort steht aus.
+
+8. **Fragment-Routing** (V-4): `#/access_token=WERT` und `#!access_token=WERT` in einem URL-Header; der Name heißt `/access_token` bzw. `!access_token`. Das [Benutzerhandbuch](../../../user/benutzerhandbuch.md) nennt `#access_token=…` als erfasst. Vorschlag: härten in [slice-redaction-body-links](../open/slice-redaction-body-links.md). — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 26).
+9. **`#` in der Anfragezeile** (V-3): `?x=1#password=WERT` endet mit 500 `ODR-E9001`, und der Wert liegt in `raw_query` im Klartext. Der 500 ist zugleich ein Programmfehler, unabhängig von der Antwort zur Redaction. Bestand, von diesem Slice nicht geändert. Vorschlag: härten in [slice-redaction-body-links](../open/slice-redaction-body-links.md). — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 27).
+10. **Benutzerangabe mit `\` oder einfachem `/`** (V-4): `https:\\name:WERT@host`, `https:/name:WERT@host`; die Regel erkennt eine Benutzerangabe allein hinter `//`. Vorschlag: Grenze. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 28).
+11. **`??password=WERT`** in der Anfrage (V-4): das zweite `?` gehört zum Schlüssel. Vorschlag: Grenze. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 29).
+12. **Unkodierte Adresse in einem nicht gelisteten Query-Parameter** der Anfrage (V-4): `?redirect_uri=https://h/cb?token=WERT`, `?next=//name:WERT@h`; die URL-Regel gilt nicht für `raw_query`. Vorschlag: Grenze. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 30).
+13. **Leerraum im Namen, auch durch eine gefaltete Kopfzeile** (V-4): `?password =WERT`, `? password=WERT` in einem URL-Header; der Leerraum gehört zum Namen. Vorschlag: Grenze. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 31).
+14. **Kopfzeile ohne Doppelpunkt hinter dem Namen** (V-4): `Location https://h/?secret=WERT`; der Name wird `Location https`, kein URL-Header; die Härtung aus Nr. 7 fängt die Form nicht. Vorschlag: Grenze. — **Ausgang:** offen; **Adresse:** der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 32).
 
 **Fix-Runde nach dem Review** (Aufträge an den Implementer; Report `2026-11-30-slice-redaction-header-query-review`; Architect, 2026-11-30):
 
@@ -304,14 +314,14 @@ dasteht.
 
 **Fix-Runde nach der Verifikation** (Implementer, 2026-11-30; Report `2026-11-30-slice-redaction-header-query-verifikation`): V-1 und V-2 erledigt, Mengen und Mutationen in §3; kein Produktcode geändert. V-3 und V-4 gehören nicht zu diesem Auftrag.
 
-**Risiken** (Ausgang bei der Closure):
+**Risiken** (Ausgang gesetzt bei der Closure, Planner, 2026-11-30):
 
-- Record und Replay laufen im Match-Key auseinander, weil die URL-Header oder die neuen Query-Namen nur auf einer Seite wirken (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`).
-- Die Härtung deckt die gemessenen Fälle, nicht die Klasse der URL-Regel (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`).
-- Die vier neuen Namen verlangen die Anpassung bestehender Tests, und die Anpassung lockert ihren Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`).
-- Die URL-Regel entsteht nicht als Byte-Leser, und [slice-redaction-body-links](../open/slice-redaction-body-links.md) wächst; seine Marke setzt der Planner nach diesem Slice.
-- Ein Handbuch-Satz bleibt falsch stehen, weil kein Gate ihn bindet (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
-- Eine Folge im Betrieb aus §1 fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`).
+- Record und Replay laufen im Match-Key auseinander, weil die URL-Header oder die neuen Query-Namen nur auf einer Seite wirken (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`). — **Ausgang:** entfallen. Beide Seiten redigieren über dieselbe Funktion (II8, II11); die Verifikation fand am gebauten Binary keinen Bruch von Match-Key oder Replay. Am Modus `hybrid` nicht am Binary gefahren.
+- Die Härtung deckt die gemessenen Fälle, nicht die Klasse der URL-Regel (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`). — **Ausgang:** weiter offen. Gegen den Wortlaut der Regel fand das Referenzmodell des Reviews keine Abweichung; außerhalb des Wortlauts stehen Formen im Klartext (Nr. 6 bis 14 oben). **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 24 bis 32.
+- Die vier neuen Namen verlangen die Anpassung bestehender Tests, und die Anpassung lockert ihren Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). — **Ausgang:** entfallen (Review, *Angepasste bestehende Tests*: keine Lockerung).
+- Die URL-Regel entsteht nicht als Byte-Leser, und [slice-redaction-body-links](../open/slice-redaction-body-links.md) wächst; seine Marke setzt der Planner nach diesem Slice. — **Ausgang:** entfallen: der Leser ist `urlLeser`, ein Byte-Leser (Verifikation, *Plan gegen Code*). Der Schritt mit Zeichen und Rohbytes für Bodies gehört dem Folge-Slice und steht dort in §1.
+- Ein Handbuch-Satz bleibt falsch stehen, weil kein Gate ihn bindet (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`). — **Ausgang:** eingetreten: ein Satz zum Abspielen sagte mehr zu als der Vertrag (Review F-4), behoben in `0ec906e6`. Den Satz zu `#access_token=…` führt Nr. 8.
+- Eine Folge im Betrieb aus §1 fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`). — **Ausgang:** eingetreten: vom Wegfall des Hosts nannte das Handbuch allein den Fall eines gelisteten Namens, nicht den eines nicht gelisteten Parameters mit `@` (Review F-3), behoben in `0ec906e6`.
 
 **Randformen** (`AGENTS.md` §3.16):
 
@@ -350,7 +360,38 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Noch offen.
+**Closure** (Planner, 2026-11-30, Zweig `slice-redaction-header-query`, Stand `aa84c6fd`; `main` `da9e2b6b` ist enthalten). Geliefert: in den acht Headern mit Adressen, in Anfrage und Antwort, werden die Werte gelisteter Parameter (auch hinter `#name=`) geschwärzt und die Benutzerangabe entfernt (`SPEC-115` Nr. 3, 8); die Query-Ausgangsliste führt zusätzlich `password`, `passwd`, `secret`, `refresh_token` (`SPEC-084`); ein Name mit `//` in `REDACT_QUERY_PARAMS` beendet den Start mit `ODR-E2001`; Record und Replay bilden denselben Match-Key; `replay` liefert die Header mit Marker und ohne Benutzerangabe; `make test-security` führt 106 Stellen, 2912 Suchzellen und die Matrix mit 303 geschwärzten, 41 verworfenen und 247 Klartext-Zellen; das Handbuch beschreibt beide Formen und was in Headern stehen bleibt.
+
+**Beleg-Stand** (`LH-FA-14`, `LH-QA-04`):
+
+- **Belegt durch Teil II:** die Formen 3 und 4 aus §1, nur für neue Aufzeichnungen; damit aus dem Audit die Header mit Adressen samt Benutzerangabe und Fragment in der Form `#name=` und die vier Query-Namen. Fänger: Tests zu II1 bis II13 (§3), Canary und Matrix; dazu je ein Lauf am gebauten Binary in Review und Verifikation.
+- **Grenze im Beleg:** das Handbuch nennt „auch im Fragment wie `#access_token=…`“. Erfasst ist allein der Name unmittelbar hinter `#`; `#/access_token=…` und `#!access_token=…` bleiben im Klartext (§6 Nr. 8), und das Handbuch sagt das nicht.
+- **Offen:** Query-Werte in Links im Body und ein gelisteter Name hinter `;` ([slice-redaction-body-links](../open/slice-redaction-body-links.md)); die Antwort des Users zu den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 24 bis 32 (§6 Nr. 6 bis 14). `LH-FA-14` und `LH-QA-04` sind damit weiter nicht erfüllt.
+
+**Vorgelegt, nicht entschieden** (dem User am 2026-11-30 gebündelt): *härten* in [slice-redaction-body-links](../open/slice-redaction-body-links.md) für Fragment-Routing (Nr. 26), `#` in der Anfragezeile (Nr. 27) und `Location :` (Nr. 25); *Grenze* für `Link` und `Refresh` mit unkodierten Leerzeichen (Nr. 24), Benutzerangabe mit `\` oder einfachem `/` (Nr. 28), `??password=` (Nr. 29), unkodierte Adresse in einem nicht gelisteten Query-Parameter (Nr. 30), Leerraum im Namen und gefaltete Kopfzeile (Nr. 31), Kopfzeile ohne Doppelpunkt (Nr. 32). Schweigen ist keine Zustimmung.
+
+**Befunde** (je ein Lauf, keine zweite Runde): Review `2026-11-30-slice-redaction-header-query-review` (2 MEDIUM, 3 LOW, 3 INFO), Verifikation `2026-11-30-slice-redaction-header-query-verifikation` (1 MEDIUM, 2 LOW, 1 INFO).
+
+- F-1 (MEDIUM): Nr. 24, im Handbuch genannt. F-2 (MEDIUM): vom Architect entschieden (§6 Nr. 5). F-3, F-4, F-5, F-8: in der Fix-Runde bearbeitet (§3). F-6: bestätigte Grenze. F-7: Nr. 25.
+- V-1 (MEDIUM) und V-2 (LOW): in `aa84c6fd` mit Tests behoben, Produktcode unverändert; **nicht erneut geprüft**. V-3 (LOW): Nr. 27. V-4 (INFO): Nr. 26 und 28 bis 32.
+
+**Gates:** der Stempel unter `.harness/state/` (Zeitpunkt 14:55) trägt den Inhalts-Hash, den der Arbeitsbaum von `aa84c6fd` hat (von der Closure nachgerechnet), mit HEAD `17ce8b75`, also vor dem Commit. Die Closure hat den Lauf nicht wiederholt und kennt seine Ausgabe nicht; ob `test` und `race` darin ausgeführt wurden oder aus dem Schicht-Cache kamen, ist nicht belegt. Frisch (`--no-cache-filter`) belegt sind beide Stufen allein durch die Verifikation auf `0ec906e6`, vor den Tests zu V-1 und V-2. Für die Änderungen der Closure (nur Doku) sind `make docs-check`, `make zeichen-check` und `make groessenmarke` gefahren. `make gegenproben` ist nicht gefahren; ein CI-Lauf liegt nicht vor.
+
+**Größe:** 1319 Zeilen von Marke 1800 (Summe aus `git diff --numstat` über die Pfade des Blocks, `a6815fbe..aa84c6fd`; *S* = 1270). Kein Eintrag `ueberschreitung`.
+
+**Abweichung zu §5:** *der Zweig ist gemergt* ist beim Wechsel nach `done/` noch nicht erfüllt; der Merge gehört dem Integrationsschritt.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker):
+
+- Benannte Spec-Lücke (`LH-QA-04`, `LH-FA-14`): die Anforderung nennt Geheimnisse, die Spezifikation eine Textregel über Namen und Begrenzer; dazwischen liegen Formen, die weder die Regel erfasst noch Out-of-Scope ausnimmt (§6 Nr. 6 bis 14). Bis zur Antwort ist keine davon Grenze.
+- Neuer Sensor: eine Zusage „genau einmal dekodiert“ braucht eine Fixture, die ein zweiter Durchgang anders behandelt; das Alphabet des Orakels führte kein `%` (V-1). Geliefert: `TestNameEinmalDekodiert`, `TestNameEinmalDekodiertAlphabet`. Die Zahl der erzeugten Prüftexte steht als Konstante je Bau-Variante, eine kürzere Prüflänge wird rot (F-5).
+- Gezählt, nicht verkörpert (Prüflauf): die Formen außerhalb des Regelwortlauts fanden erst die Proben am gebauten Binary mit rohen Kopf- und Anfragezeilen, nach dem Bau; vor dem Vertrag hatte sie niemand als Menge geführt.
+
+**Register:** je eine Datei `evidence/slice-redaction-header-query.md` in `BEO-REPO/randform-erst-im-review-entschieden` (F-2), `folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (F-3), `vertrag-sagt-mehr-zu-als-ein-gate-prueft` (V-1, F-5, F-8), `menge-im-plan-weicht-vom-orakel-des-tests-ab` (V-2), `nullprobe-grenze-unter-der-paketlaufzeit` (Fix-Runde unter dem Detektor) und dem neuen `klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (F-1, F-7, V-3, V-4). `folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` stand schon über der Schwelle; ihr Ausgang gehört dem Lese-Schritt der nächsten Welle-Closure.
+
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [slice-redaction-body-links](../open/slice-redaction-body-links.md) besteht unter `open/` und führt die Sendung in §1. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
+
+**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` ist Eingabe), CI-Lauf nach einem Push auf Anweisung des Users; danach der Stand `basis` für [slice-redaction-body-links](../open/slice-redaction-body-links.md). Der Lasttest `abnahme` folgt nach ihm (Roadmap, M7).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
