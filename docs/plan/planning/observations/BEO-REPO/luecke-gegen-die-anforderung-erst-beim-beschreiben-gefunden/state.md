@@ -1,1 +1,1 @@
-**Stand:** offen (1×: slice-handbuch-record-replay); kein Ausgang vor 3×. Der vorgeschlagene Sensor, die Matrix der Orte in `make test-security` (`SPEC-041` Nr. 11), besteht seit [slice-redaction-orte](../../../in-progress/slice-redaction-orte.md).
+**Stand:** offen (1×: slice-handbuch-record-replay); kein Ausgang vor 3×. Der vorgeschlagene Sensor, die Matrix der Orte in `make test-security` (`SPEC-041` Nr. 11), besteht seit [slice-redaction-orte](../../../done/slice-redaction-orte.md).
