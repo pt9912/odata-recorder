@@ -87,6 +87,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 Der Bericht nennt je Zeile Mutation, alten und neuen Befund (Meldung) und die Rate mit Zahl der Prozesse, Last und Messendem (`AGENTS.md` §3.10); der Implementer trägt dieselbe Tabelle hier ein. Dazu die Läufe des unveränderten Programms mit dem neuen Test: viele Prozesse mit Detektor und ohne. Zeigt sich das alte Rot natürlich nicht, ruht die Aussage auf der erzwungenen Form, und das steht so da.
 
+**Umsetzung** (Implementer, 2026-11-30; `AGENTS.md` §3.9). In `ursachen_test.go` liefert `aufnahmeNummern` die Menge der Nummern aus den Kopfzeilen `goroutine <n> [` der Blöcke mit `created by …(*Pipeline).Tee`; `aufnahmeGoroutinen` ist die Größe dieser Menge, ihre übrigen Aufrufstellen bleiben unverändert. Die Gegenprobe verlangt genau eine neue Nummer, wartet nach `frei()` auf deren Fehlen und prüft `aufnahmeGoroutinen` zweimal (während die eigene läuft und nach ihrem Ende) gegen die Größen der Menge davor und danach.
+
+**Messbedingungen** (`AGENTS.md` §3.10): Wegwerfkopien im Container (Image der Stufe `race`, `--network none`, 4 GiB, 4 CPUs, unter der Sperre), Messender der Implementer, Host mit 20 Kernen; Load Average je Reihe genannt. In den erzwungenen Lagen startet eine zusätzliche Datei des Pakets vor dem Test eine fremde Aufnahme über `Tee` und hält sie am Start; ein Haken am Ende von `Tee` (früh endend) oder am Anfang von `Abbrechen` (spät endend) lässt sie los und wartet, bis ihre Nummer fehlt; bleibend wird sie nie losgelassen. Alt und neu bekommen denselben Haken.
+
+**Nachstellung** (DoD 1):
+
+- Erzwungen: unveränderter Test, Lage früh: rot in 10 von 10 Prozessen mit `ursachen_test.go:423: Goroutinen der Aufnahmen 1 -> 1, erwartet +1` (die Meldung der CI); neuer Test in derselben Lage grün in 10 von 10, die fremde in jedem Prozess beendet. Eine Goroutine, die beim ersten Zählen läuft und vor dem zweiten endet, erzeugt dieses Rot; Code außerhalb der Testdateien ist daran nicht zu ändern.
+- Natürlich, unveränderter Stand, ganzes Paket je Prozess mit Detektor: gesehen in 1 von 124 Prozessen (4 Prozesse zu 4 parallel, 120 zu 8; Load Average 15 bis 19) mit derselben Meldung. Eine zweite Reihe mit einem Test, der beim ersten Zählen nur zusätzlich protokolliert: nicht gesehen in 320 Prozessen (8 parallel, Load Average 8 bis 16).
+- Welche Goroutine beim ersten Zählen steht: **nicht beobachtet.** In allen instrumentierten Reihen war die Zahl beim ersten Zählen 0 (320 Prozesse wie oben; dazu 508 Prozesse und 800 Wiederholungen mit Reihen, deren Instrumentierung auch `Tee` oder die Puffergröße änderte). Gesehen ist die Art, die dafür in Frage kommt: in 40 Prozessen stand 10-mal am Ende eines Tests, dessen Aufnahme ihr Ergebnis schon geliefert hatte, noch deren Goroutine im Rahmen `runtime.goexit1` mit `created by …(*Pipeline).Tee`; `TestReadLaengeNull` lässt zudem eine laufende Aufnahme zurück (liest ihr Ergebnis nicht). Dass im CI-Lauf eine Goroutine dieser Art stand, ist daraus geschlossen, nicht beobachtet.
+
+**Mutationen alt gegen neu** (alt: `e60987ef`; 10 Prozesse je Zelle mit Detektor, 5 parallel, Load Average 8 bis 18). Die vier Werte je Zelle sind die Lagen *ohne fremde / früh / spät / bleibend*; `R` heißt rot in 10 von 10, `g` grün in 10 von 10. Zeilennummern des neuen Tests: `:457` genau eine neue, `:459` und `:467` Zählung, `:463` Warten.
+
+| Nr. | Mutation | alt | neu |
+|---|---|---|---|
+| AZ1 | keine (alt ist die entfernte Behebung) | g R g g; früh: `1 -> 1, erwartet +1` | g g g g |
+| AZ2 | die Suche findet nichts (anderer Text) | R R R R | R R R R: `neue Goroutinen der Aufnahmen: [], erwartet genau eine` (`:457`) |
+| AZ2 | `Tee` startet eine zweite Goroutine, die mit dem Ergebnis endet | R **g** R R | R R R R (`:457`, zwei Nummern) |
+| AZ2 | die Aufnahme läuft in einer Goroutine, die eine Methode statt `Tee` startet | R R R R | R R R R (`:457`, `[]`) |
+| AZ3 | die eigene Goroutine endet nach dem Ergebnis nicht (die fremde ausgenommen) | R R **g** R (früh nur wegen `1 -> 1`) | R R R R: `Zeitgrenze beim Warten auf die Goroutine der Aufnahme endet` (`:463`) |
+| AZ4 | das Warten verlangt, dass keine Goroutine von `Tee` mehr läuft | g R g R (früh wegen `1 -> 1`) | g g g R (`:463`) |
+| AZ5 | `aufnahmeGoroutinen` liefert 0 | R R R R | R R R R (`:459`) |
+| AZ5 | liefert 5 | R R R R | R R R R (`:459`, `:467`) |
+| AZ5 | Zahl plus 1 | g R g g | R R R R (`:459`, `:467`) |
+| AZ5 | Zahl minus 1 | g R g g | R R R R (`:459`, `:467`) |
+| AZ5 | Zahl nie kleiner als 1 | R R g g | R R R g (`:467`) |
+
+Beide Schleifen (je 3 Prozesse, ohne Lage; `TestGoroutineEndetImmer` ohne die Gegenprobe und `TestSrcNieGeschlossen`), alt wie neu gleich: *die Goroutine endet nicht* rot in 3 von 3 an beiden (Zeitgrenze beim Warten); *die Suche findet nichts* und jede der fünf Mutationen der Zahl grün in 3 von 3. Was die Schleifen von der Zählung voraussetzen, belegt allein die Gegenprobe (Zeilen AZ2 und AZ5). In keiner Zelle ist alt aus dem Grund der Mutation rot und neu grün. AZ6: `git diff --stat` nennt als Code allein `ursachen_test.go`, keine Zeitgrenze geändert; `make gates` fährt `make test` und `make test-race`.
+
+**Unverändertes Programm, neuer Test** (rot in 0, Load Average 2 bis 19, 8 parallel): ganzes Paket je Prozess 120 Prozesse mit Detektor und 200 ohne; `TestGoroutineEndetImmer` 16 Prozesse zu je 10 Wiederholungen mit und zu je 20 ohne; die Gegenprobe 16 Prozesse zu je 500 mit Detektor (8000) und zu je 2000 ohne (32000). Bei einem natürlichen Rot in 1 von 124 sagen diese Läufe allein wenig; die Aussage ruht auf der erzwungenen Form.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -135,7 +165,11 @@ Kein neuer Vertrag; ein Raster der Randformen entfällt (`AGENTS.md` §3.12 gilt
   (b) `durchreichen_test.go`, `TestSrcNieGeschlossen`: wie (a).
   (c) `konfig_test.go` und `text_test.go` in `capture/`: `runtime.NumGoroutine` mit `nachher > vorher`; kann falsch rot werden, wenn eine unbeteiligte Goroutine entsteht, und falsch grün, wenn eine endet.
   (d) `src/adapters/driving/admin/`: `imports_routen_test.go`, `workspaces_routen_test.go`, `inspektion_test.go`, `sessions_route_test.go` (`nachher > vorher+10`) und `konfig_test.go` (nicht gelesen, nur gefunden).
+  Prüfung des Implementers (2026-11-30; gelesen per `grep` über `src`, `tests` und `tools`, nicht gemessen): die Liste ist vollständig; die Treffer von `runtime.Stack` in `record/wahl_test.go` und `tests/lasttest/uhr_test.go` lesen allein den eigenen Stapel und zählen nicht. (a), (b) wie beschrieben, ihre Wirkung ist unverändert (§3). (c) falsch rot, wenn zwischen den Zählungen eine unbeteiligte Goroutine entsteht und bleibt; falsch grün, wenn zugleich eine endet, auch die einer früheren Aufnahme. (d) die vier Routen-Tests mit 100 Aufrufen: falsch rot erst ab 11 zusätzlichen unbeteiligten, ein Leck von einer Goroutine je Aufruf bleibt rot, solange weniger als 90 andere enden; `admin/konfig_test.go` (`TestNewRuftNichts`) vergleicht `stabileGoroutinen` mit `vorher != nachher`: falsch rot, wenn zwischen den beiden Messungen eine unbeteiligte endet oder entsteht, falsch grün, wenn gleich viele enden, wie `New` startet.
   — **Ausgang:** bei der Closure.
+- Akzeptiertes Negativ (`AGENTS.md` §3.15): die Gegenprobe prüft `aufnahmeGoroutinen` an zwei Zeitpunkten und nur mit den Goroutinen, die der Prozess dann hat. Von den fünf Mutationen der Zahl in §3 bleibt in der Lage *bleibend* eine grün (nie kleiner als 1), ohne fremde keine. Grund: solange eine fremde läuft, ist die Zahl nie 0. Folge: eine so falsche Zählung ließe die Schleifen ein Leck übersehen, wenn nur in Läufen mit bleibender fremder geprüft würde. Daneben bleibt, was (a) und (b) sagen: die Schleifen übersehen ein Leck, wenn zugleich eine fremde endet — **Ausgang:** bei der Closure.
+- DoD 1 fragt, welche Goroutine beim ersten Zählen steht: sie ist nicht beobachtet (§3); die Suche ist nach der Vorgabe des Koordinators beendet, eine Reihe nur über die Tests der Datei wurde ohne Ergebnis abgebrochen — **Ausgang:** offen; Adresse Planner (Urteil über DoD 1 mit Review und Verifier).
+- Beobachtet, nicht Gegenstand dieses Slice: bei 16 Prozessen zugleich auf 4 CPUs (240 Prozesse, instrumentierter alter Stand) waren 15 rot, die gezeigten Meldungen `Ergebnis() kehrt nicht zurück` in `writer_test.go` und `dekodierung_test.go` (Zeitgrenze 10 s unter selbst erzeugter Überlast); `TestReadLaengeNull` liest das Ergebnis seiner zweiten Aufnahme nicht — **Ausgang:** offen; Adresse Planner (Register).
 - Bis zum Merge kann jeder Lauf von `make test`, `make test-race`, `make gates` und der CI an diesem Test rot werden, auch die von [slice-redaction-orte](../in-progress/slice-redaction-orte.md); ein solches Rot ist dort kein Befund an dessen Änderung — **Ausgang:** bei der Closure; Adresse Integrationsschritt (Merge so früh wie möglich).
 - Die Nummer einer Goroutine steht in der Kopfzeile von `runtime.Stack`, deren Format Go nicht zusagt. Eine Suche, die nichts findet, macht die Gegenprobe rot (AZ2); das per Digest gepinnte Image hält das Format — **Ausgang:** bei der Closure.
 

@@ -6,6 +6,7 @@ import (
 	"io"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -397,8 +398,9 @@ func TestFehlerBleibtNachUrsache(t *testing.T) {
 	}
 }
 
-// aufnahmeGoroutinen zählt die Goroutinen, die Tee gestartet hat und die noch laufen.
-func aufnahmeGoroutinen() int {
+// aufnahmeNummern liefert die Nummern der Goroutinen, die Tee gestartet hat und die noch laufen,
+// gelesen aus den Kopfzeilen "goroutine <n> [" von runtime.Stack.
+func aufnahmeNummern() map[string]bool {
 	buf := make([]byte, 1<<20)
 	for {
 		n := runtime.Stack(buf, true)
@@ -408,24 +410,61 @@ func aufnahmeGoroutinen() int {
 		}
 		buf = make([]byte, 2*len(buf))
 	}
-	return strings.Count(string(buf), "created by github.com/pt9912/odata-recorder/src/hexagon/services/record/capture.(*Pipeline).Tee")
+	nummern := map[string]bool{}
+	for _, block := range strings.Split(string(buf), "\n\n") {
+		if !strings.Contains(block, "created by github.com/pt9912/odata-recorder/src/hexagon/services/record/capture.(*Pipeline).Tee") {
+			continue
+		}
+		if kopf, ok := strings.CutPrefix(block, "goroutine "); ok {
+			if nr, _, ok := strings.Cut(kopf, " ["); ok {
+				nummern[nr] = true
+			}
+		}
+	}
+	return nummern
 }
+
+// aufnahmeGoroutinen zählt aufnahmeNummern.
+func aufnahmeGoroutinen() int { return len(aufnahmeNummern()) }
 
 // TestGoroutineEndetImmer hält fest, dass die Goroutine jeder Aufnahme endet und dass der Kontext,
 // den der Writer bekam, mit dem Ergebnis beendet ist (SPEC-119 Nr. 14), für jede Zeile der Tabelle.
 func TestGoroutineEndetImmer(t *testing.T) {
+	// Die Gegenprobe folgt der Goroutine ihrer eigenen Aufnahme über deren Nummer; Goroutinen anderer
+	// Aufnahmen dürfen daneben enden oder weiterlaufen. Sie prüft auch aufnahmeGoroutinen, während
+	// die eigene läuft und nach ihrem Ende: ohne weiteres Tee schrumpft die Menge nur, deshalb liegt
+	// die Zahl zwischen den Größen der Mengen davor und danach.
 	t.Run("Gegenprobe: die Zählung sieht eine laufende Aufnahme", func(t *testing.T) {
 		u := neu(t)
-		vorher := aufnahmeGoroutinen()
+		zahlStimmt := func() {
+			t.Helper()
+			davor := len(aufnahmeNummern())
+			zahl := aufnahmeGoroutinen()
+			if danach := len(aufnahmeNummern()); zahl > davor || zahl < danach {
+				t.Errorf("aufnahmeGoroutinen = %d, erwartet zwischen %d und %d", zahl, danach, davor)
+			}
+		}
+		vorher := aufnahmeNummern()
 		frei := u.pipe().AnhaltenAmStart()
 		a := u.tee(quelle(), antwort())
-		if n := aufnahmeGoroutinen(); n != vorher+1 {
-			t.Errorf("Goroutinen der Aufnahmen %d -> %d, erwartet +1", vorher, n)
+		var eigene []string
+		for nr := range aufnahmeNummern() {
+			if !vorher[nr] {
+				eigene = append(eigene, nr)
+			}
 		}
+		if len(eigene) != 1 {
+			t.Errorf("neue Goroutinen der Aufnahmen: %v, erwartet genau eine", eigene)
+		}
+		zahlStimmt()
 		a.Abbrechen()
 		frei()
 		_ = abwarten(t, a)
-		wartetBis(t, "die Goroutine der Aufnahme endet", func() bool { return aufnahmeGoroutinen() <= vorher })
+		wartetBis(t, "die Goroutine der Aufnahme endet", func() bool {
+			laufen := aufnahmeNummern()
+			return !slices.ContainsFunc(eigene, func(nr string) bool { return laufen[nr] })
+		})
+		zahlStimmt()
 	})
 	gesamt := t
 	for _, f := range captureFaelle() {
