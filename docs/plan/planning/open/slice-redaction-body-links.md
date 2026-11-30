@@ -48,7 +48,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die B falsch macht (DoD, Punkt 3), und die Zellen des Canary zu URLs im Body (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund F-10 (Query-Werte in Links innerhalb von Bodies);
-- aus [slice-redaction-orte](../done/slice-redaction-orte.md) §1 und [slice-redaction-header-query](slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys.
+- aus [slice-redaction-orte](../done/slice-redaction-orte.md) §1 und [slice-redaction-header-query](slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys;
+- aus [slice-redaction-header-query](slice-redaction-header-query.md) §6, offene Entscheidung 3 (Herkunft: Closure von [slice-redaction-orte](../done/slice-redaction-orte.md)): **bedingt**, allein bei einem Ja des Users auf [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21: ein gelisteter Query-Name hinter `;` in der Query (`?x=1;access_token=…`) wird erkannt, in `raw_query` (`SPEC-115`) wie in der URL-Regel (Nr. 8 a) und damit auch in URLs eines Bodys, samt Fänger. Dann schreibt der Architect vor dem Code den Vertrag und zieht Tabelle, Raster und §6 nach (Zeile 3 führt heute „`;` beendet“ als Mutation), die Härtung gehört zu Liefer-Punkt 1 der DoD, und der Planner setzt die Marke danach. Ein `;` im Pfad vor dem `?` bleibt bestätigte Grenze. Ohne Ja gehört nichts davon zum Slice. Kommt ein Ja erst, wenn dieser Slice in `done/` liegt, geht der Fall an den Planner.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -200,6 +201,7 @@ dasteht.
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 
 1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
+2. **Gelisteter Query-Name hinter `;`** (bedingte Sendung in §1): härten oder Klartext-Grenze? — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21. Der Planner liest die Antwort beim Start.
 
 **Risiken** (Ausgang bei der Closure):
 
