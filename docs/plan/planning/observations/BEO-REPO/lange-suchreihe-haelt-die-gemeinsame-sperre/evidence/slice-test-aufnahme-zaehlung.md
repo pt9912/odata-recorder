@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-aufnahme-zaehlung
+**Fund:** DoD 1 verlangte den Versuch, das Rot natürlich zu sehen, und die Goroutine beim ersten Zählen, ohne Obergrenze. Die Suche hielt die Sperre bis etwa 45 Minuten (Meldung des Koordinators, nicht vom Planner gemessen) und endete auf seine Vorgabe; die Goroutine blieb unbeobachtet. Der Reviewer brach 4 Prozesse ab, um die Sperre freizugeben. Das Ergebnis der Suche änderte am Code nichts. Beleg: Plan §3 und §6, Review und Verifikation (`2026-11-30-slice-test-aufnahme-zaehlung-review`, `-verifikation`).

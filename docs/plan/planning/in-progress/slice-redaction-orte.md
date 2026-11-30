@@ -215,7 +215,7 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 - *V-4* (Handbuch): am gebauten Binary bestätigt (Wegwerfprobe über die Hilfen von `tests/e2e`, nicht eingecheckt, Container ohne Netz, Modus `record`): unter `/Users(1)/%2570assword;q=50%25` stehen Anfrage- und Antwortwert in der Ablage, unter `/Users(1)/%2570assword` und `/Users(1)/p%61ssword;x=%25zz` nicht. Der Absatz *Eigenschaft im Pfad* nennt den Durchgang mit ungültiger Kodierung (`SPEC-118` Nr. 14 b); Vertrag und Code unverändert.
 - *V-3* nur vermerkt (§6). *V-2* ist hier nicht bearbeitet.
 
-**Messung der Größe** (Implementer, `AGENTS.md` §3.14): 2010 Zeilen (1984 Einfügungen und 26 Löschungen; Summe aus `git diff --numstat 295c4d66..<letzter Commit>` über die Pfade des Blocks), unter der Marke 2100 (*S* = 1515); der Merge von `main` berührt keinen Pfad des Blocks.
+**Messung der Größe** (Implementer, `AGENTS.md` §3.14): 2063 Zeilen (2030 Einfügungen und 33 Löschungen; Summe aus `git diff --numstat 295c4d66..<letzter Commit>` über die Pfade des Blocks), unter der Marke 2100 (*S* = 1515). Darin 53 Zeilen aus `main` (`src/hexagon/services/record/capture/ursachen_test.go`, [slice-test-aufnahme-zaehlung](../done/slice-test-aufnahme-zaehlung.md), `SPEC-128` Nr. 10 g); ohne sie 2010.
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 15 Zeilen, *a* = 0, *b* = 15, *f* = 1, *p* = 115):
 

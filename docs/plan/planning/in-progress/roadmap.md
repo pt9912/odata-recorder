@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-redaction-orte](slice-redaction-orte.md) (Redaction in Bodies und Matrix des Canary; Zweig `slice-redaction-orte`; hält die Gate-Kette) und [slice-test-aufnahme-zaehlung](slice-test-aufnahme-zaehlung.md) (flackernder Test in `services/record/capture`, CI auf `main` rot; Zweig `slice-test-aufnahme-zaehlung`).
+In Arbeit: [slice-redaction-orte](slice-redaction-orte.md) (Redaction in Bodies und Matrix des Canary; Zweig `slice-redaction-orte`; hält die Gate-Kette).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
