@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-aufnahme-zaehlung
+**Fund:** Bei 16 Prozessen zugleich auf 4 CPUs (240 Prozesse, instrumentierter alter Stand von `services/record/capture`) waren 15 rot; die gezeigten Meldungen waren `Ergebnis() kehrt nicht zurück` in `writer_test.go` und `dekodierung_test.go` (Zeitgrenze 10 s). Nicht auf ruhigem Host wiederholt, keine Stelle geändert. Beleg: Plan §6 (Messender der Implementer).
