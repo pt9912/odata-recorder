@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `SPEC-136` Nr. 3, 4 b, c, i, j, Nr. 8 und *Ungeprüft* · `SPEC-067` (`ODR-E5006`) · `SPEC-120` Nr. 2 · `SPEC-121` Nr. 2c und `SPEC-135` Nr. 7d (rohes `#` im Pfad) · `SPEC-294` Nr. 2 und 5 (Span, Zähler).
+**Berührte Spec-Stellen:** `SPEC-136` Nr. 2, 3, 4 b, c, i, j, Nr. 8 und *Ungeprüft* · `SPEC-067` (`ODR-E5006`) · `SPEC-120` Nr. 2 · `SPEC-121` Nr. 2c und `SPEC-135` Nr. 7d (rohes `#` im Pfad) · `SPEC-294` Nr. 2, 5 und 7 a (Span, Zähler).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-redaction-raute)
@@ -80,12 +80,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 Liefer-Punkte:
 
 - [ ] **`#` im Request-Target** (`LH-QA-04`, `LH-FA-14`): Abweisung nach `SPEC-136` Nr. 4 j, am Adapter und am laufenden Prozess belegt (nichts weitergeleitet, nichts gespeichert, kein Cursor bewegt); je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
-- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` und `make katalog-check` grün: Die zwei Zeilen zu `ODR-E5006` nennen das rohe `#` und die Abhilfe `%23`; die Sätze zum alten Verhalten in `SPEC-136` (Nr. 4 j *Stand*, *Ungeprüft*) und in der Zeile zu `SPEC-067` sind nachgezogen.
+- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` und `make katalog-check` grün: Die zwei Zeilen zu `ODR-E5006` nennen das rohe `#` und die Abhilfe `%23`; die Sätze zum alten Verhalten sind nachgezogen: `SPEC-136` (Nr. 2 *Stand*, Nr. 4 i letzter Satz, Nr. 4 j *Stand*, *Ungeprüft*), `SPEC-294` (Nr. 5 und 7 a *Stand*), die Zeile zu `SPEC-067` und die zwei Sätze „den `net/http` liefert“ in `SPEC-121` und `SPEC-135` (der Adapter reicht `#` nicht mehr weiter; der Vertrag der Dienste bleibt).
 
 Ohne Zählung:
 
 - [x] Vertrag in der Spezifikation (Architect, `6dade431`).
-- [ ] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`) geprüft; weicht er ab, rechnet der Planner `schaetzung` und `marke` neu (§6, offene Entscheidung 1).
+- [x] Vor dem ersten Code-Commit: Der Architect hat Tabelle, Raster und seinen Teil des Blocks der Größenmarke (`pfad`, `produktcode`, `fakes`) geprüft; weicht er ab, rechnet der Planner `schaetzung` und `marke` neu (§6, offene Entscheidung 1).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -115,24 +115,25 @@ Aussagen-Berührung steht hier gar nicht.
 **Leser des geänderten Verhaltens** (`grep` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Planner, 2026-11-30, `main` `c13041c5`):
 
 - `src/adapters/driving/httpodata/anfrage_test.go`, `TestAnfragePfad`, führt `/a#b` unter den Pfaden, die den Dienst erreichen, samt der Zahl der Formen.
-- `src/adapters/driving/httpodata/klassen_test.go`: `TestAnfragePfadKlassen` und `TestAnfrageQueryKlassen` bilden ihre Formen aus `rohBytes`, das `#` enthält; beide sichern zu, dass jede Form den Dienst erreicht, und zählen die Formen. `#` wechselt auf die Gegenseite, die übrigen Bytes bleiben geprüft.
+- `src/adapters/driving/httpodata/klassen_test.go`: `TestAnfragePfadKlassen` und `TestAnfrageQueryKlassen` bilden ihre Formen aus `rohBytes`, das `#` enthält; beide sichern zu, dass jede Form den Dienst erreicht, und zählen die Formen. `#` wechselt auf die Gegenseite, die übrigen Bytes bleiben geprüft: allein `#` kommt in die Ausnahmen von `rohBytes`, und die Zahlen sinken um genau ein Byte (Pfad 219 × 3 + 512 = 1169, Query 221 × 3 + 512 + 4 = 1179; Architect).
+- `telemetrie_test.go` und `telemetrie_hilfen_test.go` (vierzehn Wege) bleiben unverändert (`SPEC-294` Nr. 7 a).
 - `src/hexagon/services/record/telemetrie_test.go` ruft den Dienst direkt mit `/a#b` und erwartet `ODR-E9001`: der Vertrag des Dienstes ändert sich nicht, der Fall bleibt.
 - Handbuch: die zwei Zeilen zu `ODR-E5006` nennen allein die ungültige Kodierung.
 - Unter `tests/`, `tools/gegenproben/` und `harness/vertraege/` kein Treffer für ein rohes `#` im Request-Target.
 
 **Überschneidung mit [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md)** (Zweig, Stand `2fc932a9`): keine gemeinsame Quell- oder Testdatei. Gemeinsam sind `docs/user/benutzerhandbuch.md` (andere Stellen; die Zeile `Stand:` im Kopf) und `spec/spezifikation.md` (andere Stellen; die Tabelle der Änderungen, wenn der Slice dort eine Zeile einfügt): Textkonflikte beim Merge, kein geteilter Mechanismus. Die Messung beider ist in §6, offene Entscheidung 3, genannt.
 
-**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, aus `slice-redaction-restformen` übernommen, Nummern beibehalten; der Architect prüft sie vor dem ersten Code-Commit, §6; Testnamen sind Vorgaben):
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, aus `slice-redaction-restformen` übernommen, Nummern beibehalten; vom Architect geprüft und ergänzt, 2026-11-30; Testnamen sind Vorgaben):
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| 14 | Rohes `#` im Request-Target: 400 `ODR-E5006` mit Fehlerobjekt und `X-Correlation-Id`; `Verarbeiten` nicht gerufen, Body nicht gelesen (`SPEC-136` Nr. 4 j, 8) | `TestAnfrageRaute` (Schleife: Pfad, Query, am Ende ohne Text, Methoden samt `HEAD`, Formen nach Nr. 4 c; der Fake zählt jeden Aufruf) | nur die Query geprüft; nur der Pfad geprüft; `#` am Ende übersehen | andere |
+| 14 | Rohes `#` im Request-Target: 400 `ODR-E5006` mit Fehlerobjekt und `X-Correlation-Id`; `Verarbeiten` nicht gerufen, Body nicht gelesen (`SPEC-136` Nr. 4 j, 8) | `TestAnfrageRaute` (rohe Request-Zeile; Schleife: Pfad, Query, Pfad vor `?`, am Ende ohne Text, mehrfach, `/p?x=1#password=WERT`, ungültige Kodierung der Query dazu, Methoden samt `HEAD`; Formen, die den Handler erreichen: origin-form, absolute-form mit `#` hinter dem Host in Pfad und Query, `CONNECT` mit Pfad, opaque `a:b#c`; Body mit `Expect: 100-continue`, kein `100`; der Fake zählt jeden Aufruf) | nur die Query geprüft; nur der Pfad geprüft; `#` am Ende übersehen; nur Targets mit führendem `/` geprüft; Body vor der Abweisung gelesen | andere |
 | 15 | 503 beim angehaltenen Server geht vor (Nr. 3 b, 4 j) | `TestAnfrageRauteAngehalten` | Reihenfolge vertauscht | andere |
-| 16 | Gesamtspan und Fehlerzähler wie bei jeder abgewiesenen Anfrage; Antwort, Span, Zähler und Log nennen nichts aus dem Target (Nr. 4 j; `SPEC-294` Nr. 2, 5) | `TestAnfrageRauteTelemetrie` (Wert im Target, in jedem festgehaltenen Argument gesucht) | Zähler fehlt; Target in einem Attribut oder in der Ursache | andere |
-| 17 | `%23` ist kein `#` und geht unverändert weiter; `#` in einem Header-Wert oder im Body ist nicht berührt (Nr. 4 j). Der Admin-Listener ist ein eigener Adapter, den der Slice nicht ändert (akzeptiert ohne eigenen Fall) | `TestAnfrageRauteNichtBetroffen` | Prüfung am dekodierten Pfad; Header mitgeprüft | andere |
-| 18 | Am Prozess: nichts an den Upstream, nichts unter `DATA_DIR`, der Replay-Cursor steht, eine Wiederholung gibt dieselbe Antwort; auch ohne passenden Service (Nr. 4 j) | `TestRauteAmProzess` (`tests/integration`; `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach) | Abweisung erst im Record-Dienst; Prüfung hinter der Zuordnung | andere |
+| 16 | Ein Span mit Status 400, ein `End`, `CountError(ODR-E5006)` einmal; Antwort (Header und Body), Span und Zähler nennen nichts aus dem Target (Nr. 4 j; `SPEC-294` Nr. 5, 7 a). Ein Log schreibt der Adapter nicht (`SPEC-136` Nr. 16) | `TestAnfrageRauteTelemetrie` (Wert im Pfad und in der Query, gesucht in Antwort und jedem festgehaltenen Argument) | Zähler fehlt; Target in einem Attribut; Target in einem Header oder im Body der Antwort | andere |
+| 17 | `%23` ist kein `#` und geht unverändert weiter; `#` in einem Header-Wert oder im Body ist nicht berührt (Nr. 4 j). Admin-Listener: §6, Zusatztabelle | `TestAnfrageRauteNichtBetroffen` | Prüfung am dekodierten Pfad; Header mitgeprüft | andere |
+| 18 | Am Prozess: nichts an den Upstream, kein Exchange, der Wert in keiner Datei unter `DATA_DIR` und nicht in der Ausgabe des Prozesses, der Replay-Cursor steht, eine Wiederholung gibt dieselbe Antwort bis auf die Korrelations-ID; 400 auch ohne passenden Service (Nr. 4 j) | `TestRauteAmProzess` (`tests/integration`; `record` mit zählendem Upstream, `replay` mit gültiger Anfrage danach) | Abweisung erst im Record-Dienst; Prüfung hinter der Zuordnung | andere |
 
-**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, hier Entwurf des Planners; Teil des Planner: `basis`, `schaetzung`, `marke`):
+**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`, geprüft und unverändert, 2026-11-30; Teil des Planner: `basis`, `schaetzung`, `marke`):
 
 ```groessenmarke
 pfad: src/adapters/driving/httpodata/server.go
@@ -181,8 +182,8 @@ dasteht.
 
 **Offene Entscheidungen** (`AGENTS.md` §3.13):
 
-1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** sind Entwurf des Planners aus dem Vertrag; kein Architect hat sie gesehen. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit. Bis dahin schreibt der Implementer keinen Code.
-2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Hält der Architect eine Zelle für nötig, ist das eine Änderung an der Gate-Kette und geht an den Planner (§4).
+1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks.** — **Ausgang:** entschieden (Architect, 2026-11-30): bestätigt, der Code kann beginnen. Keine ADR (eine Eingaberegel eines Adapters, getragen von `SPEC-136` Nr. 4 j). Block und Zahl der Zeilen unverändert, der Planner rechnet nicht neu. Geschärft: `SPEC-136` Nr. 2 (Ausnahme zu „jeder Request geht an `Verarbeiten`“) und Nr. 4 j (welche Formen den Handler erreichen; gelesen in `net/url` und `net/http` des gepinnten Go-Image, nicht gemessen: Zeile 14 belegt es), `SPEC-294` Nr. 5 und 7 a (die Abweisung als Weg mit Fehlerobjekt neben den vierzehn), Zeilen 14, 16 und 18. Die Prüfung liegt in `bearbeite` hinter den zwei `defer` der Zulassung und schreibt über `schreibeFehlerobjekt`; der Adapter ist in `src/bootstrap/wurzel.go` an einer Stelle für alle Modi gebaut.
+2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Der Architect verlangt keine (2026-11-30).
 3. **Messung der Größenmarke von [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
 4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../open/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
 
@@ -193,11 +194,11 @@ dasteht.
 - Ein Satz zum alten Verhalten bleibt in Spezifikation oder Handbuch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
 - Der Merge mit `slice-redaction-body-links` löst einen Textkonflikt in Handbuch oder Spezifikation falsch auf; wer zuletzt merged, prüft beide Sätze und fährt `make gates`.
 
-**Randformen** (`AGENTS.md` §3.16; Entwurf, offene Entscheidung 1):
+**Randformen** (`AGENTS.md` §3.16; vom Architect geprüft, offene Entscheidung 1):
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
-| Anfrage mit `#` abweisen | ohne `#` wie bisher (`SPEC-136` Nr. 4 b) | `#` ohne Text dahinter: 400 (Nr. 4 j) | `%23`, `#` in Header-Wert oder Body, Admin-Listener: nicht berührt (Nr. 4 j) | keine eigene Regel: nichts gelesen, nichts begonnen (Nr. 4 j) | dieselbe Antwort (Nr. 4 j) |
+| Anfrage mit `#` abweisen | ohne `#` wie bisher (`SPEC-136` Nr. 4 b) | `#` ohne Text dahinter: 400 (Nr. 4 j) | `%23`, `#` in Header-Wert oder Body, Admin-Listener: nicht berührt (Nr. 4 j) | keine eigene Regel: nichts gelesen, nichts begonnen (Nr. 4 j) | dieselbe Antwort bis auf die Korrelations-ID (Nr. 4 j) |
 
 **Zusatztabelle** (Paare und Modi):
 
@@ -205,7 +206,10 @@ dasteht.
 |---|---|---|
 | angehaltener Server und `#` | 503 (`SPEC-136` Nr. 4 j) | Zeile 15 |
 | `#` und ungültige Kodierung, jede Einstellung von `MATCH_INVALID_ENCODING` | 400 `ODR-E5006` vor dem Dienst (Nr. 4 j) | Zeile 14 (Kombination als Fall) |
-| `#` und unbekannter Service oder keine Session | 400, nicht 404 (Nr. 4 j) | Zeile 18 |
+| `#` und unbekannter Service oder keine Session (auch fehlender Workspace-Header in `mock` und `hybrid`) | 400 `ODR-E5006`, nicht der Code des Dienstes (Nr. 4 j) | Zeile 14 (der Dienst wird nicht gerufen), Zeile 18 (unbekannter Pfad) |
+| `#` in einer Form, die `net/http` abweist (`*` mit Zusatz, `#` im Host oder Port) | Klartext-400 ohne Fehlerobjekt, wie jede Abweisung vor dem Handler (Nr. 4 i, j) | ohne Fänger akzeptiert (Grund: Verhalten der Standardbibliothek, der Adapter sieht die Anfrage nicht; Folge: kein Span, kein Zähler, nichts gespeichert) |
+| `#` in der Anfragezeile eines Teils von `$batch` | Body, nicht berührt (Nr. 4 j; `SPEC-118`: `multipart/mixed` und JSON-`$batch` sind unbekannt, nichts davon gespeichert) | ohne eigenen Fall (Zeile 17 führt `#` im Body) |
+| Admin-Listener mit `#` | nicht berührt (Nr. 4 j): eigener Adapter (`src/adapters/driving/admin`), er leitet nichts weiter und speichert nichts aus dem Request-Target; seine Audit-Einträge tragen IDs aus dem Ergebnis des Dienstes, Art, Code und Korrelations-ID | ohne eigenen Fall akzeptiert (Grund: der Slice ändert den Adapter nicht, und kein Weg bringt das Target ins Datenverzeichnis; Folge: sein Verhalten bei `#` bleibt, wie es ist) |
 | `record` | keine Weiterleitung, keine Aufzeichnung (Nr. 4 j) | Zeile 18 |
 | `replay` | keine Cursor-Bewegung (Nr. 4 j) | Zeile 18 |
 | `mock`, `hybrid` | die Abweisung liegt vor dem Dienst und hängt nicht am Modus (`SPEC-136` Nr. 4 j) | Zeile 14; ohne eigenen Fall je Modus akzeptiert (Grund: ein Pfad für alle Modi; Folge: eine Weiche je Modus im Adapter bliebe unbemerkt; Maß: 2 von 4 Modi ohne eigenen Fall am Prozess) |
