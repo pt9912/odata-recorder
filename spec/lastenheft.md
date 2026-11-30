@@ -1,6 +1,6 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.14.0  
+**Version:** 0.15.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
 **Datum:** 2026-11-30
@@ -249,7 +249,12 @@ Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entferne
 - in der Benutzerangabe einer Adresse, wenn diese Angabe `/`, `?` oder `#` unkodiert enthält oder länger als 4096 Bytes ist;
 - in den Inhalten von Anfrage und Antwort unter einer Adresse, die ein Feld mit vorangestelltem Namensraum nennt (etwa `/Users(1)/NS.password`);
 - in der Antwort einer zeitversetzt abgeholten Batch-Anfrage (asynchroner `$batch`), deren Abrufadresse nicht mehr als Batch erkennbar ist, einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies ihrer Teile (etwa `Authorization`, `Cookie`, `Set-Cookie`);
-- in den Inhalten von Anfrage und Antwort unter einer Adresse in einer Schreibweise, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses (etwa `password`) deutet, etwa bei dreifacher Kodierung; bei einer Batch-Anfrage in solcher Schreibweise einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies ihrer Teile.
+- in den Inhalten von Anfrage und Antwort unter einer Adresse in einer Schreibweise, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses (etwa `password`) deutet, etwa bei dreifacher Kodierung; bei einer Batch-Anfrage in solcher Schreibweise einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies ihrer Teile;
+- in einem Body-Feld, dessen Wert `null` oder ein Wahrheitswert (`true`, `false`) ist, auch unter einem Namen, den eine Redaktionsregel nennt;
+- im Fragment einer Adresse (nach `#`), soweit der Wert dort nicht hinter einem Namen mit `=` steht;
+- in einer Adresse in Kopfzeilen oder Body-Inhalten unter einem selbst eingestellten Namen eines Abfrageparameters, der `?`, `"`, `<` oder `>` enthält;
+- unter einem Namen, der sich von einem genannten allein in der Groß- und Kleinschreibung von Zeichen außerhalb von ASCII unterscheidet (etwa `ä` und `Ä`);
+- in einer Adresse, deren Trennzeichen selbst kodiert sind (Prozent- oder HTML-Kodierung, etwa `%3Ftoken%3D`), auch wenn sie nicht in einer anderen Adresse steht, etwa allein als Wert eines Body-Felds oder einer Kopfzeile.
 
 ---
 
@@ -466,3 +471,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.12.0 | 2026-11-30 | Entwurf vor Accepted, Entscheidung des fachlichen Owners: `LH-FA-14` (Out-of-Scope) zählt die Stellen auf, an denen ein Geheimnis im Klartext bleiben darf (Pfad und Schlüssel, `$filter`, Freitext, nicht genannte Namen, kodierte Adresse in einer Adresse, Adresse als Name eines Body-Felds, ungewöhnlich geformte oder überlange Benutzerangabe); `LH-QA-04` nimmt diese Stellen für persistente Recordings aus, die Zusagen zu regulären Logs und zum Zugriffsschutz der Verwaltungsschnittstellen bleiben; beide Anforderungen sind damit enger als zuvor, Status bleibt `Draft` | — |
 | 0.13.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `$search` und `$apply`, Aliasnamen aus Abfragen, JSON Patch und Name-Wert-Paare, als Text verpackte Inhalte, das Metadatendokument und `$value` hinter einem Schlüssel als Pfadteil; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, Status bleibt `Draft` | — |
 | 0.14.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich die Inhalte unter einem Feldnamen mit vorangestelltem Namensraum in der Adresse, die Antwort eines zeitversetzt abgeholten `$batch` und Schreibweisen einer Adresse, die erst der Zieldienst als `$batch` oder als Namen eines Geheimnisses deutet; in den beiden Batch-Fällen einschließlich der Anmelde-Kopfzeilen und Sitzungs-Cookies der Teile; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
+| 0.15.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `null` und Wahrheitswerte unter einem genannten Namen, das Fragment einer Adresse ohne Name mit `=`, selbst eingestellte Parameternamen mit `?`, `"`, `<` oder `>`, Namen, die sich allein in der Groß- und Kleinschreibung außerhalb von ASCII unterscheiden, und Adressen mit kodierten Trennzeichen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |

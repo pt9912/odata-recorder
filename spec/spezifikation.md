@@ -396,7 +396,7 @@ Reguläre Logs enthalten weder Query-Strings noch Bodies noch Header-Werte.
 **Geltungsbereich der Redaction:** Sie erfasst
 
 - Header: ganz die Namen der Liste; in den URL-Headern die Werte gelisteter Parameter und die Benutzerangabe (`SPEC-115` Nr. 3 und 8);
-- `raw_query`;
+- `raw_query`, auch ein gelisteter Name hinter `;` (`SPEC-115` Nr. 4);
 - Bodies: die konfigurierten JSON-Pfade; die Werte unter einem Pfad, der eine gelistete Eigenschaft nennt (`SPEC-118` Nr. 12); in jedem JSON-String und im Text von `$value` die Werte gelisteter Parameter und die Benutzerangabe einer URL (`SPEC-118` Nr. 13). Ein `$batch` als JSON wird in beiden Richtungen nicht gespeichert (`SPEC-118` Nr. 3).
 
 Das gilt für aufgezeichnete Austausche; Werte, die ein Client in den Modi `mock` und `hybrid` selbst schreibt, erfasst sie nicht (`SPEC-053`).
@@ -420,6 +420,11 @@ Bestehende Datenverzeichnisse schreibt der Recorder nicht um: sie behalten, was 
 | ein qualifizierter Name im Pfad (`/Users(1)/NS.password`): die Bodies von Anfrage und Antwort darunter | ein qualifizierter Name ist ein Typ-Cast oder eine Operation, keine Eigenschaft (`SPEC-118` Nr. 12) |
 | die Antwort eines asynchronen `$batch` unter einer Statusadresse ohne den Teil `$batch`, samt `Authorization`, `Cookie` und `Set-Cookie` seiner Teile | die Regel erkennt einen `$batch` am Pfad (`SPEC-118` Nr. 3); wer einen solchen Dienst aufzeichnet, nennt `$..authorization`, `$..cookie` und `$..set-cookie` in `REDACT_JSON_PATHS` |
 | eine Schreibweise im Pfad, die erst der Zieldienst als `$batch` oder als gelisteten Namen deutet (etwa dreifach kodiert), bei einem `$batch` samt denselben Kopfzeilen seiner Teile | der Recorder bildet die Deutung eines fremden Servers nicht vollständig nach; bei einem `$batch` hilft `REDACT_JSON_PATHS` wie in der Zeile darüber |
+| `null` und Wahrheitswert in einem Body unter einem treffenden Namen | der Marker ersetzt nur Strings (`SPEC-118`) |
+| das Fragment einer URL, soweit der Wert nicht hinter Name und `=` steht | die URL-Regel erkennt einen Wert allein so (`SPEC-115` Nr. 8 a) |
+| in URLs in Headern und Bodies ein selbst eingestellter Parametername mit `?`, `"`, `<` oder `>` | diese Zeichen beginnen oder begrenzen dort einen Namen (`SPEC-115` *Ungeprüft*); in `raw_query` trifft er |
+| ein Name, der sich allein in Groß- und Kleinschreibung jenseits von ASCII unterscheidet | der Vergleich ignoriert nur die ASCII-Schreibweise (`SPEC-115` Nr. 4 und 6) |
+| eine URL mit selbst `%XX`- oder HTML-kodierten Trennzeichen, auch außerhalb einer anderen URL | die URL-Regel liest Text und dekodiert keine Werte (`SPEC-115` Nr. 8) |
 
 Weitere Stellen, an denen die Redaction nichts erkennt, sind damit nicht bestätigt; sie stehen unter *Ungeprüft* in `SPEC-115` und `SPEC-118`.
 Randformen der Redaction von Headern, Query und URLs sowie die Syntax der Pfadmuster: `SPEC-115`; die Replayfähigkeit als Funktion: `SPEC-117`; den Redaktor der Bodies: `SPEC-118`.
@@ -1043,6 +1048,26 @@ Kein Fehler dieser Funktionen enthält einen Wert aus der Eingabe, nur den Namen
    - Bei einem Treffer lautet das Segment `<Schlüsseltext unverändert>=[REDACTED]`, auch bei leerem Wert; jedes Vorkommen eines Parameters wird ersetzt. Die Änderung ist „ein Wert änderte sich“, wenn der Wert vorher nicht schon der Marker war.
    - Die Redaction hängt nicht von `MATCH_INVALID_ENCODING` ab und scheitert nie.
    - Wiederholung: `RedigiereQuery` und `RedigiereHeader` auf ihr eigenes Ergebnis ergeben dasselbe Ergebnis, und die zweite Anwendung meldet keine Änderung.
+   - **Name hinter `;`** (gilt für `RedigiereQuery` und für die URL-Regel, Nr. 8; *Stand:* nicht geliefert). Ein `;` außerhalb eines ersetzten Werts beginnt **zusätzlich** einen Namen. Er endet am nächsten `=`; ein weiteres `;` oder `&` davor, in der URL-Regel auch `?`, `#` oder ein Begrenzer, beendet ihn ohne Treffer. Er wird wie der Schlüssel dekodiert und verglichen. Der Name, der am Anfang des Segments (in der URL-Regel hinter `?`, `&` oder `#`) beginnt, wird daneben wie bisher verglichen. Bei einem Treffer wird alles hinter diesem `=` bis zum Ende des Werts durch den Marker ersetzt: in `raw_query` bis zum Ende des Segments, in der URL-Regel bis zum Ende nach Nr. 8 a und c. `;` beendet keinen Wert. Was davor steht, bleibt byte-gleich; die Segmente und die Paare des Match-Keys ändern sich nicht (`SPEC-116` Nr. 4). Änderung und Wiederholung wie sonst.
+     Er gilt **nicht** (i) im Wert von `$filter`, `$search` und `$apply`: Heißt der Schlüssel des Segments (in der URL-Regel der Name hinter `&` oder hinter dem ersten `?`) dekodiert und ohne Beachtung der ASCII-Schreibweise so, beginnt bis zum nächsten `&` (in der URL-Regel auch bis `#` oder Begrenzer) kein `;` einen Namen; (ii) in der URL-Regel, solange seit dem Textanfang oder dem letzten Begrenzer weder `?` noch `#` stand (Pfad und Text ohne Query).
+
+     | Text (Default von `SPEC-084`) | Ergebnis |
+     |---|---|
+     | `x=1;access_token=abc` | `x=1;access_token=[REDACTED]` |
+     | `$top=1;api_key=abc` | `$top=1;api_key=[REDACTED]` |
+     | `access_token=a;b&y=2` | `access_token=[REDACTED]&y=2` |
+     | `x=1;access_token=a;b&y=2` | `x=1;access_token=[REDACTED]&y=2` |
+     | `x;access%5Ftoken=abc` | `x;access%5Ftoken=[REDACTED]` |
+     | `x=1;token` | unverändert |
+     | `x=1%3Btoken=abc` | unverändert |
+     | `$expand=Items($select=Id;$top=1)` | unverändert |
+     | `$filter=n%20eq%20'a;code=1'` | unverändert |
+     | `$expand=A($filter=n%20eq%20'a;code=1')` | `$expand=A($filter=n%20eq%20'a;code=[REDACTED]` |
+     | URL-Regel: `/p;token=abc?x=1;token=abc&y=2` | `/p;token=abc?x=1;token=[REDACTED]&y=2` |
+     | URL-Regel: `Server=a;Password=b` | unverändert |
+
+     **Entscheidung** (Name hinter `;`): ein zusätzlicher Name, ohne die Zerlegung zu ändern. *Alternativen:* (a) auch an `;` zerlegen; (b) ohne die Ausnahmen (i) und (ii); (c) Klammern und Anführungszeichen mitlesen und `;` darin auslassen. *Verworfen:* (a) ändert die Paare des Match-Keys jeder Anfrage mit `;`, auch von `$expand` mit Optionen, und ließe bei `access_token=a;b` das `b` stehen; (b) änderte Zeichenketten in Filtern, die ohnehin bestätigte Klartext-Grenze sind (`LH-FA-14.a`), und Freitext wie eine Verbindungszeichenfolge; (c) braucht einen Teil-Parser, den ein einzelnes `(` oder `'` umgeht.
+     *Folge im Betrieb:* `$expand` mit Optionen in Klammern bleibt byte-gleich, solange hinter `;` kein gelisteter Name steht (der Default nennt keine Systemoption; wer eine in die Liste setzt, trifft sie auch dort). Steht außerhalb der drei Optionen roh `;`, ein gelisteter Name und `=`, auch in einem Literal eines verschachtelten `$filter`, eines Parameter-Alias oder von `filter=` ohne `$`, wird der Rest des Segments ersetzt: Anfragen, die sich nur darin unterscheiden, haben denselben Key (`key_redacted`). Eine bestehende Aufzeichnung mit einem solchen Namen wird beim Abspielen nicht gefunden und wird neu aufgezeichnet. `%3B` ist kein `;`: der Text gehört zum Wert des Namens davor.
 5. **Ausgelieferte Header.** `OhneRedigierte(Header)` liefert die Map ohne jeden Header, der mindestens einen Wert hat und dessen Werte alle der Marker sind (`SPEC-045`: redigierte Header werden weggelassen, nie mit Marker ausgeliefert). Ein Header mit leerer Wertliste, mit einem leeren Wert oder mit dem Marker als Teil eines längeren Wertes bleibt.
 6. **Pfadmuster.** `ParseJSONPfad(Text)` nimmt die Form `$..name` an, mit `name` aus einem oder mehr ASCII-Buchstaben, Ziffern, `_` und `-` (`SPEC-110` Nr. 6); jede andere Form, auch mit Leerraum am Rand, ohne Namen, mit weiterem Segment (`$..a.b`), mit Index oder Platzhalter, ist `ErrUngueltig`. Dieselbe Funktion prüft `REDACT_JSON_PATHS` beim Start.
    Bedeutung: ein Mitglied eines Objekts, dessen Name dem `name` ohne Beachtung der ASCII-Schreibweise gleicht, in beliebiger Tiefe; ein String-Wert wird durch den Marker ersetzt, die Behandlung anderer Wertarten und des Stroms regelt `SPEC-118`.
@@ -5745,6 +5770,7 @@ Abnahmeparameter für Performance und Concurrency stehen in `LH-QA-01.a` und `LH
 |---|---|
 | 2026-11-30 | Zusammenwirken in der URL-Regel vor dem Code (Architect, `LH-FA-14`, `LH-QA-04`; Lastenheft unverändert, Verhalten des Binary noch unverändert): `SPEC-115` Nr. 8 a, b, d, e entscheiden, wie Parameter und Benutzerangabe zusammenwirken (Marker, wenn ein Wert über die Benutzerangabe hinausreicht; überlappende `//`; Zählung der Grenze ohne ersetzte Werte), Nr. 8 f neu (Beispiele); `LH-FA-14.a` nachgezogen; `SPEC-110` Nr. 6: ein Query-Parameter-Name enthält kein `//`; `SPEC-118` Nr. 13 b und d zieht mit |
 | 2026-11-30 | Pfadschreibweisen vor der Fix-Runde (Architect, `LH-FA-14`, `LH-QA-04`; Lastenheft unverändert, Verhalten des Binary noch unverändert): `SPEC-118` Nr. 14 neu (Teile und Vergleichsform des Pfads für `$batch` und Geheimnis-Pfad), Nr. 3, 11 d, 12 und *Ungeprüft* nachgezogen, nicht bestätigte Reste benannt; `SPEC-041` (`harness/vertraege/`) Nr. 11 d: Kontrolle des Imports über `entity_count`, Nr. 10 n ergänzt |
+| 2026-11-30 | Name hinter `;` vor dem Code und Nachzug zum Lastenheft 0.15.0 (Architect, `LH-FA-14`, `LH-QA-04`; Entscheidungen des fachlichen Owners, Verhalten des Binary unverändert): `SPEC-115` Nr. 4 entscheidet den gelisteten Namen hinter `;` für `raw_query` und URL-Regel; `LH-FA-14.a` nennt ihn im Geltungsbereich und führt fünf weitere bestätigte Klartext-Grenzen (`null` und Wahrheitswert, Fragment, Parametername mit `?`, `"`, `<`, `>`, Schreibweise jenseits von ASCII, kodierte Trennzeichen) |
 | 2026-11-30 | Nachzug zum Lastenheft 0.13.0 (Architect, `LH-FA-14`, `LH-QA-04`; Entscheidung des fachlichen Owners, Verhalten des Binary unverändert): `LH-FA-14.a` führt als bestätigte Klartext-Grenzen auch `$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX und `$value` hinter einem Schlüssel als Segment; *Ungeprüft* in `SPEC-118` und die Zeile M17 in `SPEC-041` (`harness/vertraege/`) vermerken sie, die Zahl der Zellen bleibt |
 | 2026-11-30 | Nachzug zum Lastenheft 0.14.0 (Architect, `LH-FA-14`, `LH-QA-04`; Entscheidung des fachlichen Owners, Verhalten des Binary unverändert): `LH-FA-14.a` führt als bestätigte Klartext-Grenzen auch den qualifizierten Namen im Pfad, die Antwort eines asynchronen `$batch` und Schreibweisen, die erst der Zieldienst deutet |
 | 2026-11-30 | Nachzug zum Lastenheft 0.12.0 (Architect, `LH-FA-14`, `LH-QA-04`; Entscheidung des fachlichen Owners, Verhalten des Binary unverändert): `LH-FA-14.a` führt drei weitere bestätigte Klartext-Grenzen (URL kodiert in einer anderen URL, URL im Namen eines JSON-Mitglieds, Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes); *Ungeprüft* in `SPEC-115` und `SPEC-118` und die Zeile M18 in `SPEC-041` (`harness/vertraege/`) vermerken sie, die Zahl der Zellen bleibt |
