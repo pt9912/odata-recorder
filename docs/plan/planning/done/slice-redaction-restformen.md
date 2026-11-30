@@ -424,7 +424,7 @@ Hingenommen und benannt: die Negative in §3.
 
 **Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: keiner genannt; ein Slice zu Nr. 36, 40 oder 41 entsteht erst mit einer Antwort *härten*. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
 
-**Offen für den Integrationsschritt:** Merge nach `main` ([slice-handbuch-mock](slice-handbuch-mock.md) nimmt `main` danach auf: Handbuch, Spezifikation, Verweise auf diesen Plan), `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. Die Fragen Nr. 36, 40 und 41 an den User, vor dem Lasttest `abnahme`, weil eine Antwort *härten* den Produktcode noch ändert.
+**Offen für den Integrationsschritt:** Merge nach `main` ([slice-handbuch-mock](../in-progress/slice-handbuch-mock.md) nimmt `main` danach auf: Handbuch, Spezifikation, Verweise auf diesen Plan), `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. Die Fragen Nr. 36, 40 und 41 an den User, vor dem Lasttest `abnahme`, weil eine Antwort *härten* den Produktcode noch ändert.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

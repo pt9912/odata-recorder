@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle, wie [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), aus dem er geschnitten ist: keine Closure-Bedingung, die von der DoD verschieden ist.
+**Welle:** ohne Welle, wie [slice-redaction-restformen](../done/slice-redaction-restformen.md), aus dem er geschnitten ist: keine Closure-Bedingung, die von der DoD verschieden ist.
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Geheimnis hinter einem rohen `#` im Request-Target steht bei neuen Anfragen nicht mehr im Datenverzeichnis, weil die Anfrage abgewiesen wird; der 500 `ODR-E9001` dafür entfällt.
 
-**Übernimmt:** aus [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
+**Übernimmt:** aus [slice-redaction-restformen](../done/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
 
 **Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../done/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
 
@@ -45,7 +45,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
-- aus [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
+- aus [slice-redaction-restformen](../done/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
 - aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 27: Herkunft derselben Form.
 
@@ -53,7 +53,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
+- Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../done/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
 - Die URLs in Strings eines Bodys und der Name hinter `;` — [slice-redaction-body-links](../done/slice-redaction-body-links.md), läuft zur selben Zeit; dieser Slice ändert keine Datei unter `src/hexagon/`, `src/bootstrap/` und `tests/e2e/`.
 - Neue Zellen der Matrix von `make test-security`, neue Stufen der Prozess-Tests und jede andere Änderung der Gate-Kette (`Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`, Stempel) — die Kette hält `slice-redaction-body-links` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7); müsste der Slice sie ändern, hält er an und meldet es dem Planner.
 - Eine neue Regel für `raw_query`, eine Änderung der Weiterleitung und ein eigener Fehlercode — in `SPEC-136` Nr. 4 j als Alternativen verworfen.
@@ -212,7 +212,7 @@ dasteht.
 1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks.** — **Ausgang:** entschieden (Architect, 2026-11-30): bestätigt, der Code kann beginnen. Keine ADR (eine Eingaberegel eines Adapters, getragen von `SPEC-136` Nr. 4 j). Block und Zahl der Zeilen unverändert, der Planner rechnet nicht neu. Geschärft: `SPEC-136` Nr. 2 (Ausnahme zu „jeder Request geht an `Verarbeiten`“) und Nr. 4 j (welche Formen den Handler erreichen; gelesen in `net/url` und `net/http` des gepinnten Go-Image, nicht gemessen: Zeile 14 belegt es), `SPEC-294` Nr. 5 und 7 a (die Abweisung als Weg mit Fehlerobjekt neben den vierzehn), Zeilen 14, 16 und 18. Die Prüfung liegt in `bearbeite` hinter den zwei `defer` der Zulassung und schreibt über `schreibeFehlerobjekt`; der Adapter ist in `src/bootstrap/wurzel.go` an einer Stelle für alle Modi gebaut.
 2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Der Architect verlangt keine (2026-11-30).
 3. **Messung der Größenmarke von [slice-redaction-body-links](../done/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`; eine Messung nach dem Merge dieses Slice hätte `tests/integration/raute_test.go` mitgezählt. — **Ausgang:** entfallen: jene Messung liegt vor dem Merge dieses Slice (dort §7 *Größe*). Bei der Closure bestätigt (Planner): sie misst bis `2c99d1ae`, und weder dieser Stand noch der Merge `38f297d0` trägt `tests/integration/raute_test.go`.
-4. **Adresse der Sendung (c) beim Geber:** (c) liegt hier und nicht bei [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), das sie ausschließt (`AGENTS.md` §3.13). — **Ausgang:** erledigt (Planner, Closure von [slice-redaction-body-links](../done/slice-redaction-body-links.md), dort §6 Nr. 14). Bei der Closure dieses Slice bestätigt (Planner).
+4. **Adresse der Sendung (c) beim Geber:** (c) liegt hier und nicht bei [slice-redaction-restformen](../done/slice-redaction-restformen.md), das sie ausschließt (`AGENTS.md` §3.13). — **Ausgang:** erledigt (Planner, Closure von [slice-redaction-body-links](../done/slice-redaction-body-links.md), dort §6 Nr. 14). Bei der Closure dieses Slice bestätigt (Planner).
 
 5. **Offene Verbindung nach der Abweisung bei ungelesenem Body** (Implementer, 2026-11-30, gemessen am Adapter, Body nicht gesendet): die 400 kommt sofort an. Ohne `Connection: close` des Clients bleibt die Verbindung bei `Content-Length: 5` und bei chunked offen, je mit und ohne `Expect: 100-continue`; sendet der Client `Connection: close`, schließt sie bei `Content-Length` und bleibt bei chunked offen. Das ist Verhalten von `net/http` wie bei der Antwort 503 und, nach dem Review, bei 404 `ODR-E5005`. — **Ausgang:** erledigt (Fix-Runde): *Ungeprüft* von `SPEC-136` nennt die 400 beim Satz zur 503; am Code ändert sich nichts.
 
@@ -264,7 +264,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 **Beleg-Stand** (`LH-QA-04`, `LH-FA-14`; geführt in [beleg-erstabnahme](../beleg-erstabnahme.md)):
 
 - **Belegt durch diesen Slice,** nur für neue Anfragen: ein Wert hinter einem rohen `#` im Request-Target steht nicht im Datenverzeichnis, geht nicht an den Upstream und erscheint nicht in Antwort oder Ausgabe des Prozesses. Fänger: die Zeilen 14 bis 18 der Tabelle in §3, darunter `TestAnfrageRaute` und `TestRauteAmProzess`; dazu die Verifikation am gebauten Binary auf `fe690f64`: `record`, `replay`, `mock` und `hybrid`, 154 Marken, 0 Abweichungen.
-- **Offen bis restformen:** Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt (`SPEC-115` Nr. 2) und Fragment-Routing `#/name=`, `#!name=` (Nr. 8 a; [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md), in Arbeit).
+- **Offen bis restformen:** Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt (`SPEC-115` Nr. 2) und Fragment-Routing `#/name=`, `#!name=` (Nr. 8 a; [slice-redaction-restformen](../done/slice-redaction-restformen.md), in Arbeit).
 - `LH-QA-04` und `LH-FA-14` sind damit **weiter nicht erfüllt**; die zwei Formen sind keine Grenzen. Vorhandene Datenverzeichnisse behalten den Klartext.
 
 **Befunde** (je ein Lauf): Review `2026-11-30-slice-redaction-raute-review` (0 HIGH, 1 MEDIUM, 1 LOW, 3 INFO), Verifikation `2026-11-30-slice-redaction-raute-verifikation` (bestätigt, 1 INFO).
@@ -287,9 +287,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Register:** je eine Datei `evidence/slice-redaction-raute.md` in `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (F-3), `kommentar-nennt-mehr-elemente-als-der-test-prueft` (F-1), `ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (V-1, F-4), `mass-einer-haertungsfolge-ungemessen` (Risiko 1), `groessenmarke-ueberschritten-ohne-rueckfuehrung` (*Größe*), `ueberschreitung-vom-implementer-gesetzt` (*Größe*) und den neuen `messung-gilt-nur-unter-der-testhilfe` (F-2). Keine Beobachtung erreicht mit diesem Slice neu die Schwelle.
 
-**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) besteht als Datei und führt die zwei offenen Formen in seiner DoD. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [slice-redaction-restformen](../done/slice-redaction-restformen.md) besteht als Datei und führt die zwei offenen Formen in seiner DoD. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
 
-**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. [slice-redaction-restformen](../in-progress/slice-redaction-restformen.md) nimmt danach `main` auf (gemeinsam: Handbuch, Spezifikation, [offene Entscheidungen](../offene-entscheidungen.md); Namen im Paket `tests/integration`, dort §3). Der Architect zu Nr. 38 und 39. Der Lasttest `abnahme` folgt auf den letzten Härtungs-Slice (Roadmap, M7).
+**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. [slice-redaction-restformen](../done/slice-redaction-restformen.md) nimmt danach `main` auf (gemeinsam: Handbuch, Spezifikation, [offene Entscheidungen](../offene-entscheidungen.md); Namen im Paket `tests/integration`, dort §3). Der Architect zu Nr. 38 und 39. Der Lasttest `abnahme` folgt auf den letzten Härtungs-Slice (Roadmap, M7).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
