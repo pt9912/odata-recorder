@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle, aus demselben Grund wie bei den Vorgängern [slice-redaction-orte](../next/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md).
+**Welle:** ohne Welle, aus demselben Grund wie bei den Vorgängern [slice-redaction-orte](../in-progress/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md).
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Geheimnis unter einem gelisteten Query-Namen in einer URL, die in einem String eines JSON-Bodys steht, wird nicht mehr im Klartext gespeichert, und ein Client kann beim Abspielen weiterblättern.
 
-**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Slice B läuft nach A, beide vor `Accepted` des Lastenhefts; A hat der Planner in [slice-redaction-orte](../next/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md) geschnitten. Dem User wurde B so genannt: Geheimnisse in Links werden geschwärzt, das Weiterblättern beim Abspielen bleibt, betroffene Antworten brauchen `REPLAY_REDACTED_BODIES=true`. Grundlage ist `2026-11-29-redaction-audit` §5.2.
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Slice B läuft nach A, beide vor `Accepted` des Lastenhefts; A hat der Planner in [slice-redaction-orte](../in-progress/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md) geschnitten. Dem User wurde B so genannt: Geheimnisse in Links werden geschwärzt, das Weiterblättern beim Abspielen bleibt, betroffene Antworten brauchen `REPLAY_REDACTED_BODIES=true`. Grundlage ist `2026-11-29-redaction-audit` §5.2.
 
 **Liefert** (Regeln im Einzelnen: `SPEC-118` Nr. 13 mit der URL-Regel `SPEC-115` Nr. 8):
 
@@ -48,11 +48,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die B falsch macht (DoD, Punkt 3), und die Zellen des Canary zu URLs im Body (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund F-10 (Query-Werte in Links innerhalb von Bodies);
-- aus [slice-redaction-orte](../next/slice-redaction-orte.md) §1 und [slice-redaction-header-query](slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys.
+- aus [slice-redaction-orte](../in-progress/slice-redaction-orte.md) §1 und [slice-redaction-header-query](slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../next/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](slice-redaction-header-query.md); B setzt sie voraus.
+- Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../in-progress/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](slice-redaction-header-query.md); B setzt sie voraus.
 - Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen — Entscheidung, kein Code.
 - Die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — offen beim User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14).
 - Umschreiben der Links auf die Adresse des Dienstes — ein anderer Vorgang als das Schwärzen; absolute Links bleiben bis auf die geschwärzten Werte, wie sie sind.
@@ -81,7 +81,7 @@ Liefer-Punkte:
 
 - [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): URLs in Strings eines JSON-Bodys werden nach dem Vertrag geschwärzt, streamend mit festem Speicher; Record und Replay bilden denselben Match-Key; ein Test folgt beim Abspielen mit `REPLAY_REDACTED_BODIES=true` einem geschwärzten Link und trifft den nächsten Austausch, ohne die Einstellung ist die Antwort `ODR-E5008`; je Zusage ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
 - [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Zellen der URLs im Body (jede Annotation aus `2026-11-29-redaction-audit` §6 samt `__next` und `uri`, mit Query, Benutzerangabe und Fragment) mit dem Soll nach dem Vertrag von B (`SPEC-041` Nr. 11, M11 bis M13); die Zahlen in `SPEC-041` und `harness/README.md` stimmen, und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation und in `SPEC-041` sind nachgezogen.
-- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Query-Werte in Links innerhalb eines Bodys* und *Steht ein Link in einem Mitglied*, der Zusatz *nicht in Links im Body* in der Zeile der Query-Parameter unter *Geschwärzte Werte*, der Satz *Die Namen der Tabelle schützen nicht jede Stelle*, unter *Was unterstützt ist* die Zeile *Absolute Links* (unverändert gespeichert gilt dann nicht mehr für geschwärzte Werte) und, falls [slice-redaction-orte](../next/slice-redaction-orte.md) ihn nicht schon entfernt hat, der Punkt zu `url` unter *`$batch` als JSON*. Die Folgen aus §1 stehen dort; weitere Sätze, die B falsch macht, gehören dazu (`AGENTS.md` §3.9).
+- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Query-Werte in Links innerhalb eines Bodys* und *Steht ein Link in einem Mitglied*, der Zusatz *nicht in Links im Body* in der Zeile der Query-Parameter unter *Geschwärzte Werte*, der Satz *Die Namen der Tabelle schützen nicht jede Stelle*, unter *Was unterstützt ist* die Zeile *Absolute Links* (unverändert gespeichert gilt dann nicht mehr für geschwärzte Werte) und, falls [slice-redaction-orte](../in-progress/slice-redaction-orte.md) ihn nicht schon entfernt hat, der Punkt zu `url` unter *`$batch` als JSON*. Die Folgen aus §1 stehen dort; weitere Sätze, die B falsch macht, gehören dazu (`AGENTS.md` §3.9).
 
 Ohne Zählung:
 
@@ -165,7 +165,7 @@ Nach `SPEC-128` Nr. 1 ergibt das 16 Zeilen, *b* = 16, *S* = 1490 (Marke 2100): k
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-orte](../next/slice-redaction-orte.md) (gemeinsamer Redaktor, Matrix des Canary, Handbuch-Kapitel) und danach [slice-redaction-header-query](slice-redaction-header-query.md) (URL-Regel) liegen in `done/`, der Architect ist fertig, der Planner hat die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7).
+**Start** (`next` → `in-progress`): [slice-redaction-orte](../in-progress/slice-redaction-orte.md) (gemeinsamer Redaktor, Matrix des Canary, Handbuch-Kapitel) und danach [slice-redaction-header-query](slice-redaction-header-query.md) (URL-Regel) liegen in `done/`, der Architect ist fertig, der Planner hat die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7).
 
 **Größe:** Das Audit schätzt grob 700 bis 1000 Zeilen Diff; das ist keine Marke. Die Marke setzt der Planner nach dem Architect nach `SPEC-128`.
 
