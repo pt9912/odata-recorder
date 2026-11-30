@@ -48,14 +48,15 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) §1, bedingte Sendungen (a) und (b): die Bedingung „Ja des Users“ ist eingetreten, der Nehmer ist nach seiner Entscheidung dieser Slice; die Sendung (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md);
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 7 und 8: Herkunft derselben zwei Formen;
-- aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 25 und 26.
+- aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 25 und 26;
+- aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35: das Handbuch nennt die bleibenden Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) als Stellen, an denen der Wert stehen bleibt (DoD, *Handbuch und Stand*).
 
 **Bedingung von M7** (Setzung des Planners, 2026-11-30): Der Slice liegt vor `Accepted` des Lastenhefts in `done/`, weil `LH-QA-04` für diese zwei Formen sonst nicht erfüllt ist. Die Entscheidung des Users nennt den Zeitpunkt nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die sechs Formen, die der Owner am 2026-11-30 als Klartext-Grenzen anerkannt hat (offene Entscheidungen Nr. 24 und 28 bis 32, Lastenheft 0.16.0), darunter die Kopfzeile ohne Doppelpunkt, und die früher bestätigten Grenzen aus `LH-FA-14.a` — Entscheidung, kein Code.
-- Die Reste des Fragment-Routings, die `SPEC-115` *Ungeprüft* nennt (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) — der Vertrag erfasst sie nicht; sie sind dort nicht als Grenze bestätigt (§6, offene Entscheidung 3).
+- Die Reste des Fragment-Routings (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`) — bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; §6, offene Entscheidung 3), kein Code; allein der Handbuch-Satz gehört hierher (Sendungen).
 - `Content-Type` und `Content-Encoding` mit Leerzeichen im Namen — ohne erkannten Typ wird der Body nicht gespeichert (`SPEC-115` Nr. 2).
 - Die Abweisung eines rohen `#` im Request-Target — [slice-redaction-raute](../in-progress/slice-redaction-raute.md).
 - Neue Zellen der Matrix von `make test-security` und neue Stufen der Prozess-Tests — §6, offene Entscheidung 1; damit ändert der Slice die Gate-Kette nicht.
@@ -83,7 +84,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 Liefer-Punkte:
 
 - [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing werden nach `SPEC-115` Nr. 2 und 8 a geschwärzt, in Headern, Bodies und `$value`; Record und Replay bilden denselben Match-Key; je Zusage der Tabelle ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
-- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Die Sätze zu `#/…` und `#!…` stimmen mit dem Binary, die Folgen aus §1 stehen im Handbuch; die `*Stand:*`-Sätze der zwei Regeln und die Sätze „solange nicht geliefert“ in `SPEC-115` und `LH-FA-14.a` sind nachgezogen.
+- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Die Sätze zu `#/…` und `#!…` stimmen mit dem Binary, die Folgen aus §1 und die Reste des Fragment-Routings (Sendungen) stehen im Handbuch; die `*Stand:*`-Sätze der zwei Regeln und die Sätze „solange nicht geliefert“ in `SPEC-115` und `LH-FA-14.a` sind nachgezogen.
 
 Ohne Zählung:
 
@@ -138,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 | 11 | Zusammenwirken mit der Benutzerangabe und Wiederholung: die zweite Anwendung ist gleich und ohne Änderung (Nr. 8 a, e; `#//x@access_token=v`) | Orakel der Zeile 8 mit `@` im Alphabet, je Ergebnis zweimal angewandt | Präfix am Ergebnis statt an der Eingabe erkannt | andere |
 | 12 | In Strings eines Bodys und im Text von `$value` gilt dieselbe Regel, auch für `#`, `!`, `/` in Escape-Schreibweise, unabhängig von der Zerlegung in Reads (`SPEC-118` Nr. 8, 13) | `TestRedigiereBodyURLFragmentRouting` (Escapes aus Bytewerten, jede Zweiteilung) | Regel nur für Header; Escape von `!` als gewöhnliches Zeichen | andere |
 | 13 | Request-Body mit der Form: Record und Replay bilden denselben Key, ein anderer Wert trifft; die geänderte Antwort braucht `REPLAY_REDACTED_BODIES=true` (`SPEC-115` Nr. 8 a, Folge) | `TestSchluesselFragmentRouting`, Fall in `TestRundlaufGeschwaerzterNextLink` | Replay ohne die Regel | andere |
-| 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `SPEC-115` *Ungeprüft* genannten Formen) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
+| 19 | Akzeptiert: `#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=` und `Location https` bleiben Klartext (Grund: der Name ist ein anderer, weitere Zerlegung träfe Pfade fremder Routing-Anwendungen; Folge: Wert gespeichert; Maß: die in `LH-FA-14.a` als Grenze und in `SPEC-115` *Ungeprüft* genannten Formen) | Fälle der Zeilen 4 und 8, die das Stehenbleiben zeigen | — | andere |
 
 ## 4. Trigger
 
@@ -173,7 +174,7 @@ dasteht.
 
 1. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen. Grund: Der Slice führt keinen Body-Typ, kein Pfad-Ziel und keinen Header mit Adresse ein (Nr. 11 f); Kopfzeilenname und Fragment-Form gehen auf den Wegen in die Ablage, die M8, M9 und M11 bis M13 führen, und die Regel fangen die Tests der Zeilen 1 bis 13. Den Weg, den die Matrix nicht führt, die Kopfzeile mit Leerzeichen aus Rohbytes des Upstreams, fängt Zeile 6. Hält der Architect eine Zelle für nötig, schreibt er `SPEC-041` vor dem ersten Code-Commit.
 2. **Tabelle, Raster und sein Teil des Blocks.** Beide sind Entwurf des Planners aus dem Vertrag. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit.
-3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): `SPEC-115` führt sie als nicht bestätigte Grenze, und die Antwort des Users zu Nr. 26 nennt `#/name=` und `#!name=`. — **Ausgang:** offen; **Adresse:** der User, vor `Accepted` (Klartext-Grenze oder Härten). Kein Start-Hindernis; Schweigen ist keine Zustimmung.
+3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): die Antwort des Users zu Nr. 26 nennt allein `#/name=` und `#!name=`. — **Ausgang:** entschieden (User, 2026-11-30): bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35); Handbuch-Satz in §1 *Sendungen*.
 4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. Der Plan wird während seiner Fix-Runde nur in seinem Zweig geschrieben. — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice.
 
 **Risiken** (Ausgang bei der Closure):
