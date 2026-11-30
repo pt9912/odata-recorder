@@ -113,7 +113,7 @@ Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-header-query](slice-redaction-header-query.md) und [slice-redaction-body-links](slice-redaction-body-links.md) liegen in `done/` und sind nach `main` gemergt (die Härtung hat Vorrang), und kein anderer Slice der Gate-Kette liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). Die Stellung zu den übrigen offenen Kettenslices legt der Start fest.
+**Start** (`next` → `in-progress`): [slice-redaction-header-query](../next/slice-redaction-header-query.md) und [slice-redaction-body-links](slice-redaction-body-links.md) liegen in `done/` und sind nach `main` gemergt (die Härtung hat Vorrang), und kein anderer Slice der Gate-Kette liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). Die Stellung zu den übrigen offenen Kettenslices legt der Start fest.
 
 **Größe:** klein (ein Aufruf in einem Fragment, ein Vertrag). Keine Marke nach `SPEC-128` und kein Block: die Fänger sind Handläufe und Ausgaben des Laufs, nicht Tests mit Code (`SPEC-128` Nr. 2, *Geltungsgrenze*).
 

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle, aus demselben Grund wie bei den Vorgängern [slice-redaction-orte](../done/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md).
+**Welle:** ohne Welle, aus demselben Grund wie bei den Vorgängern [slice-redaction-orte](../done/slice-redaction-orte.md) und [slice-redaction-header-query](../next/slice-redaction-header-query.md).
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Geheimnis unter einem gelisteten Query-Namen in einer URL, die in einem String eines JSON-Bodys steht, wird nicht mehr im Klartext gespeichert, und ein Client kann beim Abspielen weiterblättern.
 
-**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Slice B läuft nach A, beide vor `Accepted` des Lastenhefts; A hat der Planner in [slice-redaction-orte](../done/slice-redaction-orte.md) und [slice-redaction-header-query](slice-redaction-header-query.md) geschnitten. Dem User wurde B so genannt: Geheimnisse in Links werden geschwärzt, das Weiterblättern beim Abspielen bleibt, betroffene Antworten brauchen `REPLAY_REDACTED_BODIES=true`. Grundlage ist `2026-11-29-redaction-audit` §5.2.
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, Antwort „a und b, ja“): Slice B läuft nach A, beide vor `Accepted` des Lastenhefts; A hat der Planner in [slice-redaction-orte](../done/slice-redaction-orte.md) und [slice-redaction-header-query](../next/slice-redaction-header-query.md) geschnitten. Dem User wurde B so genannt: Geheimnisse in Links werden geschwärzt, das Weiterblättern beim Abspielen bleibt, betroffene Antworten brauchen `REPLAY_REDACTED_BODIES=true`. Grundlage ist `2026-11-29-redaction-audit` §5.2.
 
 **Liefert** (Regeln im Einzelnen: `SPEC-118` Nr. 13 mit der URL-Regel `SPEC-115` Nr. 8):
 
@@ -48,12 +48,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die B falsch macht (DoD, Punkt 3), und die Zellen des Canary zu URLs im Body (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund F-10 (Query-Werte in Links innerhalb von Bodies);
-- aus [slice-redaction-orte](../done/slice-redaction-orte.md) §1 und [slice-redaction-header-query](slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys;
-- aus [slice-redaction-header-query](slice-redaction-header-query.md) §6, offene Entscheidung 3 (Herkunft: Closure von [slice-redaction-orte](../done/slice-redaction-orte.md)): **bedingt**, allein bei einem Ja des Users auf [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21: ein gelisteter Query-Name hinter `;` in der Query (`?x=1;access_token=…`) wird erkannt, in `raw_query` (`SPEC-115`) wie in der URL-Regel (Nr. 8 a) und damit auch in URLs eines Bodys, samt Fänger. Dann schreibt der Architect vor dem Code den Vertrag und zieht Tabelle, Raster und §6 nach (Zeile 3 führt heute „`;` beendet“ als Mutation), die Härtung gehört zu Liefer-Punkt 1 der DoD, und der Planner setzt die Marke danach. Ein `;` im Pfad vor dem `?` bleibt bestätigte Grenze. Ohne Ja gehört nichts davon zum Slice. Kommt ein Ja erst, wenn dieser Slice in `done/` liegt, geht der Fall an den Planner.
+- aus [slice-redaction-orte](../done/slice-redaction-orte.md) §1 und [slice-redaction-header-query](../next/slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys;
+- aus [slice-redaction-header-query](../next/slice-redaction-header-query.md) §6, offene Entscheidung 3 (Herkunft: Closure von [slice-redaction-orte](../done/slice-redaction-orte.md)): **bedingt**, allein bei einem Ja des Users auf [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21: ein gelisteter Query-Name hinter `;` in der Query (`?x=1;access_token=…`) wird erkannt, in `raw_query` (`SPEC-115`) wie in der URL-Regel (Nr. 8 a) und damit auch in URLs eines Bodys, samt Fänger. Dann schreibt der Architect vor dem Code den Vertrag und zieht Tabelle, Raster und §6 nach (Zeile 3 führt heute „`;` beendet“ als Mutation), die Härtung gehört zu Liefer-Punkt 1 der DoD, und der Planner setzt die Marke danach. Ein `;` im Pfad vor dem `?` bleibt bestätigte Grenze. Ohne Ja gehört nichts davon zum Slice. Kommt ein Ja erst, wenn dieser Slice in `done/` liegt, geht der Fall an den Planner.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../done/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](slice-redaction-header-query.md); B setzt sie voraus.
+- Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../done/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](../next/slice-redaction-header-query.md); B setzt sie voraus.
 - Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6 — Entscheidung, kein Code.
 - Die weiteren Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — am 2026-11-30 als Klartext-Grenzen bestätigt ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14), kein Code.
 - Umschreiben der Links auf die Adresse des Dienstes — ein anderer Vorgang als das Schwärzen; absolute Links bleiben bis auf die geschwärzten Werte, wie sie sind.
@@ -107,14 +107,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code) | Vertrag der Schwärzung im String, Berichtigung in `LH-FA-14.a`, Zellen M11 bis M13 |
-| `src/hexagon/model/redaktor_url.go`, `redaktor.go`, `redaktor_json.go`, `redaktor_text.go` | update | URL-Regel aus [slice-redaction-header-query](slice-redaction-header-query.md) streamend in String und Text; `BodyRegeln.Parameter` |
+| `src/hexagon/model/redaktor_url.go`, `redaktor.go`, `redaktor_json.go`, `redaktor_text.go` | update | URL-Regel aus [slice-redaction-header-query](../next/slice-redaction-header-query.md) streamend in String und Text; `BodyRegeln.Parameter` |
 | `src/hexagon/services/record/capture/`, `src/hexagon/services/replay/key.go`, `src/bootstrap/wurzel.go` | update | `Parameter` an Pipeline und Replay (`SPEC-119`, `SPEC-135` Nr. 7) |
 | `src/hexagon/services/baselineimport/` | Test | Ketten mit geschwärztem Link und Property mit Teil-Marker; kein Produktcode (`LH-FA-14.a`) |
 | Tests neben den genannten Dateien | neu / update | je Zusage Happy, Boundary, Negative (`LH-FA-14`); Rundlauf des Blätterns |
 | `tests/e2e/sicherheit_canary_test.go`, `tests/e2e/sicherheit_suche_test.go`, `harness/README.md` | update | Zellen der Links |
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
 
-Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-11-30, vor A; die Aufrufer von `capture.Standard` hat der Planner nachgelesen): `RedigiereBody` rufen `capture/aufnahme.go` und `replay/key.go`; `capture.Standard` rufen `src/bootstrap/wurzel.go` und `src/hexagon/services/record/capture/konfig_test.go` (die neue Signatur ändert sie); `SPEC-041` Nr. 11 und `sicherheit_*_test.go`. Nach A liest der Implementer die Aufrufer erneut. Der Block gilt unter der Voraussetzung, dass [slice-redaction-header-query](slice-redaction-header-query.md) die URL-Regel als Byte-Leser gebaut hat; eine Marke setzt der Planner, wenn beide Teile von A in `done/` liegen.
+Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-11-30, vor A; die Aufrufer von `capture.Standard` hat der Planner nachgelesen): `RedigiereBody` rufen `capture/aufnahme.go` und `replay/key.go`; `capture.Standard` rufen `src/bootstrap/wurzel.go` und `src/hexagon/services/record/capture/konfig_test.go` (die neue Signatur ändert sie); `SPEC-041` Nr. 11 und `sicherheit_*_test.go`. Nach A liest der Implementer die Aufrufer erneut. Der Block gilt unter der Voraussetzung, dass [slice-redaction-header-query](../next/slice-redaction-header-query.md) die URL-Regel als Byte-Leser gebaut hat; eine Marke setzt der Planner, wenn beide Teile von A in `done/` liegen.
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Architect; Testnamen sind Vorgaben):
 
@@ -166,7 +166,7 @@ Nach `SPEC-128` Nr. 1 ergibt das 16 Zeilen, *b* = 16, *S* = 1490 (Marke 2100): k
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-redaction-orte](../done/slice-redaction-orte.md) (gemeinsamer Redaktor, Matrix des Canary, Handbuch-Kapitel) und danach [slice-redaction-header-query](slice-redaction-header-query.md) (URL-Regel) liegen in `done/`, der Architect ist fertig, der Planner hat die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7).
+**Start** (`next` → `in-progress`): [slice-redaction-orte](../done/slice-redaction-orte.md) (gemeinsamer Redaktor, Matrix des Canary, Handbuch-Kapitel) und danach [slice-redaction-header-query](../next/slice-redaction-header-query.md) (URL-Regel) liegen in `done/`, der Architect ist fertig, der Planner hat die Größenmarke gesetzt, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7).
 
 **Größe:** Das Audit schätzt grob 700 bis 1000 Zeilen Diff; das ist keine Marke. Die Marke setzt der Planner nach dem Architect nach `SPEC-128`.
 
@@ -200,7 +200,7 @@ dasteht.
 
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 
-1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
+1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](../next/slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
 2. **Gelisteter Query-Name hinter `;`** (bedingte Sendung in §1): härten oder Klartext-Grenze? — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21. Der Planner liest die Antwort beim Start.
 
 **Risiken** (Ausgang bei der Closure):
