@@ -137,8 +137,8 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 | I6 | Ein Mitglied mit `@`-Anfang samt Teilbaum ist ausgenommen, die Namensregel gilt dort; danach gilt die Pfadregel wieder (`SPEC-118` Nr. 12 a) | `TestRedigiereBodyGeheimnisPfadAnnotation` (Zahl und String vor, in und nach dem Teilbaum) | Ausnahme entfernt; Ausnahme bleibt nach dem Teilbaum an | andere |
 | I7 | `$value`-Text im Geheimnis-Pfad wird ganz ersetzt (`/…/secret/pw/$value`); `$count` und `$metadata` unverändert (Nr. 12 b, c) | `TestRedigiereBodyGeheimnisPfadText` | nur der Name vor `$value` zählt; Zählung ersetzt | andere |
 | I8 | Status `applied` nur bei Änderung; zweite Anwendung `none` (`SPEC-118` Nr. 8) | `TestRedigiereBodyGeheimnisPfadWiederholung` | Marker zählt als Änderung | andere |
-| I9 | Record übergibt `Pfad` für Request und Response, Pipeline reicht ihn an den Redaktor (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | `TestAufnahmePfadJeRichtung` (beide Aufrufstellen) | `Pfad` nur bei Response; Pipeline lässt ihn weg | andere |
-| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` (derselbe Dienst) | `TestReplayPfadWieRecord` (Rundlauf im Paket `integration`), `TestReplayPfadGeheimnisUndBatch` (Paket `replay`); den unveränderten Pfad im Replay-Fallback von `hybrid` fängt `TestM4/Replay-Fallback` | `Pfad` in `key.go` leer; veränderter Pfad im Replay-Fallback | andere |
+| I9 | Record übergibt `Pfad` für Request und Response, Pipeline reicht ihn an den Redaktor (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | `TestAufnahmePfadJeRichtung` (beide Aufrufstellen), `TestAufrufstelleAntwortPfad`, `TestAufrufstelleRequestPfad` (Schleifen über die Aufrufe, V-1) | `Pfad` nur bei Response; Pipeline lässt ihn weg; leer bei `$value`, bei `Content-Encoding`, ohne Länge | andere |
+| I10 | Replay übergibt denselben `Pfad`: Key wie beim Record, anderer Wert derselben Eigenschaft trifft, `key_redacted`; JSON-`$batch` ist `ODR-E5001` (`SPEC-135` Nr. 7 c), auch als Replay-Fallback in `hybrid` (derselbe Dienst) | `TestReplayPfadWieRecord` (Rundlauf im Paket `integration`), `TestReplayPfadGeheimnisUndBatch`, `TestAufrufstelleReplayPfad` (Paket `replay`; Schleife über die Aufrufe, V-1); den unveränderten Pfad im Replay-Fallback von `hybrid` fängt `TestM4/Replay-Fallback` | `Pfad` in `key.go` leer; veränderter Pfad im Replay-Fallback | andere |
 | I11 | Ein JSON-`$batch` wird unverändert weitergeleitet; der Exchange ist `failed`, auch bei totem Upstream (`ODR-E4001`) (`SPEC-118` Nr. 3) | `TestRecordBatchJSONWeiterleitung` | Weiterleitung hängt an der Aufnahme | andere |
 | I12 | Matrix: Zellenzahlen als Literale je Soll, Namensmengen gleich den wirksamen Listen, Q zuzüglich der vier noch nicht gelieferten Namen als Literal (`SPEC-041` Nr. 11 a, b) | `TestSicherheitMatrix` (Zählteil) | eine Zeile oder ein Name fehlt | andere |
 | I13 | Matrix: jede Zelle hat ihr Soll am Binary; Spurwerte je Austausch und Klartext-Zellen anwesend (`SPEC-041` Nr. 11 b, c) | `TestSicherheitMatrix` | Redaction einer Zeile entfernt; Klartext-Zelle nicht gesendet | andere |
@@ -195,7 +195,27 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, `harness/vertra
 
 **Am Binary, Fix-Runde** (Implementer, Wegwerfprobe über die Hilfen von `tests/e2e`, nicht eingecheckt, Container ohne Netz): 36 Pfade im Modus `record` mit je vier Canary-Werten (Anfrage, Antwort, Kopfzeilen je eines Teils in Anfrage und Antwort), 27 mit Soll weg (16 Geheimnis-Pfade, 11 `$batch`), 9 als Grenze. Das neue Binary hielt bei den 27 keinen Wert in `DATA_DIR`, `stdout` und `stderr`, das Binary mit der Pfadregel vor der Fix-Runde bei 23 von ihnen; die 9 Grenzfälle (darunter `NS.password`, `%252570assword`, `Files('a%2Fpassword')`) trugen bei beiden alle vier. Der Upstream sah jeden Pfad wie vom Client gesendet. Das Abspielen prüft die Probe nicht.
 
-**Messung der Größe** (Implementer, `AGENTS.md` §3.14): 1788 Zeilen (1762 Einfügungen und 26 Löschungen; Summe aus `git diff --numstat 295c4d66..<letzter Commit>` über die Pfade des Blocks), unter der Marke 2100 (*S* = 1515); der Merge von `main` berührt keinen Pfad des Blocks.
+**Auflagen nach der Verifikation** (Implementer, `2026-11-30-slice-redaction-orte-verifikation`; ohne zweites Review und Verify):
+
+- *V-1* (Fänger an den Aufrufstellen, Zeilen I9, I10; Produktcode unverändert). Menge: die vier Stellen, die den `Pfad` weiterreichen: Aufnahme der Antwort und des Requests (`record/ende.go`), die Weitergabe in `capture/pipeline.go`, der Request beim Abspielen (`replay/key.go`). Fänger: `TestAufrufstelleAntwortPfad` (768 Fälle), `TestAufrufstelleRequestPfad` (384), `TestAufrufstelleReplayPfad` (192), je eine Schleife mit Zählprüfung. In keinem Pfad nennt der Name vor `$value` ein gelistetes Wort (`/Users(7)/password/hash`, `/Users(8)/password%20`).
+
+| Achse | Antwort | Request | Replay | Rot gesehene Mutation, nicht im Befund genannt |
+|---|---|---|---|---|
+| Stelle der Weitergabe | `ende.go`, `pipeline.go` | `ende.go`, `pipeline.go` | `key.go` | `Pfad` in `pipeline.go` leer bei `$value`, bei `Content-Encoding`, bei `$count` |
+| Pfad (2 mit Soll weg, 1 mit gelistetem Namen allein im ersten Teil, 1 `$batch`) | 4 | 4 | 4 | voller Pfad samt Root: Antwort bei `Content-Encoding`, Request und Replay ohne Länge |
+| Body und Suffix (ohne, `/$count`, `/$value`; Antwort dazu Text eines `$value`) | 4 | 3 | 3 | `Pfad` leer bei `/$count` (Antwort), bei `/$value` (Replay) |
+| `Content-Encoding` (ohne, `identity`, `gzip`, `deflate`; Replay die ersten zwei) | 4 | 4 | 2 | `Pfad` leer bei `Content-Encoding` (Request, Replay), bei `deflate` (Antwort) |
+| Länge (bekannt, -1) | gilt nicht | 2 | 2 | voller Pfad samt Root ohne Länge (Request, Replay) |
+| Status (200, 302, 404, 500) | 4 | gilt nicht | gilt nicht | `Pfad` leer bei `$value` ab Status 400 |
+| Methode | 3 | 4 | 4 | `Pfad` leer bei `DELETE` (Antwort, Replay), bei `PATCH` (Request) |
+
+  19 Mutationen, je für sich: die vier genannten (`Pfad` der Antwort leer bei `$value`; leer bei `Content-Encoding`; im Replay leer ohne Länge; beim Request leer ohne Länge), die zwölf der letzten Spalte in `ende.go` und `key.go` und die drei in `pipeline.go`. Jede ist mit den neuen Tests rot, aus der Zusage (Blob mit Klartext, geschwärzt statt Klartext oder `ODR-E5001`), und mit dem Stand der zwei Testdateien vor dieser Änderung grün. Je Mutation ein Lauf von `go test -count=1` über die Pakete `record` und `replay` in einem Container ohne Netz; die Nullprobe ist mit beiden Ständen grün. Kein Fänger hängt an Nebenläufigkeit.
+
+- *Akzeptiertes Negativ zu V-1* (Grund: die Eigenschaften eines Aufrufs sind unbeschränkt). Geführt sind die Achsen und Elemente der Tabelle. Nicht geführt: weitere Methoden und Statuswerte, Ketten aus zwei Kodierungen, weitere Header und Query. Folge: eine Weitergabe, die allein davon abhinge, bliebe grün. Ohne Wirkung und darum ohne Fall: der Request als Text (auf jedem Pfad `typ`), `$metadata` (der Pfad trifft keine Regel), die Zählung als Text (`SPEC-118` Nr. 12 c) und im Replay jede andere Kodierung als `identity` (`ODR-E5001`).
+- *V-4* (Handbuch): am gebauten Binary bestätigt (Wegwerfprobe über die Hilfen von `tests/e2e`, nicht eingecheckt, Container ohne Netz, Modus `record`): unter `/Users(1)/%2570assword;q=50%25` stehen Anfrage- und Antwortwert in der Ablage, unter `/Users(1)/%2570assword` und `/Users(1)/p%61ssword;x=%25zz` nicht. Der Absatz *Eigenschaft im Pfad* nennt den Durchgang mit ungültiger Kodierung (`SPEC-118` Nr. 14 b); Vertrag und Code unverändert.
+- *V-3* nur vermerkt (§6). *V-2* ist hier nicht bearbeitet.
+
+**Messung der Größe** (Implementer, `AGENTS.md` §3.14): 2010 Zeilen (1984 Einfügungen und 26 Löschungen; Summe aus `git diff --numstat 295c4d66..<letzter Commit>` über die Pfade des Blocks), unter der Marke 2100 (*S* = 1515); der Merge von `main` berührt keinen Pfad des Blocks.
 
 **Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 15 Zeilen, *a* = 0, *b* = 15, *f* = 1, *p* = 115):
 
@@ -268,6 +288,8 @@ dasteht.
 2. **Neue Klartext-Fälle der Textregel** (URL in einer URL kodiert, URL in einem Mitgliedsnamen, Benutzerangabe mit unkodiertem Trennzeichen oder über der Grenze): die Matrix dieses Slice führt die ersten zwei in M18. — **Ausgang:** entschieden (User, 2026-11-30): anerkannt, `LH-FA-14.a`; M18 nennt sie als bestätigte Grenze, die Zahl der Zellen bleibt.
 3. **Rest der Pfadschreibweisen** (Review F-4; `LH-FA-14`, `LH-QA-04`; Frage an den User): Bleiben diese drei Fälle Klartext-Grenzen im *Out-of-Scope* von `LH-FA-14`, oder werden sie gehärtet? (a) ein qualifizierter Name im Pfad (`/Users(1)/NS.password`); (b) die JSON-Antwort eines asynchronen `$batch` unter einer Statusadresse ohne den Teil `$batch`; (c) Schreibweisen, die erst der Dienst als `$batch` oder gelisteten Namen deutet und die `SPEC-118` Nr. 14 nicht erfasst. Vorschlag des Architect: Grenze, alle drei. Der Satz „unter Namen, die keine Redaktionsregel nennt" lässt sich darauf lesen, ist dafür aber nicht bestätigt; die Spezifikation führt sie als *Ungeprüft*. — **Ausgang:** entschieden (User, 2026-11-30): ja, alle drei sind Klartext-Grenzen, keine Härtung; Lastenheft 0.14.0 (`LH-FA-14` Out-of-Scope), `LH-FA-14.a`, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 20. Am Verhalten ändert sich nichts; `SPEC-118` *Ungeprüft* und das Handbuch nennen die Fälle als Grenze.
 
+**Vermerkt aus der Verifikation** (V-3, `2026-11-30-slice-redaction-orte-verifikation`) — **Ausgang:** offen, Planner bei der Closure: die Risiken *Match-Key* und *Property-Regel* stehen unten in einer Zeile, jedes braucht seinen Ausgang; die Tabelle in §3 hat 17 Zeilen, die Schätzung 1515 stammt von 15 (`make groessenmarke` nennt den Wert der Tabelle, die Messung liegt unter der Marke).
+
 **Risiken** (Ausgang bei der Closure):
 
 - Record und Replay laufen im Match-Key auseinander, weil nur eine Seite den `Pfad` übergibt (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`).- Die Property-Regel verwirft oder schwärzt mehr als gemeint (Entity-Set oder Navigation mit gelistetem Namen, Hülle der Version 2), und Replay oder Import brechen.
@@ -290,8 +312,8 @@ dasteht.
 | JSON-`$batch` mit kaputtem JSON | `typ` vor jeder Inhaltsprüfung (`SPEC-118` Nr. 3) | I1 |
 | `$batch` und Geheimnis-Segment | `typ` (`SPEC-118` Nr. 3) | I1 |
 | Geheimnis-Pfad und gelisteter Name mit Objekt | `nichtstring` (`SPEC-118` Nr. 5, 12 a) | I5 |
-| `record` | Formen 1 und 2 (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | I9, I11, Matrix |
-| `replay` | gleicher Key (`SPEC-135` Nr. 7) | I10, I14 |
+| `record` | Formen 1 und 2 (`SPEC-119` Nr. 8, `SPEC-121` Nr. 5) | I9 (Aufrufstellen: §3, V-1), I11, Matrix |
+| `replay` | gleicher Key (`SPEC-135` Nr. 7) | I10 (Aufrufstelle: §3, V-1), I14 |
 | `mock` | gilt nicht: kein Match-Key, Geschriebenes wird nicht redigiert (`SPEC-053`) | akzeptiertes Negativ (Entscheidung des Owners) |
 | `hybrid` | Replay-Fallback wie `replay`; der Upstream-Fallback speichert nichts | I10 (`TestM4/Replay-Fallback` für den Pfad; Geheimnis-Pfad in `hybrid`: Negativ in §3) |
 

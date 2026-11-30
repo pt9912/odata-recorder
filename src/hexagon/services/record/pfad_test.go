@@ -1,6 +1,9 @@
 package record_test
 
 import (
+	"bytes"
+	"compress/zlib"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -84,5 +87,165 @@ func TestAufnahmePfadJeRichtung(t *testing.T) {
 	if e := v.letzter(); e.Capture != model.CaptureFailed || v.gruende()["request"] != "typ" || e.MatchKey != "" || v.blobs.anzahlBegin() != 0 ||
 		v.upstream.gesehen()[0].body != anfrageWert {
 		t.Errorf("$batch nur Request: %s, Gründe %v, Key %q", e.Capture, v.gruende(), e.MatchKey)
+	}
+}
+
+// pfadArt ist, was allein der Pfad an einem JSON- oder `$value`-Body bewirkt.
+type pfadArt uint8
+
+const (
+	pfadGeheim pfadArt = iota // ein Teil ab dem zweiten ist gelistet: jeder Wert wird geschwärzt
+	pfadFrei                  // gelistet ist allein der erste Teil: der Body bleibt
+	pfadBatch                 // ein Teil ist `$batch`: JSON wird nicht gespeichert
+)
+
+type aufrufPfad struct {
+	pfad string
+	art  pfadArt
+}
+
+// aufrufPfade sind die Pfade der Aufrufstellen, ohne Suffix und mit dem Service-Root `/a`. In keinem nennt der Name vor `$value` ein gelistetes Wort:
+// die Schwärzung hängt allein am Pfad, den der Dienst weiterreicht.
+func aufrufPfade() []aufrufPfad {
+	return []aufrufPfad{
+		{"/a/Users(7)/password/hash", pfadGeheim},
+		{"/a/Users(8)/password%20", pfadGeheim},
+		{"/a/password/hash", pfadFrei},
+		{"/a/x/$batch", pfadBatch},
+	}
+}
+
+// kodierungen sind die Werte von Content-Encoding der Aufrufstellen des Records; leer heißt ohne Kopfzeile.
+func kodierungen() []string { return []string{"", "identity", "gzip", "deflate"} }
+
+// kodiert verpackt s nach dem Namen in Content-Encoding.
+func kodiert(t *testing.T, name, s string) string {
+	t.Helper()
+	switch name {
+	case "gzip":
+		return gzipt(t, s)
+	case "deflate":
+		var b bytes.Buffer
+		z := zlib.NewWriter(&b)
+		if _, err := z.Write([]byte(s)); err != nil {
+			t.Fatal(err)
+		}
+		if err := z.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	return s
+}
+
+// TestAufrufstelleAntwortPfad (SPEC-118 Nr. 3 und 12, SPEC-119 Nr. 8, SPEC-121 Nr. 5): die Aufnahme der Antwort trägt den OData-Pfad, auch wenn die Antwort
+// Text eines `$value` oder gepackt ist: Schleife über Pfad × Form des Bodys × Content-Encoding × Status × Methode.
+func TestAufrufstelleAntwortPfad(t *testing.T) {
+	const json, jsonMarke = `{"value":"S3CR3T-W"}`, `{"value":"[REDACTED]"}`
+	formen := []struct{ suffix, typ, body, marke string }{
+		{"", "application/json", json, jsonMarke},
+		{"/$count", "application/json", json, jsonMarke},
+		{"/$value", "application/json", json, jsonMarke},
+		{"/$value", "text/plain", "S3CR3T-W", model.Marker},
+	}
+	zahl := 0
+	for _, p := range aufrufPfade() {
+		for _, f := range formen {
+			for _, ce := range kodierungen() {
+				for _, status := range []int{200, 302, 404, 500} {
+					for _, methode := range []string{"GET", "POST", "DELETE"} {
+						zahl++
+						was := fmt.Sprintf("%s %s%s, %s, %q, %d", methode, p.pfad, f.suffix, f.typ, ce, status)
+						gesendet := kodiert(t, ce, f.body)
+						kopf := textHeader(f.typ)
+						if ce != "" {
+							kopf["Content-Encoding"] = []string{ce}
+						}
+						u := neu(t)
+						u.upstream.plane(antwort(status, kopf, koerper(gesendet)))
+						_, gelesen := u.rundlauf(anfrage(methode, p.pfad+f.suffix))
+						e := u.letzter()
+						blob, _ := u.blobs.inhalt(e.ResponseBlob)
+						if gelesen != gesendet {
+							t.Errorf("%s: der Client las %q", was, gelesen)
+						}
+						switch p.art {
+						case pfadGeheim:
+							if e.Capture != model.CaptureComplete || blob != f.marke || e.ResponseRedact != model.RedactionApplied ||
+								u.blobs.alleAngeboten() != f.marke {
+								t.Errorf("%s: %s, Blob %q (%s), der Writer bekam %q", was, e.Capture, blob, e.ResponseRedact, u.blobs.alleAngeboten())
+							}
+						case pfadFrei:
+							if e.Capture != model.CaptureComplete || blob != f.body || e.ResponseRedact != model.RedactionNone {
+								t.Errorf("%s: %s, Blob %q (%s)", was, e.Capture, blob, e.ResponseRedact)
+							}
+						case pfadBatch:
+							if e.Capture != model.CaptureFailed || u.gruende()["response"] != "typ" || e.ResponseBody != model.BodyDiscarded ||
+								u.blobs.anzahlBegin() != 0 {
+								t.Errorf("%s: %s, %s, Gründe %v, der Writer bekam %q", was, e.Capture, e.ResponseBody, u.gruende(), u.blobs.alleAngeboten())
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if zahl != 768 {
+		t.Errorf("%d Fälle", zahl)
+	}
+}
+
+// TestAufrufstelleRequestPfad (SPEC-118 Nr. 3 und 12, SPEC-119 Nr. 8, SPEC-121 Nr. 5): die Aufnahme des Requests trägt den OData-Pfad, auch ohne Länge und
+// gepackt: Schleife über Pfad × Suffix × Content-Encoding × Länge × Methode. Ein Text-Request ist auf jedem Pfad `typ` (TestTextRequestOhneZiel).
+func TestAufrufstelleRequestPfad(t *testing.T) {
+	const json, jsonMarke = `{"value":"S3CR3T-W"}`, `{"value":"[REDACTED]"}`
+	zahl := 0
+	for _, p := range aufrufPfade() {
+		for _, suffix := range []string{"", "/$count", "/$value"} {
+			for _, ce := range kodierungen() {
+				for _, ohneLaenge := range []bool{false, true} {
+					for _, methode := range []string{"POST", "PUT", "PATCH", "DELETE"} {
+						zahl++
+						was := fmt.Sprintf("%s %s%s, %q, ohne Länge %v", methode, p.pfad, suffix, ce, ohneLaenge)
+						gesendet := kodiert(t, ce, json)
+						a := mitBody(anfrage(methode, p.pfad+suffix), "application/json", gesendet)
+						if ce != "" {
+							a.Header["Content-Encoding"] = []string{ce}
+						}
+						if ohneLaenge {
+							a.Laenge = -1
+						}
+						u := neu(t)
+						u.upstream.plane(leer())
+						u.rundlauf(a)
+						e := u.letzter()
+						blob, _ := u.blobs.inhalt(e.RequestBlob)
+						if g := u.upstream.gesehen()[0].body; g != gesendet {
+							t.Errorf("%s: der Upstream sah %q", was, g)
+						}
+						switch p.art {
+						case pfadGeheim:
+							if e.Capture != model.CaptureComplete || blob != jsonMarke || e.RequestRedact != model.RedactionApplied || !e.KeyRedacted ||
+								e.MatchKey == "" || u.blobs.alleAngeboten() != jsonMarke {
+								t.Errorf("%s: %s, Blob %q (%s), key_redacted %v, der Writer bekam %q", was, e.Capture, blob, e.RequestRedact, e.KeyRedacted,
+									u.blobs.alleAngeboten())
+							}
+						case pfadFrei:
+							if e.Capture != model.CaptureComplete || blob != json || e.RequestRedact != model.RedactionNone || e.KeyRedacted || e.MatchKey == "" {
+								t.Errorf("%s: %s, Blob %q (%s), key_redacted %v", was, e.Capture, blob, e.RequestRedact, e.KeyRedacted)
+							}
+						case pfadBatch:
+							if e.Capture != model.CaptureFailed || u.gruende()["request"] != "typ" || e.RequestBody != model.BodyDiscarded ||
+								e.MatchKey != "" || u.blobs.anzahlBegin() != 0 {
+								t.Errorf("%s: %s, %s, Gründe %v, Key %q", was, e.Capture, e.RequestBody, u.gruende(), e.MatchKey)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if zahl != 384 {
+		t.Errorf("%d Fälle", zahl)
 	}
 }
