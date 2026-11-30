@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt:** aus [slice-redaction-restformen](../open/slice-redaction-restformen.md) den Teil *`#` im Request-Target* (dort bisher Liefer-Punkt 2 und die Zeilen 14 bis 18 der Tabelle).
 
-**Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
+**Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../done/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
 
 **Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach `slice-redaction-body-links`. Die Reihenfolge *nach* gilt für diesen Teil nicht mehr: der Planner stellt ihn daneben, weil er von der Lieferung jenes Slice nicht abhängt (§4). Der Vertrag steht in `SPEC-136` Nr. 4 j (Architect, `6dade431`), *Stand:* nicht geliefert.
 
@@ -46,7 +46,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
 - aus [slice-redaction-restformen](../open/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
-- aus [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
+- aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 27: Herkunft derselben Form.
 
 **Bedingung von M7** (Setzung des Planners, 2026-11-30): Der Slice liegt vor `Accepted` des Lastenhefts in `done/`, weil `LH-QA-04` für diese Form sonst nicht erfüllt ist.
@@ -54,7 +54,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kopfzeilenname mit Leerzeichen am Ende und Fragment-Routing — [slice-redaction-restformen](../open/slice-redaction-restformen.md); sie bauen auf dem Leser nach `slice-redaction-body-links` auf.
-- Die URLs in Strings eines Bodys und der Name hinter `;` — [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md), läuft zur selben Zeit; dieser Slice ändert keine Datei unter `src/hexagon/`, `src/bootstrap/` und `tests/e2e/`.
+- Die URLs in Strings eines Bodys und der Name hinter `;` — [slice-redaction-body-links](../done/slice-redaction-body-links.md), läuft zur selben Zeit; dieser Slice ändert keine Datei unter `src/hexagon/`, `src/bootstrap/` und `tests/e2e/`.
 - Neue Zellen der Matrix von `make test-security`, neue Stufen der Prozess-Tests und jede andere Änderung der Gate-Kette (`Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`, Stempel) — die Kette hält `slice-redaction-body-links` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7); müsste der Slice sie ändern, hält er an und meldet es dem Planner.
 - Eine neue Regel für `raw_query`, eine Änderung der Weiterleitung und ein eigener Fehlercode — in `SPEC-136` Nr. 4 j als Alternativen verworfen.
 - Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Anfragen.
@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 - Handbuch: die zwei Zeilen zu `ODR-E5006` nennen allein die ungültige Kodierung.
 - Unter `tests/`, `tools/gegenproben/` und `harness/vertraege/` kein Treffer für ein rohes `#` im Request-Target.
 
-**Überschneidung mit [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md)** (Zweig, Stand `2fc932a9`): keine gemeinsame Quell- oder Testdatei. Gemeinsam sind `docs/user/benutzerhandbuch.md` (andere Stellen; die Zeile `Stand:` im Kopf) und `spec/spezifikation.md` (andere Stellen; die Tabelle der Änderungen, wenn der Slice dort eine Zeile einfügt): Textkonflikte beim Merge, kein geteilter Mechanismus. Die Messung beider ist in §6, offene Entscheidung 3, genannt.
+**Überschneidung mit [slice-redaction-body-links](../done/slice-redaction-body-links.md)** (Zweig, Stand `2fc932a9`): keine gemeinsame Quell- oder Testdatei. Gemeinsam sind `docs/user/benutzerhandbuch.md` (andere Stellen; die Zeile `Stand:` im Kopf) und `spec/spezifikation.md` (andere Stellen; die Tabelle der Änderungen, wenn der Slice dort eine Zeile einfügt): Textkonflikte beim Merge, kein geteilter Mechanismus. Die Messung beider ist in §6, offene Entscheidung 3, genannt.
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Entwurf des Planners aus dem Vertrag, aus `slice-redaction-restformen` übernommen, Nummern beibehalten; der Architect prüft sie vor dem ersten Code-Commit, §6; Testnamen sind Vorgaben):
 
@@ -155,7 +155,7 @@ Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 5 Zeilen `ande
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Vertrag steht (`SPEC-136` Nr. 4 j). [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md) ist **keine** Start-Bedingung: der Slice ändert keine Quelldatei jenes Slice und die Gate-Kette nicht; Handbuch und Spezifikation überschneiden sich allein textuell (§3). Er läuft in einem eigenen Worktree auf dem Zweig `slice-redaction-raute` (WIP-Limit 1 je Lauf, [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 3). Vor dem ersten Code-Commit prüft der Architect Tabelle, Raster und seinen Teil des Blocks.
+**Start** (`next` → `in-progress`): Der Vertrag steht (`SPEC-136` Nr. 4 j). [slice-redaction-body-links](../done/slice-redaction-body-links.md) ist **keine** Start-Bedingung: der Slice ändert keine Quelldatei jenes Slice und die Gate-Kette nicht; Handbuch und Spezifikation überschneiden sich allein textuell (§3). Er läuft in einem eigenen Worktree auf dem Zweig `slice-redaction-raute` (WIP-Limit 1 je Lauf, [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 3). Vor dem ersten Code-Commit prüft der Architect Tabelle, Raster und seinen Teil des Blocks.
 
 **Beim Start geprüft** (Planner, 2026-11-30, `main` `c13041c5` und Zweig `slice-redaction-body-links` `2fc932a9`): der Vertrag steht; die Dateien des Blocks ändert jener Zweig nicht; in `in-progress/` liegt allein jener Slice, er hält die Gate-Kette.
 
@@ -183,8 +183,8 @@ dasteht.
 
 1. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** sind Entwurf des Planners aus dem Vertrag; kein Architect hat sie gesehen. — **Ausgang:** offen; **Adresse:** der Architect, vor dem ersten Code-Commit. Bis dahin schreibt der Implementer keinen Code.
 2. **Zellen der Matrix** (`SPEC-041` Nr. 11). — **Ausgang:** entschieden (Planner, 2026-11-30): keine neuen Zellen, weil bei `#` im Request-Target kein Artefakt entsteht (Zeile 18). Hält der Architect eine Zelle für nötig, ist das eine Änderung an der Gate-Kette und geht an den Planner (§4).
-3. **Messung der Größenmarke von [slice-redaction-body-links](../in-progress/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
-4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../open/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
+3. **Messung der Größenmarke von [slice-redaction-body-links](../done/slice-redaction-body-links.md):** sein Block nennt das Verzeichnis `tests/integration`. Wird dieser Slice vor der Closure jenes Slice gemergt und nimmt dessen Zweig `main` auf, zählt seine Messung `tests/integration/raute_test.go` mit (Stand `2fc932a9`: 2229 von 2400 Zeilen). — **Ausgang:** offen; **Adresse:** der Planner, bei der Closure jenes Slice (Merge-Reihenfolge, sonst Eintrag `ueberschreitung` mit diesem Grund in seinem Plan). Der Plan jenes Slice wird hier nicht geändert.
+4. **Adresse der Sendung (c) beim Geber:** Der Plan von [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt in seinem Zweig (Stand `a7b1e7c5`) [slice-redaction-restformen](../open/slice-redaction-restformen.md) als Nehmer der Restfälle (a) bis (c). (c) liegt hier; jener Slice schließt es aus (`AGENTS.md` §3.13). — **Ausgang:** offen; **Adresse:** der Planner, im Zweig jenes Slice vor dessen Closure oder bei ihr.
 
 **Risiken** (Ausgang bei der Closure):
 
