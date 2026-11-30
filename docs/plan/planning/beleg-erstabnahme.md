@@ -74,17 +74,18 @@ Quelle ist `2026-11-29-redaction-audit`: eine Messung des Architect am gebauten 
 
 Keine dieser Formen ist als Grenze anerkannt; sie werden behoben (nächster Absatz). Folge bis dahin: Datenbank, Blobs und Snapshots tragen den Klartext, der Import trägt ihn in Entities, Baseline-Snapshot und Workspace-Snapshot weiter, und `replay` liefert ihn aus.
 
-**Härtung** (User, 2026-11-30, vor `Accepted`; beide in `open/`, nicht begonnen)
+**Härtung** (User, 2026-11-30, vor `Accepted`; Zustand je Slice: sein Verzeichnis)
 
-- [slice-redaction-orte](open/slice-redaction-orte.md) (A): `$batch` als JSON nicht speichern, Eigenschaft mit gelistetem Namen im Pfad, Header mit URL, Query-Namen `password`, `passwd`, `secret`, `refresh_token`. Das deckt nach dem Vorschlag des Audits 1 (a) und (b), 3 und aus 2 die `url` eines `$batch` und die Header `Link`, `Refresh`, `OData-EntityId`, `OData-Location` und `Referer`; über `X-Original-URL`, das das Audit auch im Klartext maß, entscheidet der Architect vor dem Code.
-- [slice-redaction-body-links](open/slice-redaction-body-links.md) (B): Geheimnisse in URLs innerhalb eines Bodys schwärzen; das deckt den Rest von 2. Betroffene Antworten brauchen beim Abspielen `REPLAY_REDACTED_BODIES=true`.
-- Bestehende Datenverzeichnisse behalten den Klartext und sind neu aufzuzeichnen. Nach beiden ist der Lasttest neu zu fahren und `make gegenproben` neu zu stempeln. Ob B die Benutzerangabe in einer URL im Body mitnimmt, entscheidet der Architect vor dem Code.
+- [slice-redaction-orte](open/slice-redaction-orte.md) (A, Teil I): `$batch` als JSON nicht speichern, Eigenschaft mit gelistetem Namen im Pfad, Canary als Matrix der Orte. Das deckt nach dem Vorschlag des Audits 1 (a) und (b), 3 und aus 2 die `url` eines `$batch`.
+- [slice-redaction-header-query](open/slice-redaction-header-query.md) (A, Teil II): Header mit URL, Query-Namen `password`, `passwd`, `secret`, `refresh_token`; aus 2 die Header `Link`, `Refresh`, `OData-EntityId`, `OData-Location`, `Referer` und `X-Original-URL`.
+- [slice-redaction-body-links](open/slice-redaction-body-links.md) (B): Geheimnisse in URLs innerhalb eines Bodys schwärzen, samt Benutzerangabe; das deckt den Rest von 2. Betroffene Antworten brauchen beim Abspielen `REPLAY_REDACTED_BODIES=true`.
+- Bestehende Datenverzeichnisse behalten den Klartext und sind neu aufzuzeichnen. Nach den drei Slices ist der Lasttest neu zu fahren und `make gegenproben` neu zu stempeln.
 
 **Akzeptiert** (Entscheidungen des fachlichen Owners)
 
 - Werte, die ein Client in `mock` oder `hybrid` schreibt, auch unter gelisteten Namen (2026-11-27 und 2026-11-28).
 - Core-Dumps, Swap, Diagnose-Dumps und Body-Logging in Middleware als Pflicht des Betreibers (2026-11-27 und 2026-11-28).
-- Als dokumentierte Grenze bewusst Klartext (2026-11-30): **Pfad und Schlüssel** (Datenbank und Admin-API), **`$filter`**, **Freitext**, **nicht gelistete Namen**. Den Eintrag in `LH-FA-14.a` schreibt der Architect in A. Das Handbuch nennt den Pfad im Kapitel *Aufzeichnen und Wiedergeben*, das Kapitel *Schutz der Daten* nicht.
+- Als dokumentierte Grenze bewusst Klartext (2026-11-30): **Pfad und Schlüssel** (Datenbank und Admin-API), **`$filter`**, **Freitext**, **nicht gelistete Namen**. Der Eintrag steht in `LH-FA-14.a` (Architect). Das Handbuch nennt den Pfad im Kapitel *Aufzeichnen und Wiedergeben*, das Kapitel *Schutz der Daten* nicht.
 
 **Nicht bestätigt** ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14)
 
@@ -108,7 +109,7 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 | Closure welle-admin-api | erfüllt (2026-11-29, [Ergebnisnotiz](done/welle-admin-api-results.md)); der Gate-Lauf auf den Commits der Closure ist Sache des Integrationsschritts | erledigt |
 | `LH-QA-01` am Abnahmestand | erfüllt für `0b78c3fe` (nach dem Merge von [slice-race-laufzeit](done/welle-betrieb/slice-race-laufzeit.md) und [slice-test-fake-uhr](done/welle-betrieb/slice-test-fake-uhr.md); Bericht `2026-11-29-lasttest-abnahme-verifikation`); `src/` und `tests/` sind bis `94e536f4` unverändert. Ändert sich danach Produktcode, ist die Messung wieder älter. Nachgezogen in der Roadmap (M5, M7); die Zahlen stehen in der [Ergebnisnotiz](done/welle-betrieb-results.md) (Punkt L-2 des Berichts). Offen daneben, keine Bedingung von M7 in der Roadmap: die Prüfung der Setzungen des Lasttests (`BEO-REPO/setzungen-des-lasttests-ungemessen`, Adresse Architect) | erledigt |
 | Lauf bei Pull Request (keine Bedingung von M7 in der Roadmap) | belegt: [46260521813](https://github.com/pt9912/odata-recorder/actions/runs/46260521813) grün (2026-11-29, [SPEC-217](../../../harness/vertraege/SPEC-217-ci.md) *Stand*); Grenze: kein Pull Request aus einem Fork | erledigt |
-| Beleg für `LH-QA-04` und `LH-FA-14` | **offene Bedingung von M7:** beide verletzt (Abschnitt *Redaction*). Härtung in [slice-redaction-orte](open/slice-redaction-orte.md) und [slice-redaction-body-links](open/slice-redaction-body-links.md) entschieden (User, 2026-11-30), nicht begonnen | Architect, dann Implementer |
+| Beleg für `LH-QA-04` und `LH-FA-14` | **offene Bedingung von M7:** beide verletzt (Abschnitt *Redaction*). Härtung entschieden (User, 2026-11-30): [slice-redaction-orte](open/slice-redaction-orte.md), [slice-redaction-header-query](open/slice-redaction-header-query.md), [slice-redaction-body-links](open/slice-redaction-body-links.md); Zustand je Slice: sein Verzeichnis | Implementer |
 | `LH-QA-01` nach der Härtung | **offene Bedingung von M7:** die Slices ändern Produktcode; Lasttest `abnahme` nach ihrem Merge neu | Verifier |
 | Lastenheft `Accepted` | **offene Bedingung von M7.** Status `Draft`; er bleibt so (Entscheidung des Users, 2026-11-29), die Härtung geht `Accepted` voraus (2026-11-30) | fachlicher Owner |
 
@@ -116,8 +117,8 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 
 **Zuerst: die Redaction**
 
-- `LH-QA-04` und `LH-FA-14` sind verletzt (Abschnitt *Redaction*). Der Owner hat entschieden, beide Härtungs-Slices vor `Accepted` zu liefern (User, 2026-11-30); bis dahin steht `Accepted` nicht an.
-- Offen ist, ob er auch die übrigen Klartext-Grenzen anerkennt ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14).
+- `LH-QA-04` und `LH-FA-14` sind verletzt (Abschnitt *Redaction*). Der Owner hat entschieden, die Härtung (A und B) vor `Accepted` zu liefern (User, 2026-11-30); bis dahin steht `Accepted` nicht an.
+- Offen ist, ob er auch die übrigen Klartext-Grenzen anerkennt ([Offene Entscheidungen](offene-entscheidungen.md) Nr. 14) und ob das Lastenheft dazu einen Satz bekommt (dort Nr. 19).
 
 **Was die Entscheidung bewirkt**
 

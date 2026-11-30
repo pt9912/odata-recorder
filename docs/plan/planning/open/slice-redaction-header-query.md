@@ -1,0 +1,281 @@
+# Slice slice-redaction-header-query: Redaction in Header-Werten mit URL und in den neuen Query-Namen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle, aus demselben Grund wie beim Vorgänger [slice-redaction-orte](slice-redaction-orte.md).
+
+**Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
+
+**Berührte Spec-Stellen:** `LH-FA-14.a` in der Spezifikation · `SPEC-045` (Matrix der Replayfähigkeit) · `SPEC-084` (Ausgangsliste der Query) · `SPEC-115` Nr. 3 und 8 (URL-Header, URL-Regel) · `SPEC-116` Nr. 5 (Vary) · `SPEC-135` Nr. 13 (Auslieferung) · `SPEC-041` Nr. 4, 6 und 11 (`harness/vertraege/`, Security-Tests).
+Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
+
+**Verantwortlich:** —
+
+**Autor:** pt9912. **Datum:** 2026-11-30.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Beim Aufzeichnen legt der Dienst in Header-Werten, die eine Adresse tragen, und unter den vier neuen Query-Namen keinen Klartext eines gelisteten Geheimnisses mehr ab, und Record und Replay bilden weiter denselben Match-Key.
+
+**Herkunft:** Teil II des Slice A der Härtung. Der fachliche Owner hat A und B vor `Accepted` des Lastenhefts entschieden (User, 2026-11-30, Antwort „a und b, ja“; Grundlage `2026-11-29-redaction-audit` §4.1, §5.1, §5.4, §6). Der Planner hat A vor dem ersten Code-Commit nach dem Vorschlag des Architect geschnitten (`AGENTS.md` §3.14): Teil I ist [slice-redaction-orte](slice-redaction-orte.md), Teil II dieser Slice.
+
+**Die zwei Formen** (Regeln im Einzelnen in der Spezifikation; die Nummern 3 und 4 sind die Zählung von A):
+
+- **Form 3, Header mit URL.** In `Location`, `Content-Location`, `Link`, `Refresh`, `OData-EntityId`, `OData-Location`, `Referer` und `X-Original-URL` werden die Werte gelisteter Parameter (auch im Fragment) geschwärzt und die Benutzerangabe entfernt (`SPEC-115` Nr. 3, 8). `X-Original-URL` nennt `2026-11-29-redaction-audit` §3.2 als Klartext, §5.1 nicht; er gehört zu den Kopfzeilen mit Adressen.
+- **Form 4, Query-Ausgangsliste** zusätzlich mit `password`, `passwd`, `secret`, `refresh_token` (`SPEC-084`).
+
+**Match-Key** (`record`, `replay`, Replay-Fallback in `hybrid` gleich; `mock` bildet keinen Key und redigiert nicht): Anfragen, die sich allein in den neuen Query-Namen unterscheiden, teilen den Key; ein URL-Header wirkt nur als Vary-Header.
+
+**Folgen im Betrieb:** Die Benutzerangabe eines URL-Headers fehlt auch beim Abspielen, und der Marker steht in ausgelieferten URLs; bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet, und Anfragen mit betroffenen Werten finden alte Aufzeichnungen nicht mehr.
+
+**Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
+
+- aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die dieser Teil falsch macht (DoD, Punkt 3), und die Canary-Stellen der neuen Query-Namen samt den Matrix-Zellen der Header (DoD, Punkt 2);
+- aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund V-3 (Benutzerangabe und Fragment in `Location`);
+- aus [slice-redaction-orte](slice-redaction-orte.md) §1: die Formen 3 und 4.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- JSON-`$batch` und die Eigenschaft im Pfad (Formen 1 und 2) sowie der Aufbau der Matrix — [slice-redaction-orte](slice-redaction-orte.md); dieser Slice stellt in der Matrix allein das Soll seiner Zellen um.
+- Query-Werte in URLs innerhalb von Strings eines Bodys (Befund F-10) — [slice-redaction-body-links](slice-redaction-body-links.md); ein eigener Mechanismus (streamender Leser in jedem String) mit eigener Folge für das Abspielen.
+- Weitere URL-Header oder eine konfigurierbare Menge — die Menge ist fest (`SPEC-115` Nr. 3, Entscheidung); `REDACT_HEADERS` ersetzt jeden weiteren Header ganz.
+- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen (Pfad und Schlüssel, `$filter`, Freitext, nicht gelistete Namen) und die nicht bestätigten Punkte aus `2026-11-29-redaction-audit` §5.4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14) — Entscheidung bzw. offen beim User, kein Code.
+- `token`, `code`, `key`, `sig`, `authorization`, `cookie` in die Ausgangsliste der JSON-Namen — oft Fachfelder (`2026-11-29-redaction-audit` §5.1, nicht empfohlen).
+- Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
+- Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+Liefer-Punkte:
+
+- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): die Formen 3 und 4 aus §1 wirken im Aufzeichnen, und Record, Replay und der Replay-Fallback in `hybrid` bilden denselben Match-Key; je Zusage ein Test mit gesehener Mutation (`AGENTS.md` §3.10, §3.15), bei der unbeschränkten Menge der URL-Regel nach `AGENTS.md` §3.17.
+- [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6), die Matrix stellt M8, M9 und die Zellen der neuen Query-Namen auf *geschwärzt* (`SPEC-041` Nr. 11); die Zahlen in `SPEC-041` und in `harness/README.md` (94 Stellen) stimmen, und der Satz *Stand* dort und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation sind nachgezogen.
+- [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt der Absatz *`Location` und `Content-Location`*; in der Tabelle unter *Geschwärzte Werte* die Zeile der Query-Parameter; im Absatz *Nicht geschwärzt werden außerdem* die anderen Header und die anderen Query-Parameter; beim Abspielen der Punkt zu `Location`; der Satz *Die Namen der Tabelle schützen nicht jede Stelle*. Weitere Sätze, die dieser Teil falsch macht (etwa in *Welche Antwort beim Abspielen kommt* und unter *Fehlerbilder*), gehören dazu (`AGENTS.md` §3.9).
+
+Ohne Zählung:
+
+- [x] Vor dem ersten Code-Commit (Architect, für den ungeschnittenen Plan): Vertrag in der Spezifikation, `SPEC-041` fortgeschrieben, Raster in §6 gefüllt.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md), *Redaction*) und Roadmap Zeile M7 nachgezogen (Planner, Closure); `LH-QA-04` und `LH-FA-14` bleiben bis zur Closure von [slice-redaction-body-links](slice-redaction-body-links.md) nicht belegt.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code) | Vertrag der Formen 3 und 4, Zahlen des Canary |
+| `src/hexagon/model/redaction.go`, neu `redaktor_url.go` | update / neu | URL-Regel (`SPEC-115` Nr. 8) und URL-Header (Nr. 3) |
+| `src/hexagon/services/record/` | update / prüfen | `ende.go` ruft die Header-Redaction; Tests der Header |
+| `src/hexagon/services/replay/` | update / prüfen | URL-Header in der Antwort (`SPEC-135` Nr. 13) |
+| `src/bootstrap/konfig_werte.go` | update | Ausgangsliste der Query-Namen |
+| `src/bootstrap/konfig_test.go`, `m4_konfig_klassen_test.go` | update | `konfig_test.go` führt die Ausgangsliste der Query als Literal (neun Namen); `m4_konfig_klassen_test.go` liest die Listen |
+| Tests neben den genannten Dateien, `src/hexagon/model/schluessel_test.go` | update / neu | je Zusage Happy, Boundary, Negative (`LH-FA-14`) |
+| `tests/e2e/sicherheit_canary_test.go`, `sicherheit_suche_test.go`, Matrix, `harness/README.md` | update | 106 Stellen, Matrix-Zellen, Zeile des Ziels |
+| `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
+
+Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11-30): `RedigiereHeader` rufen `model/schluessel.go` und `services/record/ende.go`; `SPEC-041` Nr. 4, 6 und `sicherheit_suche_test.go` tragen die Zahlen der Listen und Stellen (9 Query-Namen, 94 Stellen), `harness/README.md` die 94, `src/bootstrap/konfig_test.go` die neun Namen; unter `tests/` und `src/` fand die Suche keine Anfrage mit `password=`, `passwd=`, `secret=` oder `refresh_token=` in der Query. Die Liste ist keine Messung der Leser; der Implementer ergänzt sie.
+
+**Voraussetzung des Folge-Slice** (Architect): [slice-redaction-body-links](slice-redaction-body-links.md) setzt voraus, dass die URL-Regel hier als Byte-Leser gebaut wird, den er in Strings eines Bodys streamend nutzt. Baut der Implementer sie anders, nennt er es im Plan und im Bericht (§6, Risiko).
+
+**Schnitt** (Planner, 2026-11-30, vor dem Code): Naht und Aufteilung nach dem Vorschlag des Architect. Der ungeschnittene Plan lag bei *S* = 2785 über der Schnittgrenze (`SPEC-128` Nr. 1); die zwei Teile teilen keinen Produktmechanismus. Reihenfolge: [slice-redaction-orte](slice-redaction-orte.md), dieser, [slice-redaction-body-links](slice-redaction-body-links.md).
+
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Architect; Testnamen sind Vorgaben, die der Implementer im Plan nachzieht; Orakel und Erwartungen entstehen im Test ohne Code der Redaction):
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| II1 | URL-Header: die acht Namen, jede Schreibweise, Request und Response; ein neunter Header bleibt (`SPEC-115` Nr. 3) | `TestRedigiereHeaderURLHeader` (Schleife über die Menge) | ein Name fehlt | andere |
+| II2 | Parameter: Anfang `?`, `&`, `#`; Name `%XX`, ungültig, ohne `=`; leerer Wert; Ende `&`, `#`, Textende; `;`, `,`, `'`, `?` beenden nicht (`SPEC-115` Nr. 8 a) | `TestURLRegelParameter` (Alphabet bis zur Prüflänge, Orakel ohne Code der Regel) | `;` beendet; `#` kein Anfang; Name ohne Dekodierung | andere |
+| II3 | Benutzerangabe entfällt bis zum letzten `@`, ohne Marker, auch relativ `//`; ohne `@` unverändert (Nr. 8 b) | `TestURLRegelBenutzerangabe` | Marker statt Entfernen; erstes `@` | andere |
+| II4 | Grenzen: Abschnitt 4096 entfernt, 4097 bleibt; Name am Dreifachen des längsten Parameters (Nr. 8 d) | `TestURLRegelGrenzen` | Grenze um eins verschoben | andere |
+| II5 | Profile: einzeln (Wert mit Leerzeichen ganz ersetzt) gegen eingebettet (`Link`, `Refresh`: jeder Begrenzer beendet, `rel=` bleibt, mehrere URLs) (Nr. 8 c) | `TestURLRegelProfile` (Begrenzer × Header) | Profile vertauscht | andere |
+| II6 | `REDACT_HEADERS` geht vor; ein geänderter URL-Header ist nicht „redigiert“ (`SPEC-115` Nr. 3, 5) | `TestRedigiereHeaderVorrang` | URL-Regel vor der Liste | andere |
+| II7 | Wiederholung ohne Änderung (Nr. 8 e) | `TestURLRegelWiederholung` | Marker zählt als Änderung | andere |
+| II8 | Vary: ein URL-Header geht redigiert in den Key; anderes Geheimnis, gleicher Key (`SPEC-116` Nr. 5) | `TestMatchKeyVaryURLHeader` | Key aus dem Rohwert | andere |
+| II9 | Replay liefert URL-Header mit Marker und ohne Benutzerangabe aus (`SPEC-135` Nr. 13) | `TestReplayURLHeader` | Header weggelassen | andere |
+| II10 | Query-Ausgangsliste hat 13 Namen, die Konfiguration ergänzt (`SPEC-084`, `SPEC-110` Nr. 1) | `m4_konfig_klassen_test.go` (Liste gelesen) | ein Name fehlt | andere |
+| II11 | Die neuen Namen in `raw_query`, auch `?Password=` eines Funktionsimports der Version 2: geschwärzt, gleicher Key, `key_redacted` | `TestSchluesselNeueQueryNamen` | Vergleich mit Schreibweise | andere |
+| II12 | Canary mit 106 Stellen und 2912 Suchzellen (`SPEC-041` Nr. 4, 6) | `TestSicherheitListen`, `TestSicherheitCanary` | ein Name der Liste fehlt | andere |
+| II13 | Matrix: M8, M9 und die Zellen der neuen Query-Namen wechseln auf *geschwärzt*, Literale mit | `TestSicherheitMatrix` | URL-Regel eines Headers entfernt | andere |
+| II14 | Akzeptiert: die Fälle von `SPEC-115` *Ungeprüft* zur URL-Regel bleiben Klartext (Grund: Textregel ohne Dekodierung; Folge: Wert gespeichert; Maß: die dort genannten Klassen) | Matrix M18, soweit dort geführt; sonst benanntes Negativ | — | andere |
+
+**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`; Planner, 2026-11-30, `SPEC-128` Nr. 1: 14 Zeilen, *a* = 0, *b* = 14, *f* = 0, *p* = 150):
+
+```groessenmarke
+pfad: src/hexagon/model/redaction.go
+pfad: src/hexagon/model/redaction_test.go
+pfad: src/hexagon/model/redaktor_url.go
+pfad: src/hexagon/model/redaktor_url_test.go
+pfad: src/hexagon/model/schluessel_test.go
+pfad: src/hexagon/services/record
+pfad: src/hexagon/services/replay
+pfad: src/bootstrap/konfig_werte.go
+pfad: src/bootstrap/konfig_test.go
+pfad: src/bootstrap/m4_konfig_klassen_test.go
+pfad: tests/e2e
+produktcode: 150
+fakes: 0
+basis: 295c4d66
+schaetzung: 1270
+marke: 1800
+```
+
+`basis` ist der Stand von `main` beim Schnitt. Dieser Slice startet erst nach dem Merge von Teil I, der dieselben Verzeichnisse ändert: der Planner setzt `basis` beim Start auf den dann geltenden Stand von `main` (§4); `schaetzung` und `marke` bleiben. Der Implementer ergänzt eine Datei, die er neu anlegt und die der Block nicht deckt, im Block (`AGENTS.md` §3.9).
+
+**Verzeichnisse des Blocks** (`SPEC-128` Nr. 11; das Programm prüft die Nummer noch nicht und kennt den Schlüssel `teilt` nicht): `src/hexagon/services/record`, `src/hexagon/services/replay` und `tests/e2e` nennen auch [slice-redaction-orte](slice-redaction-orte.md) (vor diesem Slice in `done/`) und [slice-redaction-body-links](slice-redaction-body-links.md) (startet nach ihm): die drei laufen nacheinander.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [slice-redaction-orte](slice-redaction-orte.md) liegt in `done/` (Matrix des Canary, gemeinsame Verzeichnisse und Handbuch-Kapitel), der Planner hat `basis` im Block auf den Stand von `main` nachgezogen, und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/`: Der Slice ändert `harness/README.md` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7) und schreibt dasselbe Handbuch wie die offenen Slices von [welle-benutzerhandbuch](../welle-benutzerhandbuch.md). Er geht den offenen Handbuch-Slices vor, weil er an M7 hängt (Setzung des Planners).
+
+**Größe:** Marke 1800 Zeilen (Summe aus `git diff --numstat` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1270, keine Schnittfrage).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der Formen verlangt beim Bauen einen Eingriff, den der Vertrag nicht nennt (etwa in Import, Mock oder Persistenz).
+- `in-progress` → `open` (blockiert — Carveout?): Eine Form lässt sich nur mit einer Folge umsetzen, die der Owner nicht bestätigt hat (etwa Verlust der Replayfähigkeit über die in §1 genannten Folgen hinaus); die Frage geht an den User.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist vollständig, `make test-security` mit der Matrix und `make gates` sind grün, Review und Verifikation liegen vor, der Zweig ist gemergt und die Closure-Notiz trägt den Lerneintrag. Der neue Lasttest ist keine Bedingung dieses Slice; er läuft nach [slice-redaction-body-links](slice-redaction-body-links.md) (Roadmap, M7). `make gegenproben` und der Stempel gehören dem Integrationsschritt.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+**Fragen an den Architect** (vor dem ersten Code-Commit, `AGENTS.md` §3.12; die Nummern sind die von A):
+
+- 3. Header mit URL — **Ausgang:** entschieden, `SPEC-115` Nr. 3 und 8: `X-Original-URL` aufgenommen; Profile *einzeln* und *eingebettet*; `;` beendet keinen Wert (abweichend vom Vorschlag des Audits, sonst bliebe der Rest eines Geheimnisses stehen); die Benutzerangabe entfällt ohne Marker (`[REDACTED]@host` ist keine gültige URL); Vary `SPEC-116` Nr. 5, Auslieferung `SPEC-135` Nr. 13.
+- 4. Query-Liste — **Ausgang:** entschieden, `SPEC-084`; der Vergleich ohne Schreibweise erfasst `?Password=` (`SPEC-115` Nr. 4); Anfragen, die sich allein darin unterscheiden, teilen den Match-Key.
+- 5. `LH-FA-14.a` — **Ausgang:** eingetragen, im bestätigten Umfang.
+- 6. Canary — **Ausgang:** entschieden, `SPEC-041` Nr. 4, 6 und 11: 106 Stellen, 2912 Suchzellen; in der Matrix stellt dieser Slice M8, M9 und die Zellen der neuen Query-Namen um.
+
+**Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
+
+1. **Neue Klartext-Fälle der Textregel**, nicht bestätigt: eine URL, die `%XX`- oder HTML-kodiert in einer anderen steht; eine URL in einem Mitgliedsnamen; eine Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes (`SPEC-115` und `SPEC-118`, *Ungeprüft*). Erkennt der Owner sie an? Vorschlag: ja. — **Ausgang:** offen, **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 14.
+2. **Lastenheft.** Soll ein Satz zu den Klartext-Grenzen unter Out-of-Scope von `LH-FA-14`? — **Ausgang:** offen, **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 19.
+
+**Risiken** (Ausgang bei der Closure):
+
+- Record und Replay laufen im Match-Key auseinander, weil die URL-Header oder die neuen Query-Namen nur auf einer Seite wirken (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`).
+- Die Härtung deckt die gemessenen Fälle, nicht die Klasse der URL-Regel (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`).
+- Die vier neuen Namen verlangen die Anpassung bestehender Tests, und die Anpassung lockert ihren Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`).
+- Die URL-Regel entsteht nicht als Byte-Leser, und [slice-redaction-body-links](slice-redaction-body-links.md) wächst; seine Marke setzt der Planner nach diesem Slice.
+- Ein Handbuch-Satz bleibt falsch stehen, weil kein Gate ihn bindet (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
+- Eine Folge im Betrieb aus §1 fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`).
+
+**Randformen** (`AGENTS.md` §3.16):
+
+| Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| URL-Header schwärzen | Header fehlt: leere Eingabe (`SPEC-115` Nr. 2) | leerer Wert bleibt; `?token=` wird Marker (Nr. 8 a) | anderer Header bleibt (Nr. 3, Entscheidung); relative und ungültige URL gleich (Nr. 8) | gilt nicht: reine Funktion ohne Strom (`SPEC-115` Kopf) | Nr. 8 e |
+| Query-Namen der Ausgangsliste | `REDACT_QUERY_PARAMS` ungesetzt: Default (`SPEC-084`, `SPEC-110` Nr. 1) | leere Liste ist der Default (`SPEC-110` Nr. 1); leerer Wert wird Marker, Segment ohne `=` bleibt (`SPEC-115` Nr. 4) | nicht gelisteter Name bleibt (`LH-FA-14.a`, Grenzen) | gilt nicht: reine Funktion ohne Strom | doppelt: Menge (`SPEC-110` Nr. 6); zweite Anwendung `SPEC-115` Nr. 4 |
+| Match-Key beim Abspielen bilden | Request ohne Body: `SPEC-135` Nr. 7 a | leerer Body: `SPEC-116` Nr. 6 | URL-Header nur als Vary-Header (`SPEC-116` Nr. 5) | Kontextfehler ohne Code (`SPEC-135` Nr. 7 c) | `SPEC-116` Nr. 8 (Idempotenz) |
+
+**Zusatztabelle** (Paare von Verstößen und Modi):
+
+| Fall | Entscheidung | Fänger |
+|---|---|---|
+| URL-Header, der auch in `REDACT_HEADERS` steht | ganzer Marker (`SPEC-115` Nr. 3) | II6 |
+| `record` | Formen 3 und 4 (`SPEC-115` Nr. 3, `SPEC-121` Nr. 6) | II-Zeilen, Matrix |
+| `replay` | gleicher Key (`SPEC-135` Nr. 7), URL-Header ausgeliefert (Nr. 13) | II8, II9, II11 |
+| `mock` | gilt nicht: kein Match-Key, Geschriebenes wird nicht redigiert (`SPEC-053`) | akzeptiertes Negativ (Entscheidung des Owners) |
+| `hybrid` | Replay-Fallback wie `replay`; der Upstream-Fallback speichert nichts | II8 (gemeinsamer Aufruf; am Modus `hybrid` ohne eigenen Fall: akzeptiert, derselbe Dienst) |
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Noch offen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-11-30; beim Start neu zu lesen):
+
+- `BEO-REPO/luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` (1×, offen): der Anlass der Härtung.
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (2×, offen): ein weiterer Fall erreicht die Schwelle.
+- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (1×, offen): die neuen Klartext-Fälle der URL-Regel sind nicht bestätigt (§6).
+- Verkörpert und hier einschlägig: `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (85), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (5), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
+
+**Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
+Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
+Hinweis *"alle berührten Sub-Areas GF"*; bei reinem Refactor ohne neue
+Sub-Area-Berührung entfällt **er** — nicht der Abschnitt.
+
+Alle berührten Sub-Areas GF.
