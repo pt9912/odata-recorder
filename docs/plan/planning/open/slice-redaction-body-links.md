@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
 
-**Berührte Spec-Stellen:** `LH-FA-14.a` (samt *Redaction und Import*) in der Spezifikation · `SPEC-115` Nr. 8 (URL-Regel) · `SPEC-116` (Match-Key) · `SPEC-117` (Replayfähigkeit) · `SPEC-118` Nr. 13 · `SPEC-119` (`Parameter` der Pipeline) · `SPEC-135` Nr. 7 (Replay) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix M11 bis M13).
+**Berührte Spec-Stellen:** `LH-FA-14.a` (samt *Redaction und Import*) in der Spezifikation · `SPEC-115` Nr. 4 (*Name hinter `;`*) und Nr. 8 (URL-Regel) · `SPEC-116` (Match-Key) · `SPEC-117` (Replayfähigkeit) · `SPEC-118` Nr. 13 · `SPEC-119` (`Parameter` der Pipeline) · `SPEC-135` Nr. 7 (Replay) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix M11 bis M13).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -39,22 +39,23 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - In jedem JSON-String, der ein Wert ist, und im Text von `$value` wird der Wert hinter `?`, `&` oder `#` mit gelistetem Query-Namen und `=` ersetzt und die Benutzerangabe einer URL (`//…@`) entfernt, auch bei maskierten Schrägstrichen und Zeichen in der Escape-Schreibweise, streamend mit festem Speicher. Das trifft `@odata.nextLink`, `deltaLink`, `id`, `__next`, `uri` und künftige Annotationen ohne Namensliste.
 - Der falsche Satz in `LH-FA-14.a`, Link-Annotationen seien über `REDACT_JSON_PATHS` schwärzbar, ist mit dem Vertrag berichtigt.
+- Ein gelisteter Query-Name hinter `;` (`?x=1;access_token=…`) wird in `raw_query` und in der URL-Regel geschwärzt, bis zum Ende des Werts; nicht in `$filter`, `$search`, `$apply` und nicht ohne `?` oder `#` im Text (`SPEC-115` Nr. 4). Canary und Matrix bekommen dafür keine eigene Zelle: der Weg in die Ablage ist der der Query-Namen, die Regel fangen die Tests der Zeilen 17 bis 19.
 
 **Match-Key** (`record`, `replay`, Replay-Fallback in `hybrid` gleich; `mock` bildet keinen): ein Request-Body mit einer solchen URL trifft mit jedem Wert denselben Key (`key_redacted`); der Folge-Request zu einem ausgelieferten Link trifft den aufgezeichneten, weil der Wert unter dem Namen in der Query ohnehin zum Marker wird, roh oder `%XX`-kodiert.
 
-**Folgen im Betrieb:** Das Blättern trifft beim Abspielen; die betroffene Seite gilt als geschwärzt und liefert ohne `REPLAY_REDACTED_BODIES=true` `ODR-E5008`. Der ausgelieferte Link trägt `[REDACTED]` im Parameter und keine Benutzerangabe; ein Client, der `[` und `]` in der Query abweist, kann ihm nicht folgen. Falschtreffer in Freitext mit `?code=` oder `//name@` sind möglich. Der Import übernimmt eine Property mit geschwärztem Link samt Marker. Bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet.
+**Folgen im Betrieb:** Das Blättern trifft beim Abspielen; die betroffene Seite gilt als geschwärzt und liefert ohne `REPLAY_REDACTED_BODIES=true` `ODR-E5008`. Der ausgelieferte Link trägt `[REDACTED]` im Parameter und keine Benutzerangabe; ein Client, der `[` und `]` in der Query abweist, kann ihm nicht folgen. Falschtreffer in Freitext mit `?code=` oder `//name@` sind möglich. Ein roher `;`, ein gelisteter Name und `=` außerhalb von `$filter`, `$search` und `$apply` ersetzt den Rest des Segments, auch in einem Literal eines verschachtelten `$filter`; eine ältere Aufzeichnung mit einem solchen Namen findet nicht mehr (`SPEC-115` Nr. 4). Der Import übernimmt eine Property mit geschwärztem Link samt Marker. Bestehende Datenverzeichnisse behalten den Klartext und werden neu aufgezeichnet.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
 - aus den [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 13: die Berichtigung der Handbuch-Sätze, die B falsch macht (DoD, Punkt 3), und die Zellen des Canary zu URLs im Body (DoD, Punkt 2);
 - aus [slice-handbuch-record-replay](../done/slice-handbuch-record-replay.md) §6: der Befund F-10 (Query-Werte in Links innerhalb von Bodies);
 - aus [slice-redaction-orte](../done/slice-redaction-orte.md) §1 und [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md) §1: die URLs in Strings eines Bodys;
-- aus [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md) §6, offene Entscheidung 3 (Herkunft: Closure von [slice-redaction-orte](../done/slice-redaction-orte.md)): **bedingt**, allein bei einem Ja des Users auf [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21: ein gelisteter Query-Name hinter `;` in der Query (`?x=1;access_token=…`) wird erkannt, in `raw_query` (`SPEC-115`) wie in der URL-Regel (Nr. 8 a) und damit auch in URLs eines Bodys, samt Fänger. Dann schreibt der Architect vor dem Code den Vertrag und zieht Tabelle, Raster und §6 nach (Zeile 3 führt heute „`;` beendet“ als Mutation), die Härtung gehört zu Liefer-Punkt 1 der DoD, und der Planner setzt die Marke danach. Ein `;` im Pfad vor dem `?` bleibt bestätigte Grenze. Ohne Ja gehört nichts davon zum Slice. Kommt ein Ja erst, wenn dieser Slice in `done/` liegt, geht der Fall an den Planner.
+- aus [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md) §6, offene Entscheidung 3 (Herkunft: Closure von [slice-redaction-orte](../done/slice-redaction-orte.md)): ein gelisteter Query-Name hinter `;`, in `raw_query` wie in der URL-Regel und damit auch in URLs eines Bodys. Der User hat das Härten am 2026-11-30 entschieden („deine Empfehlungen“), der Vertrag steht in `SPEC-115` Nr. 4, die Härtung gehört zu Liefer-Punkt 1 der DoD. Ein `;` im Pfad vor dem `?` bleibt bestätigte Grenze. „`;` beendet“ in Zeile 3 bleibt eine Mutation: `;` beendet keinen Wert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die vier Formen von A: JSON-`$batch` und Eigenschaft im Pfad — [slice-redaction-orte](../done/slice-redaction-orte.md); Header mit URL und Query-Ausgangsliste — [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md); B setzt sie voraus.
-- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen und die drei Fälle der URL-Regel aus §6 — Entscheidung, kein Code.
+- Die vom Owner am 2026-11-30 bestätigten Klartext-Grenzen, auch innerhalb eines Links: Pfad und Schlüssel, `$filter`, Freitext ohne URL-Form, nicht gelistete Namen, die drei Fälle der URL-Regel aus §6 und die fünf Randfälle aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 22 (Lastenheft 0.15.0) — Entscheidung, kein Code.
 - Die weiteren Punkte aus `2026-11-29-redaction-audit` §5.4 (`$search`, `$apply`, Alias, JSON Patch, Name-Wert-Paare, kodierte Strings, EDMX, `$value` mit Schlüssel als Segment) — am 2026-11-30 als Klartext-Grenzen bestätigt ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 14), kein Code.
 - Umschreiben der Links auf die Adresse des Dienstes — ein anderer Vorgang als das Schwärzen; absolute Links bleiben bis auf die geschwärzten Werte, wie sie sind.
 - Werte, die ein Client in `mock` oder `hybrid` schreibt — Entscheidung des Owners vom 2026-11-27 und 2026-11-28.
@@ -80,7 +81,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): URLs in Strings eines JSON-Bodys werden nach dem Vertrag geschwärzt, streamend mit festem Speicher; Record und Replay bilden denselben Match-Key; ein Test folgt beim Abspielen mit `REPLAY_REDACTED_BODIES=true` einem geschwärzten Link und trifft den nächsten Austausch, ohne die Einstellung ist die Antwort `ODR-E5008`; je Zusage ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
+- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): URLs in Strings eines JSON-Bodys werden nach dem Vertrag geschwärzt, streamend mit festem Speicher; ein gelisteter Name hinter `;` wird in `raw_query` und in der URL-Regel geschwärzt (`SPEC-115` Nr. 4, dessen *Stand* und der Fall „ein Parameter hinter `;`“ unter *Ungeprüft* werden nachgezogen); Record und Replay bilden denselben Match-Key; ein Test folgt beim Abspielen mit `REPLAY_REDACTED_BODIES=true` einem geschwärzten Link und trifft den nächsten Austausch, ohne die Einstellung ist die Antwort `ODR-E5008`; je Zusage ein Test mit gesehener Mutation, bei der unbeschränkten Menge nach `AGENTS.md` §3.17.
 - [ ] **Canary** (`LH-QA-04`, Nachweis zu `LH-RB-04`): `make test-security` führt die Zellen der URLs im Body (jede Annotation aus `2026-11-29-redaction-audit` §6 samt `__next` und `uri`, mit Query, Benutzerangabe und Fragment) mit dem Soll nach dem Vertrag von B (`SPEC-041` Nr. 11, M11 bis M13); die Zahlen in `SPEC-041` und `harness/README.md` stimmen, und die `*Stand:*`-Sätze der gelieferten Regeln in der Spezifikation und in `SPEC-041` sind nachgezogen.
 - [ ] **Handbuch** (`LH-RB-04`), `make handbuch-check` grün: Im Kapitel *Aufzeichnen und Wiedergeben* sind berichtigt die Absätze *Query-Werte in Links innerhalb eines Bodys* und *Steht ein Link in einem Mitglied*, der Zusatz *nicht in Links im Body* in der Zeile der Query-Parameter unter *Geschwärzte Werte*, der Satz *Die Namen der Tabelle schützen nicht jede Stelle*, unter *Was unterstützt ist* die Zeile *Absolute Links* (unverändert gespeichert gilt dann nicht mehr für geschwärzte Werte) und, falls [slice-redaction-orte](../done/slice-redaction-orte.md) ihn nicht schon entfernt hat, der Punkt zu `url` unter *`$batch` als JSON*. Die Folgen aus §1 stehen dort; weitere Sätze, die B falsch macht, gehören dazu (`AGENTS.md` §3.9).
 
@@ -107,6 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/spezifikation.md`, `harness/vertraege/SPEC-041-test-security.md` | erledigt (Architect, vor dem Code) | Vertrag der Schwärzung im String, Berichtigung in `LH-FA-14.a`, Zellen M11 bis M13 |
+| `src/hexagon/model/redaction.go`, `redaction_test.go` | update | `RedigiereQuery`: Name hinter `;` (`SPEC-115` Nr. 4) |
 | `src/hexagon/model/redaktor_url.go`, `redaktor.go`, `redaktor_json.go`, `redaktor_text.go` | update | URL-Regel aus [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md) streamend in String und Text; `BodyRegeln.Parameter` |
 | `src/hexagon/services/record/capture/`, `src/hexagon/services/replay/key.go`, `src/bootstrap/wurzel.go` | update | `Parameter` an Pipeline und Replay (`SPEC-119`, `SPEC-135` Nr. 7) |
 | `src/hexagon/services/baselineimport/` | Test | Ketten mit geschwärztem Link und Property mit Teil-Marker; kein Produktcode (`LH-FA-14.a`) |
@@ -136,10 +138,15 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-
 | 14 | Import: Kette mit geschwärztem Folge-Link endet wie ohne Schwärzung; Property und Schlüssel mit Teil-Marker werden übernommen (`LH-FA-14.a`) | `TestImportGeschwaerzterLink` | Teil-Marker als nicht beobachtet | andere |
 | 15 | Matrix M11 bis M13 auf *geschwärzt*, Literale mit (`SPEC-041` Nr. 11) | `TestSicherheitMatrix` | Regel für Bodies entfernt | andere |
 | 16 | Akzeptiert: URL in Mitgliedsnamen, kodierte URL, Benutzerangabe über der Grenze und die weiteren Fälle von `SPEC-115` *Ungeprüft* bleiben Klartext (Grund: Textregel ohne Dekodierung, fester Speicher; Folge: Wert gespeichert; Maß: die dort genannten Klassen) | Matrix M18, soweit dort geführt | — | andere |
+| 17 | `raw_query`: gelisteter Name hinter `;` wird bis zum Segmentende ersetzt, `;` beendet keinen Wert, Segmentschlüssel wirkt daneben, Rest byte-gleich, Paare unverändert, `key_redacted`, Record und Replay gleicher Key (`SPEC-115` Nr. 4) | `TestRedigiereQuerySemikolon` (Beispiele aus Nr. 4; jeder Text über `; = & a t` bis zur Prüflänge gegen ein Orakel ohne Code der Funktion); `TestSchluesselSemikolon` | an `;` zerlegt; `;` beendet Wert; nur Segmentschlüssel verglichen | andere |
+| 18 | Im Wert von `$filter`, `$search`, `$apply` (auch `%24filter`, andere ASCII-Schreibweise) beginnt bis `&` kein `;` einen Namen; `$expand` mit Optionen bleibt byte-gleich (`SPEC-115` Nr. 4) | `TestRedigiereQuerySemikolonAusnahmen` (drei Optionen × Schreibweisen, Gegenfall hinter `&`) | Ausnahme entfernt; Ausnahme über `&` hinaus | andere |
+| 19 | URL-Regel: dasselbe wie 17 und 18, aber erst hinter `?` oder `#` desselben Texts, ein Begrenzer setzt zurück; Pfad und `Server=a;Password=b` bleiben; ein Folge-Link mit Name hinter `;` trifft den nächsten Austausch (`SPEC-115` Nr. 4, `SPEC-118` Nr. 13) | `TestRedigiereBodyURLSemikolon` (auch URL-Header und `;` in Escape-Schreibweise, aus Bytewerten), Fall in `TestRundlaufGeschwaerzterNextLink` | Bedingung `?` oder `#` entfernt; Begrenzer setzt nicht zurück; Ausnahme nur in `raw_query` | andere |
 
 **Größenmarke, Teil des Architect:**
 
 ```groessenmarke
+pfad: src/hexagon/model/redaction.go
+pfad: src/hexagon/model/redaction_test.go
 pfad: src/hexagon/model/redaktor.go
 pfad: src/hexagon/model/redaktor_json.go
 pfad: src/hexagon/model/redaktor_text.go
@@ -155,11 +162,11 @@ pfad: src/bootstrap/wurzel.go
 pfad: src/bootstrap/wurzel_test.go
 pfad: tests/e2e
 pfad: tests/integration
-produktcode: 210
+produktcode: 250
 fakes: 0
 ```
 
-Nach `SPEC-128` Nr. 1 ergibt das 16 Zeilen, *b* = 16, *S* = 1490 (Marke 2100): keine Schnittfrage. Unter `src/bootstrap/` nennt der Block Dateien statt des Verzeichnisses (Planner, 2026-11-30; [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) nennt das Verzeichnis, `SPEC-128` Nr. 11); legt der Implementer dort eine weitere Datei an oder ändert eine, ergänzt er sie im Block. Die Verzeichnisse `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` teilt der Block mit den beiden Teilen von A, die vor diesem Slice in `done/` liegen; unter `tests/integration` nennen [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) einzelne Dateien (`SPEC-128` Nr. 10 g).
+Nach `SPEC-128` Nr. 1 ergibt das 19 Zeilen, *b* = 19, *S* = 1770 (Marke 2400): keine Schnittfrage. **Hinweis an den Planner:** mit dem Fall hinter `;` (Zeilen 17 bis 19, `redaction.go`, 40 Zeilen mehr Produktcode) stieg die Schätzung von 1490 auf 1770; `redaction.go` und `redaction_test.go` teilt der Block mit [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md), der vorher in `done/` liegt. Unter `src/bootstrap/` nennt der Block Dateien statt des Verzeichnisses (Planner, 2026-11-30; [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) nennt das Verzeichnis, `SPEC-128` Nr. 11); legt der Implementer dort eine weitere Datei an oder ändert eine, ergänzt er sie im Block. Die Verzeichnisse `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` teilt der Block mit den beiden Teilen von A, die vor diesem Slice in `done/` liegen; unter `tests/integration` nennen [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) einzelne Dateien (`SPEC-128` Nr. 10 g).
 
 ## 4. Trigger
 
@@ -193,7 +200,7 @@ dasteht.
 **Fragen an den Architect** (vor dem ersten Code-Commit, `AGENTS.md` §3.12):
 
 1. Welche Strings — **Ausgang:** entschieden, `SPEC-118` Nr. 13: jeder Wert-String, Request wie Response, und der Text von `$value`; nicht Mitgliedsnamen (offene Entscheidung unten), `$count` (nur Ziffern), EDMX (offene Entscheidungen Nr. 14).
-2. Grammatik — **Ausgang:** entschieden, `SPEC-115` Nr. 8 und `SPEC-118` Nr. 13 a bis e: Anfang `?`, `&`, `#`; Name einmal `%XX`-dekodiert; Ende `&`, `#`, im Body auch jeder Begrenzer; `;` beendet nicht und beginnt nichts (`;token=` gehört zum Pfad, bestätigte Grenze); Idempotenz und Zerlegung in Reads.
+2. Grammatik — **Ausgang:** entschieden, `SPEC-115` Nr. 4 und 8 und `SPEC-118` Nr. 13 a bis e: Anfang `?`, `&`, `#`, hinter `?` oder `#` zusätzlich `;` (nicht in `$filter`, `$search`, `$apply`); Name einmal `%XX`-dekodiert; Ende `&`, `#`, im Body auch jeder Begrenzer; `;` beendet keinen Wert; `;token=` vor dem `?` gehört zum Pfad (bestätigte Grenze); Idempotenz und Zerlegung in Reads.
 3. Benutzerangabe und Fragment — **Ausgang:** abgedeckt: die Benutzerangabe entfällt ohne Marker (ein Marker dort ergäbe keine gültige URL), das Fragment ist über `#` erfasst, soweit es `name=` trägt.
 4. Import und Coverage — **Ausgang:** entschieden, `LH-FA-14.a` *Redaction und Import*: nicht beobachtet ist genau der Marker; ein Teil-Marker ist ein gewöhnlicher Wert, auch in einem Schlüssel; `@odata.id`, `editLink`, `__metadata.uri` liest der Import nicht; die Ketten enden wie ohne Schwärzung (heute schon `key_redacted` bei redigierter Folge-Query, nicht `link_redigiert`). Keine neue Regel im Import.
 5. Replay — **Ausgang:** entschieden, `SPEC-118` Nr. 13: jeder Austausch, dessen Antwort sich änderte, braucht `REPLAY_REDACTED_BODIES=true`, auch unter `strict`; der Folge-Request trifft denselben Key, roh oder `%XX`-kodiert.
@@ -201,7 +208,7 @@ dasteht.
 **Offene Entscheidungen** (`AGENTS.md` §3.13; keine blockiert den Start):
 
 1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](../in-progress/slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
-2. **Gelisteter Query-Name hinter `;`** (bedingte Sendung in §1): härten oder Klartext-Grenze? — **Ausgang:** offen; **Adresse:** der User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 21. Der Planner liest die Antwort beim Start.
+2. **Gelisteter Query-Name hinter `;`** (Sendung in §1): härten oder Klartext-Grenze? — **Ausgang:** entschieden (User, 2026-11-30): härten; Vertrag `SPEC-115` Nr. 4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 21). Keine neue Klartext-Grenze und keine ADR.
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -210,6 +217,7 @@ dasteht.
 - Die Menge der Schreibweisen ist unbeschränkt; die Härtung deckt die gemessenen Formen, nicht die Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`).
 - Der Leser in jedem String verschlechtert den Durchsatz; der Lasttest misst Replay und Mock, nicht das Aufzeichnen.
 - Ein Handbuch-Satz bleibt falsch stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
+- Ein Link, dessen `$filter` selbst `?name=` oder `#name=` mit gelistetem Namen trägt, wird nach der URL-Regel geschwärzt, die Anfrage des Clients in `raw_query` dort nicht; der Folge-Request trifft dann nicht (Replay-Miss, kein Klartext; ohne Fänger).
 
 **Randformen** (`AGENTS.md` §3.16):
 
@@ -219,6 +227,7 @@ dasteht.
 | Match-Key des Folge-Requests bilden | Client lässt den Parameter weg: anderer Key (`SPEC-116` Nr. 4) | `token=` wird Marker (`SPEC-115` Nr. 4) | anderer Wert: gleicher Key (`SPEC-118` Nr. 13, Folge) | `SPEC-135` Nr. 7 c | gleiche Folge-Requests: Wahl nach `SPEC-135` Nr. 9 |
 | Geschwärzten Body abspielen | `REPLAY_REDACTED_BODIES` ungesetzt: `ODR-E5008` (`SPEC-083`, `SPEC-117`) | leer ist der Default (`SPEC-110` Nr. 1) | fremder Wert: `ODR-E2001` (`SPEC-110` Nr. 3) | gilt nicht: ausgeliefert wie jeder gespeicherte Body (`SPEC-135` Nr. 12) | `SPEC-135` Nr. 9 |
 | Geschwärzten Body importieren | kein Link: nichts anders (`LH-FA-14.a`) | Property genau der Marker: nicht beobachtet (`LH-FA-14.a`) | Teil-Marker, auch im Schlüssel: gewöhnlicher Wert (`LH-FA-14.a`) | gilt nicht: der Import-Abbruch ist unverändert (`SPEC-127`) | gilt nicht: die Wiederholung eines Imports ist unverändert (`SPEC-127`) |
+| Namen hinter `;` schwärzen | `;name` ohne `=`: unverändert (`SPEC-115` Nr. 4) | `;token=` wird Marker; leerer Name (`;=x`, `;;`) trifft nie (Nr. 4) | nicht gelisteter Name, `%3B`, `$filter`/`$search`/`$apply`, ohne `?` oder `#` in der URL-Regel: unverändert (Nr. 4) | gilt nicht für `raw_query` (reine Funktion); im Body `SPEC-118` Nr. 7, 9 | zweite Anwendung gleich (Nr. 4) |
 
 **Zusatztabelle** (Paare und Modi):
 
@@ -226,6 +235,8 @@ dasteht.
 |---|---|---|
 | gelisteter JSON-Name oder Geheimnis-Pfad und URL im String | ganzer String wird Marker (`SPEC-118` Nr. 13) | Zeile 1 |
 | ersetzter Wert und späterer Verstoß | Body verworfen, kein Byte des Werts (`SPEC-118` Nr. 9) | Zeile 8 |
+| gelisteter Segmentschlüssel und gelisteter Name hinter `;` | der ganze Wert wird ersetzt (`SPEC-115` Nr. 4) | Zeile 17 |
+| `;` in `$filter` und dahinter `&` mit gelistetem Namen hinter `;` | Ausnahme endet am `&` (`SPEC-115` Nr. 4) | Zeile 18 |
 | `record` | Regel in beiden Richtungen | Zeilen 11, 13, 15 |
 | `replay` | gleicher Key, Auslieferung nur mit der Einstellung | Zeilen 12, 13 |
 | `mock` | gilt nicht: kein Match-Key, Geschriebenes wird nicht redigiert (`SPEC-053`) | akzeptiertes Negativ |
