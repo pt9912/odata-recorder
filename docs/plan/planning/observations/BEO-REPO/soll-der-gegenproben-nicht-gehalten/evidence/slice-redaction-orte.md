@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-orte
+**Fund:** Dritter gültiger Lauf (2026-11-30, Integrationsschritt nach dem Merge auf `cdee6350`, Messender der Orchestrator): 236 Fälle, 0 rot, 144,7 s (`time`) bei einem Soll von 120 s, Last 2,51 vor und 18,99 nach dem Lauf, 20 Kerne; davon 53,7 s Export des Images, die Stufe `pruefung` aus dem Cache. Damit liegen drei von drei gültigen Läufen über dem Soll. Beleg: `SPEC-102` *Zeitbudget* (Messung vom 2026-11-30).
