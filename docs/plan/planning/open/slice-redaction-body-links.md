@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `LH-FA-14.a` (samt *Redaction und Import*) in der Spezifikation · `SPEC-115` Nr. 4 (*Name hinter `;`*) und Nr. 8 (URL-Regel) · `SPEC-116` (Match-Key) · `SPEC-117` (Replayfähigkeit) · `SPEC-118` Nr. 13 · `SPEC-119` (`Parameter` der Pipeline) · `SPEC-135` Nr. 7 (Replay) · `SPEC-041` Nr. 11 (`harness/vertraege/`, Matrix M11 bis M13).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-redaction-body-links)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
@@ -54,6 +54,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §3 (*Umsetzung*): die URL-Regel ist der Byte-Leser `urlLeser` und entscheidet und schreibt je Byte dasselbe Byte; Strings eines Bodys (`SPEC-118` Nr. 13 a, b, d) brauchen einen Schritt mit Zeichen und Rohbytes. Seine Speichergrenze fängt kein Test des Gebers; hier fängt sie Zeile 7.
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 7, 8 und 9, **bedingt** bei einem Ja des Users ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 25, 26, 27; Vorschlag: härten, Antwort steht aus): (a) ein Kopfzeilenname mit Leerzeichen vor dem Doppelpunkt (`Location : …`) wird wie der Name ohne Leerzeichen behandelt; (b) Fragment-Routing `#/access_token=` und `#!access_token=` in Headern mit Adresse wird geschwärzt (ob auch in Adressen im Body, entscheidet der Architect); (c) `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500 `ODR-E9001`. Bei Ja schreibt der Architect den Vertrag vor dem Code, die Punkte gehören zu Liefer-Punkt 1 der DoD, und der Planner rechnet die Marke samt Schnittfrage mit ihnen.
 - aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 6 und 8 bis 14, **bedingt** bei „Grenze“ ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 24 und 28 bis 32, ebenso eine der Nummern 25 bis 27, die zur Grenze wird): die Handbuch-Sätze dazu gehören zu Liefer-Punkt 3 der DoD, darunter der Satz „auch im Fragment wie `#access_token=…`“, falls Nr. 26 Grenze wird. Das Lastenheft und die Spezifikation schreibt der Architect. Bei „härten“ zu Nr. 24 oder 28 bis 32 schneidet der Planner.
+
+**Stand der bedingten Sendungen beim Start** (Planner, 2026-11-30): die [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 24 bis 32 sind unbeantwortet. Vorgeschlagen und nicht entschieden ist: härten für Nr. 25 (`Location : …`), Nr. 26 (`#/access_token=`, `#!access_token=`) und Nr. 27 (`#` in der Anfragezeile samt dem 500), Grenze für Nr. 24 und 28 bis 32. Der Slice startet ohne diese Punkte; Tabelle, Block und Marke tragen sie nicht.
+
+- Ein Ja **vor dem ersten Code-Commit** wird beim Architect eingearbeitet: Vertrag, Zeilen der Tabelle, Raster und `produktcode` vor dem Code; danach rechnet der Planner *S* und die Marke neu (Eintrag `ersetzt` mit Grund) und prüft die Schnittfrage (§4). Bis dahin schreibt der Implementer keinen Code.
+- Ein Ja **nach dem ersten Code-Commit**: Der Planner schneidet, ob der Punkt hier oder in einem eigenen Slice folgt (§4).
+- Liegt beim Handoff zu Nr. 26 **keine Antwort** vor, nennt das Handbuch unter den Adressen in Headern, dass `#/…` und `#!…` stehen bleiben; der Satz zu `#access_token=…` sagt sonst mehr zu als das Binary (Liefer-Punkt 3 der DoD, `LH-RB-04`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -119,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tests/e2e/sicherheit_canary_test.go`, `tests/e2e/sicherheit_suche_test.go`, `harness/README.md` | update | Zellen der Links |
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 3 |
 
-Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-11-30, vor A; die Aufrufer von `capture.Standard` hat der Planner nachgelesen): `RedigiereBody` rufen `capture/aufnahme.go` und `replay/key.go`; `capture.Standard` rufen `src/bootstrap/wurzel.go` und `src/hexagon/services/record/capture/konfig_test.go` (die neue Signatur ändert sie); `SPEC-041` Nr. 11 und `sicherheit_*_test.go`. Nach A liest der Implementer die Aufrufer erneut. Der Block gilt unter der Voraussetzung, dass [slice-redaction-header-query](../done/slice-redaction-header-query.md) die URL-Regel als Byte-Leser gebaut hat; eine Marke setzt der Planner, wenn beide Teile von A in `done/` liegen.
+Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-11-30, vor A; die Aufrufer von `capture.Standard` hat der Planner nachgelesen): `RedigiereBody` rufen `capture/aufnahme.go` und `replay/key.go`; `capture.Standard` rufen `src/bootstrap/wurzel.go` und `src/hexagon/services/record/capture/konfig_test.go` (die neue Signatur ändert sie); `SPEC-041` Nr. 11 und `sicherheit_*_test.go`. Nach A liest der Implementer die Aufrufer erneut. Die Voraussetzung des Blocks ist erfüllt: [slice-redaction-header-query](../done/slice-redaction-header-query.md) hat die URL-Regel als Byte-Leser `urlLeser` gebaut. Beim Start nachgelesen (Planner, 2026-11-30): die Aufrufer von `RedigiereBody`, `capture.Standard` und `model.BodyRegeln` sind die oben genannten, dazu `services/replay/body_test.go` (im Block); `RedigiereQuery` ruft zusätzlich `src/hexagon/model/schluessel.go` (Match-Key; die Änderung aus Zeile 17 wirkt dort, ohne eigene Änderung an der Datei).
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Architect; Testnamen sind Vorgaben):
 
@@ -145,7 +151,7 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Architect 2026-
 | 18 | Im Wert von `$filter`, `$search`, `$apply` (auch `%24filter`, andere ASCII-Schreibweise) beginnt bis `&` kein `;` einen Namen; `$expand` mit Optionen bleibt byte-gleich (`SPEC-115` Nr. 4) | `TestRedigiereQuerySemikolonAusnahmen` (drei Optionen × Schreibweisen, Gegenfall hinter `&`) | Ausnahme entfernt; Ausnahme über `&` hinaus | andere |
 | 19 | URL-Regel: dasselbe wie 17 und 18, aber erst hinter `?` oder `#` desselben Texts, ein Begrenzer setzt zurück; Pfad und `Server=a;Password=b` bleiben; ein Folge-Link mit Name hinter `;` trifft den nächsten Austausch (`SPEC-115` Nr. 4, `SPEC-118` Nr. 13) | `TestRedigiereBodyURLSemikolon` (auch URL-Header und `;` in Escape-Schreibweise, aus Bytewerten), Fall in `TestRundlaufGeschwaerzterNextLink` | Bedingung `?` oder `#` entfernt; Begrenzer setzt nicht zurück; Ausnahme nur in `raw_query` | andere |
 
-**Größenmarke, Teil des Architect:**
+**Größenmarke** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`):
 
 ```groessenmarke
 pfad: src/hexagon/model/redaction.go
@@ -158,6 +164,9 @@ pfad: src/hexagon/model/redaktor_url_test.go
 pfad: src/hexagon/model/redaktor_test.go
 pfad: src/hexagon/model/redaktor_text_test.go
 pfad: src/hexagon/model/schluessel_test.go
+pfad: src/hexagon/model/urlpruefung_voll_test.go
+pfad: src/hexagon/model/urlpruefung_detektor_test.go
+pfad: src/hexagon/model/export_test.go
 pfad: src/hexagon/services/record
 pfad: src/hexagon/services/replay
 pfad: src/hexagon/services/baselineimport
@@ -167,9 +176,12 @@ pfad: tests/e2e
 pfad: tests/integration
 produktcode: 250
 fakes: 0
+basis: 297a7cf2
+schaetzung: 1770
+marke: 2400
 ```
 
-Nach `SPEC-128` Nr. 1 ergibt das 19 Zeilen, *b* = 19, *S* = 1770 (Marke 2400): keine Schnittfrage. **Hinweis an den Planner:** mit dem Fall hinter `;` (Zeilen 17 bis 19, `redaction.go`, 40 Zeilen mehr Produktcode) stieg die Schätzung von 1490 auf 1770; `redaction.go` und `redaction_test.go` teilt der Block mit [slice-redaction-header-query](../done/slice-redaction-header-query.md), der vorher in `done/` liegt. Unter `src/bootstrap/` nennt der Block Dateien statt des Verzeichnisses (Planner, 2026-11-30; [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) nennt das Verzeichnis, `SPEC-128` Nr. 11); legt der Implementer dort eine weitere Datei an oder ändert eine, ergänzt er sie im Block. Die Verzeichnisse `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` teilt der Block mit den beiden Teilen von A, die vor diesem Slice in `done/` liegen; unter `tests/integration` nennen [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) einzelne Dateien (`SPEC-128` Nr. 10 g).
+Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 19 Zeilen `andere`, `produktcode` 250, `fakes` 0 ergeben *S* = 1770 und *M* = 2400. Die Schnittfrage gilt für *S* (ab 2223), nicht für *M*: keine. Mit dem Fall hinter `;` (Zeilen 17 bis 19, 40 Zeilen mehr Produktcode) stieg die Schätzung des Architect von 1490 auf 1770. `basis` ist der Stand von `main` beim Start, nach dem Merge von [slice-redaction-header-query](../done/slice-redaction-header-query.md). Neu im Block sind die drei Testdateien der URL-Regel (§4). Der Implementer ergänzt jede weitere Datei, die er anlegt oder ändert und die der Block nicht deckt (`AGENTS.md` §3.9). `redaction.go` und `redaction_test.go` teilt der Block mit [slice-redaction-header-query](../done/slice-redaction-header-query.md) in `done/`. Unter `src/bootstrap/` nennt der Block Dateien statt des Verzeichnisses (Planner, 2026-11-30; [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) nennt das Verzeichnis, `SPEC-128` Nr. 11); legt der Implementer dort eine weitere Datei an oder ändert eine, ergänzt er sie im Block. Die Verzeichnisse `src/hexagon/services/record`, `src/hexagon/services/replay`, `tests/e2e` und `tests/integration` teilt der Block mit den beiden Teilen von A, die vor diesem Slice in `done/` liegen; unter `tests/integration` nennen [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-v2-rundlauf](slice-v2-rundlauf.md) einzelne Dateien (`SPEC-128` Nr. 10 g).
 
 ## 4. Trigger
 
@@ -178,7 +190,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-redaction-orte](../done/slice-redaction-orte.md) (gemeinsamer Redaktor, Matrix des Canary, Handbuch-Kapitel) und danach [slice-redaction-header-query](../done/slice-redaction-header-query.md) (URL-Regel) liegen in `done/` **und sind nach `main` gemergt**, der Architect ist fertig, der Planner hat im Block `basis` auf den Stand von `main` nach diesem Merge gesetzt und die Größenmarke dazu (`schaetzung`, `marke`), und kein anderer Slice der Gate-Kette oder des Handbuchs liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). Die Antwort auf die [offenen Entscheidungen](../offene-entscheidungen.md) Nr. 24 bis 32 ist keine Start-Bedingung; der Planner liest sie beim Start. Kommt ein Ja zum Härten nach dem ersten Code-Commit, schneidet er, ob der Punkt hier oder in einem eigenen Slice folgt. Beim Start prüft er den Block auch gegen die Testdateien der URL-Regel, die der Geber angelegt hat (`urlpruefung_voll_test.go`, `urlpruefung_detektor_test.go`, `export_test.go` unter `src/hexagon/model/`).
 
-**Größe:** Das Audit schätzt grob 700 bis 1000 Zeilen Diff; das ist keine Marke. Die Marke setzt der Planner nach dem Architect nach `SPEC-128`.
+**Beim Start geprüft** (Planner, 2026-11-30, `main` `297a7cf2`): [slice-redaction-orte](../done/slice-redaction-orte.md) und [slice-redaction-header-query](../done/slice-redaction-header-query.md) liegen in `done/` und sind gemergt (Merge `2fba47b9`); in `in-progress/` liegt kein anderer Slice; der Vertrag für den Fall hinter `;` (`SPEC-115` Nr. 4) und für URLs in Bodies (`SPEC-118` Nr. 13) steht; die Antwort auf Nr. 24 bis 32 fehlt (§1).
+
+**Größe:** Marke 2400 Zeilen (Summe aus `git diff --numstat 297a7cf2..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen; *S* = 1770, keine Schnittfrage). Ein Schnitt beim Handoff ist nicht vorab benannt: nach dem Code wird gemessen und mit Grund berichtet (`AGENTS.md` §3.14). Wächst die Tabelle vor dem ersten Code-Commit durch ein Ja zum Härten (§1) auf *S* ab 2223, wird vor dem Code geschnitten; Kandidaten, die den Byte-Leser der URL-Regel nicht berühren, sind der Name mit Leerzeichen (Nr. 25) und das `#` in der Anfragezeile (Nr. 27), nicht das Fragment-Routing (Nr. 26). Ob sie auch sonst keinen Mechanismus mit dem Rest teilen, prüft der Schnitt. Die grobe Angabe des Audits (700 bis 1000 Zeilen) ist keine Marke.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -212,6 +226,7 @@ dasteht.
 
 1. **Neue Klartext-Fälle**: URL in einem Mitgliedsnamen; URL `%XX`- oder HTML-kodiert in einer anderen; Benutzerangabe mit unkodiertem `/`, `?`, `#` oder über 4096 Bytes. Dieselbe Frage steht in [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6. — **Ausgang:** entschieden (User, 2026-11-30): anerkannte Klartext-Grenzen, `LH-FA-14.a` und Lastenheft `LH-FA-14` Out-of-Scope.
 2. **Gelisteter Query-Name hinter `;`** (Sendung in §1): härten oder Klartext-Grenze? — **Ausgang:** entschieden (User, 2026-11-30): härten; Vertrag `SPEC-115` Nr. 4 ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 21). Keine neue Klartext-Grenze und keine ADR.
+3. **Härten oder Grenze für die Formen aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 24 bis 32** (Sendungen in §1; Planner beim Start, 2026-11-30): vorgeschlagen ist härten für Nr. 25 bis 27, Grenze für Nr. 24 und 28 bis 32. — **Ausgang:** offen; **Adresse:** der User; den Vertrag schreibt bei Ja der Architect vor dem ersten Code-Commit, Marke und Schnitt setzt der Planner (§1, §4). Schweigen ist keine Zustimmung.
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -277,11 +292,15 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-11-30):
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand beim Start am 2026-11-30, nach der Closure von [slice-redaction-header-query](../done/slice-redaction-header-query.md)):
 
 - `BEO-REPO/luecke-gegen-die-anforderung-erst-beim-beschreiben-gefunden` (1×, offen): der Anlass der Härtung.
-- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (3×, offen): Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure.
-- Verkörpert und hier einschlägig: `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (85), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
+- `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (1×, offen): die Formen außerhalb des Wortlauts fand erst die Probe am gebauten Binary; hier die Messung aus §5.
+- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (1×, offen): bestätigt sind die Grenzen in `LH-FA-14.a`, nicht die weiteren Fälle unter *Ungeprüft* in `SPEC-115`.
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (4×, offen): Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure; die Folgen aus §1 gehören ins Handbuch.
+- Verkörpert und hier einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (98), `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (64), `BEO-REPO/randform-erst-im-review-entschieden` (49), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (43), `BEO-REPO/menge-ohne-ihre-positionen` (31), `BEO-REPO/akzeptiertes-negativ-ohne-folge` (23), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18), `BEO-REPO/menge-im-plan-weicht-vom-orakel-des-tests-ab` (14), `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (5; Zeile 2 und 19 bauen Escapes aus Bytewerten), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (5), `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (3).
+- `BEO-REPO/nullprobe-grenze-unter-der-paketlaufzeit` (18×, geplant in [slice-mutationslauf-modulwurzel](slice-mutationslauf-modulwurzel.md)) und `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (6×): die erzeugenden Tests von `src/hexagon/model` verlängern das Paket; die Prüflänge je Bau-Variante steht in den Dateien `urlpruefung_*_test.go`.
+- `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7×, geplant): die Verzeichnisse des Blocks zählen Zeilen anderer Arbeit auf `main` mit, wenn der Zweig `main` nach `basis` aufnimmt.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
