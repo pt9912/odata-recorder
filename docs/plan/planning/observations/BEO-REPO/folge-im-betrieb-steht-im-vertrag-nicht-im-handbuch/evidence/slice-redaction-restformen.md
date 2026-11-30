@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-restformen
+**Fund:** F-4 (Review, INFO): das Handbuch sagte, nach `Content-Encoding` mit Leerzeichen werde nicht entpackt, und nannte nicht, dass der Body dann nicht gespeichert wird und das Abspielen `ODR-E5008` ist; nachgezogen. Die Klasse der gepackten Bytes ohne Kopfzeile steht allein in `SPEC-118` *Ungeprüft* (offene Entscheidungen Nr. 41). Beleg: Report `2026-11-30-slice-redaction-restformen-review`; Plan §6 Nr. 8.

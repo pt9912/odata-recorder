@@ -1,1 +1,1 @@
-**Stand:** offen; kein Ausgang vor 3×. Zähler: die Dateien unter `evidence/`. Verwandt, nicht mitgezählt: die Befunde zu `;` und zu den Pfadschreibweisen in [slice-redaction-orte](../../../done/slice-redaction-orte.md) §7.
+**Stand:** offen; Schwelle 3x erreicht (`evidence/`), Ausgang steht aus: Lese-Schritt der nächsten Welle-Closure; kein Zielort. Verwandt, nicht mitgezählt: die Befunde zu `;` und zu den Pfadschreibweisen in [slice-redaction-orte](../../../done/slice-redaction-orte.md) §7.
