@@ -118,7 +118,7 @@ fi
 
 adapter="TestSicherheitRouten TestSicherheitAbweisung TestSicherheitKeineAenderung TestSicherheitKontrolle TestSicherheitHealthz TestSicherheitToken"
 root="TestSicherheitStartPruefung TestSicherheitErreichbar"
-e2e="TestSicherheitListen TestSicherheitCanary TestSicherheitFormen TestSicherheitUmgebung"
+e2e="TestSicherheitListen TestSicherheitCanary TestSicherheitFormen TestSicherheitUmgebung TestSicherheitMatrix"
 voll="--tmpfs /voll:rw,size=1m -e E2E_BINARY=/out/odata-recorder"
 # shellcheck disable=SC2086
 pruefe_namen /src/src/adapters/driving/admin "" /out/admin.test $adapter

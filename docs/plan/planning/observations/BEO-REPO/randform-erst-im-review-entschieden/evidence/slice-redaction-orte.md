@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-orte
+**Fund:** F-4 (Review, INFO): Schreibweisen des Pfads (zweifache Kodierung, kodierter Schrägstrich, Zusatz hinter `;`, Punkt oder Leerzeichen am Ende) lagen außerhalb der Segmentregel, die vor dem Code entschieden war; am Binary wurden Bodies samt `authorization` einer Teilanfrage gespeichert. Der Vertrag bekam danach die Vergleichsform (`SPEC-118` Nr. 14), drei Reste bestätigte der User als Grenze. Beleg: Report `2026-11-30-slice-redaction-orte-review`; Plan §3 (*Fix-Runde*) und §6.

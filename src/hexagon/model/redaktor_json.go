@@ -48,12 +48,13 @@ const (
 	ersatz = `"` + Marker + `"`
 )
 
-// jsonRedaktor liest den Body Byte für Byte (SPEC-118 Nr. 4 und 5). Sein Speicher hängt an der
+// jsonRedaktor liest den Body Byte für Byte (SPEC-118 Nr. 4, 5 und 12 a). Sein Speicher hängt an der
 // Tiefe, am längsten Muster und an den Puffern der Ausgabe, nicht an der Länge des Bodys.
 type jsonRedaktor struct {
 	pfade   []JSONPfad
 	maxName int
 	aus     *bodyAusgabe
+	geheim  bool // der Pfad ist ein Geheimnis-Pfad (SPEC-118 Nr. 12)
 
 	z      jsonZustand
 	stapel []byte
@@ -63,7 +64,11 @@ type jsonRedaktor struct {
 	name       []byte // der dekodierte Name, höchstens maxName Bytes
 	ueberlang  bool   // der Name ist länger als das längste Muster und kann nicht treffen
 	nameTrifft bool
+	nameLeer   bool // vom Namen ist noch kein dekodiertes Byte gelesen
+	nameAt     bool // der dekodierte Name beginnt mit `@`
 	trifft     bool // der nächste Wert gehört zu einem treffenden Namen
+	atWert     bool // der nächste Wert gehört zu einem Namen mit `@`
+	ausTiefe   int  // Tiefe, in der ein von der Pfadregel ausgenommener Wert begann; 0: keiner
 
 	utf8Rest uint8 // fehlende Folgebytes einer Mehrbyte-Folge
 	lo, hi   byte  // zulässiger Bereich des nächsten Folgebytes
@@ -78,12 +83,12 @@ type jsonRedaktor struct {
 	geaendert bool
 }
 
-func neuerJSONRedaktor(pfade []JSONPfad, aus *bodyAusgabe) *jsonRedaktor {
+func neuerJSONRedaktor(pfade []JSONPfad, geheim bool, aus *bodyAusgabe) *jsonRedaktor {
 	maxName := 0
 	for _, p := range pfade {
 		maxName = max(maxName, len(p.name))
 	}
-	return &jsonRedaktor{pfade: pfade, maxName: maxName, aus: aus, name: make([]byte, 0, maxName)}
+	return &jsonRedaktor{pfade: pfade, maxName: maxName, geheim: geheim, aus: aus, name: make([]byte, 0, maxName)}
 }
 
 func (s *jsonRedaktor) schreibe(p []byte) *UnsicherFehler {
@@ -161,7 +166,7 @@ func (s *jsonRedaktor) struktur(c byte) UnsicherGrund {
 		if c != ':' {
 			return GrundSyntax
 		}
-		s.trifft = s.nameTrifft
+		s.trifft, s.atWert = s.nameTrifft, s.nameAt
 		s.z = jzWert
 		return ""
 	case jzNachWert:
@@ -192,6 +197,9 @@ func (s *jsonRedaktor) schliesse() UnsicherGrund {
 }
 
 func (s *jsonRedaktor) wertFertig() {
+	if len(s.stapel) == s.ausTiefe {
+		s.ausTiefe = 0
+	}
 	if len(s.stapel) == 0 {
 		s.z = jzEnde
 		return
@@ -208,12 +216,24 @@ func (s *jsonRedaktor) oeffne(art byte, danach jsonZustand) UnsicherGrund {
 	return ""
 }
 
+// pfadRegel sagt, ob die Pfadregel (SPEC-118 Nr. 12 a) für den Wert gilt, der jetzt beginnt. Der Wert
+// eines Mitglieds, dessen dekodierter Name mit `@` beginnt, ist samt Teilbaum ausgenommen; die
+// Ausnahme endet mit diesem Wert (wertFertig).
+func (s *jsonRedaktor) pfadRegel() bool {
+	if s.atWert && s.ausTiefe == 0 {
+		s.ausTiefe = len(s.stapel)
+	}
+	s.atWert = false
+	return s.geheim && s.ausTiefe == 0
+}
+
 // wertStart beginnt einen Wert. Unter einem treffenden Namen ist allein ein String, `null`, `true`
-// oder `false` zulässig; Zahl, Objekt und Array sind nichtstring, entschieden am ersten Byte.
+// oder `false` zulässig; Zahl, Objekt und Array sind nichtstring, entschieden am ersten Byte. Unter
+// der Pfadregel ist eine Zahl nichtstring, und ein String wird ersetzt.
 func (s *jsonRedaktor) wertStart(c byte) UnsicherGrund {
-	trifft := s.trifft
+	trifft, geheim := s.trifft, s.pfadRegel()
 	s.trifft = false
-	if trifft && strings.IndexByte("{[-0123456789", c) >= 0 {
+	if trifft && strings.IndexByte("{[-0123456789", c) >= 0 || geheim && strings.IndexByte("-0123456789", c) >= 0 {
 		return GrundNichtstring
 	}
 	switch c {
@@ -223,7 +243,7 @@ func (s *jsonRedaktor) wertStart(c byte) UnsicherGrund {
 		return s.oeffne('[', jzArrayAnfang)
 	case '"':
 		s.beginneString(saWert)
-		if trifft {
+		if trifft || geheim {
 			s.art, s.mPos, s.mAbw, s.stumm = saErsetzt, 0, false, true
 		}
 		return ""
@@ -271,7 +291,7 @@ func (s *jsonRedaktor) nameStart(c byte) UnsicherGrund {
 		return GrundSyntax
 	}
 	s.beginneString(saName)
-	s.name, s.ueberlang = s.name[:0], false
+	s.name, s.ueberlang, s.nameLeer, s.nameAt = s.name[:0], false, true, false
 	return ""
 }
 
@@ -394,10 +414,17 @@ func (s *jsonRedaktor) hex(c byte) UnsicherGrund {
 	return ""
 }
 
-// nameByte hängt ein dekodiertes Byte an den Namen, solange er nicht länger ist als das längste
-// Muster; ein längerer Name trifft nie und wird nicht weiter gehalten.
+// nameByte merkt am ersten dekodierten Byte eines Namens, ob er mit `@` beginnt, und hängt jedes Byte an
+// den Namen, solange er nicht länger ist als das längste Muster; ein längerer Name trifft nie und wird
+// nicht weiter gehalten.
 func (s *jsonRedaktor) nameByte(b byte) {
-	if s.art != saName || s.ueberlang {
+	if s.art != saName {
+		return
+	}
+	if s.nameLeer {
+		s.nameLeer, s.nameAt = false, b == '@'
+	}
+	if s.ueberlang {
 		return
 	}
 	if len(s.name) >= s.maxName {

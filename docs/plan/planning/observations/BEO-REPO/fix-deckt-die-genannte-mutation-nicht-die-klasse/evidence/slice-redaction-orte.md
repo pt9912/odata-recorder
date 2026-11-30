@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-orte
+**Fund:** V-1 (Verifikation, MEDIUM): der Fix zum Review-Befund F-1 deckte den Faktor Status der Antwort, nicht den Fall der Text-Antwort; die Mutation „`Pfad` der Antwort leer, wenn Text“ blieb in Unit-, Integrationstests und Matrix grün. Nachgezogen als Schleifen über die Aufrufe von Record und Replay (`0f78d535`), nicht erneut geprüft. Beleg: Verifikation `2026-11-30-slice-redaction-orte-verifikation`; Plan §3 (*Auflagen nach der Verifikation*).
