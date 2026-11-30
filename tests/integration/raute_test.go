@@ -6,8 +6,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
+	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"testing"
@@ -18,15 +21,36 @@ import (
 )
 
 // Ein rohes `#` im Request-Target am Start-Befehl (SPEC-136 Nr. 4 j, LH-QA-04, LH-FA-14): bootstrap.Start läuft mit der Umgebung eines
-// Betriebs, sein Fehlerstrom ist die Ausgabe des Prozesses samt Log und Spans. Die Anfragen gehen als rohe Request-Zeile über TCP, weil
-// der Go-Client ein `#` als Fragment liest und nicht sendet.
+// Betriebs in einem eigenen Prozess, dem erneut gestarteten Test-Binary. Durchsucht wird, was dieser Prozess auf Standardausgabe und
+// Fehlerausgabe schreibt, auf welchem Weg auch immer (Log und Spans von Start, Standard-Log, direktes Schreiben); ein Ziel, das der
+// Prozess selbst öffnet (Datei außerhalb von DATA_DIR, Socket), sieht der Test nicht. Die Anfragen gehen als rohe Request-Zeile über
+// TCP, weil der Go-Client ein `#` als Fragment liest und nicht sendet.
 
 const (
 	rauteMarke  = "CANARY-RAUTE"
 	offeneMarke = "OFFEN-MARKE"
+	// rauteKindUmgebung macht aus TestRauteAmProzess den Prozess mit Start.
+	rauteKindUmgebung = "ODR_RAUTE_KIND"
+	// rauteLogProbe schreibt der Prozess in das Standard-Log; sie belegt, dass dessen Ausgabe durchsucht wird.
+	rauteLogProbe = "raute-standard-log"
 )
 
-// ausgabe sammelt den Fehlerstrom von Start.
+// rauteKind ist der Prozess mit Start; er läuft, bis seine Standardeingabe endet. log.Writer ist ohne SetOutput die Fehlerausgabe.
+func rauteKind(t *testing.T) {
+	t.Helper()
+	log.Print(rauteLogProbe)
+	ctx, beende := context.WithCancel(context.Background())
+	defer beende()
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		beende()
+	}()
+	if code := bootstrap.Start(ctx, io.Discard, log.Writer()); code != 0 {
+		t.Fatalf("Start endete mit %d", code)
+	}
+}
+
+// ausgabe sammelt Standardausgabe und Fehlerausgabe des Prozesses.
 type ausgabe struct {
 	mu sync.Mutex
 	b  bytes.Buffer
@@ -48,8 +72,8 @@ type prozess struct {
 	t       *testing.T
 	adresse string
 	aus     *ausgabe
-	beende  context.CancelFunc
-	ende    chan int
+	eingabe io.Closer
+	ende    chan error
 }
 
 func freieAdresse(t *testing.T) string {
@@ -62,25 +86,32 @@ func freieAdresse(t *testing.T) string {
 	return l.Addr().String()
 }
 
-// startBefehl fährt bootstrap.Start im Modus modus auf dir und wartet auf die Zeile „bereit“.
+// startBefehl fährt bootstrap.Start im Modus modus auf dir in einem eigenen Prozess und wartet auf die Zeile „bereit“.
 func startBefehl(t *testing.T, modus, dir, upstream string) *prozess {
 	t.Helper()
-	p := &prozess{t: t, adresse: freieAdresse(t), aus: &ausgabe{}, ende: make(chan int, 1)}
-	for k, v := range map[string]string{
-		"MODE": modus, "LISTEN": p.adresse, "ADMIN_LISTEN": freieAdresse(t), "DATA_DIR": dir,
-		"SERVICE_ID": serviceID, "SERVICE_ROOT_PATH": "/odata", "UPSTREAM_URL": upstream,
-	} {
-		t.Setenv(k, v)
+	p := &prozess{t: t, adresse: freieAdresse(t), aus: &ausgabe{}, ende: make(chan error, 1)}
+	ctx, abbruch := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(abbruch)
+	// -test.v: die Zeile „=== RUN“ steht auf der Standardausgabe und belegt, dass diese durchsucht wird.
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestRauteAmProzess$", "-test.v", "-test.count=1")
+	cmd.Env = append(os.Environ(), rauteKindUmgebung+"=1",
+		"MODE="+modus, "LISTEN="+p.adresse, "ADMIN_LISTEN="+freieAdresse(t), "DATA_DIR="+dir,
+		"SERVICE_ID="+serviceID, "SERVICE_ROOT_PATH=/odata", "UPSTREAM_URL="+upstream)
+	cmd.Stdout, cmd.Stderr = p.aus, p.aus
+	eingabe, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
 	}
-	ctx, beende := context.WithCancel(context.Background())
-	p.beende = beende
-	t.Cleanup(beende)
-	go func() { p.ende <- bootstrap.Start(ctx, io.Discard, p.aus) }()
+	p.eingabe = eingabe
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	go func() { p.ende <- cmd.Wait() }()
 	frist := time.Now().Add(20 * time.Second)
 	for !strings.Contains(p.aus.text(), "start: bereit") {
 		select {
-		case code := <-p.ende:
-			t.Fatalf("Start(%s) endete mit %d: %s", modus, code, p.aus.text())
+		case err := <-p.ende:
+			t.Fatalf("Start(%s) endete mit %v: %s", modus, err, p.aus.text())
 		case <-time.After(10 * time.Millisecond):
 		}
 		if time.Now().After(frist) {
@@ -90,14 +121,14 @@ func startBefehl(t *testing.T, modus, dir, upstream string) *prozess {
 	return p
 }
 
-// halt beendet den Prozess und liefert seine Ausgabe.
+// halt beendet den Prozess und liefert, was er bis zu seinem Ende ausgab.
 func (p *prozess) halt() string {
 	p.t.Helper()
-	p.beende()
+	_ = p.eingabe.Close()
 	select {
-	case code := <-p.ende:
-		if code != 0 {
-			p.t.Errorf("Start endete mit %d: %s", code, p.aus.text())
+	case err := <-p.ende:
+		if err != nil {
+			p.t.Errorf("der Prozess endete mit %v: %s", err, p.aus.text())
 		}
 	case <-time.After(60 * time.Second):
 		p.t.Fatal("Start endete nicht")
@@ -160,14 +191,21 @@ func ohneRauteMarke(t *testing.T, dir, aus string) {
 	if strings.Contains(aus, rauteMarke) {
 		t.Errorf("die Ausgabe des Prozesses nennt den Wert: %s", aus)
 	}
-	if !strings.Contains(aus, "odata.gateway.request") {
-		t.Errorf("die Ausgabe trägt keinen Gesamtspan; ihre Durchsuchung belegt nichts: %s", aus)
+	// Je Weg ein Beleg, dass er in der durchsuchten Ausgabe ankommt: Standardausgabe, Standard-Log, Spans von Start.
+	for _, beleg := range []string{"=== RUN", rauteLogProbe, "odata.gateway.request"} {
+		if !strings.Contains(aus, beleg) {
+			t.Errorf("die Ausgabe trägt %q nicht; ihre Durchsuchung belegt nichts: %s", beleg, aus)
+		}
 	}
 }
 
 // TestRauteAmProzess (SPEC-136 Nr. 4 j): im Modus record erreicht eine Anfrage mit `#` den Upstream nicht und ändert die Ablage nicht;
 // im Modus replay bewegt sie keinen Cursor. Auch ein Pfad ohne passenden Service ist 400 und nicht 404.
 func TestRauteAmProzess(t *testing.T) {
+	if os.Getenv(rauteKindUmgebung) != "" {
+		rauteKind(t)
+		return
+	}
 	t.Run("record", rauteRecord)
 	t.Run("replay", rauteReplay)
 }
@@ -181,6 +219,7 @@ func rauteRecord(t *testing.T) {
 		{"GET", "/odata/Products(1)?x=1#password=" + rauteMarke},
 		{"GET", "/odata/Products(1)#" + rauteMarke},
 		{"POST", "/odata/Products?a=%zz#" + rauteMarke},
+		{"GET", "/odata/Products?a=" + rauteMarke + "#x"},
 		{"GET", "/anders/" + rauteMarke + "#x"},
 	} {
 		p.abgewiesen(f.methode, f.target, nil)
