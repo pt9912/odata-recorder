@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-header-query
+**Fund:** F-2 (Review, MEDIUM): ein `/` oder `?` in einem ersetzten Wert, der in der Autorität einer URL beginnt, nannte der Vertrag nicht; der Implementer entschied es beim Bauen im Code, hielt es mit Goldens fest und führte die Rückgabe in §6 mit Ausgang *offen*, statt anzuhalten. Der Architect entschied nach dem Review für das gebaute Verhalten (`SPEC-115` Nr. 8 b, f). Beleg: Report `2026-11-30-slice-redaction-header-query-review`; Plan §6, offene Entscheidung 5.

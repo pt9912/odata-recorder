@@ -30,7 +30,6 @@ const (
 
 // Die Gründe einer Zelle Klartext.
 const (
-	sicherheitOffenURL    = "noch nicht geliefert: URL-Header und Query-Namen (SPEC-115 Nr. 3 und 8, SPEC-084)"
 	sicherheitOffenString = "noch nicht geliefert: URL in Strings (SPEC-118 Nr. 13)"
 	sicherheitUngelistet  = "nicht gelisteter Name"
 	sicherheitGrenze      = "bestätigte Grenze (LH-FA-14.a)"
@@ -49,13 +48,9 @@ func sicherheitMatrixJ() []string {
 	return []string{"password", "passwd", "secret", "client_secret", "access_token", "refresh_token", "api_key"}
 }
 
-// sicherheitMatrixQ sind die dreizehn Namen von SPEC-084; sicherheitMatrixQOffen die vier davon, die die wirksame Liste noch nicht trägt.
+// sicherheitMatrixQ sind die dreizehn Namen von SPEC-084.
 func sicherheitMatrixQ() []string {
 	return []string{"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret", "password", "passwd", "secret", "refresh_token"}
-}
-
-func sicherheitMatrixQOffen() []string {
-	return []string{"password", "passwd", "secret", "refresh_token"}
 }
 
 func sicherheitMatrixU() []string {
@@ -67,11 +62,11 @@ func sicherheitMatrixA() []string {
 		"@odata.navigationLink", "@odata.associationLink", "__next", "__delta", "uri"}
 }
 
-// sicherheitMatrixZahlen sind die Zellen je Zeile und Soll. Die Summen: 99 geschwärzt, 41 verworfen, 451 Klartext, 591 Zellen.
+// sicherheitMatrixZahlen sind die Zellen je Zeile und Soll. Die Summen: 303 geschwärzt, 41 verworfen, 247 Klartext, 591 Zellen.
 func sicherheitMatrixZahlen() map[string]int {
 	return map[string]int{
 		"M1 geschwärzt": 7, "M2 geschwärzt": 7, "M3 geschwärzt": 14, "M4 geschwärzt": 7, "M5 verworfen": 7, "M6 verworfen": 27, "M7 verworfen": 7,
-		"M8 geschwärzt": 36, "M8 Klartext": 172, "M9 Klartext": 32, "M10 geschwärzt": 28, "M11 Klartext": 180, "M12 Klartext": 15, "M13 Klartext": 15,
+		"M8 geschwärzt": 208, "M9 geschwärzt": 32, "M10 geschwärzt": 28, "M11 Klartext": 180, "M12 Klartext": 15, "M13 Klartext": 15,
 		"M14 Klartext": 6, "M15 Klartext": 14, "M16 Klartext": 6, "M17 Klartext": 8, "M18 Klartext": 3,
 	}
 }
@@ -172,8 +167,7 @@ func sicherheitURLKopf(name, url string) string {
 	return url
 }
 
-// urlHeader sind die Zeilen M8 (Q im Query-Teil) und M9 (Benutzerangabe und Fragment), je in Anfrage und Antwort. Geschwärzt ist heute allein die Query
-// von Location und Content-Location mit den Namen der wirksamen Liste.
+// urlHeader sind die Zeilen M8 (Q im Query-Teil) und M9 (Benutzerangabe und Fragment), je in Anfrage und Antwort.
 func (m *sicherheitMatrix) urlHeader() {
 	m8 := m.lege("GET", "/Acht", "", "", 200, "application/json", "{}")
 	m9 := m.lege("GET", "/Neun", "", "", 200, "application/json", "{}")
@@ -188,15 +182,11 @@ func (m *sicherheitMatrix) urlHeader() {
 		for _, h := range sicherheitMatrixU() {
 			var q []string
 			for _, n := range sicherheitMatrixQ() {
-				soll, grund := sicherheitKlartext, sicherheitOffenURL
-				if (h == "Location" || h == "Content-Location") && !slices.Contains(sicherheitMatrixQOffen(), n) {
-					soll, grund = sicherheitGeschwaerzt, ""
-				}
-				q = append(q, n+"="+m.zelle("M8", seite+" "+h+" "+n, soll, grund))
+				q = append(q, n+"="+m.zelle("M8", seite+" "+h+" "+n, sicherheitGeschwaerzt, ""))
 			}
 			setze(m8, h, "http://h.example/odata/x?"+strings.Join(q, "&"))
-			angabe := m.zelle("M9", seite+" "+h+" Benutzerangabe", sicherheitKlartext, sicherheitOffenURL)
-			fragment := m.zelle("M9", seite+" "+h+" Fragment", sicherheitKlartext, sicherheitOffenURL)
+			angabe := m.zelle("M9", seite+" "+h+" Benutzerangabe", sicherheitGeschwaerzt, "")
+			fragment := m.zelle("M9", seite+" "+h+" Fragment", sicherheitGeschwaerzt, "")
 			setze(m9, h, "http://"+angabe+"@h.example/odata/p#access_token="+fragment)
 		}
 	}
@@ -296,8 +286,7 @@ func sicherheitNeueMatrix() *sicherheitMatrix {
 	return m
 }
 
-// zaehle prüft die Zellen gegen die Literale (je Zeile und Soll) und die Namensmengen gegen die wirksamen Listen der Konfiguration; die Query trägt
-// zusätzlich die vier noch nicht gelieferten Namen.
+// zaehle prüft die Zellen gegen die Literale (je Zeile und Soll) und die Namensmengen gegen die wirksamen Listen der Konfiguration.
 func (m *sicherheitMatrix) zaehle(t *testing.T) {
 	t.Helper()
 	ist, soll := map[string]int{}, map[string]int{}
@@ -311,8 +300,8 @@ func (m *sicherheitMatrix) zaehle(t *testing.T) {
 	if fmt.Sprint(ist) != fmt.Sprint(sicherheitMatrixZahlen()) {
 		t.Fatalf("Zellen je Zeile und Soll:\n%v\nerwartet\n%v", ist, sicherheitMatrixZahlen())
 	}
-	if len(m.zellen) != 591 || soll[sicherheitGeschwaerzt] != 99 || soll[sicherheitVerworfen] != 41 || soll[sicherheitKlartext] != 451 {
-		t.Fatalf("%d Zellen, %v; erwartet 591 mit 99 geschwärzt, 41 verworfen, 451 Klartext", len(m.zellen), soll)
+	if len(m.zellen) != 591 || soll[sicherheitGeschwaerzt] != 303 || soll[sicherheitVerworfen] != 41 || soll[sicherheitKlartext] != 247 {
+		t.Fatalf("%d Zellen, %v; erwartet 591 mit 303 geschwärzt, 41 verworfen, 247 Klartext", len(m.zellen), soll)
 	}
 	k, err := bootstrap.LadeKonfiguration(konfig{modus: "record", dir: t.TempDir(), upstream: "http://127.0.0.1:9"}.env("127.0.0.1:8080"))
 	if err != nil {
@@ -337,7 +326,7 @@ func (m *sicherheitMatrix) zaehle(t *testing.T) {
 		j = append(j, "$.."+n)
 	}
 	gleich("J gegen REDACT_JSON_PATHS", j, k.RedactJSONPaths)
-	gleich("Q gegen REDACT_QUERY_PARAMS und die offenen Namen", sicherheitMatrixQ(), slices.Concat(k.RedactQueryParams, sicherheitMatrixQOffen()))
+	gleich("Q gegen REDACT_QUERY_PARAMS", sicherheitMatrixQ(), k.RedactQueryParams)
 	gleich("H gegen REDACT_HEADERS", sicherheitHeaderDefault(), k.RedactHeaders)
 	if len(sicherheitMatrixU()) != 8 || len(sicherheitMatrixA()) != 12 {
 		t.Errorf("U hat %d und A %d Namen, erwartet 8 und 12", len(sicherheitMatrixU()), len(sicherheitMatrixA()))

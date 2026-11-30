@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"reflect"
 	"strconv"
 	"strings"
@@ -342,6 +343,54 @@ func TestKeyVaryRedigiert(t *testing.T) {
 			{name: name + " anderer Pfad", a: vary(hmap{name: {"/p?token=eins"}}), b: vary(hmap{name: {"/q"}}), gleich: false, regeln: mitVary},
 			{name: name + " zwei Parameter", a: vary(hmap{name: {"/p?token=eins&api_key=a"}}), b: vary(hmap{name: {"/p?token=zwei&api_key=b"}}), gleich: true, regeln: mitVary},
 		})
+	}
+}
+
+// TestMatchKeyVaryURLHeader (II8, SPEC-116 Nr. 5, SPEC-115 Nr. 3): jeder der acht URL-Header als Vary-Header geht redigiert in den
+// Key ein: Benutzerangabe und die Werte gelisteter Parameter, auch im Fragment, ändern ihn nicht, ein anderer Pfad und ein anderer
+// Wert außerhalb der Liste schon; die Darstellung trägt den redigierten Wert.
+func TestMatchKeyVaryURLHeader(t *testing.T) {
+	m := model.Marker
+	for name := range urlHeaderNamen() {
+		mitVary := func(r *model.SchluesselRegeln) { r.VaryHeaders = []string{name} }
+		a := "http://u:eins@h/p?token=eins#api_key=eins"
+		b := "http://zwei@h/p?token=zwei#api_key=zwei"
+		laufe(t, []paarFall{
+			{name: name + " anderes Geheimnis", a: vary(hmap{name: {a}}), b: vary(hmap{name: {b}}), gleich: true, regeln: mitVary},
+			{name: name + " ohne Benutzerangabe", a: vary(hmap{name: {a}}), b: vary(hmap{name: {"http://h/p?token=x#api_key=y"}}), gleich: true, regeln: mitVary},
+			{name: name + " anderer Pfad", a: vary(hmap{name: {a}}), b: vary(hmap{name: {"http://u:eins@h/q?token=eins#api_key=eins"}}), gleich: false, regeln: mitVary},
+			{name: name + " anderer Wert außerhalb der Liste", a: vary(hmap{name: {a + "&x=eins"}}), b: vary(hmap{name: {a + "&x=zwei"}}), gleich: false, regeln: mitVary},
+		})
+		r := schluesselRegeln()
+		r.VaryHeaders = []string{name}
+		got := key(t, vary(hmap{name: {a}}), r).Header[http.CanonicalHeaderKey(name)]
+		if soll := "http://h/p?token=" + m + "#api_key=" + m; !reflect.DeepEqual(got, []string{soll}) {
+			t.Errorf("%s: %q, erwartet %q", name, got, soll)
+		}
+	}
+}
+
+// TestSchluesselNeueQueryNamen (II11, SPEC-084, SPEC-115 Nr. 4): password, passwd, secret und refresh_token in raw_query in drei
+// Schreibweisen, auch `?Password=` eines Funktionsimports der Version 2: geschwärzt, gleicher Key bei anderem Wert, KeyRedacted.
+func TestSchluesselNeueQueryNamen(t *testing.T) {
+	r := schluesselRegeln()
+	r.RedactQueryParams = []string{"password", "passwd", "secret", "refresh_token"}
+	n := 0
+	for _, name := range r.RedactQueryParams {
+		for _, schreib := range []string{name, strings.ToUpper(name), strings.ToUpper(name[:1]) + name[1:]} {
+			n++
+			in := func(wert string) model.SchluesselEingabe {
+				return mit(func(e *model.SchluesselEingabe) { e.Path, e.RawQuery = "/Anmelden", schreib+"="+wert+"&a=1" })
+			}
+			s := key(t, in("eins"), r)
+			if s.RawQuery != schreib+"="+model.Marker+"&a=1" || !s.KeyRedacted {
+				t.Errorf("%s: %q %v", schreib, s.RawQuery, s.KeyRedacted)
+			}
+			gleichUndVerschieden(t, schreib+" anderer Wert", r, in("eins"), in("zwei"), true)
+		}
+	}
+	if n != 12 {
+		t.Errorf("%d Fälle", n)
 	}
 }
 

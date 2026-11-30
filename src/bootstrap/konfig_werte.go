@@ -229,7 +229,8 @@ func (p *pruefer) liesMengen(k *Konfiguration) {
 	k.RedactHeaders = headerMenge(append(p.ergaenzendeListe("REDACT_HEADERS", istHeaderToken),
 		"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-API-Key", "X-Auth-Token", "X-CSRF-Token"))
 	k.RedactQueryParams = menge(append(p.ergaenzendeListe("REDACT_QUERY_PARAMS", istQueryName),
-		"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret"))
+		"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret",
+		"password", "passwd", "secret", "refresh_token"))
 	k.RedactJSONPaths = menge(append(p.ergaenzendeListe("REDACT_JSON_PATHS", istJSONPfad),
 		"$..password", "$..passwd", "$..secret", "$..client_secret", "$..access_token", "$..refresh_token", "$..api_key"))
 }
@@ -270,11 +271,12 @@ func istHeaderToken(s string) bool {
 	return s != "" && zeichenAus(s, "!#$%&'*+-.^_`|~")
 }
 
-// istQueryName verlangt ein oder mehr der 89 ASCII-Zeichen U+0021 bis U+007E außer `=`, `&`, `#`, `,` und `%` (SPEC-110 Nr. 6).
-// Der Vergleich der Redaction ist exakt nach der Dekodierung des Schlüssels (SPEC-115 Nr. 4): ein Name mit einem anderen Zeichen
-// oder mit einer Kodierung (`%`) träfe nie einen Parameter (LH-FA-14).
+// istQueryName verlangt ein oder mehr der 89 ASCII-Zeichen U+0021 bis U+007E außer `=`, `&`, `#`, `,` und `%`, ohne die Folge
+// `//` (SPEC-110 Nr. 6). Der Vergleich der Redaction ist exakt nach der Dekodierung des Schlüssels (SPEC-115 Nr. 4): ein Name mit
+// einem anderen Zeichen oder mit einer Kodierung (`%`) träfe nie einen Parameter (LH-FA-14). Ohne `//` bleibt die URL-Regel
+// wiederholbar (SPEC-115 Nr. 8 e).
 func istQueryName(s string) bool {
-	if s == "" {
+	if s == "" || strings.Contains(s, "//") {
 		return false
 	}
 	for i := 0; i < len(s); i++ {

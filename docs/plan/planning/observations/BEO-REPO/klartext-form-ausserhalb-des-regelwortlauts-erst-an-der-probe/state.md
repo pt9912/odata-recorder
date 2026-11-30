@@ -1,0 +1,1 @@
+**Stand:** offen; kein Ausgang vor 3×. Zähler: die Dateien unter `evidence/`. Verwandt, nicht mitgezählt: die Befunde zu `;` und zu den Pfadschreibweisen in [slice-redaction-orte](../../../done/slice-redaction-orte.md) §7.

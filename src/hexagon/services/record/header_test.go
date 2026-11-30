@@ -60,6 +60,60 @@ func TestWeitergeleitet(t *testing.T) {
 	}
 }
 
+// TestURLHeaderAufnahme (SPEC-115 Nr. 3, SPEC-121 Nr. 6, LH-QA-04, LH-FA-14): beide Aufrufstellen der Header-Redaction beim
+// Aufzeichnen. Die Request-Header (aus BildeSchluessel) und die Response-Header stehen redigiert im Exchange, die Query mit den
+// Namen password und secret ebenso; Upstream und Client sehen die unredigierten Werte. Jeden Wert ändert allein die URL-Regel:
+// Benutzerangabe, Fragment und URL-Header außer Location.
+func TestURLHeaderAufnahme(t *testing.T) {
+	m := model.Marker
+	u := neu(t, func(k *record.Konfig) {
+		k.Regeln.RedactQueryParams = []string{"password", "secret"}
+		k.Regeln.VaryHeaders = []string{"Referer"}
+	})
+	antwortKopf := map[string][]string{
+		"Content-Type":   {"application/json"},
+		"Odata-Entityid": {"http://u:pw1@h/p#secret=s1"},
+		"Link":           {`<//v:pw2@h?password=s2>; rel="next"`},
+	}
+	u.upstream.plane(antwort(200, antwortKopf, koerper("{}")))
+	a := anfrage("GET", "/a/Products")
+	a.RawQuery = "Password=q1&a=1"
+	a.Header = map[string][]string{"Referer": {"http://r:pw3@h/s?secret=s3"}, "X-Original-Url": {"//x:pw4@h"}}
+	ant, _ := u.rundlauf(a)
+	es := u.exchanges.angehaengt()
+	if len(es) != 1 {
+		t.Fatalf("%d Exchanges", len(es))
+	}
+	e := es[0]
+	if e.RawQuery != "Password="+m+"&a=1" || !e.KeyRedacted {
+		t.Errorf("Query %q, KeyRedacted %v", e.RawQuery, e.KeyRedacted)
+	}
+	for name, soll := range map[string]string{"Referer": "http://h/s?secret=" + m, "X-Original-Url": "//h"} {
+		if !reflect.DeepEqual(e.RequestHeaders[name], []string{soll}) {
+			t.Errorf("Request %s: %q, erwartet %q", name, e.RequestHeaders[name], soll)
+		}
+	}
+	for name, soll := range map[string]string{"Odata-Entityid": "http://h/p#secret=" + m, "Link": `<//h?password=` + m + `>; rel="next"`} {
+		if !reflect.DeepEqual(e.ResponseHeaders[name], []string{soll}) {
+			t.Errorf("Response %s: %q, erwartet %q", name, e.ResponseHeaders[name], soll)
+		}
+	}
+	// Derselbe Key mit anderen Geheimnissen: Query und Vary-Header gehen redigiert ein.
+	k, err := model.BildeSchluessel(model.SchluesselEingabe{Method: "GET", ServiceID: "svc-a", Path: "/Products", RawQuery: "Password=anders&a=1",
+		Header: map[string][]string{"Referer": {"http://andere@h/s?secret=anders"}}, RequestRedaction: model.RedactionNone}, u.konfig.Regeln)
+	if err != nil || k.MatchKey != e.MatchKey {
+		t.Errorf("Match-Key %q (%v), aufgezeichnet %q", k.MatchKey, err, e.MatchKey)
+	}
+	if g := u.upstream.gesehen()[0].a; g.RawQuery != a.RawQuery || !reflect.DeepEqual(g.Header["Referer"], a.Header["Referer"]) {
+		t.Errorf("am Upstream: %q %q", g.RawQuery, g.Header["Referer"])
+	}
+	for name, werte := range antwortKopf {
+		if !reflect.DeepEqual(ant.Header[name], werte) {
+			t.Errorf("am Client %s: %q", name, ant.Header[name])
+		}
+	}
+}
+
 // TestAcceptEncoding: ein Fall je Glied; entfällt ein Glied mit nichtleerem Coding, entfallen die
 // Glieder identity; keines ergibt identity, fehlend bleibt fehlend; Exchange und Key tragen den
 // Wert des Clients (B10).

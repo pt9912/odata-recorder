@@ -200,12 +200,12 @@ type sicherheitFall struct {
 
 func sicherheitFaelle() []sicherheitFall {
 	return []sicherheitFall{
-		{name: "F1 Regellauf", zellen: 752, status: 201},
-		{name: "F2 nicht redigierbar", zellen: 752, status: 201, nichtstring: true,
+		{name: "F1 Regellauf", zellen: 848, status: 201},
+		{name: "F2 nicht redigierbar", zellen: 848, status: 201, nichtstring: true,
 			zeile: []string{`"ereignis":"capture"`, `"richtung":"request"`, `"error_code":"ODR-E2401"`}},
-		{name: "F3 Upstream nicht erreichbar", zellen: 336, status: 502, upstreamWeg: true,
+		{name: "F3 Upstream nicht erreichbar", zellen: 368, status: 502, upstreamWeg: true,
 			zeile: []string{`"ereignis":"upstream"`, `"grund":"nicht_erreichbar"`}},
-		{name: "F4 Speicher voll", zellen: 752, status: 201, voll: true,
+		{name: "F4 Speicher voll", zellen: 848, status: 201, voll: true,
 			zeile: []string{`"ereignis":"ablage"`, `"error_code":"ODR-`}},
 	}
 }
@@ -347,8 +347,8 @@ func TestSicherheitCanary(t *testing.T) {
 		soll += f.zellen
 		t.Run(f.name, func(t *testing.T) { sicherheitLaufe(t, f, stellen, z) })
 	}
-	if !t.Failed() && (z.suche != soll || soll != 2592 || z.kontrolle != 48 || z.aufbau != 16) {
-		t.Errorf("%d Suchzellen, %d Kontrollzellen und %d Aufbau-Kontrollen gezählt; erwartet 2592 (%d), 48 und 16", z.suche, z.kontrolle, z.aufbau, soll)
+	if !t.Failed() && (z.suche != soll || soll != 2912 || z.kontrolle != 48 || z.aufbau != 16) {
+		t.Errorf("%d Suchzellen, %d Kontrollzellen und %d Aufbau-Kontrollen gezählt; erwartet 2912 (%d), 48 und 16", z.suche, z.kontrolle, z.aufbau, soll)
 	}
 }
 
