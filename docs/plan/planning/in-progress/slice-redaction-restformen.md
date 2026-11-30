@@ -204,7 +204,7 @@ Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 14 Zeilen `and
 
 *Probe am gebauten Binary* (roher TCP-Upstream, Modus `record`, im Container ohne Netz): Stand `a30ce400` trägt im Datenverzeichnis sieben von sieben Canaries (Kopfzeilen `Location :`, `Set-Cookie :`, `X-Api-Key  :`; `#!/` in `Content-Location`; `#/` und `#!` im Body; `#/` im `Referer` der Anfrage), der neue Stand keinen; die Kontrolle `#//` im Body und ein nicht gelisteter Kopfname mit Leerzeichen stehen in beiden. Der Client erhielt in beiden Ständen keine der Kopfzeilen mit Leerzeichen.
 
-*Laufzeit unter dem Detektor* (`go test -race ./src/hexagon/model/`, Container mit 4 CPU, 4 GiB, je ein Lauf, Implementer): Basis 172,8 s (Last des Hosts davor 7,23, danach 5,72), neuer Stand 180,6 s (5,72, 6,63). Ein Lauf je Seite belegt weder Gewinn noch Verlust; die Grenze aus `SPEC-122` Nr. 5 (450 s) ist weit.
+*Laufzeit unter dem Detektor* (`go test -race ./src/hexagon/model/`, Container mit 4 CPU, 4 GiB, je ein Lauf, Implementer): Basis 172,8 s (Last des Hosts davor 7,23, danach 5,72), neuer Stand 180,6 s (5,72, 6,63). Ein Lauf je Seite belegt weder Gewinn noch Verlust; beide liegen unter der Schwelle von 450 s aus `SPEC-122` Nr. 5. Im Lauf von `make gates` auf `65a5ae8a` (alle Pakete zugleich) nannte die Stufe `race` für `hexagon/model` 244,8 s.
 
 **Negative** (`AGENTS.md` §3.15):
 
