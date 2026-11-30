@@ -84,6 +84,15 @@ func urlOrakelAusnahme(name string) bool {
 	return slices.Contains([]string{"$filter", "$search", "$apply"}, urlOrakelKlein(name))
 }
 
+// urlOrakelFragment ist der zusätzliche Vergleich eines Namens hinter `#` (SPEC-115 Nr. 8 a): hinter einem der Anfänge `!`,
+// `/` und `!/` steht ein nichtleerer Rest, der nicht mit `/` beginnt und trifft.
+func urlOrakelFragment(name string, parameter []string) bool {
+	return slices.ContainsFunc([]string{"!", "/", "!/"}, func(anfang string) bool {
+		rest, ok := strings.CutPrefix(name, anfang)
+		return ok && rest != "" && !strings.HasPrefix(rest, "/") && urlOrakelTrifft(rest, parameter)
+	})
+}
+
 // urlOrakelWerte ist Schritt 1: allein aus dem Eingabetext und den `@`, mit denen eine Benutzerangabe entfällt (entfaellt), je
 // Anfang eines Werts sein Ende, sonst -1. Ein Name endet am ersten `=`; der hinter `?`, `&` oder `#` und der hinter `;` werden
 // je ab ihrem Anfang vorausgelesen.
@@ -118,7 +127,7 @@ func urlOrakelWerte(s string, parameter []string, eingebettet bool, entfaellt []
 			start = start || c != '&'
 			ausnahme = ausnahme && c == '?'
 			if j := gleichNach(i+1, false); j >= 0 {
-				if urlOrakelTrifft(s[i+1:j], parameter) {
+				if urlOrakelTrifft(s[i+1:j], parameter) || c == '#' && urlOrakelFragment(s[i+1:j], parameter) {
 					treffer = j
 				}
 				if (c == '&' || erstes) && urlOrakelAusnahme(s[i+1:j]) {
@@ -773,6 +782,202 @@ func TestURLRegelWiederholung(t *testing.T) {
 	urlZaehle(t, n, melder)
 }
 
+// standardURLParameter sind die Ausgangswerte von REDACT_QUERY_PARAMS (SPEC-084).
+func standardURLParameter() []string {
+	return []string{"access_token", "token", "api_key", "apikey", "key", "sig", "signature", "code", "client_secret", "password",
+		"passwd", "secret", "refresh_token"}
+}
+
+// fragmentAnfaenge sind die Anfänge, ohne die ein Name hinter `#` zusätzlich verglichen wird (SPEC-115 Nr. 8 a).
+func fragmentAnfaenge() []string { return []string{"!", "/", "!/"} }
+
+// TestURLRegelFragmentRouting (SPEC-115 Nr. 8 a, LH-QA-04, LH-FA-14): die Beispiele des Vertrags und jeder gelistete Name hinter
+// jedem Anfang in beiden Profilen und in jedem URL-Header; Ende und Ersatz des Werts wie sonst.
+func TestURLRegelFragmentRouting(t *testing.T) {
+	m := model.Marker
+	p := standardURLParameter()
+	beispiele := []urlFall{
+		{"https://h/cb#/access_token=abc", "https://h/cb#/access_token=" + m, true},
+		{"#!access_token=abc", "#!access_token=" + m, true},
+		{"#!/access_token=abc&x=1", "#!/access_token=" + m + "&x=1", true},
+		{"/p?x=1&/token=abc", "/p?x=1&/token=abc", false},
+		{"#//access_token=abc", "#//access_token=abc", false},
+		{"#/route/access_token=abc", "#/route/access_token=abc", false},
+		{"#" + pct('/', hexGross) + "access_token=abc", "#" + pct('/', hexGross) + "access_token=abc", false},
+		{"#//x@access_token=abc", "#//access_token=abc", true},
+	}
+	if len(beispiele) != 8 {
+		t.Fatalf("%d Beispiele, Nr. 8 a führt 8", len(beispiele))
+	}
+	faelle := []urlFall{
+		// Ein leerer Wert wird Marker, der Marker bleibt ohne Meldung; ohne `=` ändert sich nichts.
+		{"#!/token=", "#!/token=" + m, true},
+		{"#/token=" + m, "#/token=" + m, false},
+		{"#/token", "#/token", false},
+		{"#!/token&x=1", "#!/token&x=1", false},
+		// Der Wert endet vor `&` und `#`, nicht an `;`, `?` oder `/`.
+		{"#/token=a;b?c/d#!token=e", "#/token=" + m + "#!token=" + m, true},
+		// `#` setzt keine Ausnahme: der Name hinter `;` wird auch hinter `#/$filter` verglichen.
+		{"#/$filter=x;token=v", "#/$filter=x;token=" + m, true},
+		{"#!$search=x;token=v", "#!$search=x;token=" + m, true},
+		{"#!/$apply=x;token=v", "#!/$apply=x;token=" + m, true},
+		// Der Name hinter `#` bleibt es auch hinter einem früheren `?`.
+		{"?a=1#!/token=v", "?a=1#!/token=" + m, true},
+	}
+	urlFaelle(t, p, false, append(beispiele, faelle...))
+	urlFaelle(t, p, true, append(beispiele, faelle...))
+	n := 0
+	for _, anfang := range fragmentAnfaenge() {
+		for _, name := range p {
+			for _, eingebettet := range []bool{false, true} {
+				for _, schreib := range []string{name, strings.ToUpper(name), pctAlle(name[:1], hexGross) + name[1:]} {
+					for _, davor := range []string{"", "https://h/cb", "?x=1"} {
+						n++
+						vor := davor + "#" + anfang + schreib + "="
+						urlFaelle(t, p, eingebettet, []urlFall{{vor + "v&x=1", vor + m + "&x=1", true}})
+					}
+				}
+			}
+		}
+		in, soll := "https://h/cb#"+anfang+"access_token=v", "https://h/cb#"+anfang+"access_token="+m
+		for kopf := range urlHeaderNamen() {
+			got := model.RedigiereHeader(hmap{kopf: {in}}, nil, p)[http.CanonicalHeaderKey(kopf)]
+			if !reflect.DeepEqual(got, []string{soll}) {
+				t.Errorf("%s %q: %q", kopf, in, got)
+			}
+		}
+		// In `raw_query` gilt die Regel nicht.
+		for _, roh := range []string{anfang + "token=v", "a#" + anfang + "token=v"} {
+			if got, geaendert := model.RedigiereQuery(roh, p); got != roh || geaendert {
+				t.Errorf("RedigiereQuery %q: %q %v", roh, got, geaendert)
+			}
+		}
+	}
+	if n != 3*13*2*3*3 {
+		t.Errorf("%d Fälle, erwartet 702", n)
+	}
+}
+
+// TestURLRegelFragmentRoutingGrenzen (SPEC-115 Nr. 8 a, b und e): genau ein `!`, dann ein `/`. Die Grenzformen, und jede Folge
+// der Bausteine bis urlPrueflaenge-1 (die Prüfgrenze) in beiden Profilen und mit zwei Parameter-Mengen gegen das Orakel, jedes
+// Ergebnis zweimal angewandt. Die zweite Menge führt Einträge, die mit `/` und `!` beginnen.
+func TestURLRegelFragmentRoutingGrenzen(t *testing.T) {
+	m := model.Marker
+	p := []string{"token"}
+	// Je Form bleibt der Text, in beiden Profilen.
+	gleich := []string{
+		"#//token=v", "#!!token=v", "#/!token=v", "#/pfad/token=v", "#!//token=v", "#!/!token=v", "#!!/token=v", "#///token=v",
+		"#" + pct('!', hexGross) + "token=v", "#" + pct('/', hexKlein) + "token=v", "#!" + pct('/', hexGross) + "token=v",
+		"#" + pct('!', hexGross) + "/token=v",
+		// `!` und `/` hinter `?`, `&` oder `;` zählen nicht, auch hinter einem `#`.
+		"?!token=v", "?/token=v", "?!/token=v", "&!token=v", "&/token=v", "&!/token=v", ";!token=v", "#x;/token=v", "#x;!token=v",
+		"#a?/token=v", "#a?!token=v", "#a&!/token=v", "?#x?/token=v",
+		// Ein leerer Rest trifft nie.
+		"#/=v", "#!=v", "#!/=v", "#=v",
+	}
+	for _, eingebettet := range []bool{false, true} {
+		for _, in := range gleich {
+			urlFaelle(t, p, eingebettet, []urlFall{{in, in, false}})
+		}
+		urlFaelle(t, p, eingebettet, []urlFall{
+			{"?a#!token=v", "?a#!token=" + m, true},
+			{"#//x@token=v", "#//token=v", true},
+			{"#!//x@token=v", "#!//token=v", true},
+		})
+	}
+	// Ein Begrenzer verwirft den Namen samt seinem Anfang.
+	urlFaelle(t, p, true, []urlFall{{"# !token=v", "# !token=v", false}, {"#! token=v", "#! token=v", false}})
+	n := 0
+	melder := &urlMelder{t: t}
+	for _, eingebettet := range []bool{false, true} {
+		symbole := []string{"#", "!", "/", "//", "=", "t", "@", "?", "&", ";"}
+		if eingebettet {
+			symbole = append(symbole, " ")
+		}
+		for _, menge := range [][]string{{"t"}, {"t", "/t", "!t"}} {
+			regel := model.URLRegel(menge)
+			n += urlWoerter(symbole, urlPrueflaenge-1, func(s string) {
+				got, geaendert := regel(s, eingebettet)
+				if soll, g := urlOrakel(s, menge, eingebettet); got != soll || geaendert != g {
+					melder.melde("%v %v %q: %q %v, erwartet %q %v", eingebettet, menge, s, got, geaendert, soll, g)
+				}
+				if zwei, nochmal := regel(got, eingebettet); zwei != got || nochmal {
+					melder.melde("%v %v %q: %q, zweite Anwendung %q %v", eingebettet, menge, s, got, zwei, nochmal)
+				}
+			})
+		}
+	}
+	if n != 2*(urlAnzahl(10, urlPrueflaenge-1)+urlAnzahl(11, urlPrueflaenge-1)) || n != urlFragmentTexte {
+		t.Errorf("%d Texte geführt, erwartet %d", n, urlFragmentTexte)
+	}
+	if melder.n > 10 {
+		t.Errorf("%d Fehler insgesamt", melder.n)
+	}
+}
+
+// TestURLRegelFragmentRoutingEigenerName (SPEC-115 Nr. 8 a): ein konfigurierter Name, der mit `/` oder `!` beginnt, wird
+// samt diesem Anfang wie bisher verglichen; der zusätzliche Vergleich nimmt höchstens ein `!` und danach ein `/` weg.
+func TestURLRegelFragmentRoutingEigenerName(t *testing.T) {
+	m := model.Marker
+	n := 0
+	for _, name := range []string{"/t", "!t", "!/t", "/!t", "!!t"} {
+		for _, eingebettet := range []bool{false, true} {
+			n++
+			urlFaelle(t, []string{name}, eingebettet, []urlFall{
+				{"#" + name + "=v", "#" + name + "=" + m, true},
+				{"?" + name + "=v", "?" + name + "=" + m, true},
+			})
+		}
+	}
+	if n != 10 {
+		t.Errorf("%d Fälle", n)
+	}
+	urlFaelle(t, []string{"/t"}, false, []urlFall{
+		{"#!/t=v", "#!/t=v", false},
+		{"#//t=v", "#//t=v", false},
+		{"#!//t=v", "#!//t=v", false},
+		{"#/t=v", "#/t=" + m, true},
+	})
+	// Ein `!` weniger ist der Rest, auch wenn er wieder mit `!` beginnt.
+	urlFaelle(t, []string{"!t"}, false, []urlFall{
+		{"#!!t=v", "#!!t=" + m, true},
+		{"#!/!t=v", "#!/!t=" + m, true},
+		{"#!!!t=v", "#!!!t=v", false},
+	})
+}
+
+// TestURLRegelFragmentRoutingLaenge (SPEC-115 Nr. 8 a und d): die Grenze eines Namens gilt für den Rest hinter dem Anfang. Ein
+// ganz `%XX`-kodierter Eintrag an der Grenze trifft hinter jedem Anfang, ein längerer Rest nie.
+func TestURLRegelFragmentRoutingLaenge(t *testing.T) {
+	m := model.Marker
+	p := []string{"t", "refresh_token", "sig"}
+	kodiert := pctAlle("refresh_token", hexGross)
+	if len(kodiert) != 3*len("refresh_token") {
+		t.Fatalf("Kodierung hat %d Bytes", len(kodiert))
+	}
+	n := 0
+	for _, anfang := range append(fragmentAnfaenge(), "") {
+		vor := "#" + anfang
+		for _, eingebettet := range []bool{false, true} {
+			urlFaelle(t, p, eingebettet, []urlFall{
+				{vor + kodiert + "=v", vor + kodiert + "=" + m, true},
+				{vor + "refresh_token=v", vor + "refresh_token=" + m, true},
+			})
+			for _, mehr := range []string{"x", "xy", "xyz", "xyzw", strings.Repeat("a", 5000)} {
+				n++
+				in := vor + kodiert + mehr + "=v"
+				urlFaelle(t, p, eingebettet, []urlFall{{in, in, false}})
+			}
+			// Hinter einem zu langen Namen wirkt der nächste.
+			lang := vor + strings.Repeat("a", 5000) + "=v"
+			urlFaelle(t, p, eingebettet, []urlFall{{lang + "&t=w", lang + "&t=" + m, true}})
+		}
+	}
+	if n != 4*2*5 {
+		t.Errorf("%d Fälle über der Grenze", n)
+	}
+}
+
 // TestRedigiereHeaderURLHeader (II1, SPEC-115 Nr. 3): jeder der acht Namen in drei Schreibweisen, jeder Wert für sich; ein anderer
 // Header bleibt. Die Werte erzeugt keine ältere Regel: Benutzerangabe, Fragment und ein Name außerhalb der Query.
 func TestRedigiereHeaderURLHeader(t *testing.T) {
@@ -793,7 +998,11 @@ func TestRedigiereHeaderURLHeader(t *testing.T) {
 	if n != 24 {
 		t.Errorf("%d Fälle, erwartet 8 Namen × 3 Schreibweisen", n)
 	}
-	for _, name := range []string{"Origin", "Referrer", "Locations", "Link-Template", "X-Rewrite-Url", "Content-Base", "Destination", "Location "} {
+	// Leerzeichen am Ende ändern den Vergleich, nicht den Namen (Nr. 2).
+	if got := model.RedigiereHeader(hmap{"Location ": slices.Clone(in)}, standardNamen(), p); !reflect.DeepEqual(got, hmap{"Location ": soll}) {
+		t.Errorf("Location mit Leerzeichen: %q", got)
+	}
+	for _, name := range []string{"Origin", "Referrer", "Locations", "Link-Template", "X-Rewrite-Url", "Content-Base", "Destination"} {
 		h := hmap{name: slices.Clone(in)}
 		if got := model.RedigiereHeader(h, standardNamen(), p); !reflect.DeepEqual(got, h) {
 			t.Errorf("%q wird untersucht: %q", name, got)

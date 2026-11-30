@@ -178,6 +178,40 @@ marke: 1900
 
 Marke beim Start gesetzt (Planner, 2026-11-30, `SPEC-128` Nr. 1): 14 Zeilen `andere`, `produktcode` 60, `fakes` 1 (der rohe Upstream der Zeile 6) ergeben *S* = 1380 und *M* = 1900; keine Schnittfrage. Der Block nennt Dateien und kein Verzeichnis, damit die Messung keine Zeilen eines anderen Slice zählt. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
 
+**Messung beim Handoff** (Implementer, 2026-11-30): 715 Zeilen (Summe aus `git diff --numstat 38f297d0..` über die Dateien des Blocks, Tests eingeschlossen), unter der Marke; `export_test.go` blieb unverändert.
+
+**Umsetzung** (Implementer, 2026-11-30). `RedigiereHeader` vergleicht den Namen ohne Leerzeichen und Tabulatoren am Ende, mit `REDACT_HEADERS` wie mit den URL-Headern; das Ergebnis behält ihn byte-gleich. Der Leser der URL-Regel merkt sich, ob ein Name hinter `#` begann, vergleicht ihn am `=` zusätzlich ohne `!` und danach ohne `/` und sammelt ihn dafür um zwei Bytes über die Grenze hinaus. Kein Port, kein Dienst, kein Key-Format geändert; `RedigiereQuery` bleibt. Der bestehende Test `TestRedigiereHeaderURLHeader` führt `Location ` jetzt auf der Gegenseite (der ganze Wert wird verlangt), die übrigen Namen bleiben geprüft. Handbuch: Absatz *Header-Name mit Leerzeichen am Ende*, die zwei Sätze zum Fragment berichtigt, die Reste als eigene Zeile der Liste (Sendung Nr. 35), die Folge für ältere Aufzeichnungen unter *Vorhandene Datenverzeichnisse*. Spezifikation: die zwei *Stand*-Sätze, die zwei Sätze zum Stand davor und eine Zeile der Änderungs-Tabelle.
+
+*Zusage · Mutation · roter Test* (Mutationslauf `tools/harness/mutationslauf.sh` im Image `odata-recorder:race`, ein Prozess je Mutation, alle Klasse `andere`; keine Zusage zur Nebenläufigkeit):
+
+| Nr. | Mutation | roter Test |
+|---|---|---|
+| 1 | nur Leerzeichen gekürzt; nur ein Zeichen je Art gekürzt | `TestRedigiereHeaderLeerzeichenAmEnde` |
+| 2 | Profil am ungekürzten Namen (ganz; allein *eingebettet*); `REDACT_HEADERS` am ungekürzten Namen | `TestRedigiereHeaderLeerzeichenURLHeader` |
+| 3 | Name gekürzt ausgegeben und zusammengeführt; Nicht-Token ohne Schreibweise zusammengeführt | `TestRedigiereHeaderLeerzeichenZweiEintraege` |
+| 4 | `TrimSpace`; alle Leerzeichen entfernt; auch CR und LF gekürzt; auch vorn gekürzt | `TestRedigiereHeaderLeerzeichenRandformen` |
+| 5 | `werteVon` des Record-Dienstes kürzt den Namen | `TestInhaltstypMitLeerzeichenAmEnde` |
+| 6 | Vergleich ohne Kürzen; zusätzlicher Vergleich im Fragment entfernt | `TestKopfnameMitLeerzeichenAmEnde` |
+| 7 | nur `/` übersprungen; nur `!` übersprungen; der gekürzte Name setzt die Ausnahme; Regel auch in `raw_query` (`!`) | `TestURLRegelFragmentRouting` |
+| 8, 11 | ganze Folge aus `!` und `/`; auch hinter `?`; auch hinter `&`; Merker nie zurückgesetzt; „Rest beginnt mit `/`" entfernt; auch am Namen hinter `;`; dekodiert vor dem Anfang; Name am Ergebnis hinter `@` neu begonnen | `TestURLRegelFragmentRoutingGrenzen` |
+| 9 | zusätzlicher Vergleich ersetzt den bisherigen | `TestURLRegelFragmentRoutingEigenerName` |
+| 10 | Grenze auf den Namen samt Anfang; Sammelgrenze nicht erweitert; nur um eins | `TestURLRegelFragmentRoutingLaenge` |
+| 12 | im JSON-String bzw. im Text von `$value` nach jedem Byte ohne Merker; Escape von `#`, von `!`, von `/` als gewöhnliches Zeichen (drei Mutationen) | `TestRedigiereBodyURLFragmentRouting` |
+| 13 | zusätzlicher Vergleich entfernt; `Referer` ohne Parameter-Liste | `TestSchluesselFragmentRouting` |
+| 13 | Replay redigiert den Request-Body ohne Parameter-Liste | `TestRundlaufGeschwaerzterNextLink` (Teil `fragmentRundlauf`) |
+
+*Generator der Zeilen 8 und 11:* `TestURLRegelFragmentRoutingGrenzen`, Orakel `urlOrakel` samt `urlOrakelFragment`; er zählt 6119656 Texte (`make test`, Länge bis 6) und 54432 unter dem Detektor (bis 4).
+
+*Probe am gebauten Binary* (roher TCP-Upstream, Modus `record`, im Container ohne Netz): Stand `a30ce400` trägt im Datenverzeichnis sieben von sieben Canaries (Kopfzeilen `Location :`, `Set-Cookie :`, `X-Api-Key  :`; `#!/` in `Content-Location`; `#/` und `#!` im Body; `#/` im `Referer` der Anfrage), der neue Stand keinen; die Kontrolle `#//` im Body und ein nicht gelisteter Kopfname mit Leerzeichen stehen in beiden. Der Client erhielt in beiden Ständen keine der Kopfzeilen mit Leerzeichen.
+
+*Laufzeit unter dem Detektor* (`go test -race ./src/hexagon/model/`, Container mit 4 CPU, 4 GiB, je ein Lauf, Implementer): Basis 172,8 s (Last des Hosts davor 7,23, danach 5,72), neuer Stand 180,6 s (5,72, 6,63). Ein Lauf je Seite belegt weder Gewinn noch Verlust; die Grenze aus `SPEC-122` Nr. 5 (450 s) ist weit.
+
+**Negative** (`AGENTS.md` §3.15):
+
+- Die Bedingung „der Rest ist nicht leer" in `trifftFragment` ist gleichwertig entfernbar (Mutation gesehen grün): kein Eintrag von `REDACT_QUERY_PARAMS` ist leer. Folge: keine.
+- Folgen über der Prüfgrenze des Generators und Einträge außerhalb seiner zwei Mengen führt kein Generator (die Menge ist unbeschränkt); Folge: eine Abweichung, die erst eine längere Folge zeigt, bleibt ungesehen. Länge und Escapes führen die Zeilen 10 und 12.
+- Ein Tabulator am Ende eines Kopfzeilennamens entsteht im Betrieb nicht (`net/http` weist die Antwort ab, `SPEC-120` Nr. 5); ihn führen allein die Tests des Modells und des Record-Dienstes.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -215,6 +249,7 @@ dasteht.
 2. **Tabelle, Raster, Zusatztabelle und der Architect-Teil des Blocks** waren Entwurf des Planners; zu prüfen waren auch `fakes`, `produktcode` und ob die Orakel ohne Code des Lesers auskommen. — **Ausgang:** entschieden (Architect, 2026-11-30, vor dem ersten Code-Commit): Der Vertrag (`SPEC-115` Nr. 2 und 8 a) trägt, keine Randform fehlt, keine Folge-ADR, keine Spec-Änderung. `fakes` 1, `produktcode` 60 und die Pfade stehen; Zeilenzahl und Klassen unverändert, `schaetzung` und `marke` bleiben. Beide Orakel kommen ohne Code des Lesers aus (§3 *Orakel der Fragment-Regel*). Geschärft: Fänger der Zeilen 8, 10 und 13 (drei Mutationen wären sonst grün oder nicht fahrbar), drei Zeilen der Zusatztabelle. Keine neue Zelle von `make test-security` (Nr. 1 bestätigt). Die Redaction der Query der Anfrage (`RedigiereQuery`) bleibt unberührt: die Fragment-Regel gilt dort nicht.
 3. **Reste des Fragment-Routings** (`#//name=`, `#!!name=`, `#/!name=`, `#/pfad/name=`, `#%2Fname=`): die Antwort des Users zu Nr. 26 nennt allein `#/name=` und `#!name=`. — **Ausgang:** entschieden (User, 2026-11-30): bestätigte Klartext-Grenze (`LH-FA-14.a`, Lastenheft 0.17.0; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 35); Handbuch-Satz in §1 *Sendungen*.
 4. **Stand im Plan des Vorgängers:** [slice-redaction-body-links](../done/slice-redaction-body-links.md) nennt diesen Slice in seinem Zweig (Stand `a7b1e7c5`) als Nehmer der Restfälle (a) bis (c); (c) liegt in [slice-redaction-raute](../in-progress/slice-redaction-raute.md). Auch sein §5 („B der letzte Härtungs-Slice“) gilt nicht mehr. — **Ausgang:** erledigt (Planner, Closure jenes Slice, dort §6 Nr. 14): die drei Stellen sind berichtigt.
+5. **Wortlaut in `SPEC-115` Nr. 2** (Implementer, 2026-11-30): Der Satz „ein anderer Name … wird nur nach seiner ASCII-Schreibweise mit `Namen` verglichen“ steht unverändert neben *Name mit Leerzeichen am Ende*, der ein solches Ende beim Vergleich auslässt; der Code folgt dem zweiten. — **Ausgang:** offen (Architect).
 
 **Risiken** (Ausgang bei der Closure):
 

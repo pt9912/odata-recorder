@@ -88,6 +88,135 @@ func TestRedigiereHeaderNichtToken(t *testing.T) {
 	}
 }
 
+// leerzeichenEnden sind die Enden eines Namens, die für den Vergleich nicht zählen: ein und mehrere Leerzeichen, Tabulatoren und
+// beide gemischt (SPEC-115 Nr. 2).
+func leerzeichenEnden() []string {
+	s, tab := string([]byte{0x20}), string([]byte{0x09})
+	return []string{s, s + s, s + s + s, tab, tab + tab, s + tab, tab + s, s + tab + s + tab}
+}
+
+// kopfSchreibweisen sind drei ASCII-Schreibweisen eines Namens.
+func kopfSchreibweisen(n string) []string { return []string{n, strings.ToUpper(n), strings.ToLower(n)} }
+
+// TestRedigiereHeaderLeerzeichenAmEnde (SPEC-115 Nr. 2, LH-QA-04, LH-FA-14): ein Name mit Leerzeichen oder Tabulatoren am Ende
+// gleicht einem Eintrag der Liste; er bleibt byte-gleich und trägt allein den Marker.
+func TestRedigiereHeaderLeerzeichenAmEnde(t *testing.T) {
+	namen := append(standardNamen(), "X-Extra")
+	n := 0
+	for _, name := range namen {
+		for _, ende := range leerzeichenEnden() {
+			for _, schreib := range kopfSchreibweisen(name) {
+				for _, werte := range [][]string{nil, {geheimnis}, {geheimnis, "b"}} {
+					n++
+					kopf := schreib + ende
+					got := model.RedigiereHeader(hmap{kopf: werte}, namen, nil)
+					if want := (hmap{kopf: {model.Marker}}); !reflect.DeepEqual(got, want) {
+						t.Errorf("%q: %q", kopf, got)
+					}
+				}
+			}
+		}
+	}
+	if n != 8*8*3*3 {
+		t.Errorf("%d Fälle, erwartet 576", n)
+	}
+}
+
+// TestRedigiereHeaderLeerzeichenURLHeader (SPEC-115 Nr. 2 und 3, LH-FA-14): ein URL-Header mit Leerzeichen am Ende folgt der
+// URL-Regel mit dem Profil seines Namens; steht der Name ohne sie in REDACT_HEADERS, trägt er allein den Marker.
+func TestRedigiereHeaderLeerzeichenURLHeader(t *testing.T) {
+	m := model.Marker
+	p := []string{"token"}
+	in := "//u@h/?token=a b"
+	n := 0
+	for name, eingebettet := range urlHeaderNamen() {
+		soll := "//h/?token=" + m
+		if eingebettet {
+			soll += " b"
+		}
+		for _, ende := range leerzeichenEnden() {
+			for _, schreib := range kopfSchreibweisen(name) {
+				n++
+				kopf := schreib + ende
+				got := model.RedigiereHeader(hmap{kopf: {in, in}}, standardNamen(), p)
+				if want := (hmap{kopf: {soll, soll}}); !reflect.DeepEqual(got, want) {
+					t.Errorf("%q: %q, erwartet %q", kopf, got, want)
+				}
+				got = model.RedigiereHeader(hmap{kopf: {in}}, append(standardNamen(), strings.ToLower(name)), p)
+				if want := (hmap{kopf: {m}}); !reflect.DeepEqual(got, want) {
+					t.Errorf("%q gelistet: %q", kopf, got)
+				}
+			}
+		}
+	}
+	if n != 8*8*3 {
+		t.Errorf("%d Fälle, erwartet 192", n)
+	}
+}
+
+// TestRedigiereHeaderLeerzeichenZweiEintraege (SPEC-115 Nr. 2 und 5): Namen mit und ohne Leerzeichen am Ende bleiben je ein
+// Eintrag, byte-gleich und jeder für sich redigiert; die zweite Anwendung ist gleich, und ausgeliefert wird ohne die ganz
+// redigierten.
+func TestRedigiereHeaderLeerzeichenZweiEintraege(t *testing.T) {
+	m := model.Marker
+	p := []string{"token"}
+	tab := string([]byte{0x09})
+	in := hmap{
+		"location": {"/a?token=1"}, "Location ": {"/b?token=2"}, "location  ": {"/c?token=3"}, "LOCATION" + tab: {"/d?token=4"},
+		"Set-Cookie": {"x"}, "Set-Cookie ": {"y"}, "set-cookie ": {"z", "w"},
+	}
+	want := hmap{
+		"Location": {"/a?token=" + m}, "Location ": {"/b?token=" + m}, "location  ": {"/c?token=" + m}, "LOCATION" + tab: {"/d?token=" + m},
+		"Set-Cookie": {m}, "Set-Cookie ": {m}, "set-cookie ": {m},
+	}
+	got := model.RedigiereHeader(in, standardNamen(), p)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%q, erwartet %q", got, want)
+	}
+	if zwei := model.RedigiereHeader(got, standardNamen(), p); !reflect.DeepEqual(zwei, got) {
+		t.Errorf("zweite Anwendung: %q", zwei)
+	}
+	aus := model.OhneRedigierte(got)
+	for name := range want {
+		if _, da := aus[name]; da == strings.HasPrefix(strings.ToLower(name), "set-cookie") {
+			t.Errorf("ausgeliefert %q: %v", name, da)
+		}
+	}
+}
+
+// TestRedigiereHeaderLeerzeichenRandformen (SPEC-115 Nr. 2): Leerraum am Anfang oder im Inneren, ein Name nur aus Leerzeichen,
+// anderer Leerraum am Ende (aus Bytewerten) und eine Kopfzeile ohne Doppelpunkt gleichen keinem Eintrag; Name und Werte bleiben.
+func TestRedigiereHeaderLeerzeichenRandformen(t *testing.T) {
+	namen := standardNamen()
+	for name := range urlHeaderNamen() {
+		namen = append(namen, name)
+	}
+	s, tab := string([]byte{0x20}), string([]byte{0x09})
+	// CR, LF, VT, FF, U+0085, U+00A0, U+2003.
+	andere := [][]byte{{0x0d}, {0x0a}, {0x0b}, {0x0c}, {0xc2, 0x85}, {0xc2, 0xa0}, {0xe2, 0x80, 0x83}}
+	varianten := []string{s, s + s, tab, s + tab, "Location https", "Set-Cookie x", "Authorization https", "Referer https"}
+	innen := 0
+	for _, name := range namen {
+		varianten = append(varianten, s+name, tab+name, s+name+s)
+		for i := 1; i < len(name); i++ {
+			innen++
+			varianten = append(varianten, name[:i]+s+name[i:], name[:i]+tab+name[i:]+s)
+		}
+		for _, z := range andere {
+			varianten = append(varianten, name+string(z), name+string(z)+s, name+s+string(z))
+		}
+	}
+	for _, v := range varianten {
+		in := hmap{v: {"//u@h/?token=1"}}
+		if got := model.RedigiereHeader(in, standardNamen(), []string{"token"}); !reflect.DeepEqual(got, in) {
+			t.Errorf("%q: %q", v, got)
+		}
+	}
+	if len(namen) != 7+8 || innen != 150 || len(varianten) != 8+15*(3+3*7)+2*150 {
+		t.Errorf("%d Namen, %d innere Stellen, %d Varianten", len(namen), innen, len(varianten))
+	}
+}
+
 func TestRedigiereHeaderKopie(t *testing.T) {
 	for _, in := range []hmap{nil, {}} {
 		if got := model.RedigiereHeader(in, standardNamen(), nil); got == nil || len(got) != 0 {

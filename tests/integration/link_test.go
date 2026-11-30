@@ -199,6 +199,76 @@ func TestRundlaufGeschwaerzterNextLink(t *testing.T) {
 	if _, funde := durchsuche(t, l.dir, linkGeheimnisse()); len(funde) != 0 {
 		t.Errorf("nach dem Replay: %v", funde)
 	}
+	fragmentRundlauf(ctx, t)
+}
+
+// fragmentRundlauf (SPEC-115 Nr. 8 a *Folge im Betrieb*): ein POST mit dem Wert hinter `#/` im Request-Body und hinter `#!/` in
+// der Antwort wird mit anderem Wert getroffen und mit dem Marker beantwortet, hinter `#//` nicht getroffen und ohne
+// REPLAY_REDACTED_BODIES als ODR-E5008 abgewiesen; kein Wert steht in DATA_DIR.
+func fragmentRundlauf(ctx context.Context, t *testing.T) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/odata/$metadata" {
+			w.Header().Set("Content-Type", "application/xml")
+			_, _ = io.WriteString(w, linkCSDL)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"@odata.context":"`+"http://"+r.Host+`/odata/$metadata#Links","value":[{"Url":"https://h.example/cb#!/token=S3CR3T-F2"}]}`)
+	}))
+	t.Cleanup(srv.Close)
+	anfrageBody := func(anfang, wert string) string {
+		return `{"Url":"https://h.example/cb#` + anfang + `token=` + wert + `"}`
+	}
+	dir := t.TempDir()
+	rec := hochgefahren(ctx, t, konfig(t, "record", dir, srv.URL+"/odata"))
+	sitzung := ersteSitzung(ctx, t, rec)
+	rc := neuerClient(t, rec.Adresse())
+	rc.hole(anfrage{"/odata/$metadata", acceptXML}, nil)
+	if w := rc.sende(http.MethodPost, "/odata/Links", anfrageBody("/", "S3CR3T-F1"), "", nil); w.status != 200 {
+		t.Fatalf("Aufnahme: %d %s", w.status, w.body)
+	}
+	if _, err := rec.Sessions().Beenden(ctx, sitzung); err != nil {
+		t.Fatalf("Beenden: %v", err)
+	}
+	hash := sha256.Sum256([]byte(linkCSDL))
+	erg, err := rec.Import().Import(ctx, inbound.ImportAnfrage{
+		ImportID: "fragment-import", ServiceID: serviceID, SourceSessionIDs: []string{sitzung}, MetadataHash: "sha256:" + hex.EncodeToString(hash[:]),
+	})
+	if err != nil {
+		t.Fatalf("Import: %v", err)
+	}
+	ws, err := rec.Workspaces().Create(ctx, erg.Import.BaselineSnapshotID, "")
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if err := rec.Herunterfahren(ctx); err != nil {
+		t.Fatalf("Herunterfahren(record): %v", err)
+	}
+	spiele := func(replaySitzung, body string, extra ...string) antwort {
+		rep := hochgefahren(ctx, t, konfig(t, "replay", dir, srv.URL+"/odata", extra...))
+		w := neuerClient(t, rep.Adresse()).sende(http.MethodPost, "/odata/Links", body, "", map[string]string{
+			"X-Recorder-Workspace": ws.ID, "X-Recorder-Recording-Session": sitzung, "X-Recorder-Replay-Session": replaySitzung})
+		if err := rep.Herunterfahren(ctx); err != nil {
+			t.Fatalf("Herunterfahren(replay): %v", err)
+		}
+		return w
+	}
+	w := spiele("rep-fragment", anfrageBody("/", "S3CR3T-F3"), "REPLAY_REDACTED_BODIES=true")
+	if w.status != 200 || !strings.Contains(string(w.body), "https://h.example/cb#!/token="+model.Marker) ||
+		w.header.Get("X-Recorder-Match-Redacted") != "true" {
+		t.Errorf("anderer Wert: %d %v %s", w.status, w.header, w.body)
+	}
+	if w := spiele("rep-doppelt", anfrageBody("//", "S3CR3T-F1"), "REPLAY_REDACTED_BODIES=true"); w.status == 200 ||
+		!strings.Contains(string(w.body), "ODR-E5001") {
+		t.Errorf("hinter #//: %d %s", w.status, w.body)
+	}
+	if w := spiele("rep-ohne", anfrageBody("/", "S3CR3T-F3")); w.status == 200 || !strings.Contains(string(w.body), "ODR-E5008") {
+		t.Errorf("ohne REPLAY_REDACTED_BODIES: %d %s", w.status, w.body)
+	}
+	if _, funde := durchsuche(t, dir, []string{"S3CR3T-F"}); len(funde) != 0 {
+		t.Errorf("in DATA_DIR: %v", funde)
+	}
 }
 
 // TestImportTeilMarker (LH-FA-14.a *Redaction und Import*): der Import übernimmt eine URL mit dem Marker als Teil als

@@ -680,6 +680,42 @@ func TestSchluesselURLImRequestBody(t *testing.T) {
 	}
 }
 
+// TestSchluesselFragmentRouting (SPEC-115 Nr. 8 a *Folge im Betrieb*, SPEC-116 Nr. 5 und 7, LH-FA-14): ein anderer Wert hinter
+// `#/`, `#!` oder `#!/` ergibt denselben Key, im Request-Body und im Vary-Header Referer; hinter `#//` bleibt er Teil des Keys.
+func TestSchluesselFragmentRouting(t *testing.T) {
+	r := schluesselRegeln()
+	r.VaryHeaders = append(r.VaryHeaders, "Referer")
+	body := func(adresse string) model.Schluessel {
+		var aus bytes.Buffer
+		st, err := model.RedigiereBody(&aus, strings.NewReader(`{"u":"`+adresse+`"}`), jsonEingang(),
+			model.BodyRegeln{Parameter: r.RedactQueryParams, MaxBytes: 1 << 10})
+		if err != nil {
+			t.Fatalf("%s: %q %v", adresse, st, err)
+		}
+		return key(t, mit(func(e *model.SchluesselEingabe) { e.Body, e.RequestRedaction = aus.Bytes(), st }), r)
+	}
+	referer := func(adresse string) model.Schluessel { return key(t, vary(hmap{"Referer": {adresse}}), r) }
+	for _, anfang := range fragmentAnfaenge() {
+		vor := "https://h/cb#" + anfang + "token="
+		a, b := body(vor+"S1"), body(vor+"S2")
+		if a.MatchKey != b.MatchKey || !a.KeyRedacted || !b.KeyRedacted || a.MatchKey == body("https://h/cb#"+anfang+"x=S1").MatchKey {
+			t.Errorf("Body %s: %v / %v", anfang, a, b)
+		}
+		c, d := referer(vor+"S1"), referer(vor+"S2")
+		if c.MatchKey != d.MatchKey || c.MatchKey == referer("https://h/cb#"+anfang+"x=S1").MatchKey ||
+			!reflect.DeepEqual(c.Header["Referer"], []string{vor + model.Marker}) {
+			t.Errorf("Referer %s: %v / %v", anfang, c, d)
+		}
+	}
+	grenze := "https://h/cb#//token="
+	if a, b := body(grenze+"S1"), body(grenze+"S2"); a.MatchKey == b.MatchKey || a.KeyRedacted {
+		t.Errorf("Body %s: %v / %v", grenze, a, b)
+	}
+	if a, b := referer(grenze+"S1"), referer(grenze+"S2"); a.MatchKey == b.MatchKey {
+		t.Errorf("Referer %s: %v / %v", grenze, a, b)
+	}
+}
+
 func TestKeyDeterministisch(t *testing.T) {
 	h := hmap{"Accept": {"a"}, "Accept-Language": {"de"}, "X-Tenant": {"t"}, "x-tenant": {"u"}, "Authorization": {"s"}, "Cookie": {"c"}}
 	in := model.SchluesselEingabe{Method: "GET", ServiceID: "s", Path: "/a", RawQuery: "z=1&y=2&x=3&w&v=&u=%41", Header: h, Body: []byte(`{"b":1,"a":2}`), RequestRedaction: model.RedactionNone}
