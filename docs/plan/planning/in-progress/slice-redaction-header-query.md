@@ -166,6 +166,10 @@ Leser des geänderten Verhaltens (`grep` unter `src/`, `tests/`, Planner 2026-11
 | II12 | `passwd` fehlt in der Ausgangsliste | `TestSicherheitListen`, `TestSicherheitCanary` (Stellen `qq-passwd`, `ql-passwd`, `qc-passwd`), `TestSicherheitMatrix` |
 | II13 | `referer` kein URL-Header | `TestSicherheitMatrix` (M8, M9 `Referer`) |
 
+**Probe am gebauten Binary** (Implementer, ohne Netz): `record` mit 17 Canary-Werten in allen acht URL-Headern (sechs in der Antwort, `Referer` als Vary-Header und `X-Original-URL` in der Anfrage) und unter `Password` und `refresh_token` in der Query; kein Canary-Wert im Datenverzeichnis vor und nach dem Ende und keiner auf `stderr`; nach Import und Workspace trifft `replay` mit anderen Werten (201, `X-Recorder-Match-Redacted: true`) und liefert die URL-Header mit Marker und ohne Benutzerangabe; `REDACT_QUERY_PARAMS=a//b` endet mit `ODR-E2001`.
+
+**Größe** (Stand der Übergabe): `make groessenmarke` misst 1159 von der Marke 1800.
+
 **Prüfgrenze zu II2, II3, II7:** zwei Parameter-Mengen (`t`; `t`, `a@t`, `t/a`), je jeder Text über neun Zeichen (`einzeln`) bzw. elf (`eingebettet`) bis Länge 7 und jede Folge von zehn bzw. elf Bausteinen (darunter `//`, `&t=`, `?t=`) bis sechs Bausteinen: 59 753 112 Texte, `TestURLRegelParameter` (Orakel) und `TestURLRegelWiederholung`. Unter dem Detektor (`make test-race`) allein Länge 5 bzw. vier Bausteine (`urlPrueflaenge`). Längere Fälle führen die Beispiele und II4.
 
 **Akzeptierte Negative** (Grund, Folge, Maß):

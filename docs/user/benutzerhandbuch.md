@@ -252,7 +252,7 @@ Beim Aufzeichnen ersetzt der Dienst die Werte dieser Namen durch `[REDACTED]`, b
 - Eine Benutzerangabe wie `name:passwort@` in `http://name:passwort@host.example/` entfernt er ersatzlos: an ihrer Stelle steht nichts. Er erkennt sie hinter jedem `//`, auch im Pfad.
 - In `Link` und `Refresh`, die Adressen in einem Text tragen, beenden auch Leerzeichen, Steuerzeichen, `"`, `<` und `>` einen Wert und eine Benutzerangabe.
 
-Weil er Text liest, ändert er auch Text, der keine Adresse ist, etwa `?code=…` oder `//name@…`. Steht ein Name der Liste vor dem `@`, wie in `http://app.example&password=p@ssw0rd`, entfällt der Host mit, und es bleibt `http://[REDACTED]`. Mit `REDACT_HEADERS` schwärzt der Dienst einen dieser Header ganz. Er fehlt dann beim Abspielen; fehlt `Location`, kann ein Client einer Weiterleitung nicht folgen.
+Weil er Text liest, ändert er auch Text, der keine Adresse ist, etwa `?code=…` oder `//name@…`. Liegt das `@` im Wert eines Namens der Liste, bevor der Pfad der Adresse beginnt, wie in `http://app.example&password=p@ssw0rd`, entfällt der Host mit, und es bleibt `http://[REDACTED]`. Mit `REDACT_HEADERS` schwärzt der Dienst einen dieser Header ganz. Er fehlt dann beim Abspielen; fehlt `Location`, kann ein Client einer Weiterleitung nicht folgen.
 
 **Vorhandene Datenverzeichnisse.** Geschwärzt wird beim Aufzeichnen; ein vorhandenes Datenverzeichnis schreibt der Dienst nicht um. Trägt es ein Geheimnis im Klartext, bleibt es dort: Zeichne in ein leeres Datenverzeichnis neu auf. Beim Abspielen schwärzt der Dienst die Anfrage nach denselben Regeln wie beim Aufzeichnen; einen Austausch, dessen Query, Header aus `MATCH_VARY_HEADERS` oder Body der Anfrage den Klartext tragen, findet eine solche Anfrage nicht.
 
