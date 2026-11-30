@@ -1,0 +1,2 @@
+**Vorgang:** slice-test-aufnahme-zaehlung
+**Fund:** Das akzeptierte Negativ zur Zählung maß allein die fünf Mutationen des Plans und sagte "ohne fremde keine" grün; zwei weitere Mutationen des Verifiers (Zahl nie größer als 1; Suche endet nach dem ersten Treffer) bleiben ohne fremde grün. Die Klasse "erst ab zwei laufenden Goroutinen falsch" fehlte. Berichtigt bei der Closure. Beleg: Verifikation V-2 (`2026-11-30-slice-test-aufnahme-zaehlung-verifikation`), Plan §6.
