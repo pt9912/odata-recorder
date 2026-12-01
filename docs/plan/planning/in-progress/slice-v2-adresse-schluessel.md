@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tests/integration/v2_adresse_test.go` | neu | Zeile Z11: Schreiber und URL-Leser als Paar; die Datei steht nicht in der Menge von `TestV2OrakelOhneCode` und darf beide Pakete importieren (`LH-FA-17`) |
 | `tests/integration/v2_rundlauf_test.go` | update | Adresse folgen je Schlüsseltyp, Umkehr des Falls mit `400` (`LH-FA-17` Happy Path) |
 | `docs/user/benutzerhandbuch.md` | update | Absatz zu `__metadata.uri`; zählt nicht in die Größenmarke (`SPEC-128` Nr. 3 m) |
-| `spec/spezifikation.md` | update | *Stand* in `SPEC-172` Nr. 6 h entfällt, *Ungeprüft* zieht nach Z11; keine Änderung an einer Zusage (die Form je Teil steht seit dem Architect-Teil in Nr. 6 h) |
+| `spec/spezifikation.md` | update | *Stand* in `SPEC-172` Nr. 6 h entfällt, *Ungeprüft* zieht nach Z11 und Z12, eine Zeile in der Historie; keine Änderung an einer Zusage (die Form je Teil steht seit dem Architect-Teil in Nr. 6 h) |
 
 **Leser des geänderten Verhaltens** (gesucht am 2026-12-01 auf dem Zweig von `slice-v2-rundlauf`, Stand `da441d2f`, nach `__metadata`, `Adresse`, `KGuid`, `KDateTime` unter `src/`, `tests/` und `harness/vertraege/`; der Planner sucht beim Start neu):
 
@@ -128,6 +128,26 @@ Aussagen-Berührung steht hier gar nicht.
 | N2 | Akzeptiertes Negativ: der URL-Leser nimmt höchstens 16 Teile und 512 Bytes je Literal (`SPEC-160` Nr. 6); eine Adresse darüber schreibt der Schreiber, ein `GET` darauf ist `400`. Grund: die Grenze ist die der URL, auch in Version 4. Maß: 2 von 2 Grenzen ungeführt | keiner | keine | andere |
 | N3 | Akzeptiertes Negativ: `ErrUngueltig` aus Z7 bis Z9 ist am Binary nicht geführt. Grund: nicht erreichbar, den Schlüssel bildet der Leser kanonisch (`SPEC-172` Nr. 5), ein V2-Dienst ändert keinen Zustand (`SPEC-175` Nr. 3), und die Version eines Service wechselt nicht (`SPEC-175` Nr. 2). Folge, falls doch: `ODR-E9001` (`SPEC-168` Nr. 1) für die ganze Antwort | Z7 bis Z9 | keine | andere |
 
+**Mutationen und Mengen** (Implementer, 2026-12-01; `sh tools/harness/mutationslauf.sh`, Image `odata-recorder:test`, 4g, Klasse `andere`, je Mutation ein Prozess, keine Raten, denn kein Fänger ist nebenläufig; Last des Hosts 4,0 bis 5,2 bei 4 CPUs des Containers). Ergebnis: 35 von 35 rot, kein Übersetzungsfehler, kein Abbruch.
+
+| Zusage | Mutation (rot gesehen) | Roter Test | Menge des Fängers |
+|---|---|---|---|
+| Z1 | Präfix `guid'…'` entfällt; Typ Guid löst die Zerlegung nicht aus | `TestSchluesselGUID` | ein Schlüssel an `Adresse`, Entity und Collection, ein Golden |
+| Z2 | `Z` bleibt; Bruchteil abgeschnitten; Typ Zeitpunkt löst die Zerlegung nicht aus | `TestSchluesselZeitpunkt` | 7 Formen, ein Golden |
+| Z3 | `L` an Int64; `M` an Decimal; jeder Teil mit Präfix | `TestSchluesselUnveraendert` | 5 Typen mal 3 Stellen (allein, vor und hinter Guid) |
+| Z4 | nur der erste Teil wird übersetzt; Teile sortiert | `TestSchluesselPaare` | 49 Paare, ein Tripel |
+| Z5 | Zerlegung am ersten `,`; Verdopplung nicht beachtet | `TestSchluesselZeichenketten` | 341 Werte mal 2 Stellen (682) |
+| Z6 | jeder Schlüssel wird zerlegt | `TestSchluesselOhneZerlegung` | 8 Typen mal 3 Formen der Keys mal 11 Schlüssel (264), dazu ein Typ ohne Keys |
+| Z7 | ungültige Form unverändert eingesetzt; Guid ungeprüft; Zeitpunkt ungeprüft; nur `Adresse` prüft; zweites Element geschluckt; Kontext vor Argument | `TestSchluesselEinzelUngueltig` | 13 Schlüssel an `Adresse`, Entity, Collection mit einem und zwei Elementen, Kontext aktiv und beendet |
+| Z8 | Rest ignoriert; Name ungeprüft; Int32, `TRUE`, Decimal ungeprüft | `TestSchluesselZusammengesetztUngueltig` | 24 Verstöße, Decimal mit 1024 und 1025 Zeichen |
+| Z8 | leeres Literal angenommen; Zeichenkette ohne Ende; ohne Anfang | `TestSchluesselZeichenkettenForm` | 341 Zeichenfolgen (14 angenommen, 327 abgewiesen) mal 2 Stellen |
+| Z9 | Typ außerhalb der sieben übernommen; Name ohne Property übernommen | `TestSchluesselOhneForm` | 10 Typen außerhalb mal 2 Stellen, Name ohne Property an 2 Stellen |
+| Z10 | `__metadata.uri` nimmt die `Keys` des Sets; `Adresse` ohne die `Keys` des Sets | `TestSchluesselKeysJeTyp` | 2 Richtungen, Basis- und abgeleitete Entity in derselben Collection |
+| Z11 | Präfix `datetimeoffset`; verdoppeltes `'` einfach geschrieben | `TestV2AdresseLiestDerURLLeser` | 7 einzeln, 49 Paare, 341 Werte allein, vor und hinter Guid |
+| Z12 | Präfix `guid` entfällt; Präfix `datetime` entfällt, je allein | `TestV2AdresseFolgt` (bisher `TestV2AdresseOhnePraefix`) | 7 Typen, 7 gefolgte Adressen |
+
+Der bisherige Fall `TestV2AdresseOhnePraefix` war gegen den neuen Schreiber rot (200 statt 400), bevor er umgekehrt wurde; die Tests des Bestands in `jsoncodecv2` sind unverändert grün (`make test`).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -156,6 +176,8 @@ marke: 1800
 
 Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 15 Zeilen `andere`, keine `nebenläufig`, `produktcode` 120, `fakes` 0 ergeben *S* = 1320 und *M* = 1800; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 65bbd193..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. `basis` ist der Stand von `main`, der den Vertrag abschließt. Kein Teil ist für einen Schnitt beim Handoff benannt.
 
+Gemessen beim Handoff (Implementer, 2026-12-01): 668 Zeilen nach dieser Metrik, unter der Marke.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): nur vor dem Code und nur über der Schnittgrenze (`SPEC-128` Nr. 1).
@@ -182,6 +204,8 @@ dasteht.
 - **Schreiber und Leser nicht als Paar geprüft** (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`): so ist dieser Fehler stehen geblieben (`SPEC-172` *Ungeprüft*: Gleichheit von Adresse und Pfad des URL-Lesers); die Aussage unter *Ungeprüft* zieht der Slice nach dem, was seine Fänger prüfen (`AGENTS.md` §3.9, §3.11) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Berichtigung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das alte Verhalten oder den *Stand* trägt (Handbuch, Spezifikation, Kommentare an Code und Test), zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` in `done/` bleibt als Zeitdokument stehen — **Ausgang:** offen.
 - **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](../open/slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](../open/slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4). **Beim Start geprüft** (2026-12-01, `git diff main...slice-redaction-http10`, Stand `17853f6e`, im Review): [slice-redaction-http10](slice-redaction-http10.md) hat keine Quell- oder Testdatei mit dem Block aus §4 gemeinsam; Handbuch und Spezifikation ändern beide, an verschiedenen Stellen. Er legt `tests/integration/protokollversion_test.go` im selben Paket wie `v2_adresse_test.go` an (Namen mit Präfix `proto`); die Hilfen dieses Slice tragen ein anderes Präfix. Wer zuerst gemergt ist, gilt; der andere nimmt `main` vor dem Handoff auf (Übergangsregeln Nr. 5) — **Ausgang:** offen; Adresse: Planner (Integration).
+- **Länge eines Teils vom Typ `Edm.Decimal`** (vom Implementer an den Architect, 2026-12-01): der Schreiber prüft jeden Teil als kanonische Schreibweise wie `Wert.Text` (`SPEC-172` Nr. 6 k), also mit der Grenze von 1024 Zeichen; Nr. 6 h nennt aus Nr. 6 k ausdrücklich allein den Bruchteil, und die Zelle *Grenzen* des Rasters sagt „keine Länge“ (`SPEC-168` Nr. 3 b, dort über den ganzen Schlüssel). Wirkung allein in einem Schlüssel mit Guid- oder Zeitpunkt-Teil; einen längeren Teil liest kein Leser (`SPEC-126` Nr. 5). Fänger beider Seiten: `TestSchluesselZusammengesetztUngueltig` — **Ausgang:** offen; Adresse: Architect (Bestätigung der Lesart).
+- **Maß von N2** (vom Implementer, 2026-12-01): N2 nennt 2 Grenzen der URL (16 Teile, 512 Bytes je Literal); `SPEC-160` Nr. 6 führt daneben die Länge des Pfads (2048 Bytes), die eine lange Adresse ebenfalls überschreiten kann, auch sie ist am Paar ungeführt. Handbuch und `SPEC-172` *Ungeprüft* sagen „Grenzen der URL“ ohne Abzählung — **Ausgang:** offen; Adresse: Architect (Wortlaut von N2).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Jede Zelle nennt ihren Ort.
 

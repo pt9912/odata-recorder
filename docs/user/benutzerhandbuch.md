@@ -544,7 +544,7 @@ Jede Entity trägt `__metadata` mit `uri` und `type` und danach die Eigenschafte
 
 Ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` steht in der URL mit seinem Präfix, `guid'…'` oder `datetime'…'`, der Zeitpunkt ohne Zone und ohne `Z`. Hinter einem Schlüssel vom Typ `Edm.Int64` darf `L` stehen, hinter `Edm.Decimal` `M`, auch klein.
 
-In `__metadata.uri` steht ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` ohne Präfix, ein Zeitpunkt mit `Z`. Eine Anfrage auf diese Adresse ist `400` mit `ODR-E6005`: Bilde die URL eines solchen Schlüssels selbst in der Schreibweise oben.
+`__metadata.uri` nennt den Schlüssel in dieser Schreibweise der URL, bei `Edm.Int64` und `Edm.Decimal` ohne `L` und `M`. Außer ASCII-Buchstaben, ASCII-Ziffern und `-._~',=` stehen die Zeichen im Schlüssel als `%`-Folge, ein `:` etwa als `%3A`. Ein `GET` auf diese Adresse liefert die Entity. Eine Adresse über den Grenzen einer URL ist auch dann `400` mit `ODR-E6005`, etwa bei einem Schlüsselteil über 512 Bytes samt Anführungszeichen oder bei mehr als 16 Teilen.
 
 Für eine Abfrage auf eine Collection oder `/$count` gelten die Abdeckung und `STRICT_COVERAGE` wie im Abschnitt `Lesen und Abdeckung`. `ETAG_ENABLED` hat für einen Service der Version `2.0` keine Wirkung.
 
