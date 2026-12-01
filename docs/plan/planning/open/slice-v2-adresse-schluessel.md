@@ -92,11 +92,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/jsoncodecv2/schreiber_adresse.go`, `schreiber.go`, `schreiber_bau.go` | update | Literalform in der Adresse, Zerlegung des zusammengesetzten Schlüssels (`LH-FA-17`) |
-| `src/adapters/driven/odata/jsoncodecv2/`, Testdateien des Schreibers | update oder neu | Happy, Boundary, Negative je Schlüsseltyp und für zusammengesetzte Schlüssel (`LH-FA-17`) |
+| `src/adapters/driven/odata/jsoncodecv2/schreiber_adresse.go`, `schreiber.go`, `schreiber_bau.go` | update | `Adresse` und `__metadata.uri` bekommen den Typ, dessen `Keys` maßgeblich sind (`LH-FA-17`) |
+| `src/adapters/driven/odata/jsoncodecv2/schreiber_schluessel.go` | neu | Zerlegung und Literalform der V2-URL (`LH-FA-17`) |
+| `src/adapters/driven/odata/jsoncodecv2/schreiber_schluessel_test.go` | neu | Zeilen Z1 bis Z10 (`LH-FA-17`); die Tests des Bestands bleiben unverändert |
+| `tests/integration/v2_adresse_test.go` | neu | Zeile Z11: Schreiber und URL-Leser als Paar; die Datei steht nicht in der Menge von `TestV2OrakelOhneCode` und darf beide Pakete importieren (`LH-FA-17`) |
 | `tests/integration/v2_rundlauf_test.go` | update | Adresse folgen je Schlüsseltyp, Umkehr des Falls mit `400` (`LH-FA-17` Happy Path) |
 | `docs/user/benutzerhandbuch.md` | update | Absatz zu `__metadata.uri`; zählt nicht in die Größenmarke (`SPEC-128` Nr. 3 m) |
-| `spec/spezifikation.md` | update | *Stand* in `SPEC-172` Nr. 6 h entfällt; keine Änderung an einer Zusage |
+| `spec/spezifikation.md` | update | *Stand* in `SPEC-172` Nr. 6 h entfällt, *Ungeprüft* zieht nach Z11; keine Änderung an einer Zusage (die Form je Teil steht seit dem Architect-Teil in Nr. 6 h) |
 
 **Leser des geänderten Verhaltens** (gesucht am 2026-12-01 auf dem Zweig von `slice-v2-rundlauf`, Stand `da441d2f`, nach `__metadata`, `Adresse`, `KGuid`, `KDateTime` unter `src/`, `tests/` und `harness/vertraege/`; der Planner sucht beim Start neu):
 
@@ -104,7 +106,25 @@ Aussagen-Berührung steht hier gar nicht.
 - unter `tests/integration/`: `v2_rundlauf_test.go` und `v2_referenzdienst_test.go` (Sets `KGuid` und `KDateTime`);
 - unter `harness/vertraege/` und `tests/e2e/`: kein Treffer. Die `Location` des Mock entsteht aus `Adresse` allein bei Mutationen, die ein V2-Dienst nicht ausführt (`SPEC-175` Nr. 3, `NurLesend`).
 
-Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht hier vor dem ersten Code-Commit (§4).
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01). *Einheit* heißt `schreiber_schluessel_test.go`; jede Erwartung ist aus den Teilen gebaut, nie mit Code des Schreibers.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| Z1 | Ein Teil vom Typ `Edm.Guid` steht als `guid'<Text>'` | Einheit, ein Schlüssel; `__metadata.uri` und `Adresse` | Präfix und Anführungszeichen entfallen | andere |
+| Z2 | Ein Teil vom Typ `Edm.DateTimeOffset` steht als `datetime'<Text ohne Z>'`, mit Bruchteil von 0 bis 3 Ziffern, für die Jahre `0001` und `9999` | Einheit, Schleife über die Formen | das `Z` bleibt; der Bruchteil wird abgeschnitten | andere |
+| Z3 | Ein Teil der fünf übrigen Typen steht unverändert, ohne Suffix `L` oder `M` (§1 Punkt 5) | Einheit, Schleife über die fünf Typen, bei den Zahlen mit negativem Wert | `L` anhängen; jeden Teil mit Präfix schreiben | andere |
+| Z4 | Zusammengesetzt: je `<Name>=<Literal>` in unveränderter Folge | Einheit, Schleife über die 49 geordneten Paare der sieben Typen und ein Tripel | nur der erste Teil wird übersetzt; die Teile werden nach Namen sortiert | andere |
+| Z5 | Zeichenketten-Teile mit `,`, `=` und `'` zerlegen richtig | Einheit, Generator: jede Zeichenkette über `a`, `'`, `,`, `=` bis Länge 4 als Wert, vor und hinter einem Guid-Teil | Zerlegung am ersten `,`; Verdopplung nicht beachtet | andere |
+| Z6 | Ein Typ ohne Teil vom Typ Guid oder Zeitpunkt wird nicht zerlegt: `Schluessel` steht unverändert, auch wenn er nicht die Form von Nr. 5 hat | Einheit; dazu die Tests des Bestands (`TestAdresseGleich`) | jeder Schlüssel wird zerlegt und geprüft | andere |
+| Z7 | Einzelschlüssel Guid oder Zeitpunkt ohne die Form von Nr. 5 ist `ErrUngueltig` bei `Adresse`, `SchreibeEntity` und `SchreibeCollection` (dort auch am zweiten Element), nichts in `dst`, auch bei beendetem Kontext | Einheit, Schleife: Guid in Großbuchstaben, 35 und 37 Zeichen, mit Präfix, in Anführungszeichen; Zeitpunkt ohne `Z`, mit 4 Ziffern Bruchteil, mit `0` am Ende, mit Versatz, mit Präfix, 30. Februar | ungültige Form wird unverändert eingesetzt; nur `Adresse` prüft | andere |
+| Z8 | Zusammengesetzt ohne die Form ist `ErrUngueltig`: Name fehlt, fremd oder vertauscht, Teil fehlt oder überzählig, Rest hinter dem letzten Teil, Zeichenkette ohne Ende, ein anderer Teil nicht kanonisch (`01`, `TRUE`, `1.50`) | Einheit, Schleife über die Menge; dazu jede Zeichenfolge über `a`, `'`, `,`, `=` bis Länge 4 roh an der Stelle des Zeichenketten-Literals, angenommen genau bei `'`, Inhalt mit verdoppeltem `'`, `'` (Orakel: eigener Ausdruck im Test) | Rest wird ignoriert; fremder Teil bleibt ungeprüft | andere |
+| Z9 | Schlüsselname ohne Property und Schlüssel-Property mit Typ außerhalb der sieben (`Edm.Date`, `Edm.Double`) neben einem Guid-Teil: `ErrUngueltig` | Einheit, von Hand gebautes Modell | solcher Teil wird unverändert übernommen | andere |
+| Z10 | Maßgeblich sind bei `__metadata.uri` die `Keys` des Typs der Entity, bei `Adresse` die des Typs des Sets | Einheit, von Hand gebautes Modell: abgeleiteter Typ mit anderen `Keys` als der Typ des Sets | `__metadata.uri` nimmt die `Keys` des Sets | andere |
+| Z11 | Der URL-Leser liest die Adresse zu genau diesem Schlüssel: Teile, Arten und Texte, wieder zu `<Name>=<Text>` verbunden (ein Teil: der Text), sind `Entity.Schluessel` | `tests/integration/v2_adresse_test.go`: `Adresse`, Rest hinter der Wurzel an `urlparserv2.New().ParseURL`; Einzelschlüssel je Typ, die 49 Paare und die Werte von Z5 | Präfix `datetimeoffset` statt `datetime`; verdoppeltes `'` wird einfach geschrieben | andere |
+| Z12 | Am Binary: `GET` auf `__metadata.uri` ist `200` mit demselben Body, je Typ der sieben (Zählprüfung 7) | `tests/integration/v2_rundlauf_test.go`, `TestV2AdresseOhnePraefix` umgekehrt und umbenannt | Präfix entfällt (Guid und Zeitpunkt je allein rot) | andere |
+| N1 | Akzeptiertes Negativ: ein zusammengesetzter Schlüssel wird nicht durch den ganzen Mock geführt. Grund: der Referenzdienst führt keinen, eine Ergänzung verschöbe die Mengen der 13 Austausche. Folge: ungeführt ist allein die Bildung des Schlüssels im Mock aus den Teilen der URL, die für beide Versionen dieselbe ist; Maß: 0 von 49 Paaren am Binary, 49 von 49 als Paar | Z11 | keine | andere |
+| N2 | Akzeptiertes Negativ: der URL-Leser nimmt höchstens 16 Teile und 512 Bytes je Literal (`SPEC-160` Nr. 6); eine Adresse darüber schreibt der Schreiber, ein `GET` darauf ist `400`. Grund: die Grenze ist die der URL, auch in Version 4. Maß: 2 von 2 Grenzen ungeführt | keiner | keine | andere |
+| N3 | Akzeptiertes Negativ: `ErrUngueltig` aus Z7 bis Z9 ist am Binary nicht geführt. Grund: nicht erreichbar, den Schlüssel bildet der Leser kanonisch (`SPEC-172` Nr. 5), ein V2-Dienst ändert keinen Zustand (`SPEC-175` Nr. 3), und die Version eines Service wechselt nicht (`SPEC-175` Nr. 2). Folge, falls doch: `ODR-E9001` (`SPEC-168` Nr. 1) für die ganze Antwort | Z7 bis Z9 | keine | andere |
 
 ## 4. Trigger
 
@@ -113,7 +133,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen `SPEC-172` Nr. 6 h in der berichtigten Fassung, der Rundlauf und das Kapitel zu V2 auf `main`).
 
-**Vor dem ersten Code-Commit:** die Tabelle *Zusage · Fänger* in §3 und das Raster *Operation × Argumentart* in §6 (`AGENTS.md` §3.12, §3.16; Architect), dann die Größenmarke samt Block (Planner, `SPEC-128` Nr. 1). Die Marke fehlt bis dahin mit Absicht.
+**Vor dem ersten Code-Commit:** die Tabelle *Zusage · Fänger* in §3 und das Raster *Operation × Argumentart* in §6 liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
+
+**Größenmarke** (Teil des Architect): die Pfade nennen Dateien einzeln; eine weitere Datei meldet der Implementer vor dem Anlegen (§6). Kein Port-Fake.
+
+```groessenmarke
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_adresse.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_schluessel.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_bau.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_schluessel_test.go
+pfad: tests/integration/v2_adresse_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+produktcode: 120
+fakes: 0
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -135,12 +169,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Zusammengesetzte Schlüssel am Binary:** der Referenzdienst V2 führt keinen; die Tests des Schreibers prüfen die Zeichenfolge, nicht, dass der URL-Leser sie liest. Die Testdateien des Rundlaufs dürfen die Pakete von V2 nicht importieren (Zeile B19 in `slice-v2-rundlauf`); ein Fänger über beide Seiten braucht einen Ort außerhalb davon, eine Ergänzung der Fixture oder ein benanntes Negativ — **Ausgang:** offen; Adresse: Architect, vor dem Code (Tabelle in §3).
+- **Zusammengesetzte Schlüssel am Binary:** der Referenzdienst V2 führt keinen; die Tests des Schreibers prüfen die Zeichenfolge, nicht, dass der URL-Leser sie liest. Die Testdateien des Rundlaufs dürfen die Pakete von V2 nicht importieren (Zeile B19 in `slice-v2-rundlauf`); ein Fänger über beide Seiten braucht einen Ort außerhalb davon, eine Ergänzung der Fixture oder ein benanntes Negativ. Entschieden (Architect, 2026-12-01): Schreiber und URL-Leser laufen als Paar in einer eigenen Datei außerhalb der Menge von B19 (Z11), die Fixture bleibt, am Binary gilt N1 — **Ausgang:** offen; Adresse: Implementer (Z11).
 - **Zeichenketten mit `,`, `=` und `'` in zusammengesetzten Schlüsseln:** die Zerlegung ist eine unbeschränkte Klasse; der Fänger läuft über das Alphabet der Grammatik bis zur Prüfgrenze (`AGENTS.md` §3.17) — **Ausgang:** offen.
-- **`ErrUngueltig` im Betrieb:** ein Schlüssel mit Guid- oder Zeitpunkt-Teil, der nicht die Form von `SPEC-172` Nr. 5 hat, lässt die ganze Ausgabe scheitern; ob ein Bestand ihn tragen kann und was der Client dann sieht, ist am Binary nicht gemessen — **Ausgang:** offen; Adresse: Architect (Raster vor dem Code).
+- **`ErrUngueltig` im Betrieb:** ein Schlüssel mit Guid- oder Zeitpunkt-Teil, der nicht die Form von `SPEC-172` Nr. 5 hat, lässt die ganze Ausgabe scheitern; ob ein Bestand ihn tragen kann und was der Client dann sieht, ist am Binary nicht gemessen. Entschieden (Architect, 2026-12-01, an Vertrag und Code gelesen): kein Bestand ist erreichbar, der ihn auslöst (§3, N3) — **Ausgang:** offen (der Reviewer liest die Begründung gegen den Code).
 - **Schreiber und Leser nicht als Paar geprüft** (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`): so ist dieser Fehler stehen geblieben (`SPEC-172` *Ungeprüft*: Gleichheit von Adresse und Pfad des URL-Lesers); die Aussage unter *Ungeprüft* zieht der Slice nach dem, was seine Fänger prüfen (`AGENTS.md` §3.9, §3.11) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Berichtigung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das alte Verhalten oder den *Stand* trägt (Handbuch, Spezifikation, Kommentare an Code und Test), zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` in `done/` bleibt als Zeitdokument stehen — **Ausgang:** offen.
 - **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4) — **Ausgang:** offen; Adresse: Planner beim Start.
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Jede Zelle nennt ihren Ort.
+
+| Operation | fehlender oder leerer Wert | unbekannte oder fremde Form | Grenzen | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| `Adresse` | leerer Schlüssel: `SPEC-168` Nr. 3 b, 8 | `SPEC-172` Nr. 6 h (Form je Teil), Nr. 5 | Bruchteil: `SPEC-172` Nr. 6 k; keine Länge: `SPEC-168` Nr. 3 b | gilt nicht: reine Funktion ohne `ctx` (`SPEC-168` Nr. 8) | `SPEC-168` Nr. 9 |
+| `SchreibeEntity` (`__metadata.uri`) | wie `Adresse` | wie `Adresse`; `Keys` der Entity: `SPEC-172` Nr. 6 h | wie `Adresse` | Argumente vor Kontext: `SPEC-168` Nr. 1 | `SPEC-168` Nr. 9 |
+| `SchreibeCollection` (je Element) | keine Entity: keine Adresse, `Wurzel` bleibt geprüft (`SPEC-172` Nr. 6 h) | ein Element ohne Form: nichts in `dst` (`SPEC-168` Nr. 6) | wie `Adresse` | `SPEC-168` Nr. 1 | `SPEC-168` Nr. 9 |
+| `GET` auf die Adresse (Mock, unverändert) | leere Klammer: `SPEC-161` Nr. 5 über `SPEC-173` Nr. 2 | Form ohne Präfix oder mit `Z`: `SPEC-173` Nr. 3 | `SPEC-160` Nr. 6 über `SPEC-173` Nr. 1 (N2) | gilt nicht: der Lesepfad ändert sich nicht | `SPEC-195` Nr. 12 |
+
+| Zusatz | Entscheidung | Fänger |
+|---|---|---|
+| mehrere Verstöße an einem Aufruf (Schlüssel und Wurzel, Schlüssel und Wert) | alle `ErrUngueltig`, ohne Rang (`SPEC-168` Nr. 1 b) | Z7 (eine Fehlerart über alle Fälle) |
+| Modus | allein `mock` schreibt (`SPEC-170` Nr. 6); `hybrid` startet nicht (`SPEC-175` Nr. 5) | Z12 für `mock` |
 
 ## 7. Closure-Notiz
 
