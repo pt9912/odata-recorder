@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Eine Wirkung der Optionen (Stichtag, Cursor, Momentaufnahme) — SAP-Erweiterung, Out-of-Scope der Welle; sie braucht eine Änderung des Lastenhefts.
+- Eine Wirkung der Optionen (Stichtag, Cursor, Momentaufnahme) — Out-of-Scope der Welle; der Auftrag nennt sie nicht (das Lastenheft schließt eine einzelne Funktion von SAP nicht aus, §6 der Welle).
 - Dienste der Version `4.0` — unverändert, solange W5 nichts anderes entscheidet.
 - Record, Replay und Import — die Aufzeichnung und der Match-Key führen die Query unverändert, und der Import liest den URL-Leser nie.
 

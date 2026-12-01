@@ -88,12 +88,12 @@ Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- Blockiert: keine Welle.
+- Blockiert: [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) je Slice, nicht als Welle (`slice-v2-datetimeoffset` für den Leser der Schreib-Bodies, `slice-v2-expand-bausteine` für die Verknüpfungen).
 - Wird blockiert von: [welle-odata-v2](welle-odata-v2.md) (Trigger) und, allein für die zwei Slices zu `$expand`, [welle-expand-batch](welle-expand-batch.md) ([`slice-expand-bausteine`](open/slice-expand-bausteine.md), [`slice-expand-ausfuehrung`](open/slice-expand-ausfuehrung.md)).
 - Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-filter-funktionen` → `slice-v2-filter-funktionen-modell`; `slice-v2-paging` → `slice-v2-paging-bausteine`; `slice-v2-expand` → `slice-v2-expand-bausteine` und alle übrigen.
 - Gemeinsame Dateien: `urlparserv2` (Query, Filter), `jsoncodecv2` (Schreiber), Referenzdienst V2 und Kapitel zu V2 werden von mehreren Slices geändert; zwei davon laufen nicht zugleich in getrennten Zweigen, ohne dass der Planner die Kollision beim Start prüft.
 - **Spec-Kennungen:** der Architect ändert die vorhandenen Verträge (`SPEC-165` bis `SPEC-175`, `SPEC-191`, `SPEC-264` bis `SPEC-266`). Braucht er eine neue Kennung, vergibt der Planner vorher den Bereich ([Übergangsregeln](README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 6).
-- **Lastenheft:** keine Änderung. Gelesen: `LH-FA-17` (dokumentierter V2-Umfang, Negative, Out-of-Scope SAP), `LH-FA-16` (`$expand` im definierten Umfang), `LH-FA-08` (V4-Optionen, Funktionsbibliothek außerhalb der ersten Version; V4 bleibt), `LH-RB-01`, `LH-QA-02`, `LH-QA-05`. Der dokumentierte Umfang wächst in der Spezifikation (`LH-FA-17.a`).
+- **Lastenheft:** keine Änderung. Gelesen: `LH-FA-17` (dokumentierter V2-Umfang, Negative; Out-of-Scope allein die Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen), `LH-FA-16` (`$expand` im definierten Umfang), `LH-FA-08` (V4-Optionen, Funktionsbibliothek außerhalb der ersten Version; V4 bleibt), `LH-RB-01`, `LH-QA-02`, `LH-QA-05`. Der dokumentierte Umfang wächst in der Spezifikation (`LH-FA-17.a`).
 - **Offene Entscheidungen** (Ausgang und Adresse in §6 des genannten Slice; Schweigen gilt nicht als Zustimmung):
 
   | Nr. | Frage in Kürze | Adresse | Ort |
@@ -105,7 +105,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   | W5 | Welche Namen ohne `$` werden abgewiesen, gilt das auch für V4, und ist das mit dem Lastenheft vereinbar? | User, Architect | [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6 |
   | W6 | Reichen die Referenzbedingungen des `$metadata` als Datenbasis von `$expand` in V2? | User | [`slice-v2-expand-bausteine`](open/slice-v2-expand-bausteine.md) §6 |
 
-- **Nachbar-Entscheidung, nicht Teil dieser Welle:** die Frage zur Form des Fehlerobjekts eines V2-Service (Nr. 43 der offenen Entscheidungen, heute allein im Zweig `slice-v2-rundlauf`, vom User nicht beantwortet; Empfehlung des Orchestrators: nachliefern) gehört zu [welle-odata-v2](welle-odata-v2.md). Wählt der User die V2-Form, schneidet der Planner den Slice und nennt dort seine Welle.
+- **Nachbar-Entscheidung, nicht Teil dieser Welle:** die Frage zur Form des Fehlerobjekts eines V2-Service (Nr. 43 der offenen Entscheidungen, heute allein im Zweig `slice-v2-rundlauf`, vom User nicht beantwortet; Empfehlung des Orchestrators: nachliefern). Wählt der User die V2-Form, schneidet der Planner den Slice in [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) (§4 dort), denn mit dem Schreibzugriff liest ein Client den Fehlergrund.
 - **Register-Sichtung (Eröffnung Schritt 2):** `observations/` gesichtet, Stand dieses Plans. Treffer, beim Start in den Slice-Plänen (§8) mit dem dann aktuellen Zähler als Risiko zu führen: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen) und `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×, offen), beide mit Ausgang beim Lese-Schritt der nächsten Welle-Closure; `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×), `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2×), `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (1×). Kein Eintrag erreicht durch die Planung dieser Welle 3×.
 
 ## 6. Out-of-Scope für diese Welle
@@ -115,10 +115,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
 der Closure-Trigger unerreichbar wird.
 
-- **SAP-Erweiterungen:** die Wirkung von `asOfDate`, `fromDate`, `toDate` (Stichtag), `paging=cursor` und `paging=snapshot`, Benutzerstatus, `/upsert`, `/oauth/token`, Delta-Verhalten um `lastModifiedDateTime` — Out-of-Scope von `LH-FA-17` und von [welle-odata-v2](welle-odata-v2.md) §6. Eine Unterstützung braucht eine Änderung des Lastenhefts durch den User. Diese Welle weist die Optionen nur ab; eine Property namens `lastModifiedDateTime` ist eine gewöhnliche Property.
-- **P1 des Users, soweit nicht in §4:** `__deferred` (nicht erweiterte Navigationen erscheinen weiter nicht), Format Atom/XML, `MERGE` und `PUT` samt `POST`, `PATCH`, `DELETE` (V2-Mutationen bleiben `ODR-E6006`).
-- **P2 des Users:** `$batch` für V2.
-- `$expand` über mehr als eine Ebene (`A/B`), Optionen innerhalb der Erweiterung, Blättern innerhalb einer eingebetteten Collection; `$links`, `$value`, Navigation im Pfad, Funktionsimporte.
+- **Funktionen von SAP:** die Wirkung von `asOfDate`, `fromDate`, `toDate` (Stichtag), `paging=cursor` und `paging=snapshot`, Benutzerstatus, `/oauth/token`, Delta-Verhalten um `lastModifiedDateTime`. Ausgeschlossen sind sie für diese Welle, weil der Auftrag sie nicht nennt, nicht durch das Lastenheft: `LH-FA-17` Out-of-Scope nennt allein die Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen; eine einzelne Funktion kann als dokumentierter V2-Umfang geplant werden. Diese Welle weist die Optionen nur ab; eine Property namens `lastModifiedDateTime` ist eine gewöhnliche Property.
+- **Schreibzugriff** (`POST`, `MERGE`, `PUT`, `PATCH`, `DELETE`, `/upsert`, `$links`): Teil von [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md); in dieser Welle bleiben V2-Mutationen `ODR-E6006`.
+- **P1 des Users, soweit nicht in §4:** `__deferred` (nicht erweiterte Navigationen erscheinen weiter nicht), Format Atom/XML.
+- **P2 des Users:** `$batch` für V2 (offene Frage S7 von [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md)).
+- `$expand` über mehr als eine Ebene (`A/B`), Optionen innerhalb der Erweiterung, Blättern innerhalb einer eingebetteten Collection; `$value`, Navigation im Pfad, Funktionsimporte.
 - Funktionen außerhalb der entschiedenen Menge, Rechenoperatoren, Funktionen in `$orderby`.
 - Änderungen am Verhalten eines Dienstes der Version `4.0` (keine Funktionen, kein serverseitiges Blättern, keine Abweisung von Optionen ohne `$`) und am Modus `hybrid` für V2.
 

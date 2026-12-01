@@ -76,7 +76,7 @@ Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- Blockiert: [welle-odata-v2-iam](welle-odata-v2-iam.md) (ihr Trigger: diese Welle in `done/`; sie erweitert den dokumentierten V2-Umfang, die Punkte in §6 hier bleiben für diese Welle ausgeschlossen).
+- Blockiert: [welle-odata-v2-iam](welle-odata-v2-iam.md) und [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) (ihr Trigger: diese Welle in `done/`; sie erweitern den dokumentierten V2-Umfang, die Punkte in §6 hier bleiben für diese Welle ausgeschlossen).
 - Wird blockiert von: `welle-mock` (die Ports und der Kern, hinter denen der V2-Adapter steht; [`slice-v2-metadaten`](done/slice-v2-metadaten.md) und der Lese-Teil von `slice-v2-payload` ausgenommen, §2) und einer ADR des Architect zum versionierten Adapter.
 - **Import je Version, entschieden** (`SPEC-175` Nr. 4): derselbe Importer mit dem Satz der Codecs je Dienst ([`slice-v2-import-codecs`](done/slice-v2-import-codecs.md)), verdrahtet in [`slice-v2-bootstrap`](done/slice-v2-bootstrap.md).
 - Unabhängig: `welle-hybrid`, `welle-betrieb`, `welle-admin-api`, `welle-etag`, `welle-expand-batch`.
