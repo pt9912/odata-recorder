@@ -423,6 +423,152 @@ func TestSchluesselTeilZahlen(t *testing.T) {
 	zaehle(t, "Zeichenfolgen", len(rohe), 2801)
 }
 
+// strukturVerstoesse sind zu den Teilen (Namen und Literale) jeder Verstoß gegen Name, Trenner und Zahl der Teile an der Stelle i.
+func strukturVerstoesse(namen, literale []string, i int) []string {
+	teile := make([]string, len(namen))
+	for j := range namen {
+		teile[j] = namen[j] + "=" + literale[j]
+	}
+	mit := func(ersatz ...string) string {
+		neu := append(append(append([]string{}, teile[:i]...), ersatz...), teile[i+1:]...)
+		return strings.Join(neu, ",")
+	}
+	name, lit := namen[i], literale[i]
+	var out []string
+	// Name: fremd mit gleicher Länge, kürzer, länger, Anfang, Schreibweise, leer, der eines anderen Teils; Teil ohne `<Name>=`
+	for _, fremd := range []string{"Xx", "X", name + "x", name[:1], strings.ToLower(name), "", namen[(i+1)%len(namen)]} {
+		out = append(out, mit(fremd+"="+lit))
+	}
+	out = append(out, mit(lit))
+	// Zeichen zwischen Name und Literal, Rest hinter dem Literal
+	out = append(out, mit(name+":"+lit), mit(name+"=="+lit), mit(name+" ="+lit), mit(name+"= "+lit), mit(teile[i]+"x"), mit(teile[i]+" "))
+	// Teil fehlt, doppelt, ein fremder davor
+	out = append(out, mit(), mit(teile[i], teile[i]), mit("Xx=1", teile[i]))
+	// Trenner vor dem Teil
+	if i > 0 {
+		for _, trenner := range []string{"", ";", ",,", " ,", ", "} {
+			out = append(out, strings.Join(teile[:i], ",")+trenner+strings.Join(teile[i:], ","))
+		}
+	}
+	// Namen mit einem späteren Teil vertauscht
+	for j := i + 1; j < len(namen); j++ {
+		neu := append([]string{}, teile...)
+		neu[i], neu[j] = namen[j]+"="+literale[i], namen[i]+"="+literale[j]
+		out = append(out, strings.Join(neu, ","))
+	}
+	return out
+}
+
+// strukturSchluessel sind zu anzahl Teilen die geprüften Typfolgen: eine gemischte und, je Stelle, lauter Guid-Teile mit einer
+// Zeichenkette an dieser Stelle (ein fehlender Trenner ist allein hinter einer Zeichenkette zu sehen).
+func strukturSchluessel(anzahl int) [][]schluesselTeil {
+	text := schluesselTeil{"Edm.String", "'a'", "'a'"}
+	gemischt := []schluesselTeil{guidTeil(), {"Edm.Int32", "7", "7"}, text, siebenTeile()[6]}
+	out := [][]schluesselTeil{gemischt[:anzahl]}
+	for p := range anzahl {
+		folge := make([]schluesselTeil, anzahl)
+		for j := range folge {
+			folge[j] = guidTeil()
+		}
+		folge[p] = text
+		out = append(out, folge)
+	}
+	return out
+}
+
+// TestSchluesselStrukturJeStelle hält Z8 für Name, Trenner und Zahl der Teile an jeder Stelle eines Schlüssels aus 2, 3 und 4
+// Teilen.
+func TestSchluesselStrukturJeStelle(t *testing.T) {
+	namen := []string{"Id", "Nr", "Zt", "Gd"}
+	n := 0
+	for anzahl := 2; anzahl <= len(namen); anzahl++ {
+		for _, folge := range strukturSchluessel(anzahl) {
+			var paare, literale, text, url []string
+			for j, teil := range folge {
+				paare = append(paare, namen[j], teil.edm)
+				literale = append(literale, teil.text)
+				text = append(text, namen[j]+"="+teil.text)
+				url = append(url, namen[j]+"="+teil.url)
+			}
+			m, gut := modellAus(paare...), strings.Join(text, ",")
+			pruefeAdressen(t, m, gut, strings.Join(url, ","))
+			for i := range anzahl {
+				for _, s := range strukturVerstoesse(namen[:anzahl], literale, i) {
+					pruefeUngueltig(t, m, s, gut)
+					n++
+				}
+			}
+		}
+	}
+	zaehle(t, "Verstöße je Stelle", n, 3*40+4*64+5*89)
+}
+
+// tupel sind alle Folgen der Länge n über die Indizes 0 bis basis-1.
+func tupel(basis, n int) [][]int {
+	out := [][]int{{}}
+	for range n {
+		var neu [][]int
+		for _, t := range out {
+			for i := range basis {
+				neu = append(neu, append(append([]int{}, t...), i))
+			}
+		}
+		out = neu
+	}
+	return out
+}
+
+// TestSchluesselTeilNachbarn hält Z8 je Typ und Nachbar: jede Folge von 2 und von 3 der sieben Typen mit einem Teil vom Typ Guid
+// oder Zeitpunkt; die kanonischen Teile ergeben die Adresse, ein nicht kanonisches Literal an jeder Stelle ist an Adresse
+// ErrUngueltig.
+func TestSchluesselTeilNachbarn(t *testing.T) {
+	mengen := teilMengen()
+	namen := []string{"A", "B", "C"}
+	folgen, abgewiesen := 0, 0
+	for anzahl := 2; anzahl <= len(namen); anzahl++ {
+		for _, folge := range tupel(len(mengen), anzahl) {
+			var paare []string
+			zerlegt := false
+			for j, k := range folge {
+				paare = append(paare, namen[j], mengen[k].edm)
+				zerlegt = zerlegt || mengen[k].edm == "Edm.Guid" || mengen[k].edm == "Edm.DateTimeOffset"
+			}
+			if !zerlegt {
+				continue
+			}
+			folgen++
+			m := modellAus(paare...)
+			teile := func(an int, lit string, form func(teilMenge, string) string) string {
+				out := make([]string, len(folge))
+				for j, k := range folge {
+					l := mengen[k].gut[0]
+					if j == an {
+						l = lit
+					}
+					out[j] = namen[j] + "=" + form(mengen[k], l)
+				}
+				return strings.Join(out, ",")
+			}
+			roh := func(_ teilMenge, l string) string { return l }
+			want := adresseErwartet(teile(-1, "", func(k teilMenge, l string) string { return k.url(l) }))
+			if got, err := schreiber().Adresse(m, wurzel, "S", teile(-1, "", roh)); err != nil || got != want {
+				t.Errorf("%v: %q, %v; will %q", paare, got, err, want)
+			}
+			for i, k := range folge {
+				for _, lit := range mengen[k].schlecht {
+					s := teile(i, lit, roh)
+					if got, err := schreiber().Adresse(m, wurzel, "S", s); !errors.Is(err, model.ErrUngueltig) || got != "" {
+						t.Errorf("%v, %q: %q, %v; will ErrUngueltig", paare, s, got, err)
+					}
+					abgewiesen++
+				}
+			}
+		}
+	}
+	zaehle(t, "Folgen mit Guid oder Zeitpunkt", folgen, 24+218)
+	zaehle(t, "nicht kanonische Teile", abgewiesen, 538+7689)
+}
+
 // TestSchluesselZeichenkettenForm hält Z8 für die Zeichenkette: jede Zeichenfolge über a ' , = bis Länge 4 roh an der Stelle des
 // Literals ist angenommen genau bei ', Inhalt mit verdoppeltem ', ' (Orakel: der Ausdruck hier), vor und hinter einem Guid-Teil.
 func TestSchluesselZeichenkettenForm(t *testing.T) {
