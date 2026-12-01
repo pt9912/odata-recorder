@@ -370,6 +370,10 @@ Lauf vom 2026-12-01, 10:28:57 bis 10:32:23, Messender der Orchestrator (Integrat
 - **Nr. 5 d:** grün (240 Fälle, 0 rot) und nicht wiederholt; der Stempel steht mit `f8349e10`, die Zeit wertet niemand. Kein Befund.
 - **Re-Evaluierungs-Trigger** von [ADR-0033](../../docs/plan/adr/0033-gegenproben-ohne-image-export-soll-bleibt.md): der Lauf zählt **nicht**, er ist ungültig. Die Zählung steht weiter bei null von drei. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
 
+Lauf vom 2026-12-01, 11:11:38 bis 11:13:08, Messender der Orchestrator (Integrationsschritt, Stand `f81af3a4`, **ohne** Export des Images): Load Average (1 Minute) 4,8 vor und 34,6 nach dem Lauf, 20 Kerne, **ungültig** (Nr. 3). Er geht nicht als Messung in die Reihe ein, Wanduhr und Speicherwerte stehen deshalb nicht hier (Nr. 4). Ausgang:
+- **Nr. 5 d:** grün (240 Fälle, 0 rot) und nicht wiederholt; der Stempel steht mit `1529cf50`, die Zeit wertet niemand. Kein Befund.
+- **Re-Evaluierungs-Trigger** von [ADR-0033](../../docs/plan/adr/0033-gegenproben-ohne-image-export-soll-bleibt.md): der Lauf zählt **nicht**, er ist ungültig. Die Zählung steht weiter bei null von drei. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
+
 *Eichung* (Nr. 7). Die Messung vom 2026-11-29, 08:48:18, ist der erste gültige Lauf und steht als Eichung. Zur Ruhe des Hosts: der Lauf lag unter der Sperre der schweren Läufe, Fremdlast lag an (9,43 vor dem Lauf), und ob Läufe von `make` ohne Sperre daneben liefen, belegt das Protokoll nicht. Ausgang nach Nr. 5:
 - **b), das Soll hält nicht:** grün und mit 215 s über 120 s. Der Befund geht an den Planner; der Lauf bleibt grün und hat den Stempel geschrieben. Nicht a), und nicht c): kein Fall trägt `Zeit überschritten`.
 - **Re-Evaluierungs-Trigger** von [ADR-0013](../../docs/plan/adr/README.md): erster von drei gültigen Läufen über 120 s, nicht ausgelöst. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
