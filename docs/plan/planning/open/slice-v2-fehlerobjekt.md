@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-006` (Format je Version, *Stand*) · `SPEC-170` Nr. 2 (*Stand*) · `SPEC-172` Nr. 6 e und g · `SPEC-168` Nr. 5 f, 7 und 10 · `SPEC-136` Nr. 7 und 8 · `SPEC-175` Nr. 3 und 7 · `SPEC-195` Nr. 10 · `SPEC-294` Nr. 5 · `SPEC-200` Nr. 1 · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-006` (Format je Version, *Stand*) · `SPEC-170` Nr. 2 (*Stand*) · `SPEC-172` Nr. 6 e und g · `SPEC-168` Nr. 5 f, 7 und 10 · `SPEC-136` Signatur, Nr. 7 und 8 · `SPEC-139` Nr. 11 e · `SPEC-175` Nr. 3 und 7 · `SPEC-195` Nr. 10 · `SPEC-294` Nr. 5 · `SPEC-200` Nr. 1 · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -35,25 +35,25 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Client eines als V2 deklarierten Service im Modus `mock` findet den Grund eines Fehlers in der Form von OData V2 (`error.code`, `error.message.lang`, `error.message.value`) mit dem Kennzeichen der Version, wie `SPEC-006` und `SPEC-172` Nr. 6 e und g es zusagen (`LH-FA-17`, `LH-QA-05`).
 
-**Antwort des Users** (Nr. 43 der offenen Entscheidungen, 2026-12-01, wörtlich „deine Empfehlungen“): **nachliefern**. Gemeint ist die Empfehlung des Orchestrators, dieselbe wie die des Planners in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); die Empfehlung des Architect, die die Zeile selbst führt (ein gemeinsames Fehlerobjekt, kein Code), gilt damit nicht. Die Zeile Nr. 43 liegt allein im Zweig `slice-v2-rundlauf`. **Nachzug beim Merge** (Integrationsschritt): die Zeile verlässt die Tabelle von [offene-entscheidungen](../offene-entscheidungen.md) und steht unter *Beantwortet* mit diesem Ausgang und diesem Slice; der Satz „Nr. 43 vom Architect“ im Kopf bleibt als Herkunft.
+**Antwort des Users** (Nr. 43 der offenen Entscheidungen, 2026-12-01, wörtlich „deine Empfehlungen“): **nachliefern**. Gemeint ist die Empfehlung des Orchestrators, dieselbe wie die des Planners in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); die Empfehlung des Architect, ein gemeinsames Fehlerobjekt ohne Code, gilt damit nicht. Die Antwort steht in [offene-entscheidungen](../offene-entscheidungen.md) unter *Beantwortet* mit diesem Slice.
 
-**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen im Zweig des Gebers und kommen mit dessen Merge nach `main`.
+**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen in `SPEC-006` und `SPEC-170` Nr. 2.
 
-**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nennt die Fehlerform als offene Frage Nr. 43, sein §6 *Fehlerform* sendet sie an den Slice der Antwort):
+**Übernimmt** (Geber [slice-v2-rundlauf](../done/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nimmt die Fehlerform aus, sein §6 *Fehlerform* sendet sie an diesen Slice):
 
 1. Die Zusagen der Zeilen B08, B11 und B12 zur Form einer Fehlerantwort am V2-Service und der Teil c der Sendung 4 dort.
 2. Die Prüfung des Fehlerobjekts mit drei Feldern in `tests/integration/v2_rundlauf_test.go` (`v2Fehlerobjekt`) samt jeder Aufrufstelle, auch derer, die [slice-v2-funktionsimport](slice-v2-funktionsimport.md) anlegt (dessen Antwort am Funktionsimport gehört zur Menge der Fehler).
 3. Der Satz im Kapitel zu V2 des Handbuchs, eine Fehlerantwort trage auch bei Version `2.0` das gemeinsame Objekt.
-4. Die *Stand*-Sätze in `SPEC-006` und `SPEC-170` Nr. 2.
+4. Die *Stand*-Sätze in `SPEC-006`, `SPEC-170` Nr. 2 und `SPEC-136` Nr. 8.
 
-**Nachzug beim Merge:** §6 *Fehlerform* von `slice-v2-rundlauf` nennt diesen Slice nicht; der Integrationsschritt trägt die Kennung dort ein (Ausgang entschieden, 2026-12-01).
+**Herkunft in §6 des Gebers:** *Fehlerform* in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) trägt den Ausgang *eingetreten* mit diesem Slice.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Fehlerantworten der Version `4.0` — kein Befund, und Änderungen am V4-Pfad sind Out-of-Scope der Welle (`LH-FA-17.a`).
 - Fehlerantworten der Admin-Schnittstelle — eigener Vertrag, sie hängt an keiner OData-Version.
 - Die Codes, Meldungen oder die Sprachkennung eines fremden Dienstes (SAP) — Out-of-Scope von `LH-FA-17`; Status und Code des Recorders tragen die Fehlerklasse (`LH-QA-05`). Die Abweichungen von der Form des Herstellers stehen in §6 als Frage.
-- Die Adresse in `__metadata.uri` — [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md).
+- Die Adresse in `__metadata.uri` — [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md).
 - Welcher Code zu welchem Fall gehört (`ODR-E6001` gegen `ODR-E6006`, `SPEC-174` Nr. 8) — entschieden; der Slice ändert die Form, nicht die Zuordnung.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -95,33 +95,66 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/spezifikation.md` | update | Architect: wo die Version das Fehlerobjekt bestimmt, Menge der Fehler, Randformen; *Stand* entfällt |
-| `src/hexagon/services/mock`, `src/adapters/driving/httpodata/fehler.go`, `src/bootstrap` | update, welche davon entscheidet der Architect | Fehlerantwort in der Form der Version (`LH-FA-17`) |
-| Tests der berührten Pakete | neu / update | Happy, Boundary, Negative je Fehlerklasse; Version `4.0` unverändert (`LH-QA-05`) |
-| `tests/integration/v2_rundlauf_test.go` | update | Umkehr der Prüfung des Fehlerobjekts (`LH-FA-17`) |
+| `spec/spezifikation.md` | update | der Vertrag steht (Architect, `SPEC-136` Nr. 8); die *Stand*-Sätze entfernt der Implementer |
+| `src/adapters/driving/httpodata/` (`server.go`, `fehler.go`, `antwort.go`) | update | `Konfig.Fehlerform`, angewandt an der einen Stelle des Fehlerobjekts (`LH-FA-17`) |
+| `src/bootstrap/fehlerform.go`, `lebenszyklus.go` | neu / update | Funktion je Pfad aus dem Satz des Service, allein im Modus `mock` (`LH-FA-17`) |
+| `httpodata/fehlerform_test.go`, `bootstrap/fehlerform_test.go` | neu | Zeilen G1 bis G7; Version `4.0` unverändert (`LH-QA-05`) |
+| `tests/integration/v2_rundlauf_test.go`, `v2_mehrere_test.go` | update | Umkehr der Prüfung des Fehlerobjekts und der Zeile *Fehler* in `TestV2NebenV4` (`LH-FA-17`) |
 | `docs/user/benutzerhandbuch.md` | update | Satz zur Fehlerantwort im Kapitel zu V2 |
 
 `jsoncodecv2.SchreibeFehler` liegt vor und ist an `SPEC-172` Nr. 6 e getestet; der Slice ändert den Schreiber nicht, solange der Architect die Form nicht ändert.
 
 **Leser des geänderten Verhaltens** (gesucht am 2026-12-01 auf `main` und im Zweig `slice-v2-rundlauf`, Stand `5d28d720`, nach `SchreibeFehler`, `Fehlerobjekt` und `v2Fehlerobjekt`; der Planner sucht beim Start neu):
 
-- unter `src/hexagon/services/mock/`: `rang_test.go`, `lesen_fehler_test.go`, `prefer_test.go`, `schreiben_antwort_test.go`, `fakes_test.go` (sie halten fest, dass der Dienst `SchreibeFehler` nie ruft);
+- unter `src/hexagon/services/mock/`: `rang_test.go`, `lesen_fehler_test.go`, `prefer_test.go`, `schreiben_antwort_test.go`, `fakes_test.go` (sie halten fest, dass der Dienst `SchreibeFehler` nie ruft; das bleibt wahr, keine Änderung);
+- unter `tests/integration/` außerdem: `v2_mehrere_test.go`, `TestV2NebenV4` (erwartet beim Fehler beider Versionen kein Kennzeichen; Architect, 2026-12-01);
 - `src/adapters/driving/httpodata/fehler.go` (die eine Stelle, die das Fehlerobjekt schreibt und zählt, `SPEC-294` Nr. 5);
 - unter `tests/integration/`: im Zweig `v2_rundlauf_test.go` (`v2Fehlerobjekt`); `vertrag_fehlerklassen_test.go` führt Version `4.0` und bleibt;
 - unter `harness/vertraege/`: [SPEC-041](../../../../harness/vertraege/SPEC-041-test-security.md) und [SPEC-042](../../../../harness/vertraege/SPEC-042-test-contract.md) nennen das Fehlerobjekt für Admin-Schnittstelle und Version `4.0`; keine Änderung erwartet.
 
-Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht hier vor dem ersten Code-Commit (§4).
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01).
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| G1 | Mit `ok` wahr trägt die Fehlerantwort `body`, `Content-Type` und Kennzeichen der Darstellung und die passende `Content-Length`; Status und `X-Correlation-Id` bleiben, `Connection: close` beim Herunterfahren | `httpodata/fehlerform_test.go`, Schleife über die vier Stellen: Herunterfahren, rohes `#`, Fehler des Dienstes, Verstoß gegen die Antwort | eine Stelle umgeht die Funktion; `Content-Length` der alten Form | andere |
+| G2 | `nil` oder `ok` falsch: Bytes und Kopfzeilen wie ohne die Funktion | ebenda; dazu die Tests des Bestands unverändert | die Form wird ohne `ok` angewandt | andere |
+| G3 | Die Funktion bekommt den Pfad vor dem ersten `?` und das Fehlerobjekt des Codes, je Fehlerantwort genau einmal | ebenda, Schleife über `model.AlleCodes` mit erlaubtem Status; der Fake zählt | Pfad mit Query; zwei Aufrufe | andere |
+| G4 | `HEAD`: Kopfzeilen samt `Content-Length` der gewählten Form, kein Body; die Zählung je Fehlerobjekt bleibt eins; ein Kontextfehler ruft die Funktion nicht | ebenda | Body bei `HEAD`; Aufruf vor dem Abbruch; doppelt gezählt | andere |
+| G5 | Der Root setzt die Funktion allein im Modus `mock` mit einem Service der Version `2.0` | `bootstrap/fehlerform_test.go`: Schleife über die vier Modi, mit und ohne V2-Service | Funktion in `replay`; ohne V2-Service gesetzt | andere |
+| G6 | Zuordnung wie beim Mock: Pfad gleich dem Root, darunter, Präfix ohne Segmentgrenze, Root `/`, ein V4-Service daneben, kein Service | ebenda, Fall je Element | Präfix ohne `/`; jeder Pfad bekommt die Form von V2 | andere |
+| G7 | Der Body ist die Ausgabe von `SchreibeFehler` des Satzes für jeden Code (`error.code`, `message.lang` `de`, `message.value`; kein `target`) | ebenda, Schleife über `model.AlleCodes`, Erwartung als eigene Zeichenfolge | Schreiber der Version `4.0` | andere |
+| G8 | Am Binary: jede Fehlerantwort am V2-Service im Modus `mock` trägt die Form, `Content-Type: application/json;charset=utf-8`, `DataServiceVersion: 2.0`, kein `OData-Version`, mit Korrelations-ID; auch `HEAD` | `tests/integration/v2_rundlauf_test.go`, `v2Fehlerobjekt` umgekehrt samt jeder Aufrufstelle, ein Fall mit `HEAD` | der Root setzt die Funktion nicht | andere |
+| G9 | Am Binary: der V4-Service daneben antwortet im Fehler byte-gleich wie allein und wie vorher | `tests/integration/v2_mehrere_test.go` | die Form gilt für alle Services | andere |
+| N1 | Akzeptiertes Negativ: `record` und `replay` eines V2-Service und ein Pfad ohne Service behalten das gemeinsame Objekt. Grund: `SPEC-006` sagt die Form dem Mock-Dienst zu. Maß: 2 von 3 Betriebsarten eines V2-Service | G5, G6 halten den Zustand fest | keine | andere |
+| N2 | Akzeptiertes Negativ: die Klartext-Antworten von `net/http` (Kopf zu groß, unlesbare Anfrage) bleiben. Grund: sie entstehen vor dem Adapter | keiner | keine | andere |
+| N3 | Akzeptiertes Negativ: scheitert `SchreibeFehler`, gilt die gemeinsame Form. Grund: unerreichbar, das Objekt stammt aus der Tabelle und der Puffer scheitert nicht (`SPEC-168` Nr. 5 f und 6). Folge: Status und Code bleiben lesbar | keiner | keine | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
-**Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Funktionsimport und dieser Slice auch `src/hexagon/services/mock/`; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen und diesem Slice die Entscheidung des Architect noch fehlt; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
+**Reihenfolge:** nach [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Mock-Dienst bleibt in diesem Slice unberührt; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 
-**Vor dem ersten Code-Commit:** der Vertrag samt Raster und Tabelle (Architect, `AGENTS.md` §3.12, §3.15, §3.16), dann die Größenmarke (Planner, `SPEC-128` Nr. 1). Die Marke fehlt bis dahin mit Absicht.
+**Vor dem ersten Code-Commit:** Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
+
+**Größenmarke** (Teil des Architect):
+
+```groessenmarke
+pfad: src/adapters/driving/httpodata/server.go
+pfad: src/adapters/driving/httpodata/fehler.go
+pfad: src/adapters/driving/httpodata/antwort.go
+pfad: src/adapters/driving/httpodata/fehlerform_test.go
+pfad: src/bootstrap/fehlerform.go
+pfad: src/bootstrap/fehlerform_test.go
+pfad: src/bootstrap/lebenszyklus.go
+pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/integration/v2_mehrere_test.go
+produktcode: 80
+fakes: 0
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -143,14 +176,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Ort der Version:** der HTTP-Adapter kennt die Version nicht (`SPEC-175` Nr. 7), ein Teil der Fehler entsteht in ihm, und der Mock-Dienst ruft `SchreibeFehler` nach seinem Vertrag nie (`SPEC-195` Nr. 10). Wo die Form gewählt wird, ohne dass ein Dienst nach der Version verzweigt (`SPEC-175` Nr. 3), und ob [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) das trägt, ist nicht entschieden — **Ausgang:** offen; Adresse: Architect, vor dem Code.
-- **Menge der Fehler:** `SPEC-006` nennt den Mock-OData-Dienst. Zu entscheiden je Fall: Fehler des Mock-Dienstes, Abweisungen des HTTP-Adapters vor dem Dienst (rohes `#`, Grenzen, Herunterfahren), ein Pfad ohne Service, die Betriebsarten `record` und `replay` desselben Service, Antworten von `net/http` im Klartext — **Ausgang:** offen; Adresse: Architect (Raster). Wer eine Fehlerklasse auslässt, führt sie als akzeptiertes Negativ mit Maß.
-- **Abweichung von der Form des Herstellers:** nach dem Handbuch von SAP (Stand 2611, `2026-12-01-sap-handbuch-odata-v2-abgleich`, gelesen, nicht gemessen) trägt der Dienst eigene Codes, `lang` `en-US` und `DataServiceVersion` `1.0`; der Vertrag sagt `lang` `de`, den Code des Recorders und das Kennzeichen `2.0` (`SPEC-172` Nr. 6 e und g). **Vorschlag** des Planners: beim Vertrag bleiben und die Folge im Handbuch nennen (ein Client, der Codes des Herstellers auswertet, wird nicht bedient); an einer Aufzeichnung prüfen, ob ein Connector an `lang` oder am Kennzeichen scheitert — **Ausgang:** offen; Adresse: Architect, der User wird informiert.
+- **Ort der Version:** der HTTP-Adapter kennt die Version nicht (`SPEC-175` Nr. 7), ein Teil der Fehler entsteht in ihm, und der Mock-Dienst ruft `SchreibeFehler` nach seinem Vertrag nie (`SPEC-195` Nr. 10). Wo die Form gewählt wird, ohne dass ein Dienst nach der Version verzweigt (`SPEC-175` Nr. 3), und ob [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) das trägt, war zu entscheiden. **Entschieden** (Architect, 2026-12-01, `SPEC-136` Nr. 8): der Composition Root, der den Satz je Version ohnehin wählt, gibt dem Adapter eine Funktion je Pfad; Adapter und Dienste kennen keine Version. **Keine neue ADR:** die ADR trägt das (Wahl allein im Composition Root, kein Dienst verzweigt, Ports und Domain-Modell unverändert); ersetzt wird eine Entscheidung der Spezifikation, nicht eine ADR — **Ausgang:** offen (der Reviewer liest den Diff gegen die ADR).
+- **Menge der Fehler:** `SPEC-006` nennt den Mock-OData-Dienst. Zu entscheiden je Fall: Fehler des Mock-Dienstes, Abweisungen des HTTP-Adapters vor dem Dienst (rohes `#`, Grenzen, Herunterfahren), ein Pfad ohne Service, die Betriebsarten `record` und `replay` desselben Service, Antworten von `net/http` im Klartext. Entschieden: alles, was der Adapter unter dem Root eines V2-Service im Modus `mock` als Fehlerobjekt schreibt; der Rest sind N1 und N2 (§3) — **Ausgang:** offen (G1 bis G9).
+- **Abweichung von der Form des Herstellers:** nach dem Handbuch von SAP (Stand 2611, `2026-12-01-sap-handbuch-odata-v2-abgleich`, gelesen, nicht gemessen) trägt der Dienst eigene Codes, `lang` `en-US` und `DataServiceVersion` `1.0`; der Vertrag sagt `lang` `de`, den Code des Recorders und das Kennzeichen `2.0` (`SPEC-172` Nr. 6 e und g). **Vorschlag** des Planners: beim Vertrag bleiben und die Folge im Handbuch nennen (ein Client, der Codes des Herstellers auswertet, wird nicht bedient); an einer Aufzeichnung prüfen, ob ein Connector an `lang` oder am Kennzeichen scheitert. **Architect, 2026-12-01:** beim Vertrag bleiben, nicht blockierend; **an den User** zur Kenntnis mit Empfehlung: Folge im Handbuch nennen, `lang` oder Kennzeichen erst ändern, wenn ein Connector daran nachweislich scheitert (eine Zeile im Schreiber) — **Ausgang:** offen; Adresse: der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 55).
 - **`target` entfällt** in der Form von V2 (`SPEC-172` Nr. 6 e); ein Client, der das Feld heute liest, findet es nicht mehr — **Ausgang:** offen; Handbuch.
-- **Scheitern des Schreibens:** was der Client erhält, wenn `SchreibeFehler` selbst scheitert, der Kontext beendet ist oder die Anfrage `HEAD` ist — **Ausgang:** offen; Adresse: Architect (Raster).
+- **Scheitern des Schreibens:** was der Client erhält, wenn `SchreibeFehler` selbst scheitert, der Kontext beendet ist oder die Anfrage `HEAD` ist. Entschieden: `SPEC-136` Nr. 8 (Raster unten) — **Ausgang:** offen (G4, N3).
 - **Umkehr der Fänger:** die Rundlauf-Zeilen B08, B11 und B12 und die Tests, die `SchreibeFehler` verbieten, ändern ihre Aussage; die Aussagen zu Status, Code und Korrelations-ID bleiben scharf (`BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit`) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das gemeinsame Objekt für Version `2.0` oder den *Stand* trägt, zieht im selben Commit nach — **Ausgang:** offen.
-- **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Fehlerantwort je Entstehungsort und Betriebsart; Argumentarten: Methode `HEAD`, Anfrage ohne Service, mehrere Services verschiedener Versionen, Abbruch, Herunterfahren, Wiederholung — **Ausgang:** offen; Adresse: Architect.
+- **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Fehlerantwort je Entstehungsort und Betriebsart; Argumentarten: Methode `HEAD`, Anfrage ohne Service, mehrere Services verschiedener Versionen, Abbruch, Herunterfahren, Wiederholung — **Ausgang:** offen (Raster unten, entschieden).
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
+
+| Operation | fehlender oder leerer Wert | unbekannter oder fremder Wert | `HEAD` | Abbruch | Herunterfahren | Wiederholung |
+|---|---|---|---|---|---|---|
+| Funktion rufen (Adapter) | `nil`: gemeinsame Form (`SPEC-136` Nr. 8) | `ok` falsch: gemeinsame Form (Nr. 8) | Kopfzeilen ohne Body (Nr. 8) | Kontextfehler: kein Aufruf (Nr. 9 a) | Form der Funktion, mit `Connection: close` (Nr. 8, 13 b) | je Antwort ein Aufruf (Nr. 8) |
+| Pfad zuordnen (Root) | Pfad gleich dem Root: Service des Roots (`SPEC-195` Nr. 4) | kein Service: `ok` falsch (`SPEC-136` Nr. 8) | gilt nicht: die Methode geht nicht ein | gilt nicht: ohne Kontext | wie sonst: die Funktion hat keinen Zustand | gleichzeitig sicher (Nr. 8) |
+| Fehlerobjekt schreiben (V2) | gilt nicht: das Objekt stammt aus dem Code | Fehler des Schreibers: gemeinsame Form (Nr. 8) | wie oben | gilt nicht: ohne Kontext des Requests | wie oben | `SPEC-168` Nr. 9 |
+
+| Zusatz | Entscheidung | Fänger |
+|---|---|---|
+| Modus `mock` | Form von V2 unter dem Root eines V2-Service | G5, G8 |
+| Modus `record`, `replay` | gemeinsame Form (`SPEC-136` Nr. 8) | G5 |
+| Modus `hybrid` | gilt nicht: startet mit einem V2-Service nicht (`SPEC-175` Nr. 5); für Services der Version `4.0` ist die Funktion nicht gesetzt | G5 |
+| mehrere Services verschiedener Versionen | je Pfad sein Service (`SPEC-136` Nr. 8, `SPEC-175` Nr. 6) | G6, G9 |
 
 ## 7. Closure-Notiz
 

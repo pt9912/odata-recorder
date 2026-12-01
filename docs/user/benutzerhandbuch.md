@@ -419,7 +419,7 @@ Der Body ist JSON mit `Content-Type: application/json`; die Eigenschaften des Sc
 
 ### Teilumfang
 
-Die Tabellen gelten für einen Service der Version `4.0`.
+Die Tabellen gelten für einen Service der Version `4.0`; für die Version `2.0` gilt das Kapitel `OData V2`.
 
 | Gegenstand | Unterstützt | Nicht unterstützt | Antwort darauf |
 |---|---|---|---|
@@ -503,6 +503,77 @@ Body: Eine Anfrage mit Body, für die ein Fallback möglich ist, liest der Diens
 Herunterfahren: Eine Anfrage, die auf den Upstream wartet, ist eine laufende Anfrage. Der Dienst wartet höchstens `SHUTDOWN_TIMEOUT` auf sie; danach endet sie ohne Antwort, und eine vom Upstream angenommene Änderung kann ausgeführt sein, ohne dass der Client die Antwort sieht. Setze `SHUTDOWN_TIMEOUT` über die Antwortzeit des Upstreams.
 
 Beim Start im Modus `hybrid` mit `HYBRID_FALLBACK=enabled` und `UPSTREAM_TLS_INSECURE_SKIP_VERIFY=true` schreibt der Dienst genau eine Warnung, dass die Prüfung des Zertifikats abgeschaltet ist.
+
+## OData V2
+
+Aufgabe: die Antworten eines Dienstes in OData V2 aufzeichnen, importieren und ohne diesen Dienst wiedergeben (`replay`) oder aus dem Bestand eines Workspace beantworten (`mock`).
+
+Voraussetzung: ein Upstream in OData V2, dessen `$metadata` ein EDMX-Dokument der Version `1.0` ist und der JSON liefert.
+
+### Version einstellen
+
+Setze `SERVICE_ODATA_VERSION=2.0`, oder in `SERVICES_FILE` je Service `"odata_version":"2.0"` (Abschnitt `Einstellungen`). Services der Versionen `4.0` und `2.0` laufen im selben Prozess nebeneinander, jeder mit seinem Format.
+
+Die Version liest der Dienst nicht aus einem Dokument oder einer Anfrage ab, sie ist allein die Einstellung. Passt das `$metadata` der Aufnahme nicht zu ihr, scheitert der Import mit `ODR-E6004` und legt nichts an.
+
+### Betriebsarten
+
+`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet nicht, solange ein Service die Version `2.0` hat, wie das Beispiel zeigt:
+
+Datei: [beispiele/hybrid-start-mit-version-2.txt](beispiele/hybrid-start-mit-version-2.txt)
+```
+$ docker run --rm -e MODE=hybrid -e SERVICE_ODATA_VERSION=2.0 odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 MODE: Modus hybrid für Version 2.0 nicht unterstützt
+--- Ausgangswert
+1
+```
+
+### Aufzeichnen und importieren
+
+Den Weg zeigt der Abschnitt `Rundlauf: aufzeichnen, importieren, abspielen`. Für OData V2 gilt dazu:
+
+- Fordere beim Aufzeichnen JSON an, mit dem Header `Accept: application/json` oder mit `$format=json`.
+- Eine Antwort im Format Atom (`application/atom+xml`) erhält dein Client unverändert, der Dienst speichert ihren Body aber nicht: Auf der Fehlerausgabe steht eine Meldung mit `ODR-E2401`, die Session endet beim Beenden mit dem `status` `incomplete`, beim Abspielen ist die Antwort `ODR-E5008`, und der Import überspringt den Austausch mit dem Grund `capture`.
+- Eine Anfrage mit `$inlinecount` liest der Import nicht. Zeichne eine Collection ohne diese Option auf; für ihre Abdeckung gelten die Regeln des Abschnitts `Lesen und Abdeckung`.
+
+### Antworten im Modus mock
+
+Der Mock antwortet in JSON in der Hülle `d`, mit den Kopfzeilen `Content-Type: application/json;charset=utf-8` und `DataServiceVersion: 2.0`:
+
+| Anfrage | Antwort |
+|---|---|
+| Collection | `{"d":{"results":[…]}}`, mit `$inlinecount=allpages` davor `"__count":"<n>"`, die Gesamtzahl ohne `$top` und `$skip` als Text |
+| leeres Ergebnis | `{"d":{"results":[]}}`, mit `$inlinecount=allpages` `{"d":{"__count":"<n>","results":[]}}` |
+| Entity | `{"d":{…}}` |
+| `/$count` | die Zahl als `text/plain;charset=utf-8`, mit `DataServiceVersion: 2.0` |
+| `$metadata` | das aufgezeichnete Dokument als `application/xml`, mit `DataServiceVersion: 2.0` |
+
+Jede Entity trägt `__metadata` mit `uri` und `type` und danach die Eigenschaften in der Reihenfolge des Dokuments. Unterstützt sind `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Guid` und `Edm.DateTime`. `Edm.Int64` und `Edm.Decimal` stehen als Text, ein Zeitpunkt als `\/Date(<ms>)\/`, `<ms>` die Millisekunden seit dem 1. Januar 1970. Ein Wert von `Edm.DateTime` hat keine Zeitzone; der Mock liest und schreibt ihn als UTC. Eigenschaften anderer Typen, etwa `Edm.Double`, liefert der Mock nicht aus.
+
+Ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` steht in der URL mit seinem Präfix, `guid'…'` oder `datetime'…'`, der Zeitpunkt ohne Zone und ohne `Z`. Hinter einem Schlüssel vom Typ `Edm.Int64` darf `L` stehen, hinter `Edm.Decimal` `M`, auch klein.
+
+In `__metadata.uri` steht ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` ohne Präfix, ein Zeitpunkt mit `Z`. Eine Anfrage auf diese Adresse ist `400` mit `ODR-E6005`: Bilde die URL eines solchen Schlüssels selbst in der Schreibweise oben.
+
+Für eine Abfrage auf eine Collection oder `/$count` gelten die Abdeckung und `STRICT_COVERAGE` wie im Abschnitt `Lesen und Abdeckung`. `ETAG_ENABLED` hat für einen Service der Version `2.0` keine Wirkung.
+
+Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/atom+xml` verlangt, erhält JSON. Die Kopfzeilen `DataServiceVersion`, `MaxDataServiceVersion`, `MinDataServiceVersion` und `OData-Version` der Anfrage ändern an der Antwort nichts.
+
+### Umfang im Modus mock
+
+| Gegenstand | Unterstützt | Außerhalb, `ODR-E6006` (HTTP 501) |
+|---|---|---|
+| Methoden | `GET` und `HEAD` | `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` und andere; der Mock liest den Body nicht und ändert nichts |
+| Ressourcen | `$metadata`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
+| Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;` | `$expand`, `$skiptoken`, `$callback`, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
+| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften und Literale | Rechen-Operatoren, Funktionen wie `substringof`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
+
+Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument nicht als Entity-Set führt, auch der eines Funktionsimports, ist `ODR-E6008` (404).
+
+### Fehlerantworten
+
+Eine Fehlerantwort trägt auch bei einem Service der Version `2.0` das Objekt mit `code`, `message` und `target` als `application/json`, nicht die Fehlerform von OData V2, und keine Kopfzeile `DataServiceVersion`.
 
 ## Admin-Schnittstelle
 

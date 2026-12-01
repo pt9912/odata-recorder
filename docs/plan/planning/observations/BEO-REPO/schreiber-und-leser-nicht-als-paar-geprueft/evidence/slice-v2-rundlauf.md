@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** Der Schreiber von V2 schreibt in `__metadata.uri` Schlüssel vom Typ `Edm.Guid` und `Edm.DateTime` ohne Präfix, der URL-Leser von V2 verlangt es; ein `GET` auf die eigene Adresse ist `400` mit `ODR-E6005`. Beide Seiten waren je für sich getestet, die Gleichheit stand in der Spezifikation unter *Ungeprüft*. Gefunden im Rundlauf am Binary, vom Architect als Produktfehler entschieden, nicht behoben (`slice-v2-adresse-schluessel`). Beleg: Plan §6; `TestV2AdresseOhnePraefix`.

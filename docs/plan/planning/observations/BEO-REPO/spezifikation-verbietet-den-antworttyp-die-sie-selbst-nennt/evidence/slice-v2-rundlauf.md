@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** `SPEC-170` und `SPEC-175` sagten, ein Austausch im Format Atom bleibe aufgezeichnet und abspielbar; die Typregel der Aufzeichnung (`SPEC-118` Nr. 3) führt `application/atom+xml` als unbekannt, der Body wird verworfen, das Replay ergibt `ODR-E5008`. Gefunden vom Planner beim Start, vom Architect vor dem Code berichtigt: das Verhalten gilt (`LH-FA-14`). Beleg: Plan §6, *Atom-Austausch*.

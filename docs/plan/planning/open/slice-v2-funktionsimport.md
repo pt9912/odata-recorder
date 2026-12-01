@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-174` *Begriff*, Nr. 7 und 8 · `LH-RB-01.a` (die Ausnahme vom `501`) · `SPEC-170` Nr. 3 (ein Funktionsimport ist dem URL-Leser ein Set-Name, unverändert) und Einleitung (Ports und Domain-Modell, §6) · `SPEC-171` Nr. 4 und 8 · `SPEC-125` Nr. 11 (Sicht auf das Modell) · `SPEC-195`, `SPEC-196` Nr. 2 (Prüfung des Sets im Modell) · `SPEC-199` (Bedingung der Codes) · `LH-FA-17.a` (keine Vermischung von V2 und V4).
+**Berührte Spec-Stellen:** `SPEC-174` *Begriff*, Nr. 7 und 8 · `LH-RB-01.a` (die Ausnahme vom `501`) · `SPEC-170` Nr. 3 (ein Funktionsimport ist dem URL-Leser ein Set-Name, unverändert) und Einleitung (Ports und Domain-Modell, unverändert) · `SPEC-171` Nr. 4 und 9 · `SPEC-125` (Typ des Berichts) · `SPEC-196` Nr. 2 (Prüfung des Sets im Modell) · `SPEC-022`, `SPEC-199` (Bedingung der Codes) · `LH-FA-17.a` (keine Vermischung von V2 und V4).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -37,16 +37,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Entscheidung** (Nr. 51 der [offenen Entscheidungen](../offene-entscheidungen.md), 2026-12-01): beheben, nicht als Grenze führen. Getroffen hat sie der Orchestrator nach seiner Empfehlung in Anwendung der Genehmigung des Users („deine Empfehlungen sind genehmigt“) und dem User gemeldet.
 
-**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt der Zweig von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) als *Stand* von `SPEC-174` Nr. 7): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze und der Handbuch-Satz liegen im Zweig des Gebers und kommen mit dessen Merge nach `main`.
+**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt `SPEC-174` Nr. 7 als *Stand*, geliefert mit [slice-v2-rundlauf](../done/slice-v2-rundlauf.md)): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze stehen in der Spezifikation, der Handbuch-Satz im Kapitel zu V2.
 
-**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §6 *Funktionsimport gegen `LH-FA-17` Negative* nennt die Umsetzung als eigenen Slice):
+**Übernimmt** (Geber [slice-v2-rundlauf](../done/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §6 *Funktionsimport gegen `LH-FA-17` Negative* nennt die Umsetzung als eigenen Slice):
 
-1. Der Kompatibilitätsfehler für den Funktionsimport in `csdlv2`, Modell und Mock-Dienst; auf welchem Weg die Namen den Dienst erreichen, entscheidet der Architect (§6).
+1. Der Kompatibilitätsfehler für den Funktionsimport in `csdlv2` und Mock-Dienst; die Namen erreichen den Dienst über den Validierungsbericht (`SPEC-171` Nr. 9, `SPEC-174` Nr. 7; §6, entschieden), das Domain-Modell der Sicht bleibt.
 2. Das akzeptierte Negativ *Funktionsimport eines V2-Dienstes im Mock* seiner Zusatztabelle: der Referenzdienst V2 führt künftig einen Funktionsimport, und der Rundlauf belegt die Antwort.
-3. In der Spezifikation: der *Stand* in `SPEC-174` Nr. 7, der Funktionsimport in der Aufzählung unter *Begriff* („Keinen Kompatibilitätsfehler ergeben …“) und die „Ausnahme vom `501`“ in `LH-RB-01.a` entfallen.
+3. In der Spezifikation: die *Stand*-Sätze in `SPEC-174` Nr. 7 und `SPEC-171` Nr. 9 und die befristete „Ausnahme vom `501`“ in `LH-RB-01.a` entfallen (den Vertrag selbst und die Aufzählung unter *Begriff* hat der Architect vor dem Code geschrieben).
 4. Der Handbuch-Satz, ein Funktionsimport sei `ODR-E6008` (`404`).
 
-**Nachzug beim Merge** (Integrationsschritt): die Zeile in §6 von `slice-v2-rundlauf` steht dort mit Ausgang *offen*; er erhält den Ausgang *entschieden* (Nr. 51) mit diesem Slice.
+**Herkunft in §6 des Gebers:** die Zeilen zum Funktionsimport in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) tragen den Ausgang *eingetreten* mit diesem Slice (Nr. 51).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -95,11 +95,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/spezifikation.md` | update | Architect: Weg der Namen, Code, Randformen; die Stellen nach §1 Punkt 3 (`LH-FA-17`) |
-| `src/hexagon/model/service_model.go` | update, soweit der Architect das Modell als Weg wählt | Namen der Funktionsimporte in der Sicht auf das Modell (`LH-FA-17`) |
-| `src/adapters/driven/odata/csdlv2/` (`elemente.go`, `aufloesen.go`, `dokument.go`) | update | Namen lesen, Fund `konstrukt` bleibt (`LH-FA-17`) |
-| `src/hexagon/services/mock/lesen.go` | update | ein Name, der Funktionsimport ist, ergibt den Kompatibilitätsfehler statt `ODR-E6008`, ohne Verzweigung nach der Version (`SPEC-175` Nr. 3) |
-| Tests der berührten Pakete, Fälle des Lesers unter `src/hexagon/ports/outbound/outboundtest/` | neu / update | Happy, Boundary, Negative (`LH-FA-17` Negative); Version `4.0` unverändert |
+| `spec/spezifikation.md` | update | der Vertrag steht (Architect); der Implementer entfernt die *Stand*-Sätze nach §1 Punkt 3 (`LH-FA-17`) |
+| `src/hexagon/model/metadaten.go` | update | Feld `Funktionsimporte` am Validierungsbericht (`SPEC-171` Nr. 9); `service_model.go` und die Ports bleiben |
+| `src/adapters/driven/odata/csdlv2/` (`elemente.go`, `dokument.go`, `aufloesen.go`) | update | Namen sammeln, Fund `konstrukt` bleibt (`LH-FA-17`) |
+| `src/hexagon/services/mock/lesen.go`, `schreiben.go` | update | `ladeModell` gibt den Bericht weiter (in `schreiben.go` verworfen); ein Funktionsimport ergibt `ODR-E6001` statt `ODR-E6008`, ohne Verzweigung nach der Version (`SPEC-175` Nr. 3) |
+| `csdlv2/funktionsimport_test.go`, `csdl/funktionsimport_test.go`, `services/mock/funktionsimport_test.go`, `services/mock/fakes_test.go` | neu / update | Zeilen Z1 bis Z8; der Fake des Metadatenlesers trägt den Bericht |
 | `tests/integration/v2_referenzdienst_test.go`, `v2_rundlauf_test.go` | update | Funktionsimport im `$metadata` des Referenzdienstes, Fall am Binary |
 | `docs/user/benutzerhandbuch.md` | update | Satz zum Funktionsimport; zählt nicht in die Größenmarke (`SPEC-128` Nr. 3 m) |
 
@@ -112,20 +112,52 @@ Aussagen-Berührung steht hier gar nicht.
 - `docs/user/benutzerhandbuch.md` (im Zweig): der Satz zu den Antworten mit anderem Code;
 - unter `harness/vertraege/` und `tests/e2e/`: kein Treffer zum Funktionsimport.
 
-Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht hier vor dem ersten Code-Commit (§4).
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01).
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| Z1 | Der V2-Leser führt den Namen jedes `FunctionImport` im Container in der Folge des Dokuments, in jedem der drei Namensräume von CSDL, mit und ohne `m:HttpMethod` | `csdlv2/funktionsimport_test.go`, Schleife über die drei Namensräume, je mehrere Elemente vor und hinter einem `EntitySet` | nur der erste Name; nur ein Namensraum | andere |
+| Z2 | Nicht geführt: ohne Namen, mit leerem Namen, Element eines fremden Namensraums, `FunctionImport` außerhalb des Containers (Kind von `Schema`, `EntityType`, `EntitySet`), andere Kinder des Containers; ohne Element ist das Feld leer | `csdlv2/funktionsimport_test.go`, Fall je Element der Menge | jedes Element mit diesem lokalen Namen wird geführt | andere |
+| Z3 | Gültigkeit, Modell und Funde bleiben: ohne Namen, doppelt und gleich einem Entity-Set bleibt das Dokument lesbar, je Vorkommen ein Fund `konstrukt` | `csdlv2/funktionsimport_test.go`; die Fälle des Bestands unter `outboundtest/` unverändert | fehlender Name wird `struktur`; der Fund entfällt | andere |
+| Z4 | Der Leser der Version `4.0` füllt das Feld nie | `csdl/funktionsimport_test.go`: Dokument mit `FunctionImport` und `ActionImport` | der V4-Leser füllt das Feld | andere |
+| Z5 | Mock: `GET` und `HEAD` auf `/Name`, `/Name(1)`, `/Name/$count`, mit eigenem Parameter und mit `$top`, sind `ODR-E6001` (501); weder Coverage noch Entities werden gelesen, der Zustand bleibt | `services/mock/funktionsimport_test.go`, Schleife über Methode und Form; die Fakes zählen | Prüfung nur in einer der drei Arten; Prüfung hinter der Coverage; `ODR-E6008` | andere |
+| Z6 | Ein Name, der weder Set noch Funktionsimport ist, auch in anderer Schreibweise, bleibt `ODR-E6008` | ebenda | jeder Fehlschlag wird `ODR-E6001`; Vergleich ohne Schreibweise | andere |
+| Z7 | Ein Entity-Set gleichen Namens geht vor | ebenda | Funktionsimport wird zuerst geprüft | andere |
+| Z8 | Rang wie beim unbekannten Set: Fehler der URL, der Methode, des Workspace und der Metadaten gehen vor; ein leeres Feld (Version `4.0`) lässt `ODR-E6008` | ebenda | die Prüfung rückt vor das Laden des Modells | andere |
+| Z9 | Am Binary: der Referenzdienst V2 führt einen Funktionsimport mit `m:HttpMethod`; `GET` und `HEAD` in den Formen von Z5 sind `501` `ODR-E6001`, `/Name()` ist `501` `ODR-E6006`, ein unbekannter Name `404` `ODR-E6008`, der Zustand bleibt | `tests/integration/v2_rundlauf_test.go`; `TestV2UnbekanntesSet` nimmt einen anderen Namen als den des Funktionsimports (heute `TopProducts`) | der V2-Leser führt keine Namen | andere |
+| N1 | Akzeptiertes Negativ: ein Funktionsimport eines Service der Version `4.0` mit Parametern bleibt `404` `ODR-E6008`. Grund: die Welle ändert das Verhalten von `4.0` nicht (§6, offene Frage). Maß: 1 von 2 Versionen | Z4, Z8 halten den Zustand fest | keine | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
-**Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md), vor [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md). Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 und `spec/spezifikation.md`, und dieser Slice und das Fehlerobjekt beide `src/hexagon/services/mock/`; nicht zwei zugleich in getrennten Zweigen. Der Code beginnt, wenn der Vorgänger in `done/` und gemergt ist; die Arbeit des Architect darf davor laufen. Der Fix der Adresse geht vor, weil sein Vertrag entschieden ist; dieser folgt vor dem Fehlerobjekt, weil er ein nicht erfülltes Kriterium schließt und das Fehlerobjekt seinen Fall dann in seiner Menge hat. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
+**Reihenfolge:** nach [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md), vor [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md). Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 und `spec/spezifikation.md`, und dieser Slice und das Fehlerobjekt beide `src/hexagon/services/mock/`; nicht zwei zugleich in getrennten Zweigen. Der Code beginnt, wenn der Vorgänger in `done/` und gemergt ist; die Arbeit des Architect darf davor laufen. Der Fix der Adresse geht vor, weil sein Vertrag entschieden ist; dieser folgt vor dem Fehlerobjekt, weil er ein nicht erfülltes Kriterium schließt und das Fehlerobjekt seinen Fall dann in seiner Menge hat. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 
-**Weitere gemeinsame Dateien** (der Planner prüft beim Start): `src/hexagon/model/service_model.go` mit [slice-expand-bausteine](slice-expand-bausteine.md), `src/hexagon/services/mock/` mit [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-batch-changesets](slice-batch-changesets.md).
+**Weitere gemeinsame Dateien** (der Planner prüft beim Start): `src/hexagon/services/mock/` mit [slice-expand-ausfuehrung](slice-expand-ausfuehrung.md) und [slice-batch-changesets](slice-batch-changesets.md).
 
-**Vor dem ersten Code-Commit:** die Entscheidung des Architect zum Weg der Namen (mit der Frage zu [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md), §6), der Vertrag samt Raster und Tabelle (`AGENTS.md` §3.12, §3.15, §3.16), dann die Größenmarke samt Block (Planner, `SPEC-128` Nr. 1). Die Marke fehlt bis dahin mit Absicht.
+**Vor dem ersten Code-Commit:** Weg der Namen, Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
+
+**Größenmarke** (Teil des Architect):
+
+```groessenmarke
+pfad: src/hexagon/model/metadaten.go
+pfad: src/adapters/driven/odata/csdlv2/elemente.go
+pfad: src/adapters/driven/odata/csdlv2/dokument.go
+pfad: src/adapters/driven/odata/csdlv2/aufloesen.go
+pfad: src/adapters/driven/odata/csdlv2/funktionsimport_test.go
+pfad: src/adapters/driven/odata/csdl/funktionsimport_test.go
+pfad: src/hexagon/services/mock/lesen.go
+pfad: src/hexagon/services/mock/schreiben.go
+pfad: src/hexagon/services/mock/funktionsimport_test.go
+pfad: src/hexagon/services/mock/fakes_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+produktcode: 50
+fakes: 0
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -147,14 +179,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Weg der Namen und das Domain-Modell:** [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) sagt, die Ports und das Domain-Modell blieben, wie sie sind, und nennt Funktionsimporte als nicht im Umfang; `SPEC-170` (Einleitung) und `welle-odata-v2` §1 sagen dasselbe zum Modell. Namen im Modell sind ein neues Element dafür. Weg (a): das Modell führt die Namen (Rahmen der Entscheidung zu Nr. 51); eine `Accepted`-ADR wird nicht überschrieben, ob eine Folge-ADR nötig ist, ist zu entscheiden. Weg (b), vom Planner am Code gelesen: `ParseMetadata` liefert den Namen schon im Validierungsbericht (Fund `konstrukt` mit Ort `<Container>/<Name>`), ohne Änderung an Port und Modell; der V4-Leser meldet `FunctionImport` aber ebenso, und der Dienst verzweigt nie nach der Version (`SPEC-175` Nr. 3) — **Ausgang:** offen; Adresse: Architect, vor dem Code.
-- **Code der Antwort:** **Vorschlag** des Planners: `ODR-E6001`, weil erst gegen das Modell entscheidbar (`SPEC-174` *Begriff* und Nr. 8); `ODR-E6006` verlangte eine neue Ursache — **Ausgang:** offen; Adresse: Architect.
-- **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit. Operationen: Metadaten lesen, Name auflösen (`GET`, `HEAD`), Fehler zählen und Span. Argumentarten: `FunctionImport` ohne, mit leerem oder ungültigem Namen; derselbe Name zweimal; Name gleich dem eines Entity-Sets; `m:HttpMethod` `POST` bei `GET`; `/Name`, `/Name()`, `/Name(1)`, `/Name/$count`, mit eigenen Parametern, mit Systemoptionen; andere Schreibweise des Namens; Rang gegen fehlenden Workspace, fehlende oder ungültige Metadaten und Coverage; Abbruch, Wiederholung, mehrere Services — **Ausgang:** offen; Adresse: Architect.
-- **`/Name()` und eigene Parameter:** was der URL-Leser mit leeren Klammern an einem Funktionsimport tut, hat der Planner nicht geprüft; endet er vor dem Modell mit `400`, bleibt das Kriterium für diese Form unerfüllt — **Ausgang:** offen; Adresse: Architect (Raster).
-- **Funktionsimport an Version `4.0`** (an Spezifikation und Code gelesen, nicht gemessen): `LH-RB-01.a` sagt, alles außerhalb liefere `501`; ein Funktionsimport als erstes Segment ist am Mock der Version `4.0` nach dem Code dieselbe Suche eines Sets, also `404`. Dieser Slice ändert das nicht. Ist es eine Lücke, nimmt der Planner sie als Frage in die [offenen Entscheidungen](../offene-entscheidungen.md) auf — **Ausgang:** offen; Adresse: Architect.
+- **Weg der Namen und das Domain-Modell:** [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) sagt, die Ports und das Domain-Modell blieben, wie sie sind, und nennt Funktionsimporte als nicht im Umfang; `SPEC-170` (Einleitung) und `welle-odata-v2` §1 sagen dasselbe zum Modell. Namen im Modell sind ein neues Element dafür. Weg (a): das Modell führt die Namen (Rahmen der Entscheidung zu Nr. 51); eine `Accepted`-ADR wird nicht überschrieben, ob eine Folge-ADR nötig ist, ist zu entscheiden. Weg (b), vom Planner am Code gelesen: `ParseMetadata` liefert den Namen schon im Validierungsbericht (Fund `konstrukt` mit Ort `<Container>/<Name>`), ohne Änderung an Port und Modell; der V4-Leser meldet `FunctionImport` aber ebenso, und der Dienst verzweigt nie nach der Version (`SPEC-175` Nr. 3). **Entschieden** (Architect, 2026-12-01): ein eigenes Feld `Funktionsimporte` am Validierungsbericht, das allein der V2-Leser füllt (`SPEC-171` Nr. 9). **Keine Folge-ADR:** die Entscheidung gilt unverändert; Ports (Signaturen) und Domain-Modell (`SPEC-002`) bleiben, der Funktionsimport liegt außerhalb des Umfangs und erscheint, wie dort angenommen, als Fund oder Kompatibilitätsfehler, und der Re-Evaluierungs-Trigger (neues Element des Domain-Modells für ein Konstrukt im Umfang) greift nicht. Weg (a) verworfen: neues Element des Modells ohne Not. Weg (b) verworfen: er änderte den V4-Service — **Ausgang:** offen (der Reviewer liest den Diff gegen die ADR).
+- **Code der Antwort:** entschieden `ODR-E6001` (`SPEC-174` Nr. 7): erst gegen das Modell entscheidbar, keine neue Ursache — **Ausgang:** offen (Z5).
+- **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit. Operationen: Metadaten lesen, Name auflösen (`GET`, `HEAD`), Fehler zählen und Span. Argumentarten: `FunctionImport` ohne, mit leerem oder ungültigem Namen; derselbe Name zweimal; Name gleich dem eines Entity-Sets; `m:HttpMethod` `POST` bei `GET`; `/Name`, `/Name()`, `/Name(1)`, `/Name/$count`, mit eigenen Parametern, mit Systemoptionen; andere Schreibweise des Namens; Rang gegen fehlenden Workspace, fehlende oder ungültige Metadaten und Coverage; Abbruch, Wiederholung, mehrere Services — **Ausgang:** offen (Raster unten, entschieden; Fänger Z1 bis Z9).
+- **`/Name()` und eigene Parameter:** am Code gelesen (Architect, 2026-12-01): `/Name()` endet im URL-Leser als Kompatibilitätsfehler (`ODR-E6006`, `501`, nie `400`; `SPEC-161` Nr. 4), eigene Parameter ohne `$` hält er in `Sonstige` fest (`SPEC-173` Nr. 4) und die Suche des Sets wird erreicht. Kein Eingriff in `urlparserv2` — **Ausgang:** offen (Z9).
+- **Funktionsimport an Version `4.0`** (an Spezifikation und Code gelesen, nicht gemessen): `LH-RB-01.a` sagt, alles außerhalb liefere `501`; ein Funktionsimport als erstes Segment ist am Mock der Version `4.0` nach dem Code dieselbe Suche eines Sets, also `404`. Dieser Slice ändert das nicht. Gelesen (Architect, 2026-12-01): `/Name()`, die Aufrufform eines Funktionsimports von `4.0` ohne Parameter, ist schon `501` (`ODR-E6001`, `SPEC-161` Nr. 4); allein der Aufruf mit Parametern in der Klammer und der ohne Klammer sind `404`. **Frage an den User**, nicht blockierend: soll das auch für `4.0` ein `501` werden? **Empfehlung:** nein, nicht in dieser Welle (sie ändert `4.0` nicht, die Antwort ist ausdrücklich und erscheint nicht als unterstützt); wer es will, lässt den V4-Leser dasselbe Feld füllen, ein eigener kleiner Slice — **Ausgang:** offen; Adresse: der User ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 54).
 - **`upsert` ist ein Funktionsimport:** die Abweisung darf die Ausführung von `POST` auf `upsert` nicht vorwegnehmen; die Sendungen stehen in [slice-v2-upsert](slice-v2-upsert.md) und [slice-v2-mutationen](slice-v2-mutationen.md) (jeweils §1 und DoD) — **Ausgang:** offen.
 - **Referenzdienst und Rundlauf ziehen mit:** ein Funktionsimport im `$metadata` ändert die Bytes des Dokuments und den Bericht des Imports, die der Rundlauf prüft (`BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit`) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die den Funktionsimport als unbekanntes Set oder als Ausnahme führt, zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` bleibt als Zeitdokument stehen — **Ausgang:** offen.
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
+
+| Operation | fehlender oder leerer Wert | unbekannter oder fremder Wert | Doppelt oder gleich einem Set | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| Metadaten lesen (V2) | ohne `Name`, leer: nicht geführt, lesbar (`SPEC-171` Nr. 9) | fremder Namensraum, außerhalb des Containers: nicht geführt (`SPEC-171` Nr. 9); ungültige Form des Namens: geführt, trifft keine URL (`SPEC-161` Nr. 4) | geführt wie im Dokument (`SPEC-171` Nr. 9) | `SPEC-171` Nr. 1 | `SPEC-171` Nr. 1 |
+| Metadaten lesen (V4) | gilt nicht: das Feld bleibt leer (`SPEC-171` Nr. 9) | ebenso | ebenso | `SPEC-125` Nr. 1, unverändert | `SPEC-125` Nr. 14 |
+| Name auflösen (`GET`, `HEAD`) | `/Name()`: `SPEC-174` Nr. 7 | andere Schreibweise: `ODR-E6008` (`SPEC-196` Nr. 2); andere Methode: `SPEC-174` Nr. 3; `m:HttpMethod` ohne Wirkung (Nr. 7) | das Set geht vor (`SPEC-174` Nr. 7) | Kontext wie `SPEC-195` Nr. 10 | `SPEC-195` Nr. 12; je Service sein Dokument (`SPEC-175` Nr. 6) |
+| Fehler zählen und Span | gilt nicht: kein neuer Wert | Span behält den Platzhalter (`SPEC-290` Nr. 4 a) | gilt nicht | `SPEC-109` Nr. 6 | gilt nicht: je Request wie jeder Fehler |
+
+| Zusatz | Entscheidung | Fänger |
+|---|---|---|
+| Rang gegen URL, Methode, Workspace, Metadaten, Coverage | Stelle der Suche des Sets (`SPEC-196` Nr. 2) | Z5, Z8 |
+| ungültige Option neben dem Funktionsimport (`$expand`, `$top=x`) | der URL-Leser geht vor (`SPEC-174` Nr. 4) | Z8 |
+| Modus | allein `mock`; `record` und `replay` kennen den Fall nicht (`SPEC-170` Nr. 6), `hybrid` startet nicht (`SPEC-175` Nr. 5) | Z9 für `mock` |
 
 ## 7. Closure-Notiz
 

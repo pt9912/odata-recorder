@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des Verhaltens** (`grep` nach `HTTP/1.0`, `ProtoMinor`, `ProtoAtLeast` unter `tests/`, `src/`, `tools/`, `harness/`, `docs/user/`; Planner, `main` `cf860a2c`): kein Test und kein Vertrag führt eine Nachricht unter 1.1 am HTTP-Eingang oder am Upstream-Client. Die Treffer im Paket `batchcodec` betreffen Teile eines `$batch`, nicht die Verbindung; `src/adapters/driven/httpupstream/client.go` setzt allein die Version der gesendeten Anfrage.
 
-**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, beim Start erneut geprüft, 2026-12-01, `main` `26e7d8a0`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändert das Handbuch, die Spezifikation und eigene Testdateien unter `tests/integration/` und `src/bootstrap/`; keine gemeinsame Quell- oder Testdatei mit dem Block aus §4. Handbuch und Spezifikation überschneiden sich allein textuell. Die Gate-Kette ändert dieser Slice nicht.
+**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, beim Start erneut geprüft, 2026-12-01, `main` `26e7d8a0`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) ändert das Handbuch, die Spezifikation und eigene Testdateien unter `tests/integration/` und `src/bootstrap/`; keine gemeinsame Quell- oder Testdatei mit dem Block aus §4. Handbuch und Spezifikation überschneiden sich allein textuell. Die Gate-Kette ändert dieser Slice nicht.
 
 **Zusage · Fänger** (Architect; Testnamen setzt der Implementer, die Datei je Paket ist `protokollversion_test.go`). *Mengen* (`AGENTS.md` §3.17): Versionen {0.0, 0.9, 1.0} gegen {1.1, 1.2, 2.0}; Richtungen {Anfrage, Antwort} je unter und ab 1.1; Formen der Antwort unter 1.1 aus den Zeilen 1 bis 3.
 
@@ -173,7 +173,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. **Eingetreten** (2026-12-01, `main` `2332133c`): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) und [slice-v2-faenger](../done/slice-v2-faenger.md) sind gemergt, daneben läuft allein [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md). Worktree `/Development/odata-recorder-wt-http10`, Zweig `slice-redaction-http10`.
+**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. **Eingetreten** (2026-12-01, `main` `2332133c`): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) und [slice-v2-faenger](../done/slice-v2-faenger.md) sind gemergt, daneben läuft allein [slice-v2-rundlauf](../done/slice-v2-rundlauf.md). Worktree `/Development/odata-recorder-wt-http10`, Zweig `slice-redaction-http10`.
 
 **Priorität:** vor jedem noch nicht gestarteten Slice der V2-Wellen. Der Slice liegt vor `Accepted` des Lastenhefts in `done/` (Release-Bedingung, [Roadmap](../in-progress/roadmap.md) Zeile M7), weil `LH-QA-04` und `LH-FA-14` für diese Form sonst nicht erfüllt sind. Er ändert die Gate-Kette nicht. Der Architect kann seinen Teil vor dem freien Platz liefern.
 
