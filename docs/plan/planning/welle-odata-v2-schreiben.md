@@ -31,7 +31,7 @@ Ein Connector, der über OData V2 schreibt, lässt sich gegen den Recorder prüf
 - `record` leitet `x-http-method` an den Upstream weiter. Der Header steht nicht in der Vorgabe von `MATCH_VARY_HEADERS`: ein getunneltes `MERGE` und ein anderes `POST` mit gleicher Adresse und gleichem Body haben im Replay denselben Match-Key (`SPEC-116` Nr. 5).
 - Der Upstream-Fallback im Modus `hybrid` entfernt `x-http-method` (`SPEC-284` Nr. 8 c); `hybrid` für Version `2.0` gibt es nicht (`SPEC-110` Nr. 17).
 - Ein Body vom Typ `multipart/mixed` (`$batch`) wird nicht gespeichert; der Austausch ist nicht abspielbar, auch ein lesender Batch (`SPEC-118`).
-- Das V2-Fehlerobjekt (`error.message.value`) wird nie geliefert; der Adapter schreibt in jeder Version das gemeinsame Objekt (Nr. 43 der offenen Entscheidungen).
+- Das V2-Fehlerobjekt (`error.message.value`) wird heute nie geliefert; der Adapter schreibt in jeder Version das gemeinsame Objekt. Die Lieferung führt [slice-v2-fehlerobjekt](open/slice-v2-fehlerobjekt.md).
 - Die Vorgabe von `REDACT_JSON_PATHS` ersetzt `password` in aufgezeichneten JSON-Bodies; im Modus `mock` speichert der Schreibpfad Werte unverändert im Entity-State und in Snapshots (entschieden, `LH-FA-14.a`).
 
 Eine Welle, weil der Closure-Trigger die Schreiboperationen zusammen an einem Bestand beobachtet (schreiben, zurücklesen, zurücksetzen, aufzeichnen und abspielen); keine DoD eines einzelnen Slice trägt das.
@@ -85,7 +85,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links der Tabelle nennen es. Marken und Betriebsregeln setzt der Planner beim Start (`SPEC-128`). Die Zahl in Klammern ist die vorgeschlagene Reihenfolge.
 
-**Bedingter Slice, noch nicht angelegt:** das Fehlerobjekt in der V2-Form (`error.code`, `error.message.lang` und `value`). Antwortet der User auf Nr. 43 der offenen Entscheidungen mit *nachliefern*, legt der Planner den Slice an und ordnet ihn in diese Welle vor `slice-v2-mutationen` ein. **Empfehlung** des Planners: nachliefern; mit dem Schreiben liest ein V2-Client den Grund eines abgewiesenen Schreibzugriffs in `error.message.value`, und `LH-FA-07` Negative verlangt eine passende OData-Fehlerantwort.
+**Fehlerobjekt in der V2-Form, nicht in dieser Welle:** der User hat Nr. 43 der offenen Entscheidungen am 2026-12-01 mit *nachliefern* beantwortet. Der Träger ist [slice-v2-fehlerobjekt](open/slice-v2-fehlerobjekt.md) in [welle-odata-v2](welle-odata-v2.md), nicht in dieser Welle: dort ist die Form zugesagt, und er ist so vor jedem Slice dieser Welle, der den Trigger der Welle braucht. Mit dem Schreiben liest ein V2-Client den Grund eines abgewiesenen Schreibzugriffs in `error.message.value` (`LH-FA-07` Negative).
 
 **Pflicht Handbuch:** Jeder Slice, dessen Ergebnis ein Anwender am Binary sieht, trägt in seiner DoD den Punkt zum Handbuch (Ist-Zustand, wo die Beispiel-Datei das Verhalten ausdrückt als gebundenes Beispiel, sonst Prosa und Tabelle unter der Ausnahme von `SPEC-200` Nr. 1); der Leser ohne Verhalten am Binary nicht.
 
@@ -97,6 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Blockiert: keine Welle.
 - Wird blockiert von: [welle-odata-v2](welle-odata-v2.md) (Trigger) und, je Slice, [welle-odata-v2-iam](welle-odata-v2-iam.md) (`slice-v2-datetimeoffset` für den Leser der Bodies; `slice-v2-expand-bausteine` und damit `slice-expand-bausteine` aus [welle-expand-batch](welle-expand-batch.md) für die Verknüpfungen).
 - Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-links` → `slice-v2-upsert` → `slice-v2-mutationen` → `slice-v2-schreib-eingabe`; `slice-v2-schreib-replay` steht in keiner Reihenfolge zu ihnen.
+- Vorgänger [slice-v2-fehlerobjekt](open/slice-v2-fehlerobjekt.md): kein eigener Eintrag im Trigger je Slice. Er liegt in [welle-odata-v2](welle-odata-v2.md), deren `done/` der Trigger dieser Welle verlangt; die einzige Ausnahme davon, `slice-v2-schreib-replay`, ändert keine Fehlerantwort des Mock.
 - Gemeinsame Dateien: `urlparserv2`, `jsoncodecv2`, Mock-Dienst, Referenzdienst V2 und Kapitel zu V2 ändern auch Slices von [welle-odata-v2-iam](welle-odata-v2-iam.md); zwei davon laufen nicht zugleich in getrennten Zweigen, ohne dass der Planner die Kollision beim Start prüft.
 - **Spec-Kennungen:** der Architect ändert die vorhandenen Verträge (`SPEC-116`, `SPEC-170` bis `SPEC-175`, `SPEC-180`, `SPEC-192` bis `SPEC-195`, `SPEC-280`). Braucht er eine neue Kennung, vergibt der Planner vorher den Bereich ([Übergangsregeln](README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 6).
 - **Lastenheft:** keine Änderung. Am Wortlaut geprüft:
