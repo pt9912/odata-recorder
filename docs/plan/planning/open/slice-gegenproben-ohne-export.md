@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-102` (`harness/vertraege/`): *Zeitbudget* (Einleitung, Nr. 1, 6 und 7), Absatz zum Stempel, *Grenze*, *Stand*.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-gegenproben-ohne-export)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
@@ -37,6 +37,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), Folgepflicht, und [offene Entscheidungen](../offene-entscheidungen.md) Nr. 23: die Änderung am Ziel und der Nachzug in `SPEC-102`;
 - aus `BEO-REPO/soll-der-gegenproben-nicht-gehalten` (Ausgang *geplant*): derselbe Gegenstand.
+
+**Bestand beim Start** (Planner, 2026-12-01, `main` `9f8f3e29`; Quelle der Zahlen: Reihe in `SPEC-102` *Zeitbudget*):
+
+- `harness/mk/gegenproben.mk` baut die Stufe mit `-t odata-recorder:gegenproben`; `SPEC-102` führt im *Stand*, dass Änderung und Einzelregeln ausstehen.
+- Gültige Läufe mit Export seit der Entscheidung, alle grün mit 236 Fällen, alle über 120 s, keiner gezählt (die Zählung steht bei null von drei): 143,3 s (Stand `2fba47b9`, Export 53,8 s), 157,5 s (Stand `d220b6d5`, Export 56,7 s), 146,8 s (Stand `ae848091`, Zeit des Exports nicht eingetragen). Rechnerisch ohne Export blieben aus den zwei ersten 89,5 und 100,8 s; das ist nicht gemessen und belegt nichts.
+- Der Stempel `harness/gegenproben.stempel` gleicht der Ausgabe von `gegenproben-eingabe.sh` auf diesem Stand (`3c7d4e24`): ein Aufruf ohne `GEGENPROBEN_STEMPEL` fährt nichts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -96,7 +102,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/mk/gegenproben.mk` | update | der Aufruf von `docker build` (DoD, Punkt 1) |
 | `docs/plan/planning/README.md`, [slice-worktree-parallel](slice-worktree-parallel.md), Roadmap, Register | update, Integrationsschritt | Tag-Liste und Plan-Sätze (DoD, ohne Zählung) |
 
-Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags.
+Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30, am 2026-12-01 wiederholt): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags. Die Sätze von `SPEC-102` zum „Image der Stufe `gegenproben`“ als Basis-Image der Fälle bleiben wahr und sind kein Gegenstand; die datierten Messwerte mit Export bleiben, wie sie sind.
+
+**Vor dem Code braucht es keinen eigenen Lauf des Architect** (Setzung des Planners, 2026-12-01): die Entscheidung steht in [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), samt der Probe zum Verhalten bei rotem Schritt, Aufruf und Einzelregel sind oben benannt, jede Zelle des Rasters in §6 hat ihren Ort. Der Implementer schreibt `SPEC-102` als ersten eigenen Commit und hält an, wenn er dafür etwas entscheiden müsste, das weder die ADR noch dieser Plan trägt (`AGENTS.md` §3.12); dann geht die Frage an den Architect. Der Reviewer hält den Wortlaut gegen die *Entscheidung* und die *Konsequenzen* der ADR.
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; der Implementer trägt die gesehenen Mutationen ein, `AGENTS.md` §3.10):
 
@@ -114,6 +122,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-redaction-header-query](../done/slice-redaction-header-query.md) und [slice-redaction-body-links](../done/slice-redaction-body-links.md) liegen in `done/` und sind nach `main` gemergt (die Härtung hat Vorrang), und kein anderer Slice der Gate-Kette liegt in `in-progress/` ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 7). Die Stellung zu den übrigen offenen Kettenslices legt der Start fest.
+
+**Beim Start geprüft** (Planner, 2026-12-01, `main` `9f8f3e29`):
+
+- Erfüllt: [slice-redaction-header-query](../done/slice-redaction-header-query.md) und [slice-redaction-body-links](../done/slice-redaction-body-links.md) liegen in `done/` und sind in `main`.
+- Nicht erfüllt: [slice-handbuch-mock](../in-progress/slice-handbuch-mock.md) ist ein Slice der Gate-Kette und liegt in `in-progress/`.
+
+**Abweichung, einmalig** (Planner, 2026-12-01, Auftrag des Orchestrators mit dem Kriterium *allein Textüberschneidung*; Eintrag im Drift-Log der Roadmap): Dieser Slice startet neben `slice-handbuch-mock`, entgegen dem zweiten Halbsatz oben und Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln). Die Regel bleibt, wie sie ist. Grundlage: Der Zweig dort ändert nach Diff und Arbeitsbaum vom Start `tools/gegenproben/`, `tools/pruefung/`, `SPEC-200`, die Spezifikation und Pläne, dazu laut seinem Plan Handbuch, Beispiele und Stempel; dieser Slice ändert `harness/mk/gegenproben.mk`, `SPEC-102` und seinen Plan. Keine Datei außer allenfalls `SPEC-102` (dort ein neuer Fall, hier *Zeitbudget* und Einzelregel) ist gemeinsam. Die Läufe beider Zweige liegen unter der Sperre (Nr. 1), und dieser Zweig vergibt kein Image-Tag mehr. Bedingungen: Braucht einer der beiden Slices eine Datei der Kette, die der andere ändert, außer dem Text in `SPEC-102`, wartet dieser Slice. Wer als Zweiter merged, löst `SPEC-102` auf und fährt `make docs-check`; dieser Zweig nimmt `main` vor dem Handoff auf.
+
+Die Merge-Reihenfolge bestimmt, welcher Lauf die erste Messung ohne Export ist: Merged dieser Slice zuerst, ist es der nächste Lauf eines Integrationsschritts, der die Stufe fährt; merged `slice-handbuch-mock` zuerst, exportiert dessen Lauf noch und zählt nicht.
 
 **Größe:** klein (ein Aufruf in einem Fragment, ein Vertrag). Keine Marke nach `SPEC-128` und kein Block: die Fänger sind Handläufe und Ausgaben des Laufs, nicht Tests mit Code (`SPEC-128` Nr. 2, *Geltungsgrenze*).
 
@@ -143,6 +160,8 @@ dasteht.
 - `harness/mk/gegenproben.mk` ist keine Eingabe der Prüfsumme: eine fehlerhafte Änderung am Aufruf lässt den Stempel gelten, und allein der erzwungene Lauf fährt sie (`BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand`).
 - Der erzwungene Lauf reißt unter Last die Frist je Fall; er läuft unter der Sperre der schweren Läufe (`BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts`).
 - Ein Satz, der den Export oder das Image nennt, bleibt stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
+- Der Parallellauf neben `slice-handbuch-mock` (§4, Abweichung) trifft mehr als Text: Konflikt in `SPEC-102`, ein Lauf unter Last, eine Datei der Kette in beiden Zweigen.
+- Der Plan von `slice-handbuch-mock` sagt in §4, er laufe nie zugleich mit einem anderen Kettenslice; mit diesem Start gilt der Satz nicht mehr. Er wird auf `main` nicht geändert, weil der Zweig dieselbe Datei schreibt — **Ausgang:** offen; Adresse: Planner (Integrationsschritt beim Merge von `slice-handbuch-mock`).
 
 **Randformen** (`AGENTS.md` §3.12, §3.16; alle Zellen sind entschieden, der Implementer hält an einer fehlenden an):
 
@@ -182,12 +201,14 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-11-30; beim Start neu zu lesen):
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand beim Start am 2026-12-01):
 
 - `BEO-REPO/soll-der-gegenproben-nicht-gehalten` (3×, geplant mit diesem Slice).
 - `BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts` (7×, geplant in `slice-coverage-gate`) und `BEO-REPO/gegenproben-erzeugen-die-last-selbst` (3×, geplant, geliefert): beide betreffen die Wanduhr des Laufs; dieser Slice ändert weder Fälle noch *Begrenzung*.
 - `BEO-REPO/adr-satz-und-delegierte-einzelregel-lesen-sich-verschieden` (1×, offen): die Einzelregel in `SPEC-102` sagt nicht mehr und nicht weniger als die ADR.
-- `BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand` (1×, offen) für den erzwungenen Lauf.
+- `BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand` (4×, verkörpert in Nr. 2 der Übergangsregeln): der Zweig committet keinen Stempel; der erzwungene Lauf schreibt in das Scratchpad.
+- `BEO-REPO/gate-lauf-stufen-aus-dem-schicht-cache` (23×): ob der Schritt mit den Fällen lief, sagt die Ausgabe, nicht das Grün (Zeile 2 der Tabelle in §3).
+- `BEO-REPO/image-tag-race-von-allen-worktrees-geteilt` (2×) und `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (25×): Sperre der schweren Läufe, Repo-Dateien nur mit `Edit` und `Write`.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
