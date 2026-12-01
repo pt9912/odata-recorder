@@ -52,7 +52,7 @@ Zwischen `8be23490` (grün) und `cf0b5859` (rot) ändert sich unter `src/`, `tes
 - Eine Änderung am Verhalten des Produkts oder eine Naht im Produktcode für schnellere Tests (`SPEC-122` Nr. 11 b) — der Slice ändert Tests und, falls nötig, Verträge des Gates.
 - Die übrigen Pakete (`driven/telemetry` im roten Lauf 416,5 s, `driven/odata/csdl` 329,6 s, `src/bootstrap` 288,2 s) — sie liegen auch im roten Lauf unter 450 s; ihr Abstand bleibt in `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
 - Die Nullprobe des Mutationslaufs im Paket `model` — [slice-mutationslauf-modulwurzel](../open/slice-mutationslauf-modulwurzel.md).
-- Die laufenden Slices von `welle-odata-v2` ([slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md), [slice-v2-funktionsimport](../in-progress/slice-v2-funktionsimport.md)) — sie behalten ihren Gegenstand; ihre Zweige werden von hier aus nicht geändert.
+- Die laufenden Slices von `welle-odata-v2` ([slice-v2-adresse-schluessel](../done/slice-v2-adresse-schluessel.md), [slice-v2-funktionsimport](../in-progress/slice-v2-funktionsimport.md)) — sie behalten ihren Gegenstand; ihre Zweige werden von hier aus nicht geändert.
 
 ## 2. Definition of Done
 
