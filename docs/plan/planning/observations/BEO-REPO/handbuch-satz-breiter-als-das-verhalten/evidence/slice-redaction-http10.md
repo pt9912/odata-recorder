@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-http10
+**Fund:** F-4 (Review, LOW): das Handbuch sagte, ein Client mit `HTTP/1.0` bekomme keinen Austausch mit Body abgespielt; die Folge gilt allein für das Aufzeichnen, ein mit `HTTP/1.1` aufgezeichneter Austausch wird auch an `HTTP/1.0` abgespielt. In der Fix-Runde eingeschränkt (`c883d27e`). Beleg: Reports `2026-12-01-slice-redaction-http10-review`, `2026-12-01-slice-redaction-http10-verifikation`.
