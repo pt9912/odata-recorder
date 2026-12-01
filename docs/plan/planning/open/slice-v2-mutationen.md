@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md), Position 3.
 
-**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-FA-09`, `LH-FA-12`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-FA-09`, `LH-FA-12`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-172` · `SPEC-174` Nr. 3 · `SPEC-175` Nr. 3 (`NurLesend`) · `SPEC-192` bis `SPEC-195` · `SPEC-280`, `SPEC-283` (`If-Match`, Version `2.0`) · `SPEC-290` Nr. 4 d (Art der Mutation in der Telemetrie) · `SPEC-006` · `LH-FA-07.b`, `SPEC-044` · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -127,7 +127,7 @@ dasteht.
 - Nach derselben Quelle ist ein Benutzer nicht hart löschbar, nur inaktiv zu setzen; der Mock löschte ihn. **Vorschlag** des Planners: nicht nachbilden (`LH-FA-07` Out-of-Scope), die Folge ins Handbuch — **Ausgang:** offen; Planner beim Start.
 - **S5, Annotationen:** `sap:creatable`, `sap:updatable`, `sap:deletable`, `sap:required` am Set und an der Property. **Vorschlag:** nicht durchsetzen; Folge im Betrieb: der Mock nimmt einen Schreibzugriff an, den der Dienst abweist — **Ausgang:** offen; der User.
 - **S8, Token:** holt ein Connector vor dem Schreiben `X-CSRF-Token: Fetch`, scheitert er heute am fehlenden Header der Antwort (nicht gemessen). **Vorschlag:** nur auf Bedarf ein festes Token ohne Prüfung — **Ausgang:** offen; der User.
-- **S10, Ort der Version:** die Dienste verzweigen nie nach der Version (`SPEC-175` Nr. 3); Methode, Tunnel und Statuscode unterscheiden sich je Version; `SPEC-192` führt vier Methoden, die Telemetrie nennt die Methode des Requests (ein getunneltes `MERGE` erschiene als `post`). Ob eine ADR nötig ist ([ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)), entscheidet der Architect — **Ausgang:** offen; Architect.
+- **S10, Ort der Version:** die Dienste verzweigen nie nach der Version (`SPEC-175` Nr. 3); Methode, Tunnel und Statuscode unterscheiden sich je Version; `SPEC-192` führt vier Methoden, die Telemetrie nennt die Methode des Requests (ein getunneltes `MERGE` erschiene als `post`). Ob eine ADR nötig ist ([ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), löst [ADR-0011](../../adr/README.md) ab), entscheidet der Architect — **Ausgang:** offen; Architect.
 - **S10, `If-Match`:** für Version `2.0` gibt es keinen ETag; still ignoriert, überschriebe ein bedingter Zugriff unbemerkt. **Vorschlag:** jeder Wert außer `*` ist ein Kompatibilitätsfehler — **Ausgang:** offen; Architect.
 - Eine Entity, die aus einem Abruf mit `$select` stammt, ist unvollständig; `MERGE` an ihr ergibt `ODR-E6003` (`SPEC-193` Nr. 2). Connectoren lesen häufig mit `$select`; bei der Antwort auf die Welle zeigt der Rundlauf den Fall — **Ausgang:** offen.
 - Der Client erwartet einen vom Dienst vergebenen Schlüssel oder berechnete Felder in der Antwort auf Insert; der Mock vergibt nichts (`SPEC-193` Nr. 1) — **Ausgang:** offen.

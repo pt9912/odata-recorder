@@ -1,14 +1,14 @@
 # ADR-0014: Versionierter Adapter für OData V2 — das Modell wächst um versionsneutrale Elemente, die der V2-Umfang verlangt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-01
 
 **Autor:** pt9912
 
-**Bezug:** [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann), [`LH-FA-08`](../../../spec/lastenheft.md#lh-fa-08--odata-abfrageoptionen-muss), [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--odata-kompatibilität-muss), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--determinismus-muss), [ADR-0011](0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann), [`LH-FA-08`](../../../spec/lastenheft.md#lh-fa-08--odata-abfrageoptionen-muss), [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--odata-kompatibilität-muss), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--determinismus-muss), [ADR-0011](README.md)
 
-**Supersedes:** [ADR-0011](0011-versionierter-adapter-fuer-odata-v2.md) (wirksam mit `Accepted`; bis dahin gilt ADR-0011)
+**Supersedes:** [ADR-0011](README.md)
 
 **Schärft:** [`LH-FA-17.a`](../../../spec/spezifikation.md#lh-fa-17a--odata-v2-kann), [`SPEC-170`](../../../spec/spezifikation.md#spec-170--odata-v2-umfang-version-je-service-und-abbildung-auf-das-modell), [`SPEC-165`](../../../spec/spezifikation.md#spec-165--filter-ast-des-modells), [`SPEC-175`](../../../spec/spezifikation.md#spec-175--odata-v2-version-je-service-wahl-der-implementierungen-und-import), [`ARC-004`, `ARC-011`, `ARC-012`](../../../spec/architecture.md#1-komponenten-übersicht)
 
@@ -69,3 +69,4 @@ Wenn ein Konstrukt im V2-Umfang ein Element verlangt, das Bedingung (a) oder (b)
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | Architect zur Frage W1 der Welle für den lesenden IAM-Zugriff (`welle-odata-v2-iam`); der Re-Evaluierungs-Trigger von ADR-0011 ist eingetreten; die Annahme steht beim User aus |
+| 2026-12-01 | Accepted | Entscheidung des Users („ADR-0014 annehmen“); [ADR-0011](README.md) ist damit `Superseded by ADR-0014` |
