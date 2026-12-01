@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-http10
+**Fund:** V1-1 (MEDIUM), Anlass dieses Slice: eine Antwort `HTTP/1.0` mit `Transfer-Encoding: chunked` stand mit den Chunk-Rahmen und einem gelisteten Wert im Datenverzeichnis. Die Regeln zu Kopfzeilen setzten voraus, dass der Dienst die Kopfzeile sieht; die Standardbibliothek entfernt sie unter 1.1 vorher. Weder von einer Regel erfasst noch unter Out-of-Scope; gefunden hat es die Probe am gebauten Binary nach der Lieferung einer früheren Auflage. Beleg: Report `2026-12-01-redaction-v1-nachpruefung-verifikation`; Plan §1 *Befund*.

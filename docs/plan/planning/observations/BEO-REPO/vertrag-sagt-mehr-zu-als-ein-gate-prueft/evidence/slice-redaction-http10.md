@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-http10
+**Fund:** V-1 (Verifikation, LOW): `SPEC-121` Nr. 5 sagt, unter 1.1 werde unverändert weitergeleitet; die Fänger führen an Kopfzeilen allein `Content-Type` und eine eigene im Antwortkopf. Zwei Mutationen, die `Content-Encoding` zum Client oder zum Upstream entfernen, bleiben grün. Als akzeptiertes Negativ im Plan §3 geführt, Adresse offene Entscheidungen Nr. 57. Beleg: Report `2026-12-01-slice-redaction-http10-verifikation`.

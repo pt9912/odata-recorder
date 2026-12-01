@@ -18,7 +18,8 @@ type RecordUseCase interface {
 }
 
 // Anfrage füllt der HTTP-Adapter unverändert (SPEC-121): Pfad mit seinen Escapes und ohne Query,
-// RawQuery ohne `?`, Header ohne Host, Body nil heißt keiner, Laenge -1 unbekannt und 0 keiner.
+// RawQuery ohne `?`, Header ohne Host, Body nil heißt keiner, Laenge -1 unbekannt und 0 keiner,
+// UnterHTTP11 wahr bei einer Protokollversion der Anfrage unter 1.1.
 type Anfrage struct {
 	Methode        string
 	Pfad           string
@@ -27,6 +28,7 @@ type Anfrage struct {
 	Header         map[string][]string
 	Body           io.Reader
 	Laenge         int64
+	UnterHTTP11    bool
 }
 
 // Antwort ist der Kopf der Upstream-Antwort und ihr Body; der Adapter ruft Close genau einmal.
