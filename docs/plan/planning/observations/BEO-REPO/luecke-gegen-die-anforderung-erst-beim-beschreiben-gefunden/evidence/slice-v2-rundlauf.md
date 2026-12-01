@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** Beim Beschreiben von OData V2 für den Anwender zeigte sich, dass ein Funktionsimport eines V2-Service `404` mit `ODR-E6008` ergibt und damit das Abnahmekriterium `LH-FA-17` Negative (Kompatibilitätsfehler) für diesen Fall nicht erfüllt ist; `LH-FA-17` ist ein Kann-Umfang, keine Muss-Anforderung. Die Tests der Geber führten keinen Funktionsimport. Nicht behoben (`slice-v2-funktionsimport`). Beleg: Plan §6.

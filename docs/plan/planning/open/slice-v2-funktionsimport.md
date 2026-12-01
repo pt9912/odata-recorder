@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Entscheidung** (Nr. 51 der [offenen Entscheidungen](../offene-entscheidungen.md), 2026-12-01): beheben, nicht als Grenze führen. Getroffen hat sie der Orchestrator nach seiner Empfehlung in Anwendung der Genehmigung des Users („deine Empfehlungen sind genehmigt“) und dem User gemeldet.
 
-**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt der Zweig von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) als *Stand* von `SPEC-174` Nr. 7): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze und der Handbuch-Satz liegen im Zweig des Gebers und kommen mit dessen Merge nach `main`.
+**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt `SPEC-174` Nr. 7 als *Stand*, geliefert mit [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md)): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze stehen in der Spezifikation, der Handbuch-Satz im Kapitel zu V2.
 
 **Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §6 *Funktionsimport gegen `LH-FA-17` Negative* nennt die Umsetzung als eigenen Slice):
 
@@ -46,7 +46,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 3. In der Spezifikation: der *Stand* in `SPEC-174` Nr. 7, der Funktionsimport in der Aufzählung unter *Begriff* („Keinen Kompatibilitätsfehler ergeben …“) und die „Ausnahme vom `501`“ in `LH-RB-01.a` entfallen.
 4. Der Handbuch-Satz, ein Funktionsimport sei `ODR-E6008` (`404`).
 
-**Nachzug beim Merge** (Integrationsschritt): die Zeile in §6 von `slice-v2-rundlauf` steht dort mit Ausgang *offen*; er erhält den Ausgang *entschieden* (Nr. 51) mit diesem Slice.
+**Herkunft in §6 des Gebers:** die Zeilen zum Funktionsimport in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) tragen den Ausgang *eingetreten* mit diesem Slice (Nr. 51).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

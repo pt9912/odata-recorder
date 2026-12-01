@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** `SPEC-174` nannte allein `ODR-E6006` den Kompatibilitätsfehler und gab gegen das Modell entschiedenen Fällen `ODR-E6001`; `LH-FA-17` Negative und das Kriterium der Welle verlangen den Kompatibilitätsfehler auch für diese (Review F-2, MEDIUM). Vom Architect entschieden: der Begriff umfasst beide Codes. Beleg: `docs/reviews/2026-12-01-slice-v2-rundlauf-review.md` (F-2).

@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Client, der `__metadata.uri` einer Entity mit Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` folgt, erhält diese Entity (`LH-FA-17` Happy Path).
 
-**Befund** (gemessen vom Implementer von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), vom Architect als Produktfehler entschieden, dort §6): der Mock schreibt die Adresse ohne Präfix (`KGuid(0a1b…)`, `KDateTime(2020-01-02T03%3A04%3A05Z)`), und ein `GET` darauf ist `400` mit `ODR-E6005`, weil die URL von V2 `guid'…'` und `datetime'…'` verlangt (`SPEC-173` Nr. 3). Für `Edm.String` und `Edm.Int64` ist die Adresse lesbar. Der Vertrag (`SPEC-172` Nr. 6 a und h, dort mit *Stand* nicht geliefert) ist auf dem Zweig von `slice-v2-rundlauf` berichtigt und kommt mit dessen Merge nach `main`.
+**Befund** (gemessen vom Implementer von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), vom Architect als Produktfehler entschieden, dort §6): der Mock schreibt die Adresse ohne Präfix (`KGuid(0a1b…)`, `KDateTime(2020-01-02T03%3A04%3A05Z)`), und ein `GET` darauf ist `400` mit `ODR-E6005`, weil die URL von V2 `guid'…'` und `datetime'…'` verlangt (`SPEC-173` Nr. 3). Für `Edm.String` und `Edm.Int64` ist die Adresse lesbar. Der Vertrag (`SPEC-172` Nr. 6 a und h, dort mit *Stand* nicht geliefert) ist mit `slice-v2-rundlauf` berichtigt.
 
 **Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* und sein §6 nennen die Umsetzung als Fix-Slice dieser Welle):
 

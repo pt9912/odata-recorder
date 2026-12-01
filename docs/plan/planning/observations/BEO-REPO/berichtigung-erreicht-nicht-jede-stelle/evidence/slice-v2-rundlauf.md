@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** Zwei mit dem Slice überholte Aussagen standen nach der Lieferung noch: die Spezifikation nannte den Test über beide Pakete zum Schlüsselliteral als fehlend, der Plan den Fänger der Adresse als nicht vorhanden (Review F-3; behoben). Dazu führt die Zeile *Stand* von `SPEC-200` eine ältere Zahl der Beispiel-Dateien; die Berechtigungsschicht lehnte die Änderung ab, sie ist beim Zusammenführen nachzuziehen (Plan §6). Beleg: `docs/reviews/2026-12-01-slice-v2-rundlauf-review.md` (F-3); Plan §6.

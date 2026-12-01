@@ -35,18 +35,18 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Client eines als V2 deklarierten Service im Modus `mock` findet den Grund eines Fehlers in der Form von OData V2 (`error.code`, `error.message.lang`, `error.message.value`) mit dem Kennzeichen der Version, wie `SPEC-006` und `SPEC-172` Nr. 6 e und g es zusagen (`LH-FA-17`, `LH-QA-05`).
 
-**Antwort des Users** (Nr. 43 der offenen Entscheidungen, 2026-12-01, wörtlich „deine Empfehlungen“): **nachliefern**. Gemeint ist die Empfehlung des Orchestrators, dieselbe wie die des Planners in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); die Empfehlung des Architect, die die Zeile selbst führt (ein gemeinsames Fehlerobjekt, kein Code), gilt damit nicht. Die Zeile Nr. 43 liegt allein im Zweig `slice-v2-rundlauf`. **Nachzug beim Merge** (Integrationsschritt): die Zeile verlässt die Tabelle von [offene-entscheidungen](../offene-entscheidungen.md) und steht unter *Beantwortet* mit diesem Ausgang und diesem Slice; der Satz „Nr. 43 vom Architect“ im Kopf bleibt als Herkunft.
+**Antwort des Users** (Nr. 43 der offenen Entscheidungen, 2026-12-01, wörtlich „deine Empfehlungen“): **nachliefern**. Gemeint ist die Empfehlung des Orchestrators, dieselbe wie die des Planners in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); die Empfehlung des Architect, ein gemeinsames Fehlerobjekt ohne Code, gilt damit nicht. Die Antwort steht in [offene-entscheidungen](../offene-entscheidungen.md) unter *Beantwortet* mit diesem Slice.
 
-**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen im Zweig des Gebers und kommen mit dessen Merge nach `main`.
+**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen in `SPEC-006` und `SPEC-170` Nr. 2.
 
-**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nennt die Fehlerform als offene Frage Nr. 43, sein §6 *Fehlerform* sendet sie an den Slice der Antwort):
+**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nimmt die Fehlerform aus, sein §6 *Fehlerform* sendet sie an diesen Slice):
 
 1. Die Zusagen der Zeilen B08, B11 und B12 zur Form einer Fehlerantwort am V2-Service und der Teil c der Sendung 4 dort.
 2. Die Prüfung des Fehlerobjekts mit drei Feldern in `tests/integration/v2_rundlauf_test.go` (`v2Fehlerobjekt`) samt jeder Aufrufstelle, auch derer, die [slice-v2-funktionsimport](slice-v2-funktionsimport.md) anlegt (dessen Antwort am Funktionsimport gehört zur Menge der Fehler).
 3. Der Satz im Kapitel zu V2 des Handbuchs, eine Fehlerantwort trage auch bei Version `2.0` das gemeinsame Objekt.
 4. Die *Stand*-Sätze in `SPEC-006` und `SPEC-170` Nr. 2.
 
-**Nachzug beim Merge:** §6 *Fehlerform* von `slice-v2-rundlauf` nennt diesen Slice nicht; der Integrationsschritt trägt die Kennung dort ein (Ausgang entschieden, 2026-12-01).
+**Herkunft in §6 des Gebers:** *Fehlerform* in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) trägt den Ausgang *eingetreten* mit diesem Slice.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
