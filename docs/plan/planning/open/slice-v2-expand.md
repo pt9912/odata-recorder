@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Eine andere Datenbasis als die Referenzbedingungen — W6 ([`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6).
+- Die Datenbasis selbst — Referenzbedingungen aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md), Paare ohne Bedingung aus [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md); dieser Slice führt `$expand` über beide aus (W6, Antwort des Users vom 2026-12-01) und liefert keine eigene.
 - Mehr als eine Ebene, Optionen innerhalb der Erweiterung, Blättern in eingebetteten Collections — Out-of-Scope der Welle.
 - Änderungen an der Ausführung für Version `4.0` — [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) liefert sie, dieser Slice setzt sie in `done/` voraus.
 
@@ -59,7 +59,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Mock V2 führt `$expand` aus (verknüpfte Daten, leere Navigation, Coverage und Fehlerfälle wie in Version `4.0`, `LH-FA-16`, `LH-FA-11`), ohne Verzweigung nach der Version im Dienst.
+- [ ] Mock V2 führt `$expand` aus, über eine Navigation mit und eine ohne Referenzbedingung (verknüpfte Daten, leere Navigation, Coverage und Fehlerfälle wie in Version `4.0`, `LH-FA-16`, `LH-FA-11`), ohne Verzweigung nach der Version im Dienst.
 - [ ] Rundlauf der Welle am Binary nach dem Closure-Kriterium des [Welle-Plans](../welle-odata-v2-iam.md) §3.
 - [ ] Kapitel zu V2 im Handbuch nachgezogen (`$expand`, Datenbasis, Grenzen).
 - [ ] `make gates` grün.
@@ -119,7 +119,7 @@ dasteht.
 - Die Ausführung für Version `4.0` legt für `2.0` ein `501` fest (`SPEC-265` Nr. 1); die Änderung braucht den Architect und die dortigen Tests — **Ausgang:** offen; Architect.
 - `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster. Zum `$select` mit Navigationspfad: W8 in [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6.
 - **W9, Aufnahmerezept:** eine Vollständigkeit belegt allein eine Kette, die mit einer ungefilterten Abfrage beginnt (`SPEC-127` Nr. 8 i und 12). Eine Anfrage mit `paging`, `customPageSize`, `fromDate`, `asOfDate`, auch mit `sap-client`, beginnt keine, eine mit `$inlinecount` wird übersprungen (`SPEC-175` Nr. 4 c). Wer wie ein üblicher Connector aufnimmt, erhält so keine vollständige Baseline (aus der Spezifikation und `2026-12-01-sap-handbuch-odata-v2-abgleich` gelesen, nicht gemessen). **Vorschlag** des Planners: das Kapitel zu V2 trägt ein Aufnahmerezept, das der Rundlauf der Welle belegt; eine Änderung der Regel des Imports wäre ein eigener Slice — **Ausgang:** offen; Architect, Planner beim Start.
-- **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** offen; Planner (Schnitt und Rundlauf).
+- **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md); §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
 

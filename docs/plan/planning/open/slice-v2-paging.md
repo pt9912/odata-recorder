@@ -60,7 +60,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Konfiguration der Seitengröße nach dem Vertrag; ungültige Werte verhindern den Start (`ODR-E2001`), ohne Wert bleibt jede Antwort wie heute.
+- [ ] Konfiguration der Seitengröße je Dienst nach dem Vertrag; ungültige Werte und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`), ohne Wert gilt die Vorgabe 1000 (W4, §6).
 - [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt.
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nachgezogen (Schlüssel, Verhalten, Folge nach Reset).
 - [ ] `make gates` grün.
@@ -93,9 +93,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md) und `slice-v2-paging-bausteine` liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md), [`slice-metadata-xml-typen`](slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-paging-bausteine` liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
 
-**Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Stellt die Formel die Schnittfrage, ist die Konfiguration (Liefer-Punkt 1) der Teil, der vor dem Code abgetrennt wird.
+**Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Geprüft am 2026-12-01 nach der Antwort zu W4 (Schlüssel je Dienst, Vorgabe 1000): die Marke ist noch nicht gesetzt; der Block beim Start nennt die Pfade des Schlüssels unter `src/bootstrap` und, wenn dieser Slice den Mechanismus der Einstellung je Dienst anlegt ([Welle](../welle-odata-v2-iam.md) §5), dessen Pfade. Stellt die Formel die Schnittfrage, ist die Konfiguration (Liefer-Punkt 1) der Teil, der vor dem Code abgetrennt wird.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

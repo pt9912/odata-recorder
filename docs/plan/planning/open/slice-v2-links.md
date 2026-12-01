@@ -35,10 +35,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Navigationen im Body (`{"__metadata":{"uri":…}}`) bei Insert, `MERGE`, `PUT` und Upsert.
 
+**Nimmt an** (Geber [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), `AGENTS.md` §3.13): eine Verknüpfung über eine Navigation ohne Referenzbedingung, auch viele-zu-viele, setzt und löst dieser Slice über den Port der Paare des Gebers (S6, Antwort des Users vom 2026-12-01). Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Deep Insert und Ändern der verknüpften Entity im selben Body — Out-of-Scope der Welle.
-- Verknüpfungen, die das `$metadata` nicht mit Referenzbedingungen beschreibt, darunter viele-zu-viele — es gibt keine Datenbasis ohne neues Modell (S6); sie ergeben einen Fehler ohne Änderung.
+- Die Ablage der Paare ohne Referenzbedingung selbst — [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt.
 - Sonderregeln des Herstellers zu `$links` (je Art der Entity verschiedenes Verhalten bei 1:1, Regeln zwischen Zeitscheiben) — herstellerspezifische Navigations-Erweiterungen (`LH-FA-16` Out-of-Scope).
 - Lesen über `$links`, solange S1 es nicht nennt.
 
@@ -60,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Navigation im Body und `$links` mit `POST`, `PUT` und `DELETE` nach dem Vertrag; eine nicht beschriebene Navigation und ein fehlendes Ziel ergeben einen Fehler ohne Änderung (`LH-RB-01`, `LH-FA-07`).
+- [ ] Navigation im Body und `$links` mit `POST`, `PUT` und `DELETE` nach dem Vertrag, mit und ohne Referenzbedingung (ohne über die Paare des Gebers); eine unbekannte Navigation und ein fehlendes Ziel ergeben einen Fehler ohne Änderung (`LH-RB-01`, `LH-FA-07`).
 - [ ] Die Wirkung ist im nächsten Lesezugriff und in `$expand` sichtbar, Reset stellt sie zurück; Rundlauf V2 am Binary erweitert.
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nennen, welche Verknüpfungen setzbar sind.
 - [ ] `make gates` grün.
@@ -82,7 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/adapters/driven/odata/urlparserv2`, `jsoncodecv2` | update | `$links` in der URL, Navigation im Body, Body eines Links |
-| `src/hexagon/model`, `src/hexagon/services/mock` | update | Verknüpfung als Änderung der abhängigen Properties |
+| `src/hexagon/model`, `src/hexagon/services/mock` | update | Verknüpfung mit Referenzbedingung als Änderung der abhängigen Properties, ohne Bedingung über den Port der Paare von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) |
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-16`, `LH-FA-07`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
@@ -93,14 +95,14 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-v2-mutationen`, `slice-v2-upsert` und [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) liegen in `done/` (geht `slice-v2-upsert` als entfallen nach `done/`, bleibt sein Anteil an den Sätzen weg), S6 ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): `slice-v2-mutationen`, `slice-v2-upsert`, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) und [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) liegen in `done/` (geht `slice-v2-upsert` als entfallen nach `done/`, bleibt sein Anteil an den Sätzen weg), S6 ist beantwortet und der Vertrag liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Stellt die Formel die Schnittfrage, ist `$links` der Teil, der vor dem Code abgetrennt wird.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Antwort zu S6 verlangt eine eigene Ablage der Verknüpfungen.
-- `in-progress` → `open` (blockiert): eine Randform ohne Ort, oder die eigene Ablage braucht eine ADR, die nicht `Accepted` ist.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist überschritten, bevor `$links` geschrieben ist.
+- `in-progress` → `open` (blockiert): eine Randform ohne Ort, oder der Port des Gebers trägt das Setzen oder Lösen einer Verknüpfung nicht.
 
 ## 5. Closure-Trigger
 
@@ -117,7 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **S6, Datenbasis:** beschrieben ist eine Verknüpfung allein durch Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1). Ob die Metadaten des Users `manager` und `hr` so beschreiben, ist nicht bekannt. **Vorschlag** des Planners: nur beschriebene Verknüpfungen; der User stellt das `$metadata` seiner Entitäten bereit (ohne Daten) — **Ausgang:** beantwortet, User 2026-12-01 (Toleranz, [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5): Verknüpfungen gelten mit und ohne Referenzbedingung, ohne Prüfung an einem Mandanten; ohne Bedingung braucht es die zweite Datenbasis aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6, schreibbar auch für viele-zu-viele. Der Ausschluss in §1 steht dagegen, und die Rückführung „eigene Ablage der Verknüpfungen“ (§4) ist eingetreten — **Ausgang:** offen; Planner (Schnitt), danach Architect (Vertrag).
+- **S6, Datenbasis:** beschrieben ist eine Verknüpfung allein durch Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1). Ob die Metadaten des Users `manager` und `hr` so beschreiben, ist nicht bekannt. **Vorschlag** des Planners: nur beschriebene Verknüpfungen; der User stellt das `$metadata` seiner Entitäten bereit (ohne Daten) — **Ausgang:** beantwortet, User 2026-12-01 (Toleranz, [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5): Verknüpfungen gelten mit und ohne Referenzbedingung, ohne Prüfung an einem Mandanten; ohne Bedingung braucht es die zweite Datenbasis aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6, schreibbar auch für viele-zu-viele. Der Ausschluss in §1 steht dagegen, und die Rückführung „eigene Ablage der Verknüpfungen“ (§4, vor dem Start) ist eingetreten — **Ausgang:** beantwortet, Planner 2026-12-01: die Ablage ist ein eigener Slice, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) in [welle-odata-v2-iam](../welle-odata-v2-iam.md), vor diesem (§1, §4); der Vertrag liegt dort beim Architect.
 - Eine erforderliche Verknüpfung (nicht nullbare Property) lässt sich nicht lösen; zusammengesetzte Schlüssel des Ziels, relative und absolute `uri` mit fremdem Host — **Ausgang:** offen; Architect.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Navigation im Body, `$links` anlegen, ersetzen, löschen; Argumentarten: Navigation unbekannt, nicht beschrieben, `null`, Array bei 1:1, Ziel fehlt oder gelöscht, Verknüpfung schon vorhanden, Schlüssel in der URL bei 1:1 und 1:n, leerer Body — **Ausgang:** offen; Architect.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
