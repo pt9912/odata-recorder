@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-telemetrie
+**Fund:** F-4 (Review, MEDIUM): Ein Testkommentar nannte „zwei Dateien mit demselben Port“, das Ersatz-Binary öffnete keinen; der Plan nannte für H12 mehr, als der Fall fängt. V-1 (Verifikation): Der Plan sagte, die Zeitgrenze im Lauf mit Signal sei gefangen; sie war es nicht. Berichtigt. Beleg: Reports `2026-12-01-slice-handbuch-telemetrie-review` und `-verifikation`.

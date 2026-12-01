@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-05` (diagnostischer Kontext der Meldungen), `LH-QA-04` (keine Geheimnisse in regulären Logs), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-RB-01` (Ist-Zustand des Handbuchs), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md), [ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)
 
-**Berührte Spec-Stellen:** `SPEC-200` Nr. 1 (K1), 6 b, 6 d, 6 e (`anfrage`, `header`, `body`), 7 f (Anfrage ohne Antwort), 7 g, 7 h (Regeln M2 und M3), 14 j, 14 m, Gegenprobe H15 und H16 (`harness/vertraege/SPEC-200-handbuch.md`; der Wortlaut liegt seit `c3407bae` im Zweig `slice-handbuch-telemetrie` und kommt mit dessen Merge nach `main`) · `SPEC-102` (Fälle H15 und H16, Nummern bei der Lieferung) · `SPEC-231` Nr. 1, 2, 3, 6 (JSON-Zeile, Zeit, Span-Zeile) · `SPEC-232` Nr. 2 (sensible Inhalte) · `SPEC-026` und `SPEC-294` Nr. 2, 3 b (Gesamtspan jeder Anfrage) · `SPEC-110` Nr. 7 (Port 0 in der Umgebung ungültig).
+**Berührte Spec-Stellen:** `SPEC-200` Nr. 1 (K1), 6 b, 6 d, 6 e (`anfrage`, `header`, `body`), 7 f (Anfrage ohne Antwort), 7 g, 7 h (Regeln M2 und M3), 14 j, 14 m, Gegenprobe H15 und H16 (`harness/vertraege/SPEC-200-handbuch.md`; Wortlaut aus `c3407bae`, geliefert mit Teil 1) · `SPEC-102` (Fälle H15 und H16, Nummern bei der Lieferung) · `SPEC-231` Nr. 1, 2, 3, 6 (JSON-Zeile, Zeit, Span-Zeile) · `SPEC-232` Nr. 2 (sensible Inhalte) · `SPEC-026` und `SPEC-294` Nr. 2, 3 b (Gesamtspan jeder Anfrage) · `SPEC-110` Nr. 7 (Port 0 in der Umgebung ungültig).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - (c) vom Kapitel zu den Logzeilen (Sendung der Einbau-Slices von `welle-betrieb`, Entscheidung des Users vom 2026-11-21) die Zeile des Spans je Anfrage: Form der JSON-Zeile, Felder und Reihenfolge an der Zeile, die das Beispiel zeigt, und was diese Zeile nicht trägt (Query-Literal, Header-Wert, Body, Geheimnis);
 - (d) die Fälle H15 und H16 der Gegenprobe;
 - (e) die Zeilen 16 bis 25 der Tabelle *Zusage · Fänger* (§3), die Zeile *Anfrage im Lauf stellen* des Rasters (§6), das Beispiel *Anfrage* und das Risiko zum Gesamtspan einer abgewiesenen Anfrage (§6);
-- (f) die Streichung des Absatzes *Solange die Anfragen nicht geliefert sind* in `SPEC-200` Nr. 6 e im selben Commit wie die Lieferung, samt dem Fänger von `slice-handbuch-telemetrie`, der `anfrage`, `header` und `body` als Verstoß verlangt.
+- (f) die Streichung des Absatzes *Solange die Anfragen nicht geliefert sind* in `SPEC-200` Nr. 6 e im selben Commit wie die Lieferung, samt dem Fänger von `slice-handbuch-telemetrie`, der `anfrage`, `header` und `body` als Verstoß verlangt (`TestHandbuchAblaufSignalzeile` in `tools/pruefung/handbuch_ablauf_test.go`, die Folgen mit diesen Zeilen und ihre Zählung);
+- (g) nachgesendet bei der Closure des Gebers (2026-12-01): die Prosa des gelieferten Kapitels *Logzeilen*. Seine Aufgabe nennt allein die Zeilen des Starts, und die Erklärung *So liest du die Beispiele* sagt, der Abschnitt `--- Ablauf` nenne das Signal, und erklärt allein `<ZEIT>`. Mit dem Beispiel *Anfrage* werden Aufgabe und Erklärung um die Anfrage und `<DAUER>` nachgezogen.
 
 Gelesen am 2026-12-01: §1 *Ausdrücklich NICHT* und die DoD des Gebers schließen die Sendung nach dem Schnitt aus und nennen diesen Slice; `slice-handbuch-abnahme` §1 schließt Kapitel über Hybrid und Admin-API aus, nicht Logzeilen.
 
@@ -221,6 +222,7 @@ Hälften.
 
 - Vertrag und Fänger: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, `AGENTS.md` §3.15), `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86×, §3.17), `BEO-REPO/randform-erst-im-review-entschieden` (50×, §3.16), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (44×), `BEO-REPO/menge-ohne-ihre-positionen` (31×), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×).
 - Lauf und Dateien: `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (27×, §3.10), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×), `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (5×, §3.18), `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×).
+- Aus der Closure von Teil 1: `BEO-REPO/form-eines-behobenen-flackerns-steht-in-weiteren-tests` (3×; Tests, die gleichzeitig ausführbare Skripte schreiben und Prozesse starten, `text file busy`; H15 und H16 kommen in `tools/gegenproben` hinzu, das Fälle nebenläufig führt) und die Lehre zur neuen Aufrufstelle (jede Zusage der Aufrufstellen hat auch für die Anfrage einen Fänger, `AGENTS.md` §3.15).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
