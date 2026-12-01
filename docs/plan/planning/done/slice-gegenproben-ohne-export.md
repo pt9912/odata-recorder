@@ -146,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Beim Start geprüft** (Planner, 2026-12-01, `main` `98a89182`):
 
 - Erfüllt: [slice-redaction-header-query](../done/slice-redaction-header-query.md), [slice-redaction-body-links](../done/slice-redaction-body-links.md) und [slice-handbuch-mock](../done/slice-handbuch-mock.md) (Merge `dd5fa2ad`) liegen in `done/` und sind in `main`; in `in-progress/` liegt kein Slice.
-- Stellung in der Kette (Drift-Log der Roadmap, 2026-12-01): dieser Slice hält die Gate-Kette vor [slice-handbuch-telemetrie](../next/slice-handbuch-telemetrie.md) und den weiteren offenen Kettenslices; deren Reihenfolge untereinander bleibt.
+- Stellung in der Kette (Drift-Log der Roadmap, 2026-12-01): dieser Slice hält die Gate-Kette vor [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) und den weiteren offenen Kettenslices; deren Reihenfolge untereinander bleibt.
 - `SPEC-102` neu gelesen: *Zeitbudget* (Einleitung, Nr. 6) nennt den Export weiter als Teil der Gesamtzeit und des Eintrags, *Stand* führt 237 Fälle und die ausstehende Änderung. Keine neue Randform.
 
 **Größe:** klein (ein Aufruf in einem Fragment, ein Vertrag). Keine Marke nach `SPEC-128` und kein Block: die Fänger sind Handläufe und Ausgaben des Laufs, nicht Tests mit Code (`SPEC-128` Nr. 2, *Geltungsgrenze*).
@@ -238,7 +238,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Offen für den Integrationsschritt:** Merge nach `main`; `make gates` im Hauptbaum unter der Sperre; ein Lauf von `make gegenproben` meldet voraussichtlich „nichts läuft neu“ und ist keine Messung; CI-Lauf nach einem Push auf Anweisung des Users.
 
-**Nach dem Merge startbar:** [slice-handbuch-telemetrie](../next/slice-handbuch-telemetrie.md) ist der nächste Slice der Gate-Kette (Drift-Log der Roadmap, 2026-12-01). Seine Vorgänger liegen in `done/`, und kein Kettenslice ist in Arbeit; vor dem Code erweitert der Architect `SPEC-200` samt Tabelle und Raster, und der Planner setzt die Marke. Er ändert `tools/`; sein Integrationsschritt ist damit der erste absehbare Anlass einer Messung ohne Export.
+**Nach dem Merge startbar:** [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) ist der nächste Slice der Gate-Kette (Drift-Log der Roadmap, 2026-12-01). Seine Vorgänger liegen in `done/`, und kein Kettenslice ist in Arbeit; vor dem Code erweitert der Architect `SPEC-200` samt Tabelle und Raster, und der Planner setzt die Marke. Er ändert `tools/`; sein Integrationsschritt ist damit der erste absehbare Anlass einer Messung ohne Export.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
