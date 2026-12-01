@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-102` (`harness/vertraege/`): *Zeitbudget* (Einleitung, Nr. 1, 6 und 7), Absatz zum Stempel, *Grenze*, *Stand*.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-gegenproben-ohne-export)
 
 **Autor:** pt9912. **Datum:** 2026-11-30.
 
@@ -38,11 +38,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - aus [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), Folgepflicht, und [offene Entscheidungen](../offene-entscheidungen.md) Nr. 23: die Änderung am Ziel und der Nachzug in `SPEC-102`;
 - aus `BEO-REPO/soll-der-gegenproben-nicht-gehalten` (Ausgang *geplant*): derselbe Gegenstand.
 
-**Bestand** (Planner, 2026-12-01, `main` `9f8f3e29`, beim Start neu zu lesen; Quelle der Zahlen: Reihe in `SPEC-102` *Zeitbudget*):
+**Bestand beim Start** (Planner, 2026-12-01, `main` `98a89182`; Quelle der Zahlen: Reihe in `SPEC-102` *Zeitbudget*):
 
 - `harness/mk/gegenproben.mk` baut die Stufe mit `-t odata-recorder:gegenproben`; `SPEC-102` führt im *Stand*, dass Änderung und Einzelregeln ausstehen.
-- Gültige Läufe mit Export seit der Entscheidung, alle grün mit 236 Fällen, alle über 120 s, keiner gezählt (die Zählung steht bei null von drei): 143,3 s (Stand `2fba47b9`, Export 53,8 s), 157,5 s (Stand `d220b6d5`, Export 56,7 s), 146,8 s (Stand `ae848091`, Zeit des Exports nicht eingetragen). Rechnerisch ohne Export blieben aus den zwei ersten 89,5 und 100,8 s; das ist nicht gemessen und belegt nichts.
-- Der Stempel `harness/gegenproben.stempel` gleicht der Ausgabe von `gegenproben-eingabe.sh` auf diesem Stand (`3c7d4e24`): ein Aufruf ohne `GEGENPROBEN_STEMPEL` fährt nichts.
+- Die Stufe fährt 237 Fälle; hinzugekommen ist Fall 237 (`handbuch/h11-umgebung`) mit [slice-handbuch-mock](../done/slice-handbuch-mock.md). Er ändert nichts an Aufruf, Zeitbudget oder Einzelregel dieses Slice.
+- Gültige Läufe mit Export seit der Entscheidung, alle grün, alle über 120 s, keiner gezählt (die Zählung steht bei null von drei): mit 236 Fällen 143,3 s (Stand `2fba47b9`, Export 53,8 s), 157,5 s (Stand `d220b6d5`, Export 56,7 s) und 146,8 s (Stand `ae848091`, Zeit des Exports nicht eingetragen); mit 237 Fällen 180,9 s (Stand `dd5fa2ad`, Zeit des Exports nicht eingetragen).
+- Der Stempel `harness/gegenproben.stempel` gleicht der Ausgabe von `gegenproben-eingabe.sh` auf diesem Stand (`49215fb2`, Commit `0cb48875`): ein Aufruf ohne `GEGENPROBEN_STEMPEL` fährt nichts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -125,6 +126,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführung ohne Code** (`in-progress` → `open`, Planner, 2026-12-01): Der Slice wurde neben `slice-handbuch-mock` gestartet, obwohl Nr. 7 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) zwei Slices der Gate-Kette zugleich ausschließt. Das Kriterium *allein Textüberschneidung* ersetzt die Regel nicht, eine Abweichung ist nicht gedeckt (Orchestrator). Start-Commit `4e73b92d`; Zweig und Worktree sind ohne eigenen Commit entfernt.
 
+**Beim Start geprüft** (Planner, 2026-12-01, `main` `98a89182`):
+
+- Erfüllt: [slice-redaction-header-query](../done/slice-redaction-header-query.md), [slice-redaction-body-links](../done/slice-redaction-body-links.md) und [slice-handbuch-mock](../done/slice-handbuch-mock.md) (Merge `dd5fa2ad`) liegen in `done/` und sind in `main`; in `in-progress/` liegt kein Slice.
+- Stellung in der Kette (Drift-Log der Roadmap, 2026-12-01): dieser Slice hält die Gate-Kette vor [slice-handbuch-telemetrie](../open/slice-handbuch-telemetrie.md) und den weiteren offenen Kettenslices; deren Reihenfolge untereinander bleibt.
+- `SPEC-102` neu gelesen: *Zeitbudget* (Einleitung, Nr. 6) nennt den Export weiter als Teil der Gesamtzeit und des Eintrags, *Stand* führt 237 Fälle und die ausstehende Änderung. Keine neue Randform.
+
 **Größe:** klein (ein Aufruf in einem Fragment, ein Vertrag). Keine Marke nach `SPEC-128` und kein Block: die Fänger sind Handläufe und Ausgaben des Laufs, nicht Tests mit Code (`SPEC-128` Nr. 2, *Geltungsgrenze*).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -149,7 +156,7 @@ dasteht.
 
 **Risiken** (Ausgang bei der Closure):
 
-- Der Lauf bleibt ohne Export über 120 s, vor allem wenn er die Stufe `pruefung` neu baut (`BEO-REPO/soll-der-gegenproben-nicht-gehalten`).
+- Der Lauf bleibt ohne Export über 120 s, vor allem wenn er die Stufe `pruefung` neu baut (`BEO-REPO/soll-der-gegenproben-nicht-gehalten`). Der jüngste Lauf mit Export (180,9 s) läge mit den Exportzeiten der Läufe davor rechnerisch bei 124 bis 127 s; das ist nicht gemessen und belegt nichts.
 - `harness/mk/gegenproben.mk` ist keine Eingabe der Prüfsumme: eine fehlerhafte Änderung am Aufruf lässt den Stempel gelten, und allein der erzwungene Lauf fährt sie (`BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand`).
 - Der erzwungene Lauf reißt unter Last die Frist je Fall; er läuft unter der Sperre der schweren Läufe (`BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts`).
 - Ein Satz, der den Export oder das Image nennt, bleibt stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
@@ -192,7 +199,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-12-01; beim Start neu zu lesen):
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand beim Start am 2026-12-01, `main` `98a89182`):
 
 - `BEO-REPO/soll-der-gegenproben-nicht-gehalten` (3×, geplant mit diesem Slice).
 - `BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts` (7×, geplant in `slice-coverage-gate`) und `BEO-REPO/gegenproben-erzeugen-die-last-selbst` (3×, geplant, geliefert): beide betreffen die Wanduhr des Laufs; dieser Slice ändert weder Fälle noch *Begrenzung*.
@@ -200,6 +207,8 @@ Hälften.
 - `BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand` (4×, verkörpert in Nr. 2 der Übergangsregeln): der Zweig committet keinen Stempel; der erzwungene Lauf schreibt in das Scratchpad.
 - `BEO-REPO/gate-lauf-stufen-aus-dem-schicht-cache` (23×): ob der Schritt mit den Fällen lief, sagt die Ausgabe, nicht das Grün (Zeile 2 der Tabelle in §3).
 - `BEO-REPO/image-tag-race-von-allen-worktrees-geteilt` (2×) und `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (25×): Sperre der schweren Läufe, Repo-Dateien nur mit `Edit` und `Write`.
+- `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (68×, verkörpert in `AGENTS.md` §3.9): jede Stelle, die den Export trägt, im selben Commit (§6).
+- `BEO-REPO/laufzeitmessung-widerspricht-sich-unter-last` (3×, verkörpert in `AGENTS.md` §3.10): ein Lauf ohne Export belegt weder Gewinn noch Verlust.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
