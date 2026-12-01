@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-replay
+**Fund:** V-1 (Verifikation, LOW): der Absatz *Methode im Header* im Handbuch sagt, der Dienst reiche die drei Header „mit allen Werten unverändert“ weiter; dass der Name in kanonischer Schreibweise ankommt und ein Upstream mit bytegenauem Vergleich einen anderen Namen sieht, steht als *Folge im Betrieb* allein in `SPEC-121` Nr. 4. Der Satz im Handbuch geht als Sendung an `slice-handbuch-abnahme`. Beleg: Report `2026-12-01-slice-v2-schreib-replay-verifikation` (V-1), Plan `slice-v2-schreib-replay` §6.

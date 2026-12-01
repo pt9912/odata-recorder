@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) (§2 dort, samt [`slice-metadata-xml-typen`](slice-metadata-xml-typen.md) in `done/`) ist eingetreten, und der Vertrag samt Raster liegt auf `main` (Architect: `SPEC-162` Nr. 2, `SPEC-110`, `SPEC-173`, `SPEC-175` Nr. 1 und 3).
+**Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) (§2 dort, samt [`slice-metadata-xml-typen`](../in-progress/slice-metadata-xml-typen.md) in `done/`) ist eingetreten, und der Vertrag samt Raster liegt auf `main` (Architect: `SPEC-162` Nr. 2, `SPEC-110`, `SPEC-173`, `SPEC-175` Nr. 1 und 3).
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1); erwartet klein. Stellt die Formel die Schnittfrage, ist der Leser (allein `urlparserv2`) der Teil, der vor dem Code abgetrennt wird.
 

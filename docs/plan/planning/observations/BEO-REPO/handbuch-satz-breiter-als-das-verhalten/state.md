@@ -1,1 +1,1 @@
-**Stand:** offen; unterhalb der Schwelle, kein Zielort beschlossen. Zähler: die Dateien unter `evidence/`.
+**Stand:** offen; Schwelle 3x erreicht (`evidence/`), Ausgang steht aus: Lese-Schritt der nächsten Welle-Closure; kein Zielort
