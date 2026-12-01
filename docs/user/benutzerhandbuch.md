@@ -358,7 +358,7 @@ Die Adressen, die der Mock in einer Antwort erzeugt (`@odata.context`, `@odata.i
 
 Der Import hält je Entity-Set fest, ob die Aufzeichnung es vollständig belegt: `complete`, `partial` oder `unknown` (`GET /__admin/coverage?baseline_id=<Baseline>`; `evidence.reason` nennt dort den Grund). `unknown` ist ein Entity-Set, zu dem der Import keine Antwort gelesen hat. Für `complete` braucht die aufgezeichnete Session alles Folgende:
 
-- eine mit `200` beantwortete Anfrage `GET` auf die Collection (`/<Entity-Set>`), deren Query keine anderen Parameter trägt als `$format`, `$count`, `$select` und `$orderby`; ein `$select` nennt alle Eigenschaften des Schlüssels oder `*`. Jede andere Option, auch `$top`, `$skip` und `$filter`, und jeder Parameter ohne `$`, etwa `sap-client`, lässt die Anfrage nicht zählen. Ebenso wenig zählt eine Antwort mit `odata.metadata=none`;
+- eine mit `200` beantwortete Anfrage `GET` auf die Collection (`/<Entity-Set>`), deren Query keine anderen Parameter trägt als `$format`, `$count`, `$select` und `$orderby`; ein `$select` nennt alle Eigenschaften des Schlüssels oder `*`. Jede andere Option, auch `$top`, `$skip` und `$filter`, und jeder Parameter ohne `$`, etwa `sap-client`, lässt die Anfrage nicht zählen. Ebenso wenig zählt eine Antwort mit `odata.metadata=none`, mit einem anderen `Content-Type` als `application/json`, mit einem anderen `charset` als `utf-8` oder eine, deren Body der Dienst nicht aufgezeichnet hat;
 - zu jedem `@odata.nextLink` dieser Anfrage die Folgeseite, aufgezeichnet nach der Seite, die den Link nennt;
 - nennt die erste Seite `@odata.count`, genau so viele verschiedene Entities auf den Seiten;
 - bei mehreren solchen Anfragen auf das Entity-Set jedes Mal dieselben Entities;
@@ -425,6 +425,8 @@ Dazu gilt:
 
 - An einer einzelnen Entity bleiben `$top`, `$skip`, `$orderby` und `$count` ohne Wirkung. Bei `/$count` wirkt von diesen Optionen und `$select` keine auf die Zahl; `$filter` wirkt.
 - Bei `POST`, `PATCH`, `PUT` und `DELETE` bleiben `$select`, `$orderby`, `$top`, `$skip`, `$count`, `$format=json` und Parameter ohne `$` ohne Wirkung. `$filter` ist dort `ODR-E6002`; die anderen oben genannten Optionen und `$format`-Werte, die nicht unterstützt sind, sind `ODR-E6001`.
+- Wo `$select` oder `$orderby` ohne Wirkung bleibt, gleicht der Mock die Namen darin nicht mit dem Modell ab: `PATCH` oder `DELETE` mit `$select=Nix` ändert oder löscht die Entity. Was schon an der Schreibweise erkennbar ist, bleibt auch dort ein Fehler, etwa ein negatives `$top` oder `ID mul 2` in `$orderby` (`ODR-E6005`) und ein Pfad mit `/` oder eine Funktion in `$orderby` (`ODR-E6001`).
+- `$format` mit `application/json` darf Zusätze hinter `;` tragen, sie bleiben ohne Wirkung; `json` mit einem `;` ist `ODR-E6001`.
 - Eine erforderliche Eigenschaft eines nicht unterstützten Typs prüft der Mock nicht: `POST` und `PUT` gelingen ohne sie.
 - Steht eine Eigenschaft eines nicht unterstützten Typs im Schlüssel eines Entity-Typs, scheitert schon der Import (`ODR-E6004`).
 
@@ -432,7 +434,7 @@ Ungültig ist eine Anfrage, die unabhängig vom Umfang nicht stimmt; ihr Fehlerc
 
 | Ungültige Anfrage | Antwort |
 |---|---|
-| eine OData-URL, die nicht stimmt, etwa ein negatives `$top`, eine unbekannte Option mit `$`, eine Option zweimal, ein Schlüssel mit falschem Typ oder ohne alle Teile, ein Schrägstrich am Ende des Pfads, eine unbekannte Eigenschaft in `$filter`, `$orderby` oder `$select` oder ein Vergleich verschiedener Typen | `ODR-E6005` |
+| eine OData-URL, die nicht stimmt, etwa ein negatives `$top`, eine unbekannte Option mit `$`, eine Option zweimal, ein Schlüssel mit falschem Typ oder ohne alle Teile, ein Schrägstrich am Ende des Pfads, eine unbekannte Eigenschaft in `$filter`, `$orderby` oder `$select`, wo die Option wirkt, oder ein Vergleich verschiedener Typen | `ODR-E6005` |
 | ein Ausdruck, den die Syntax an dieser Stelle nicht liest: in `$orderby` etwa `ID mul 2`, in `$select` etwa eine Funktion oder `NS.*`, in `$filter` und `$orderby` ein `/$count` hinter einer Navigation oder Sammlung wie `Friends/$count`, und ein Pfad, der mit einem Typnamen wie `NS.Typ` beginnt | `ODR-E6005` |
 | `+` statt `%20` als Leerzeichen in `$filter` und `$orderby` | `ODR-E6005` |
 | eine URL über den Grenzen, etwa eine Query über 8192 Bytes, eine Zeichenkette in `$filter` über 512 Bytes samt Anführungszeichen oder mehr als 32 Ebenen aus Klammern und `not` | `ODR-E6005` |
