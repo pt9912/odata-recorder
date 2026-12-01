@@ -559,7 +559,9 @@ Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/ato
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;` | `$expand`, `$skiptoken`, `$callback`, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
 | `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften und Literale | Rechen-Operatoren, Funktionen wie `substringof`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
 
-Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument nicht als Entity-Set führt, auch der eines Funktionsimports, ist `ODR-E6008` (404).
+Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument weder als Entity-Set noch als Funktionsimport führt, ist `ODR-E6008` (404).
+
+Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf den Namen eines Funktionsimports, auch in der Form `/<Name>(…)` oder `/<Name>/$count` und mit Parametern in der Query, sind HTTP 501 mit `ODR-E6001`. Leere Klammern, `/<Name>()`, sind wie bei jedem Namen `ODR-E6006`. Die Schreibweise des Namens zählt, und führt das Dokument ein Entity-Set desselben Namens, antwortet der Mock mit dem Entity-Set.
 
 ### Fehlerantworten
 

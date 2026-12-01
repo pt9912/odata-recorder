@@ -25,8 +25,11 @@ type Fund struct {
 }
 
 // ValidierungsBericht ist der Bericht zu einem gültigen Dokument (LH-FA-06.a); Funde ist dann nie nil.
+// Funktionsimporte sind die Namen der Funktionsimporte des Containers in der Folge des Dokuments; allein der
+// Leser der Version 2.0 füllt das Feld (SPEC-171 Nr. 9), und ohne Funktionsimport ist es leer.
 type ValidierungsBericht struct {
-	Funde []Fund
+	Funde            []Fund
+	Funktionsimporte []string
 }
 
 // MetadatenUrsache ist die Ursache eines MetadatenFehler (SPEC-125 Nr. 13).

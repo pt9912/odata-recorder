@@ -129,6 +129,20 @@ Aussagen-Berührung steht hier gar nicht.
 | Z9 | Am Binary: der Referenzdienst V2 führt einen Funktionsimport mit `m:HttpMethod`; `GET` und `HEAD` in den Formen von Z5 sind `501` `ODR-E6001`, `/Name()` ist `501` `ODR-E6006`, ein unbekannter Name `404` `ODR-E6008`, der Zustand bleibt | `tests/integration/v2_rundlauf_test.go`; `TestV2UnbekanntesSet` nimmt einen anderen Namen als den des Funktionsimports (heute `TopProducts`) | der V2-Leser führt keine Namen | andere |
 | N1 | Akzeptiertes Negativ: ein Funktionsimport eines Service der Version `4.0` mit Parametern bleibt `404` `ODR-E6008`. Grund: die Welle ändert das Verhalten von `4.0` nicht (§6, offene Frage). Maß: 1 von 2 Versionen | Z4, Z8 halten den Zustand fest | keine | andere |
 
+**Zusage · Mutation · roter Test** (`AGENTS.md` §3.10; Implementer, 2026-12-01). Alle Mutationen sind Klasse `andere`, Rate gibt es keine. Gefahren mit `tools/harness/mutationslauf.sh` (ein Container, 4 GiB, 4 CPU, ohne Netz): 34 Mutationen, 34 `rot` am genannten Test, keine `rot-paket`, `gruen`, `uebersetzungsfehler` oder `abbruch` (155 s).
+
+| Zusage | Mutation | roter Test |
+|---|---|---|
+| Z1 | nur der erste Name; nur der Namensraum 2008/09; nur ohne `m:HttpMethod`; das Feld steht nicht im Bericht | `TestFunktionsimportNamen` (Schema 3 × Element 3 = 9) |
+| Z2 | auch `edmx`; auch fremder Namensraum; auch außerhalb des Containers; auch leerer Name; jedes Kind des Containers; auch `Name` mit Namensraum | `TestFunktionsimportNichtGefuehrt` (22 Fälle je allein und mit Zeuge) |
+| Z3 | ohne Name ist `struktur`; der Fund entfällt; Doppelte zusammengefasst; Name getrimmt; nur gültige Form geführt | `TestFunktionsimportWirkungslos` |
+| Z4 | der V4-Leser füllt das Feld | `TestFunktionsimportBleibtLeer` |
+| Z5 | je eine der drei Arten ausgenommen; nur der erste Name; hinter die Coverage; liest Entities; `ODR-E6008`; Name im Span; `HEAD` anders | `TestFunktionsimportAbgewiesen` (Methode 2 × Name 2 × Art 3 × Query 5 × strikt 2 = 120) |
+| Z6 | jeder Fehlschlag `ODR-E6001`; ohne Schreibweise; Anfang genügt; getrimmt | `TestFunktionsimportAndererName` (Name 9 × Art 3 = 27) |
+| Z7 | der Funktionsimport wird zuerst geprüft | `TestFunktionsimportSetGehtVor` (6) |
+| Z8 | Abweisung vor dem Laden des Service (an einem festen Namen, denn die Prüfung braucht den Bericht, den erst das Laden liefert); der Bericht wird über Aufrufe gemerkt | `TestFunktionsimportRang` (Verstoß 9 × Art 3 = 27), `TestFunktionsimportJeAufruf` |
+| Z9 | der V2-Leser führt keine Namen; der Mock antwortet `ODR-E6008` | `TestV2Funktionsimport` (3 Formen × 3 Querys, dazu `/TopProducts()` und eine andere Schreibweise, je `GET` und `HEAD`) |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -195,6 +209,8 @@ dasteht.
 - **Referenzdienst und Rundlauf ziehen mit:** ein Funktionsimport im `$metadata` ändert die Bytes des Dokuments und den Bericht des Imports, die der Rundlauf prüft (`BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit`) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die den Funktionsimport als unbekanntes Set oder als Ausnahme führt, zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` bleibt als Zeitdokument stehen — **Ausgang:** offen.
 - **Parallel zum Fix der Adresse** (§4, *Reihenfolge*): dessen Review kann dort weitere Änderungen auslösen, auch an den gemeinsamen Dateien; im Paket `tests/integration` tragen die Hilfen dort das Präfix `adr`, bei [slice-redaction-http10](slice-redaction-http10.md) `proto`, die Hilfen dieses Slice ein anderes. `TestV2AdresseFolgt` des anderen Zweigs liest den Referenzdienst V2, den dieser Slice um einen Funktionsimport ergänzt; die Summe beider belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration).
+
+- **Code-Klammer in `LH-RB-01.a`** (Implementer, 2026-12-01): mit dem Entfall der befristeten Ausnahme nannte der Satz davor für einen V2-Service `ODR-E6006` „außer den Fällen von `SPEC-174` Nr. 8“, womit er dem Funktionsimport `ODR-E6006` zuschrieb; er nennt jetzt „Nr. 7 und 8“. Keine neue Entscheidung (der Code steht in `SPEC-174` Nr. 7), aber über §1 Punkt 3 hinaus — **Ausgang:** offen; Adresse: Architect (Bestätigung), Reviewer.
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
 
