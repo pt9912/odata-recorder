@@ -1,0 +1,2 @@
+**Vorgang:** slice-gegenproben-ohne-export
+**Fund:** F-1 (Review, LOW): `SPEC-102` trennte die Messungen der Gegenproben mit und ohne Image-Export durch „bis zum 2026-12-01“, den Tag der Änderung am Ziel; der Eintrag einer Messung verlangte keine Angabe zum Export mehr, die Zählung des Re-Evaluierungs-Triggers hätte kein Merkmal gehabt. Berichtigt in `c898db78` (Stand `dd5fa2ad` und Vermerk im Eintrag), von der Verifikation als geschlossen bestätigt. Beleg: Report `2026-12-01-slice-gegenproben-ohne-export-review`; Plan §3, *Fix-Runde*.

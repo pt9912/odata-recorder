@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-06` (Reproduzierbarkeit der Prüfläufe: Container, netzlos; das Lastenheft führt keine Anforderung an Gates), [ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md) (Rahmen der Gegenproben; dieser Slice entscheidet ihn nicht), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md) (Verträge der Werkzeuge unter `harness/vertraege/`), [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
-**Berührte Spec-Stellen:** `SPEC-102` (Gegenproben: Image-Tag der Stufe `gegenproben`, Stempel) · `SPEC-122` (`test-race`) · `SPEC-128` (`make groessenmarke`) · `harness/vertraege/README.md` §Kennungen (der Architect legt einen Vertrag an oder schärft die genannten, Kennung aus dem Bereich der Linie C: `SPEC-200` bis `SPEC-229`) · `harness/README.md` §Sensors, *Nicht behauptet*.
+**Berührte Spec-Stellen:** `SPEC-102` (Gegenproben: Stempel) · `SPEC-122` (`test-race`) · `SPEC-128` (`make groessenmarke`) · `harness/vertraege/README.md` §Kennungen (der Architect legt einen Vertrag an oder schärft die genannten, Kennung aus dem Bereich der Linie C: `SPEC-200` bis `SPEC-229`) · `harness/README.md` §Sensors, *Nicht behauptet*.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -33,7 +33,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Zwei Arbeitsbäume desselben Repos fahren die Gates und Prüfläufe auf einem Docker-Daemon, ohne einander zu stören, und die Übergangsregeln des Parallelbetriebs (`planning/README.md`, Nr. 1 und 2) werden Code: (a) die Image-Tags der Gate-Stufen (`odata-recorder:test`, `:race`, `:lint`, `:build`, `:gegenproben`, `:groessenmarke`) tragen in einem Arbeitsbaum außer dem Hauptbaum ein Präfix aus dem Verzeichnisnamen, der Hauptbaum behält die Namen; (b) die schweren Ziele der Gate-Kette (`gates`, `gegenproben`, `test-race`, `groessenmarke` und jeder `docker build` der Fragmente) laufen unter einer Sperre über die Arbeitsbäume, ein zweiter Lauf wartet; (c) der Stempel `harness/gegenproben.stempel` wird nur dort geschrieben, wo die Regel es zulässt (Hauptbaum oder ausdrücklich angefordert), die Regel „erst nach dem letzten Eingabe-Commit“ bleibt; (d) `harness/README.md` und der Vertrag nennen es, die Übergangsregeln entfallen.
+**Ziel:** Zwei Arbeitsbäume desselben Repos fahren die Gates und Prüfläufe auf einem Docker-Daemon, ohne einander zu stören, und die Übergangsregeln des Parallelbetriebs (`planning/README.md`, Nr. 1 und 2) werden Code: (a) die Image-Tags der Gate-Stufen (`odata-recorder:test`, `:race`, `:lint`, `:build`, `:groessenmarke`) tragen in einem Arbeitsbaum außer dem Hauptbaum ein Präfix aus dem Verzeichnisnamen, der Hauptbaum behält die Namen; (b) die schweren Ziele der Gate-Kette (`gates`, `gegenproben`, `test-race`, `groessenmarke` und jeder `docker build` der Fragmente) laufen unter einer Sperre über die Arbeitsbäume, ein zweiter Lauf wartet; (c) der Stempel `harness/gegenproben.stempel` wird nur dort geschrieben, wo die Regel es zulässt (Hauptbaum oder ausdrücklich angefordert), die Regel „erst nach dem letzten Eingabe-Commit“ bleibt; (d) `harness/README.md` und der Vertrag nennen es, die Übergangsregeln entfallen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -76,9 +76,9 @@ Der Planner schneidet; der Architect entscheidet (Aufträge unten), der Implemen
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `harness/mk/go-gates.mk`, `harness/mk/lint-profil.mk`, `harness/mk/groessenmarke.mk`, `harness/mk/gegenproben.mk` | update | die festen Tags `odata-recorder:<stufe>` werden aus einem Präfix gebildet; Sperre um die `docker build`-Rezepte |
+| `harness/mk/go-gates.mk`, `harness/mk/lint-profil.mk`, `harness/mk/groessenmarke.mk`, `harness/mk/gegenproben.mk` | update | die festen Tags `odata-recorder:<stufe>` werden aus einem Präfix gebildet (`gegenproben.mk` vergibt keines, `SPEC-102` *Bau ohne Ausgabe*); Sperre um die `docker build`-Rezepte |
 | `Makefile`, `harness/mk/` (neues Fragment oder Hilfsskript unter `tools/harness/`) | update / neu | Bildung des Präfixes aus dem Verzeichnisnamen (Hauptbaum: kein Präfix), Sperre mit Schutz gegen Selbstblockade beim Aufruf aus `gates` |
-| `tools/harness/gegenproben-eingabe.sh`, `harness/mk/gegenproben.mk` | update | Stempel-Regel; die Tags der Stufe `gegenproben` |
+| `tools/harness/gegenproben-eingabe.sh`, `harness/mk/gegenproben.mk` | update | Stempel-Regel |
 | `tools/gegenproben/` | update | Fälle zu den Zusagen (zwei Verzeichnisse, ein Daemon; Sperre; Stempel), Treiber auf dem Host wie bei `groessenmarke` und `schema.mk` ([ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)); die Wartezeit auf die Sperre liegt vor dem Zeitpunkt, ab dem die Frist je Fall läuft |
 | `Dockerfile` | update, falls nötig | nur wenn ein Tag im `Dockerfile` selbst steht; sonst unverändert |
 | `harness/vertraege/` | neu oder update (Architect) | Vertrag der drei Zusagen mit Randformen; Kennung aus `SPEC-200` bis `SPEC-229` |

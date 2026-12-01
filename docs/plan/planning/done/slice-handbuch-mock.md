@@ -309,7 +309,7 @@ Produktcode unter `src/` ändert der Slice nicht. Hingenommen und benannt: Nr. 1
 **Was anders ging als geplant:**
 
 - Der Lauf mit Signal und die Anfragen an den Listener sind vor dem Code an [slice-handbuch-telemetrie](../open/slice-handbuch-telemetrie.md) gegangen (§1).
-- §4 sagt, der Slice laufe nie zugleich mit einem anderen Kettenslice. Das gilt für den Code: [slice-gegenproben-ohne-export](../in-progress/slice-gegenproben-ohne-export.md) wurde während der Laufzeit gestartet und ohne Commit am Code zurückgeführt (dort §4, *Rückführung ohne Code*). Die Übergangsregel Nr. 7 war für die Dauer dieses Starts verletzt; die Abweichung ist nicht gedeckt und ist zurückgenommen.
+- §4 sagt, der Slice laufe nie zugleich mit einem anderen Kettenslice. Das gilt für den Code: [slice-gegenproben-ohne-export](../done/slice-gegenproben-ohne-export.md) wurde während der Laufzeit gestartet und ohne Commit am Code zurückgeführt (dort §4, *Rückführung ohne Code*). Die Übergangsregel Nr. 7 war für die Dauer dieses Starts verletzt; die Abweichung ist nicht gedeckt und ist zurückgenommen.
 
 **Größe:** Messung **531** gegen Marke 1800 (`make groessenmarke`: ok; Basis `913f5d5e`), Schätzung vor dem Code 1260 (die Tabelle ergibt nach der Fix-Runde 1420). Ende ÷ *S* 0,42.
 
@@ -337,7 +337,7 @@ Produktcode unter `src/` ändert der Slice nicht. Hingenommen und benannt: Nr. 1
 
 **Nach dem Merge startbar** (Trigger am Stand dieser Closure gelesen):
 
-- [slice-gegenproben-ohne-export](../in-progress/slice-gegenproben-ohne-export.md): Trigger erfüllt, sobald der Merge liegt und kein anderer Kettenslice in Arbeit ist.
+- [slice-gegenproben-ohne-export](../done/slice-gegenproben-ohne-export.md): Trigger erfüllt, sobald der Merge liegt und kein anderer Kettenslice in Arbeit ist.
 - [slice-handbuch-telemetrie](../open/slice-handbuch-telemetrie.md): Vorgänger erfüllt; Kettenslice, nicht neben dem vorigen; vor dem Code erweitert der Architect `SPEC-200`, und der Planner setzt die Marke.
 - [slice-handbuch-abnahme](../open/slice-handbuch-abnahme.md): nach der Reihenfolge der Welle (§5) erst nach `slice-handbuch-telemetrie`, auch wenn sein eigener Trigger nur `slice-handbuch-record-replay` nennt.
 - [slice-batch-changesets](../open/slice-batch-changesets.md): die Bedingung *Binary und Handbuch* ist erfüllt; kein Kettenslice.
