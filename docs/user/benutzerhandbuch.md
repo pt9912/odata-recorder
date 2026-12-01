@@ -354,9 +354,17 @@ Die Adressen, die der Mock in einer Antwort erzeugt (`@odata.context`, `@odata.i
 
 ### Lesen und Abdeckung
 
-`GET` und `HEAD` lesen eine Collection, ihre Anzahl (`/$count`), eine Entity über ihren einfachen oder zusammengesetzten Schlüssel und das Dokument `$metadata`, wie es aufgezeichnet ist. Eine Collection kommt ohne `$orderby` nach dem Schlüssel geordnet; bei gleichem Wert ordnet auch `$orderby` nach dem Schlüssel. Der Mock antwortet in JSON; der Header `Accept` wählt allein die Stufe der Metadaten: mit `odata.metadata=none` fehlen `@odata.context` und `@odata.id`, jede andere Stufe beantwortet er wie `minimal`.
+`GET` und `HEAD` lesen eine Collection, ihre Anzahl (`/$count`), eine Entity über ihren einfachen oder zusammengesetzten Schlüssel und das Dokument `$metadata`, wie es aufgezeichnet ist. Eine Collection kommt ohne `$orderby` nach dem Schlüssel geordnet; bei gleichem Wert ordnet auch `$orderby` nach dem Schlüssel. Der Mock antwortet in JSON, nur `/$count` mit der Zahl als `text/plain` und `$metadata` als `application/xml`. Der Header `Accept` wählt allein die Stufe der Metadaten: mit `odata.metadata=none` fehlen `@odata.context` und `@odata.id`, jede andere Stufe beantwortet er wie `minimal`; `$format` wählt keine Stufe.
 
-Der Import hält je Entity-Set fest, ob die Aufzeichnung es vollständig belegt: `complete`, `partial` oder `unknown` (`GET /__admin/coverage?baseline_id=<Baseline>`). Für `complete` zeichnest du die Collection ohne Filter und mit allen Folgeseiten auf. Änderungen im Workspace ändern den Zustand nicht. `STRICT_COVERAGE` entscheidet, was eine Abfrage auf die Collection oder auf `/$count` erhält:
+Der Import hält je Entity-Set fest, ob die Aufzeichnung es vollständig belegt: `complete`, `partial` oder `unknown` (`GET /__admin/coverage?baseline_id=<Baseline>`; `evidence.reason` nennt dort den Grund). `unknown` ist ein Entity-Set, zu dem der Import keine Antwort gelesen hat. Für `complete` braucht die aufgezeichnete Session alles Folgende:
+
+- eine mit `200` beantwortete Anfrage `GET` auf die Collection (`/<Entity-Set>`), deren Query keine anderen Parameter trägt als `$format`, `$count`, `$select` und `$orderby`; ein `$select` nennt alle Eigenschaften des Schlüssels oder `*`. Jede andere Option, auch `$top`, `$skip` und `$filter`, und jeder Parameter ohne `$`, etwa `sap-client`, lässt die Anfrage nicht zählen. Ebenso wenig zählt eine Antwort mit `odata.metadata=none`;
+- zu jedem `@odata.nextLink` dieser Anfrage die Folgeseite, aufgezeichnet nach der Seite, die den Link nennt;
+- nennt die erste Seite `@odata.count`, genau so viele verschiedene Entities auf den Seiten;
+- bei mehreren solchen Anfragen auf das Entity-Set jedes Mal dieselben Entities;
+- in keiner anderen Antwort eine Entity des Entity-Sets, die auf diesen Seiten fehlt.
+
+Änderungen im Workspace ändern den Zustand nicht. `STRICT_COVERAGE` entscheidet, was eine Abfrage auf die Collection oder auf `/$count` erhält:
 
 | Zustand des Entity-Sets | `STRICT_COVERAGE=true` (ohne Angabe) | `STRICT_COVERAGE=false` |
 |---|---|---|
@@ -365,9 +373,9 @@ Der Import hält je Entity-Set fest, ob die Aufzeichnung es vollständig belegt:
 
 Jede Antwort mit dem Status `200` auf eine Collection oder `/$count` nennt den Zustand im Header `X-Recorder-Coverage`. Im Modus `hybrid` gibt es mit `STRICT_COVERAGE=false` für die Collection-Abfrage keinen Fallback, weil der Mock sie ohne Fehler beantwortet.
 
-Eine einzelne Entity, die der Bestand kennt, liefert der Mock bei jedem Zustand. Kennt der Bestand die Entity nicht, ist die Antwort bei `complete` `404` mit `ODR-E6008`, sonst `ODR-E6003`; das gilt bei beiden Werten von `STRICT_COVERAGE` und ebenso für `PATCH`, `PUT` und `DELETE`. Eine gelöschte Entity ist `404`. Ein unbekanntes Entity-Set ist `404` mit `ODR-E6008`.
+Eine einzelne Entity, die der Bestand kennt und der keine Eigenschaft eines unterstützten Typs fehlt (Abschnitt `Teilumfang`), liefert der Mock bei jedem Zustand; fehlt ihr eine, gelten die vier Regeln im nächsten Absatz. Kennt der Bestand die Entity nicht, ist die Antwort bei `complete` `404` mit `ODR-E6008`, sonst `ODR-E6003`; das gilt bei beiden Werten von `STRICT_COVERAGE` und ebenso für `PATCH`, `PUT` und `DELETE`. Eine gelöschte Entity ist `404`. Ein unbekanntes Entity-Set ist `404` mit `ODR-E6008`.
 
-Kennt der Bestand eine Eigenschaft einer Entity nicht, etwa weil die Aufzeichnung sie nur mit `$select` ohne diese Eigenschaft las oder weil der Dienst sie geschwärzt hat (Abschnitt `Geschwärzte Werte im Mock`), gilt:
+Kennt der Bestand bei einer Entity eine Eigenschaft eines unterstützten Typs nicht, etwa weil die Aufzeichnung sie nur mit `$select` ohne diese Eigenschaft las oder weil der Dienst sie geschwärzt hat (Abschnitt `Geschwärzte Werte im Mock`), gilt:
 
 - Ein `GET` der Entity ohne `$select` und mit einem `$select`, das die Eigenschaft nennt, ist `ODR-E6003`.
 - Eine Collection ohne `$select` antwortet mit `200`, und das Element trägt die Eigenschaft nicht, weder als `null` noch als Marker. `X-Recorder-Coverage` nennt weiter den Zustand des Entity-Sets; nichts kennzeichnet das Fehlen.
@@ -380,7 +388,9 @@ Diese vier Regeln gelten bei beiden Werten von `STRICT_COVERAGE`; eine Collectio
 
 Eine Eigenschaft, deren Wert der Dienst beim Aufzeichnen durch den Marker `[REDACTED]` ersetzt hat, kennt der Bestand nicht, wenn keine Antwort der Aufzeichnung einen anderen Wert dieser Entity für sie trägt. So steht es mit jedem Text unter einem geschwärzten JSON-Namen und mit jedem Text, der genau `[REDACTED]` ist. Es gelten die vier Regeln aus `Lesen und Abdeckung`. `true`, `false` und `null` unter einem geschwärzten Namen bleiben beim Aufzeichnen stehen; der Mock kennt sie und liefert sie aus.
 
-Ist eine Eigenschaft des Schlüssels geschwärzt, scheitert schon der Import (`ODR-E6101`). Welche Werte der Dienst schwärzt, beschreibt der Abschnitt `Geschwärzte Werte`; steht der Marker nur als Teil eines Textes, etwa in einer Adresse, ist der Text ein gewöhnlicher Wert, den der Mock mit `[REDACTED]` liefert (Absatz `Adressen in Bodies` dort). Was ein Client im Modus `mock` schreibt, speichert der Dienst unverändert (Abschnitt `Schutz der Daten`).
+Ist eine Eigenschaft des Schlüssels geschwärzt, scheitert schon der Import (`ODR-E6101`). Welche Werte der Dienst schwärzt, beschreibt der Abschnitt `Geschwärzte Werte`; steht der Marker nur als Teil eines Textes, etwa in einer Adresse, ist der Text ein gewöhnlicher Wert, den der Mock mit `[REDACTED]` liefert (Absatz `Adressen in Bodies` dort).
+
+Einen Text, der genau `[REDACTED]` ist, kannst du nicht schreiben: `POST`, `PATCH` und `PUT` mit ihm sind `400` mit `ODR-E6007`, und nichts wird gespeichert. Was ein Client im Modus `mock` sonst schreibt, auch unter einem geschwärzten JSON-Namen, speichert der Dienst unverändert (Abschnitt `Schutz der Daten`).
 
 ### Ändern
 
@@ -388,7 +398,7 @@ Ist eine Eigenschaft des Schlüssels geschwärzt, scheitert schon der Import (`O
 |---|---|---|
 | `POST` auf die Collection | legt die Entity an; ein vergebener Schlüssel ist `409` mit `ODR-E6009` | `201` mit der Entity und `Location` |
 | `PATCH` auf die Entity | ändert die genannten Eigenschaften | `204` |
-| `PUT` auf die Entity | ersetzt die Entity; nicht genannte nullbare Eigenschaften werden `null`, eine fehlende erforderliche ist `ODR-E6007` | `204` |
+| `PUT` auf die Entity | ersetzt die Entity; nicht genannte nullbare Eigenschaften werden `null`, eine fehlende erforderliche eines unterstützten Typs ist `ODR-E6007` | `204` |
 | `DELETE` auf die Entity | entfernt die Entity | `204` |
 
 Der Body ist JSON mit `Content-Type: application/json`; die Eigenschaften des Schlüssels nennt er bei `POST` und `PUT`, und er ändert sie nie. Mit `Prefer: return=minimal` antwortet `POST` mit `204`, mit `Prefer: return=representation` antworten `PATCH` und `PUT` mit `200` und der Entity; der Header `Preference-Applied` nennt die angewendete Wahl.
@@ -400,25 +410,37 @@ Die Tabellen gelten für einen Service der Version `4.0`.
 | Gegenstand | Unterstützt | Nicht unterstützt | Antwort darauf |
 |---|---|---|---|
 | Lesende Zugriffe | `GET` und `HEAD` auf eine Collection, eine Entity (einfacher oder zusammengesetzter Schlüssel), `/$count` und `$metadata` | das Service-Dokument, Eigenschaften und `$value` im Pfad, Navigation im Pfad, `$ref`, Typen und Funktionen als Segment | `ODR-E6001` |
-| Optionen der Abfrage | `$filter`, `$select`, `$orderby`, `$top`, `$skip`, `$count` und `$format=json`; Parameter ohne `$`, etwa `sap-client`, bleiben ohne Wirkung | `$expand`, `$search`, `$apply`, `$compute`, `$skiptoken`, `$format` mit einem anderen Wert, `$filter` an einer einzelnen Entity | `ODR-E6001` |
-| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not` und Klammern | Funktionen wie `startswith` oder `contains`, Rechenoperatoren, `in`, `any` und `all`, Pfade durch Eigenschaften oder Navigation | `ODR-E6001` |
+| Optionen der Abfrage | `$filter`, `$select`, `$orderby`, `$top`, `$skip`, `$count` und `$format` mit `json` oder `application/json`; Parameter ohne `$`, etwa `sap-client`, bleiben ohne Wirkung | `$expand`, `$search`, `$apply`, `$compute`, `$skiptoken`, `$deltatoken`, `$levels`, `$schemaversion`, `$index`, `$id`, `$format` mit einem anderen Wert, `$filter` an einer einzelnen Entity | `ODR-E6001` |
+| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not` und Klammern | Funktionen wie `startswith` oder `contains`, Rechenoperatoren, `has`, `in`, `any` und `all`, Parameter-Aliase wie `@p`, Literale anderer Typen, Navigationen und Pfade durch Eigenschaften oder Navigation | `ODR-E6001` |
+| `$orderby` | Namen von Eigenschaften, je mit oder ohne `asc` oder `desc`, durch Komma getrennt | Funktionen, Navigationen und Pfade durch Eigenschaften oder Navigation | `ODR-E6001` |
+| `$select` | Namen von Eigenschaften und `*` | Navigationen und Pfade durch Eigenschaften oder Navigation | `ODR-E6001` |
 | `$batch` | – | jede Anfrage auf `$batch`, mit jeder Methode | `ODR-E6001` |
-| Typen der Eigenschaften | `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Guid`, `Edm.Date`, `Edm.DateTimeOffset` | andere, etwa `Edm.Double`, Sammlungen und komplexe Typen: der Mock liefert sie nicht aus | in `$filter`, `$orderby` und `$select` `ODR-E6001`, in einem Body `ODR-E6002` |
-| Ändernde Zugriffe | `POST` auf eine Collection, `PATCH`, `PUT` und `DELETE` auf eine Entity | `POST` auf eine Entity, `PATCH`, `PUT` und `DELETE` auf eine Collection, `MERGE` und andere Methoden | `ODR-E6002` |
-| Änderungen in Pfaden | – | Änderungen an einer Eigenschaft im Pfad, an `$value` oder an `$ref` | `ODR-E6001` |
-| Bodies | Eigenschaften der unterstützten Typen, `null`, fehlende Eigenschaften | eingebettete Entities (Deep Insert) und `@odata.bind` | `ODR-E6002` |
-| Header der Anfrage | `Accept` (Stufe der Metadaten), `Content-Type` eines Bodys, `Prefer: return=minimal` und `return=representation`, `If-Match` und `If-None-Match` (nur mit `ETAG_ENABLED=true`) | ein anderes Format als JSON über `Accept` | die Antwort bleibt JSON |
+| Typen der Eigenschaften | `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Date`, `Edm.DateTimeOffset` und `Edm.Guid`; auf `Edm.Guid` in `$filter` allein `eq` und `ne` | `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid` (`ODR-E6001`); andere Typen, etwa `Edm.Int16`, `Edm.Double`, Aufzählungen, Sammlungen und komplexe Typen, und in einem offenen Typ jeder Name, den das Modell nicht nennt: der Mock liefert sie nicht aus | in `$filter`, `$orderby` und `$select` `ODR-E6001`, in einem Body `ODR-E6002` |
+| Ändernde Zugriffe | `POST` auf eine Collection, `PATCH`, `PUT` und `DELETE` auf eine Entity | `POST` auf eine Entity, `PATCH`, `PUT` und `DELETE` auf eine Collection, ändernde Anfragen auf `/$count` und `$metadata`, `MERGE` und andere Methoden | `ODR-E6002` |
+| Änderungen in Pfaden | – | Änderungen an einer Eigenschaft oder Navigation im Pfad, an `$value` oder an `$ref` | `ODR-E6001` |
+| Bodies | Eigenschaften der unterstützten Typen, `null`, fehlende Eigenschaften | eingebettete Entities (Deep Insert), `@odata.bind` und eine Navigation im Body, auch mit `null` | `ODR-E6002` |
+| Header der Anfrage | `Accept` (Stufe der Metadaten), `Content-Type` eines Bodys, `Prefer: return=minimal` und `return=representation`, `If-Match` und `If-None-Match` (nur mit `ETAG_ENABLED=true`) | ein anderes Format als JSON über `Accept` | das Format der Antwort bleibt |
+
+Dazu gilt:
+
+- An einer einzelnen Entity bleiben `$top`, `$skip`, `$orderby` und `$count` ohne Wirkung. Bei `/$count` wirkt von diesen Optionen und `$select` keine auf die Zahl; `$filter` wirkt.
+- Bei `POST`, `PATCH`, `PUT` und `DELETE` bleiben `$select`, `$orderby`, `$top`, `$skip`, `$count`, `$format=json` und Parameter ohne `$` ohne Wirkung. `$filter` ist dort `ODR-E6002`; die anderen oben genannten Optionen und `$format`-Werte, die nicht unterstützt sind, sind `ODR-E6001`.
+- Eine erforderliche Eigenschaft eines nicht unterstützten Typs prüft der Mock nicht: `POST` und `PUT` gelingen ohne sie.
+- Steht eine Eigenschaft eines nicht unterstützten Typs im Schlüssel eines Entity-Typs, scheitert schon der Import (`ODR-E6004`).
 
 Ungültig ist eine Anfrage, die unabhängig vom Umfang nicht stimmt; ihr Fehlercode ist ein anderer:
 
 | Ungültige Anfrage | Antwort |
 |---|---|
-| eine OData-URL, die nicht stimmt, etwa ein negatives `$top`, eine unbekannte Option mit `$`, ein Schlüssel mit falschem Typ oder ohne alle Teile, eine unbekannte Eigenschaft in `$filter` oder `$select` oder ein Vergleich verschiedener Typen | `ODR-E6005` |
-| ein Body, der nicht lesbar ist oder gegen das Modell verstößt, etwa eine unbekannte Eigenschaft, ein falscher Typ, ein fehlender oder geänderter Schlüssel | `ODR-E6007` |
+| eine OData-URL, die nicht stimmt, etwa ein negatives `$top`, eine unbekannte Option mit `$`, eine Option zweimal, ein Schlüssel mit falschem Typ oder ohne alle Teile, ein Schrägstrich am Ende des Pfads, eine unbekannte Eigenschaft in `$filter`, `$orderby` oder `$select` oder ein Vergleich verschiedener Typen | `ODR-E6005` |
+| ein Ausdruck, den die Syntax an dieser Stelle nicht liest: in `$orderby` etwa `ID mul 2`, in `$select` etwa eine Funktion oder `NS.*`, in `$filter` und `$orderby` ein `/$count` hinter einer Navigation oder Sammlung wie `Friends/$count`, und ein Pfad, der mit einem Typnamen wie `NS.Typ` beginnt | `ODR-E6005` |
+| `+` statt `%20` als Leerzeichen in `$filter` und `$orderby` | `ODR-E6005` |
+| eine URL über den Grenzen, etwa eine Query über 8192 Bytes, eine Zeichenkette in `$filter` über 512 Bytes samt Anführungszeichen oder mehr als 32 Ebenen aus Klammern und `not` | `ODR-E6005` |
+| ein Body, der nicht lesbar ist oder gegen das Modell verstößt, etwa eine unbekannte Eigenschaft, ein falscher Typ, ein fehlender oder geänderter Schlüssel, eine fehlende erforderliche Eigenschaft oder `null` für sie, ein anderer `Content-Type` als `application/json` oder der Text `[REDACTED]` | `ODR-E6007` |
 
 ### ETag und bedingte Änderung
 
-`ETAG_ENABLED=true` wirkt in den Modi `mock` und `hybrid` und allein für Services der Version `4.0`. Jede Entity hat dann einen ETag der Form `W/"<n>"`; die Zahl ist der Zähler der Entity. Er steht bei der Baseline auf `0` und wächst mit jeder erfolgreichen Änderung um eins, auch bei einem `PATCH` ohne Eigenschaften. `reset` und das Wiederherstellen eines Snapshots stellen den Zähler mit dem Bestand wieder her.
+`ETAG_ENABLED=true` wirkt in den Modi `mock` und `hybrid` und allein für Services der Version `4.0`. Jede Entity hat dann einen ETag der Form `W/"<n>"`; die Zahl ist der Zähler der Entity. Er steht bei der Baseline auf `0` und wächst mit jeder erfolgreichen Änderung um eins, auch bei einem `PATCH` ohne Eigenschaften. Eine mit `POST` angelegte Entity beginnt deshalb bei `1`; legst du eine gelöschte Entity neu an, zählt ihr Zähler weiter. `reset` und das Wiederherstellen eines Snapshots stellen den Zähler mit dem Bestand wieder her.
 
 | Antwort | Kopfzeile `ETag` | Mitglied `@odata.etag` |
 |---|---|---|
@@ -525,19 +547,6 @@ Vorgehen:
 2. Starte den Dienst mit `start`.
 3. Setze in den Modi `mock` und `hybrid` die Schlüssel `LISTEN` und `PUBLIC_BASE_URL` so, dass die Links die Adresse tragen, die der Client erreicht.
 
-Ein Zertifikatspfad ohne Schlüssel beendet den Start. Das Beispiel setzt allein `LISTEN_TLS_CERT`, auf eine Datei, die es nicht gibt; die Meldung nennt beide Verstöße:
-
-Datei: [beispiele/tls-zertifikat-ohne-schluessel.txt](beispiele/tls-zertifikat-ohne-schluessel.txt)
-```
-$ docker run --rm -e LISTEN_TLS_CERT=zertifikat.pem odata-recorder:build /out/odata-recorder start
---- Standardausgabe
---- Fehlerausgabe
-ODR-E2001 LISTEN_TLS_CERT: Datei nicht lesbar
-ODR-E2001 LISTEN_TLS_KEY: erforderlich, wenn LISTEN_TLS_CERT gesetzt ist
---- Ausgangswert
-1
-```
-
 Ergebnis: Der Dienst nimmt unter `LISTEN` Anfragen über HTTPS an, in jedem Modus. Ohne beide Schlüssel nimmt er Anfragen über HTTP an. Er bedient TLS 1.2 und TLS 1.3 und spricht HTTP/1.1; ein Client, der allein HTTP/2 anbietet, kommt über den Handshake nicht hinaus. Die Dateien liest der Dienst einmal beim Start: ein neues Zertifikat oder ein neuer Schlüssel gilt ab dem nächsten Start. Läuft das Zertifikat im Betrieb ab, bedient der Dienst es weiter und meldet nichts; der Client lehnt es ab.
 
 Prüfung beim Start: Der Dienst prüft, dass beide Dateien lesbar sind, dass die Zertifikatsdatei ein PEM-Zertifikat und die Schlüsseldatei einen PEM-Schlüssel enthält, dass der Schlüssel zum Zertifikat passt und dass das Zertifikat des Dienstes zur Zeit des Starts gilt. Bei einem Verstoß endet der Start mit der Meldung `ODR-E2001`, bevor der Dienst das Datenverzeichnis anlegt und bevor er eine Adresse öffnet. Der Dienst prüft nicht, ob die Zwischenzertifikate gelten, ob die Kette zu einer Wurzel führt, ob der Name im Zertifikat zum Host passt und ob das Zertifikat widerrufen ist; einen solchen Fehler zeigt der Client.
@@ -553,6 +562,19 @@ Die Meldung nennt den Schlüssel und einen der folgenden Gründe, nie den Pfad, 
 | `Datei enthält keinen PEM-Schlüssel` | Die Datei enthält keinen PEM-Block `PRIVATE KEY` und keinen Block, dessen Typ auf ` PRIVATE KEY` endet. |
 | `Zertifikat außerhalb seiner Gültigkeit` | Das Zertifikat ist abgelaufen, oder seine Gültigkeit beginnt nach dem Start. |
 | `Schlüssel ungültig oder passt nicht zum Zertifikat` | Der Schlüssel ist ungültig oder gehört nicht zum ersten Zertifikat der Datei. |
+
+Ein Zertifikatspfad ohne Schlüssel beendet den Start. Das Beispiel setzt allein `LISTEN_TLS_CERT`, auf eine Datei, die es nicht gibt; die Meldung nennt beide Verstöße:
+
+Datei: [beispiele/tls-zertifikat-ohne-schluessel.txt](beispiele/tls-zertifikat-ohne-schluessel.txt)
+```
+$ docker run --rm -e LISTEN_TLS_CERT=zertifikat.pem odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 LISTEN_TLS_CERT: Datei nicht lesbar
+ODR-E2001 LISTEN_TLS_KEY: erforderlich, wenn LISTEN_TLS_CERT gesetzt ist
+--- Ausgangswert
+1
+```
 
 Ein Client, dessen Handshake scheitert, etwa weil er das Zertifikat ablehnt, erreicht den Dienst nicht. Der Dienst schreibt dazu keine Zeile; den Fehler sieht der Betreiber am Client.
 

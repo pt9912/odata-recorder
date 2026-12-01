@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -201,6 +202,67 @@ func TestHandbuchUmgebungNamen(t *testing.T) {
 	pruefe("=v", false)
 	if n != 513 {
 		t.Fatalf("%d Elemente, erwartet 513", n)
+	}
+}
+
+// produktSchluessel sind die 41 Schlüssel der Konfiguration des Produkts (SPEC-110 Nr. 2); der längste,
+// UPSTREAM_TLS_INSECURE_SKIP_VERIFY, hat 33 Zeichen.
+func produktSchluessel() []string {
+	return strings.Fields(`MODE LISTEN LISTEN_TLS_CERT LISTEN_TLS_KEY ADMIN_LISTEN ADMIN_TOKEN_FILE ADMIN_TLS_CERT
+		ADMIN_TLS_KEY ADMIN_ALLOW_PLAINTEXT DATA_DIR SERVICE_ID SERVICE_ROOT_PATH UPSTREAM_URL SERVICE_ODATA_VERSION
+		SERVICES_FILE REPLAY_STRATEGY REPLAY_ASSIGNMENT REPLAY_REDACTED_BODIES MATCH_VARY_HEADERS
+		MATCH_INVALID_ENCODING MATCH_BODY_MODE REDACT_HEADERS REDACT_QUERY_PARAMS REDACT_JSON_PATHS MAX_CAPTURE_BODY
+		UPSTREAM_TIMEOUT UPSTREAM_CA_FILE UPSTREAM_TLS_VERIFY UPSTREAM_TLS_INSECURE_SKIP_VERIFY SHUTDOWN_TIMEOUT
+		RETENTION_MAX_AGE SQLITE_BUSY_TIMEOUT VOLATILE_HEADERS LINK_REWRITE STRICT_COVERAGE ETAG_ENABLED
+		PUBLIC_BASE_URL HYBRID_FALLBACK HYBRID_REPLAY_FALLBACK FALLBACK_ALLOW_HOSTS FALLBACK_WRITE_ALLOW`)
+}
+
+// Jeder Schlüssel des Produkts ist als Name einer Umgebung gültig, und alle zugleich erreichen das Binary in
+// der Reihenfolge der Datei (SPEC-200 Nr. 6 a, 7 b).
+func TestHandbuchUmgebungSchluesselDesProdukts(t *testing.T) {
+	namen := produktSchluessel()
+	if len(namen) != 41 || !slices.Contains(namen, "UPSTREAM_TLS_INSECURE_SKIP_VERIFY") {
+		t.Fatalf("%d Namen, erwartet 41", len(namen))
+	}
+	var paare []string
+	for _, n := range namen {
+		paare = append(paare, n+"=v")
+		env, _, grund := kopfzeile(kopfzeileMit([]string{n + "=v"}, nil))
+		if grund != "" || !slices.Equal(env, []string{n + "=v"}) {
+			t.Errorf("%s: Grund %q, Umgebung %q", n, grund, env)
+		}
+	}
+	u := neuesUmgUmfeld(t, map[string]string{"k.txt": leereDatei(paare, []string{"lauf"})})
+	u.laufGruen(t)
+	if got := u.umgebung(t, "lauf"); !slices.Equal(got, paare) {
+		t.Fatalf("Umgebung %q, erwartet %q", got, paare)
+	}
+}
+
+// Länge des Namens und des Werts und Zahl der Paare haben keine Grenze. Prüfgrenze: ein Name jeder Länge von
+// 1 bis 256, ein Wert jeder Länge von 1 bis 4096 (über den 2048 Bytes von PUBLIC_BASE_URL), 1 bis 128 Paare.
+func TestHandbuchUmgebungLaengen(t *testing.T) {
+	n := 0
+	pruefe := func(paare []string) {
+		n++
+		env, _, grund := kopfzeile(kopfzeileMit(paare, nil))
+		if grund != "" || !slices.Equal(env, paare) {
+			t.Fatalf("%d Paare, letztes %d Zeichen: Grund %q, %d Paare gelesen", len(paare), len(paare[len(paare)-1]), grund, len(env))
+		}
+	}
+	for l := 1; l <= 256; l++ {
+		pruefe([]string{"A" + strings.Repeat("B_9", l)[:l-1] + "=v"})
+	}
+	for l := 1; l <= 4096; l++ {
+		pruefe([]string{"A=" + strings.Repeat("a", l)})
+	}
+	var paare []string
+	for i := range 128 {
+		paare = append(paare, fmt.Sprintf("N%d=v", i))
+		pruefe(paare)
+	}
+	if n != 256+4096+128 {
+		t.Fatalf("%d Elemente, erwartet %d", n, 256+4096+128)
 	}
 }
 
