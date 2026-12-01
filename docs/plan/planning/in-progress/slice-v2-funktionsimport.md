@@ -190,7 +190,7 @@ marke: 1200
 
 Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 10 Zeilen `andere`, keine `nebenläufig`, `produktcode` 50, `fakes` 0 ergeben *S* = 850 und *M* = 1200; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 8be23490..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Nimmt der Zweig `main` mit dem Fix der Adresse auf, zählt die Messung dessen Zeilen in `v2_rundlauf_test.go` mit (Stand `730921af`: 27; `SPEC-128` Nr. 4 g); die Notiz zur Messung nennt sie getrennt. Kein Teil ist für einen Schnitt beim Handoff benannt.
 
-**Messung** (Implementer, 2026-12-01): 526 Zeilen (`git diff --numstat 8be23490..b89d2c1f` über die Pfade des Blocks), unter der Marke 1200. `main` mit dem Fix der Adresse ist nicht aufgenommen, die Zahl enthält keine fremden Zeilen.
+**Messung** (Implementer, 2026-12-01, nach der Fix-Runde): 633 Zeilen (`git diff --numstat 8be23490..c0e1fca8` über die Pfade des Blocks), unter der Marke 1200. Der Block führt seit der Fix-Runde die Vertragshilfe (4 Zeilen). `main` (Merge `b8ac0c64`) trägt den Fix der Adresse nicht, die Zahl enthält keine fremden Zeilen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
