@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md), [`slice-metadata-xml-typen`](../next/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-paging-bausteine` liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md), [`slice-metadata-xml-typen`](../in-progress/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-paging-bausteine` liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Geprüft am 2026-12-01 nach der Antwort zu W4 (Schlüssel je Dienst, Vorgabe 1000): die Marke ist noch nicht gesetzt; der Block beim Start nennt die Pfade des Schlüssels unter `src/bootstrap` und, wenn dieser Slice den Mechanismus der Einstellung je Dienst anlegt ([Welle](../welle-odata-v2-iam.md) §5), dessen Pfade. Stellt die Formel die Schnittfrage, ist die Konfiguration (Liefer-Punkt 1) der Teil, der vor dem Code abgetrennt wird.
 
