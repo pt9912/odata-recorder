@@ -1,10 +1,12 @@
 package httpodata_test
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -168,19 +170,60 @@ func TestFehlerformStellen(t *testing.T) {
 	}
 }
 
-// TestFehlerformPfad hält G3 an der Form des Request-Targets: der Pfad ist der Teil vor dem ersten `?`, unverändert.
+// zielForm ist eine Form des Request-Targets mit dem Pfad, den die Funktion erhält: der Teil vor dem ersten `?`, unverändert wie
+// Anfrage.Pfad (SPEC-136 Nr. 4 b, c, 8); die Erwartung steht als eigene Zeichenfolge.
+type zielForm struct {
+	art, methode, ziel, pfad string
+}
+
+// zielFormen ist die Klasse der Formen des Request-Targets, die den Handler erreichen: Pfadform, mit Query (leer, mit zweitem `?`),
+// mit rohem `#` (vor und hinter `?`), Prozentkodierung (kodierter `/`, unnötig kodiertes Zeichen, UTF-8), Punktsegmente und doppelter
+// `/`, absolute Form (mit und ohne Query), authority-form und `*`.
+func zielFormen() []zielForm {
+	return []zielForm{
+		{"Pfadform", "GET", "/v2/Products", "/v2/Products"},
+		{"Root", "GET", "/", "/"},
+		{"Query", "GET", "/v2/Products?$top=1", "/v2/Products"},
+		{"leere Query", "GET", "/v2/Products?", "/v2/Products"},
+		{"zweites ?", "GET", "/v2/Products?a=1?b=2", "/v2/Products"},
+		{"# ohne Query", "GET", "/v2/Products#f", "/v2/Products#f"},
+		{"# hinter Query", "GET", "/v2?x=1#f", "/v2"},
+		{"# vor Query", "GET", "/v2#f?x=1", "/v2#f"},
+		{"kodierter /", "GET", "/v2%2FProducts", "/v2%2FProducts"},
+		{"unnötig kodiert", "GET", "/v2/Pro%64ucts?x", "/v2/Pro%64ucts"},
+		{"UTF-8 kodiert", "GET", "/v2/%C3%A4", "/v2/%C3%A4"},
+		{"Punktsegmente", "GET", "/v2/./a/../Products", "/v2/./a/../Products"},
+		{"doppelter /", "GET", "//v2//Products", "//v2//Products"},
+		{"absolute Form", "GET", "http://x/v2/Products", "http://x/v2/Products"},
+		{"absolute Form mit Query", "GET", "http://x/v2/Products?$top=1", "http://x/v2/Products"},
+		{"authority-form", "CONNECT", "h:443", "h:443"},
+		{"Stern", "OPTIONS", "*", "*"},
+	}
+}
+
+// TestFehlerformPfad hält G3 über die Klasse der Formen des Request-Targets: der Request entsteht wie beim Server aus der
+// Anfragezeile (http.ReadRequest), die Funktion erhält je Form genau einmal den Teil vor dem ersten `?`.
 func TestFehlerformPfad(t *testing.T) {
 	tu := func(context.Context, inbound.Anfrage) (inbound.Antwort, error) {
 		return inbound.Antwort{}, &inbound.Fehler{Code: model.CodeE6008, Status: 404}
 	}
-	for ziel, soll := range map[string]string{
-		"/a/b": "/a/b", "/a/b?": "/a/b", "/a/b?x=1?y=2": "/a/b", "/a%2Fb/./c?x": "/a%2Fb/./c", "/?x": "/",
-	} {
+	formen := zielFormen()
+	if len(formen) != 17 {
+		t.Fatalf("Formen des Request-Targets: %d, erwartet 17", len(formen))
+	}
+	for _, z := range formen {
+		r, err := http.ReadRequest(bufio.NewReader(strings.NewReader(z.methode + " " + z.ziel + " HTTP/1.1\r\nHost: h\r\n\r\n")))
+		if err != nil {
+			t.Fatalf("%s: Anfragezeile %q nicht lesbar: %v", z.art, z.ziel, err)
+		}
+		if r.RequestURI != z.ziel {
+			t.Fatalf("%s: RequestURI %q, erwartet %q", z.art, r.RequestURI, z.ziel)
+		}
 		f := &formFake{ok: true}
 		p := neuFormProbe(t, tu, f.form)
-		p.ruf(neuJWriter(p.j), jRequest(context.Background(), "GET", ziel))
+		p.ruf(neuJWriter(p.j), r)
 		pfade, _ := f.aufrufe()
-		gleich(t, ziel+": Pfade", pfade, []string{soll})
+		gleich(t, z.art+" ("+z.ziel+"): Pfade", pfade, []string{z.pfad})
 	}
 }
 
