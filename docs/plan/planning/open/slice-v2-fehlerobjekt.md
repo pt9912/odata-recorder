@@ -37,16 +37,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Antwort des Users** (Nr. 43 der offenen Entscheidungen, 2026-12-01, wörtlich „deine Empfehlungen“): **nachliefern**. Gemeint ist die Empfehlung des Orchestrators, dieselbe wie die des Planners in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); die Empfehlung des Architect, ein gemeinsames Fehlerobjekt ohne Code, gilt damit nicht. Die Antwort steht in [offene-entscheidungen](../offene-entscheidungen.md) unter *Beantwortet* mit diesem Slice.
 
-**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen in `SPEC-006` und `SPEC-170` Nr. 2.
+**Befund** (Architect, 2026-12-01, in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) *Fehlerform*, an Vertrag und Code gelesen, vom Rundlauf am Binary belegt): der HTTP-Adapter schreibt in jeder Version das Objekt mit `code`, `message` und `target` ohne Versionskennzeichen; `SchreibeFehler` ruft kein Dienst. Die *Stand*-Sätze dazu stehen in `SPEC-006` und `SPEC-170` Nr. 2.
 
-**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nimmt die Fehlerform aus, sein §6 *Fehlerform* sendet sie an diesen Slice):
+**Übernimmt** (Geber [slice-v2-rundlauf](../done/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nimmt die Fehlerform aus, sein §6 *Fehlerform* sendet sie an diesen Slice):
 
 1. Die Zusagen der Zeilen B08, B11 und B12 zur Form einer Fehlerantwort am V2-Service und der Teil c der Sendung 4 dort.
 2. Die Prüfung des Fehlerobjekts mit drei Feldern in `tests/integration/v2_rundlauf_test.go` (`v2Fehlerobjekt`) samt jeder Aufrufstelle, auch derer, die [slice-v2-funktionsimport](slice-v2-funktionsimport.md) anlegt (dessen Antwort am Funktionsimport gehört zur Menge der Fehler).
 3. Der Satz im Kapitel zu V2 des Handbuchs, eine Fehlerantwort trage auch bei Version `2.0` das gemeinsame Objekt.
 4. Die *Stand*-Sätze in `SPEC-006` und `SPEC-170` Nr. 2.
 
-**Herkunft in §6 des Gebers:** *Fehlerform* in §6 von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) trägt den Ausgang *eingetreten* mit diesem Slice.
+**Herkunft in §6 des Gebers:** *Fehlerform* in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) trägt den Ausgang *eingetreten* mit diesem Slice.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -117,7 +117,7 @@ Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht hier vor dem ersten C
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
 **Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Funktionsimport und dieser Slice auch `src/hexagon/services/mock/`; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen und diesem Slice die Entscheidung des Architect noch fehlt; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 
