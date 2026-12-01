@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-adresse-schluessel
+**Fund:** F-1 (Review, MEDIUM): `SPEC-172` Nr. 6 h sagt „Die Form gilt je Teil“ über die sieben Typen eines Schlüsselteils zu; der Fänger führte die nicht kanonischen Literale für `Edm.Int32`, `Edm.Boolean`, `Edm.Decimal` und `Edm.Guid`, nicht für `Edm.Int64`. „angenommen“ oder „nicht leer“ für `Edm.Int64` blieb grün. Geschlossen durch eine Schleife über alle sieben Typen an drei Stellen (`dc609368`). Beleg: Report `2026-12-01-slice-v2-adresse-schluessel-review` (F-1) und Plan `slice-v2-adresse-schluessel` §3.

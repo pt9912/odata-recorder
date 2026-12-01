@@ -3,6 +3,8 @@ package jsoncodecv2
 import (
 	"strings"
 	"unicode/utf8"
+
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
 // maxWurzel ist die Länge in Bytes, die Wurzel haben darf (SPEC-172 Nr. 6 h).
@@ -120,13 +122,18 @@ func schluesselGueltig(s string) bool {
 	return s != "" && utf8.ValidString(s) && !strings.Contains(s, "\x00")
 }
 
-// adresse bildet `<Wurzel>/<Set>(<Schlüssel>)` nach Prüfung von Wurzel und Schlüssel; das Set prüft der Aufrufer.
-func adresse(wurzel, set, schluessel string) (string, error) {
+// adresse bildet `<Wurzel>/<Set>(<Schlüssel>)` nach Prüfung von Wurzel und Schlüssel, den Schlüssel in der Literalform der V2-URL
+// nach den Keys von t; das Set prüft der Aufrufer.
+func adresse(t model.EntityType, wurzel, set, schluessel string) (string, error) {
 	if !wurzelGueltig(wurzel) {
 		return "", ungueltig("Wurzel hat nicht die Form von SPEC-172 Nr. 6 h")
 	}
 	if !schluesselGueltig(schluessel) {
 		return "", ungueltig("Schlüssel ist leer, ungültiges UTF-8 oder enthält U+0000")
 	}
-	return wurzel + "/" + kodiere(set) + "(" + kodiere(schluessel) + ")", nil
+	urlForm, err := urlSchluessel(t, schluessel)
+	if err != nil {
+		return "", err
+	}
+	return wurzel + "/" + kodiere(set) + "(" + kodiere(urlForm) + ")", nil
 }
