@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/urlparserv2/rang_test.go` | update | `TestSchluesselLiteralPaar` (F03) |
 | `src/adapters/driven/odata/urlparserv2/query_test.go` | update | `TestRangElementzahl` (F04, F05) |
 | `src/adapters/driven/odata/urlparserv2/fl_menge_test.go` | update | `TestFlAufrufWortlaeufe`, `TestFlV4FormPositionen`, `TestFlInfNanSchreibweise` (F06 bis F08) |
-| `src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go` | update, falls F06 dort liegt | `TestFlAufruf` |
+| `src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go` | nicht geändert | `TestFlAufruf`; F06 liegt in `fl_menge_test.go` |
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Vorschlag des Planners aus dem Wortlaut der Geber, vom Architect vor dem ersten Code-Commit bestätigt und in den Mengen berichtigt; der Implementer trägt Mutationen und Raten darunter ein):
 
@@ -117,6 +117,38 @@ Aussagen-Berührung steht hier gar nicht.
 **Entscheidungs-Bezug** (Architect, 2026-12-01, vor dem Code): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) gilt, kein Folge-Entscheid; der Slice ändert weder Schnitt noch Abhängigkeit der Adapter. Neun Zeilen, alle `andere` (die Goroutine in `v2N1Kreis` ist ein Wächter gegen Hängen, keine Zusage über Nebenläufigkeit). Die Folge in `SPEC-162` Nr. 6 und 7 entspricht dem Code beider URL-Leser: in `$orderby` zuerst `(` (V2: auch `/`), dann die Zahl, dann die Elemente; in `$select` zuerst die Zahl, dann die Elemente.
 
 **Akzeptiertes Negativ** (Architect): dieselbe Folge im Leser von V4 (`urlparser`) bekommt in diesem Slice keinen Fänger gegen die `wert`-Formen (nicht per Mutation geprüft). Grund: §1 schließt die Fänger der V4-Leser aus, kein Befund nennt die Stelle. Folge: eine Umstellung dort kann unbemerkt bleiben; der Client sähe `wert` statt `zu_viele`, beides `400` mit `ODR-E6005`.
+
+**Bericht des Implementers** (`AGENTS.md` §3.10, §3.15, §3.17; Stand Handoff). Alle neuen Fänger sind am unveränderten Produktcode grün; keine Abweichung des Codes vom Vertrag. Der Produktcode ist unverändert.
+
+Mengen, wie der Test sie zählt:
+
+| Zeile | Fänger | Generator und Orakel | Gezählt |
+|---|---|---|---|
+| F01 | `v2N1Kreis` | `v2ModellY`: Ringlänge 1 bis 12, Anhang 0 bis 4, drei Formen des Bodys; Erwartung `odata_typ` | 180 |
+| F02 | `v2N1Kreis` | dazu der Typ des Sets im Ring, jeder Abstand 0 bis Länge minus 1; Erwartung: gelesen mit dem genannten Typ | 1170 |
+| F03 | `TestSchluesselLiteralPaar` | zwei Teile mit allen Formen; Teilezahl 2 bis 16 mal jedes geordnete Paar von Stellen, `1d` gegen `yes` und gegen das `zu_lang`; Erwartung: die Ursache des ungültigen Literals | 1525 Paare und 75 Einzelverstöße; 1360 Stellenpaare, 2720 Fälle |
+| F04, F05 | `TestRangElementzahl` (`elementFormenGegenZahl`) | jede Form an jeder Stelle, über und an der Grenze; Erwartung `zu_viele` bzw. `wert` | `$select` 1542 und 1536, `$orderby` 264 und 256; dazu die 323 Fälle des Bestands |
+| F06 | `TestFlAufrufWortlaeufe` (`flAufrufWortarten`) | alle ASCII-Schreibweisen von 21 Wörtern und 7 Anfänge mit `_` oder Nicht-ASCII, links und rechts; Gegenprobe `not` | 414 und 16 |
+| F07 | `TestFlV4FormPositionen` (`flV4Ersatzzeichen`) | je Stelle der Form jedes Ersatzzeichen; Orakel `flV4Orakel` (Muster aus dem Wortlaut, ohne Code des Lesers); zehnte Form mit zwei Buchstaben am Anfang | 828, davon eine Zahl und ein unäres Minus |
+| F08 | `TestFlInfNanSchreibweise` (`flInfNanMitVorzeichen`) | 16 Schreibweisen hinter `-` und `+`, links und rechts | 32, dazu die 21 des Bestands |
+
+Mutationen (Zusage · Mutation · roter Test). Messender: der Implementer; je Mutation eine Ersetzung im Produktcode auf einer frischen Kopie, `go test -count=1 -run` des Zieltests ohne Detektor, Image `odata-recorder:race`, `--network none --memory=4g --cpus=4`, unter `flock /tmp/odata-recorder-heavy.lock`, Last des Hosts 7 bis 16. Klasse `andere`: ein Prozess je Mutation, keine Rate. „Geber“ ist der Mutant der Verifikation, „neu“ ein Element, das der Befund nicht nannte. Ergebnis: 54 Mutationen, 52 rot an der Zusage, 2 grün (beide unten benannt), keine mit Baufehler.
+
+| Zusage | Mutation des Gebers (rot) | Mutation an nicht genanntem Element (rot) | Roter Test |
+|---|---|---|---|
+| F01 | Markierung bei 4 Einträgen geleert (`Y.R4_0` kehrt nicht zurück) | bei 12 Einträgen geleert (`Y.R12_0`); Abbruch nur bei Rückkehr zum genannten Typ (`Y.R1_0_A1`) | `TestVertrag`, N1 |
+| F01 (Bestand bleibt rot) | Markierung entfernt (`Y.R1_0`); nur am ersten Typ gesetzt (`Y.R1_0_A1`) | | `TestVertrag`, N1 |
+| F02 | Zyklus-Vorprüfung vor der Suche (1170 Meldungen) | Kette höchstens 15 Typen (nur `Y.S12_1_A4`); der Typ des Sets selbst mit Basistyp abgewiesen (36 Meldungen) | `TestVertrag`, N1 |
+| F03 | Rückkehr nach `literal_typ` ab Teil 2; bei mehr als 2 Teilen; am 3. Teil | bei 16 Teilen am 15. Teil (2 Meldungen); `zu_lang` ab Teil 4 als `literal_typ` | `TestSchluesselLiteralPaar` |
+| F04 | leeres, doppeltes Element in `$select` vor der Zählung | Name über 128 Zeichen an der letzten Stelle; `(` vor der Zählung | `TestRangElementzahl` |
+| F05 | Zählung in `$orderby` hinter der Schleife; leeres Element, Richtung `up` vor der Zählung | doppeltes Element; Richtung zweimal; führender Leerraum | `TestRangElementzahl` |
+| F06 | Aufruf nicht für `null`; `false`; `INF` und `NaN`; `and`, `or`, `eq`; `_` am Anfang; Nicht-ASCII am Anfang | nicht für die Schreibweise `DivBy`; `not(` als Aufruf | `TestFlAufrufWortlaeufe` |
+| F07 | Hex-Ziffer nimmt `g`, `G`, `:`, `/`, `@`, `g` bis `w`; Ziffer an Stelle 0 von Datum und Uhrzeit ungeprüft; Trenner der Guid und des Datums (4: `_`, 7: `.`) und der Uhrzeit (`.`); Ziffer nimmt `:`, `/`, U+0663 | `-` vor einem Buchstaben als Literal-Lauf (2 Meldungen) | `TestFlV4FormPositionen` |
+| F08 | `-iNf` im Test des Literal-Laufs als `-INF`; `+INF` als `literal_typ`; `-NaN` als `literal_typ` | `-iNf` vor dem Literal-Lauf als `literal_typ`; `+nAn` als `literal_typ` | `TestFlInfNanSchreibweise` |
+
+Grün geblieben, beide ohne Fänger: (1) der zweite Ort des Gebers zu `-iNf`, allein die Schreibweise im Fall `-INF` von `laufLiteral`: äquivalente Mutante, denn `laufLiteral` erreicht nur, was `literalLauf` annimmt, und das ist von den Schreibweisen allein `-INF` (§6). (2) F09, „Vollbreite als ASCII gefaltet“ in `asciiKlein`: das akzeptierte Negativ der Zeile F09.
+
+Prüfgrenzen: F01 und F02 Ringlänge 12 und Anhang 4; F03 ab drei Teilen zwei Verstöße mit den Formen `1d`, `yes` und `zu_lang`; F07 eine Ersetzung je Lauf. Laufzeit unter dem Detektor (`go test -race -count=1`, ein Lauf, vier CPUs, Last des Hosts 7 bis 8, Messender der Implementer): `jsoncodecv2` 40,0 s, `urlparserv2` 2,0 s. Gegengelesen auf Rohbytes: der Zusatz des Diffs enthält jenseits von ASCII nur Umlaute, `ß` und `×` in Kommentaren; U+00E4, U+4E2D, U+03A9 und U+0663 entstehen aus `flRune`.
 
 ## 4. Trigger
 
@@ -173,9 +205,10 @@ dasteht.
 - **Rückgabe an den Architect** (Geber [slice-v2-query](../done/slice-v2-query.md), benannte Spec-Lücke): `SPEC-162` Nr. 6 nennt die Rangfolge der Elementzahl vor der Prüfung der Elemente für `$select` mit dem Wort „vor“, `SPEC-162` Nr. 7 für `$orderby` nur durch die Folge der Sätze; der Code hält die Folge in beiden Optionen. F05 zeigt auf Nr. 7 (`AGENTS.md` §3.16: der Ort trägt die Entscheidung mit seinem Wortlaut) — **Ausgang:** entfallen: der Architect hat Nr. 7 um „vor der Prüfung der Elemente, wie in Nr. 6“ ergänzt; der Code hält die Folge, Verhalten unverändert.
 - Die Zeile *Rückgabe an den Architect* in [welle-odata-v2](../welle-odata-v2.md) §5 führt die Spec-Lücke noch als offen; der Architect ändert sie nicht in diesem Zweig, weil `slice-v2-rundlauf` dieselben Zeilen ändert — **Ausgang:** offen; Adresse: Planner (auf `main`, spätestens bei der Closure des Slice).
 - Der Block nennt zusätzlich `odata_codec_v2_vertrag.go` (Modell `Y` für F01 und F02; Architect); Zeilenzahl und Klassen der Tabelle sind unverändert, `schaetzung` und `marke` bleiben — **Ausgang:** offen; Adresse: Planner (Kenntnisnahme beim Handoff).
-- Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** offen; Adresse: Planner (Rückgabe, der Implementer behebt sie nicht).
+- Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** offen; Adresse: Planner (Rückgabe, der Implementer behebt sie nicht). Stand Handoff: keine Abweichung, alle neuen Fänger sind am unveränderten Code grün.
+- Einer der Mutanten des Gebers zu F08 ist äquivalent (`-iNf` allein im Fall `-INF` von `laufLiteral`, §3): §5 verlangt den Mutanten des Gebers rot, dieser Ort kann es nicht sein; rot sind der erste Ort des Gebers und eine Mutation, die `-iNf` vor dem Literal-Lauf als `-INF` liest — **Ausgang:** offen; Adresse: Planner (Kenntnisnahme bei der Closure).
 - Der Fix deckt die genannten Mutanten statt der Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, 86×, verkörpert; `BEO-REPO/ziffern-klasse-ohne-schleife`, 5×, verkörpert; `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`, 44×, verkörpert) — **Ausgang:** offen; Fänger: Tabelle in §3, Schleifen aus dem Wortlaut mit Prüfgrenze.
-- Die Schleifen verlängern die Pakete unter `make test-race` ([SPEC-122](../../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5) — **Ausgang:** offen; der Implementer nennt die Zeit je Paket mit Last des Hosts.
+- Die Schleifen verlängern die Pakete unter `make test-race` ([SPEC-122](../../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5) — **Ausgang:** offen; der Implementer nennt die Zeit je Paket mit Last des Hosts (§3, *Prüfgrenzen*).
 - `slice-expand-bausteine` nennt im Block das Verzeichnis `src/hexagon/ports/outbound/outboundtest` und `jsoncodecv2`; läuft er zugleich, überschneidet sich F01/F02 mit ihm und sein Block braucht den Eintrag nach `SPEC-128` Nr. 11 — **Ausgang:** offen; Adresse: Planner beim Start eines der beiden.
 - Raster *Operation × Argumentart* (`AGENTS.md` §3.16): gilt nicht — dieser Slice liefert keinen neuen Vertrag; die Randformen stehen in `SPEC-162`, `SPEC-164`, `SPEC-172` und `SPEC-173` — **Ausgang:** entfallen: kein neuer Vertrag.
 

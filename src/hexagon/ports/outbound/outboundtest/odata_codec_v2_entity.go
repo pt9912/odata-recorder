@@ -75,28 +75,59 @@ func v2N1(t *testing.T, s *jsuite) {
 	v2N1Kreis(t, s)
 }
 
-// v2N1Kreis: ein Typ in `__metadata.type`, dessen Kette von `BaseType` sich schließt und den Typ des Sets nicht erreicht, ist
-// kein abgeleiteter Typ des Sets (SPEC-172 Nr. 3, E4) und endet in `odata_typ`; der Leser kehrt zurück, statt der Kette ohne Ende
-// zu folgen. Schleife über die Formen des Kreises (Selbstbezug, Ring über zwei und drei Typen, Anhang an einem Ring) und die
-// drei Formen des Bodys.
+// v2N1Kreis: ein Typ in `__metadata.type`, dessen Kette von `BaseType` sich schließt, ist bei jeder Länge des Rings genau dann
+// abgeleitet, wenn die Kette den Typ des Sets erreicht, sonst `odata_typ`; der Leser kehrt zurück, statt der Kette ohne Ende zu
+// folgen (SPEC-172 Nr. 3, E4). Schleife über die Ringlängen 1 bis v2RingMax, die Anhänge 0 bis v2AnhangMax und die drei Formen des
+// Bodys, mit dem Typ des Sets im Ring auch über jeden Abstand vom Knoten des genannten Typs zu ihm (auch 0). Menge 1350 = 180
+// ohne den Typ des Sets (12 × 5 × 3) + 1170 mit ihm (78 Paare aus Länge und Abstand × 5 × 3). Ringe über v2RingMax und Anhänge
+// über v2AnhangMax sind nicht geführt.
 func v2N1Kreis(t *testing.T, s *jsuite) {
-	typen := []string{"Y.Self", "Y.R1", "Y.R2", "Y.Q1", "Y.Q2", "Y.Q3", "Y.T"}
-	n := 0
-	for _, typ := range typen {
-		for _, f := range v2Beide("N1 Kreis "+typ, "Y", "Ss", `"__metadata":{"type":"`+typ+`"},"Id":1`, model.DatenODataTyp, "/__metadata/type") {
-			n++
-			fertig := make(chan jergebnis, 1)
-			go func() { fertig <- s.lauf(f) }()
-			select {
-			case r := <-fertig:
-				datenFehler(t, f.name, r.err, f.ursache, f.ort)
-			case <-time.After(10 * time.Second):
-				t.Fatalf("%s: der Leser kehrt nicht zurück", f.name)
+	ohne, mit := 0, 0
+	for l := 1; l <= v2RingMax; l++ {
+		for a := 0; a <= v2AnhangMax; a++ {
+			typ := v2YTyp("R", l, 0, a)
+			for _, f := range v2Beide("N1 Kreis "+typ, "Y", "Ss", v2KreisMitglieder(typ), model.DatenODataTyp, "/__metadata/type") {
+				v2Kehrt(t, s, f)
+				ohne++
+			}
+			for d := range l {
+				// Vom Knoten (l-d)%l führen d Schritte zum Knoten 0, dem Typ des Sets.
+				typ := v2YTyp("S", l, (l-d)%l, a)
+				for _, f := range v2BeideGut("N1 Kreis mit dem Typ des Sets "+typ, "Y", "S"+strconv.Itoa(l), v2KreisMitglieder(typ),
+					pw("Id", model.ArtInt32, "1")) {
+					f.typ, f.schluessel = typ, "1"
+					v2Kehrt(t, s, f)
+					mit++
+				}
 			}
 		}
 	}
-	if n != 3*len(typen) {
-		t.Errorf("N1 Kreis: %d Läufe, erwartet %d", n, 3*len(typen))
+	if ohne != 180 || mit != 1170 {
+		t.Errorf("N1 Kreis: %d Läufe ohne und %d mit dem Typ des Sets, erwartet 180 und 1170", ohne, mit)
+	}
+}
+
+// v2KreisMitglieder sind die Mitglieder einer Entity, die den Typ nennt.
+func v2KreisMitglieder(typ string) string { return `"__metadata":{"type":"` + typ + `"},"Id":1` }
+
+// v2Kehrt fährt den Fall mit einer Frist und prüft den Ausgang; ein Leser, der nicht zurückkehrt, beendet den Test.
+func v2Kehrt(t *testing.T, s *jsuite, f jfall) {
+	t.Helper()
+	fertig := make(chan jergebnis, 1)
+	go func() { fertig <- s.lauf(f) }()
+	select {
+	case r := <-fertig:
+		switch {
+		case f.ursache != "":
+			datenFehler(t, f.name, r.err, f.ursache, f.ort)
+			r.nullwerte(t, f.name)
+		case r.err != nil:
+			t.Errorf("%s: Fehler %v, erwartet den Typ %s", f.name, r.err, f.typ)
+		default:
+			f.pruefeErste(t, r.entities(f))
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatalf("%s: der Leser kehrt nicht zurück", f.name)
 	}
 }
 

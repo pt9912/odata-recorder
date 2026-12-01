@@ -366,7 +366,9 @@ func TestGleichwertig(t *testing.T) {
 // TestRangElementzahl (Zeilen 42 und 43): die Zahl der Elemente geht der Pfad- oder Funktionsform vor, wo der Vertrag sie vor dem
 // Lesen des Werts prüft. `$select` mit 257 Elementen ist `zu_viele`, auch wenn ein Element ein `/` trägt (Menge 257: das `/` an jeder
 // Stelle); `$orderby` mit 33 Elementen und einem `(` oder `/` ist Kompatibilität `option` (Menge 66: 33 Stellen × 2 Formen).
+// Die Zahl geht auch der Prüfung der Elemente vor (SPEC-162 Nr. 6, 7): elementFormenGegenZahl.
 func TestRangElementzahl(t *testing.T) {
+	elementFormenGegenZahl(t)
 	var faelle []pfadFall
 	n := 0
 	mit := func(namen []string, i int, ersatz string) string {
@@ -389,5 +391,59 @@ func TestRangElementzahl(t *testing.T) {
 	laufe(t, urlparserv2.New(), faelle)
 	if n != 257+66 {
 		t.Errorf("%d Fälle, erwartet 323", n)
+	}
+}
+
+// selectFormen sind die Formen eines Elements von `$select` mit der Ursache `wert`: leer, doppelt (doppelt ist der Name eines
+// anderen Elements), Leerraum davor und dahinter, `(`, ein Name über 128 Zeichen.
+func selectFormen(doppelt string) []string {
+	return []string{"", doppelt, "%20Id", "Id%20", "(x)", strings.Repeat("a", 129)}
+}
+
+// orderByFormen sind die Formen eines Elements von `$orderby` mit der Ursache `wert`: leer, doppelt, Leerraum (führend,
+// nachgestellt, zwei vor `desc`), ein Name über 128 Zeichen, eine falsche Richtung, eine Richtung zweimal. `(` und `/` gehören
+// nicht dazu: sie gehen in `$orderby` der Zahl der Elemente voran.
+func orderByFormen(doppelt string) []string {
+	return []string{"", doppelt, "%20A", "A%20", "A%20%20desc", strings.Repeat("a", 129), "A%20up", "A%20asc%20desc"}
+}
+
+// elementFormenGegenZahl führt jede Form an jeder Stelle: mit einem Element über der Grenze ist das Urteil `zu_viele`, an der
+// Grenze `wert`. Menge 3598 = `$select` 6 Formen × (257 + 256 Stellen) + `$orderby` 8 Formen × (33 + 32 Stellen).
+func elementFormenGegenZahl(t *testing.T) {
+	t.Helper()
+	p := urlparserv2.New()
+	for _, o := range []struct {
+		name              string
+		grenze            int
+		formen            func(string) []string
+		sollUeber, sollAn int
+	}{
+		{name: "$select", grenze: 256, formen: selectFormen, sollUeber: 6 * 257, sollAn: 6 * 256},
+		{name: "$orderby", grenze: 32, formen: orderByFormen, sollUeber: 8 * 33, sollAn: 8 * 32},
+	} {
+		ueber, an := 0, 0
+		for _, zahl := range []int{o.grenze + 1, o.grenze} {
+			namen := namenListe(zahl)
+			for i := range namen {
+				for _, form := range o.formen(namen[(i+1)%zahl]) {
+					k := slices.Clone(namen)
+					k[i] = form
+					want := ung(model.URLWert, "query/1")
+					if zahl > o.grenze {
+						want = ung(model.URLZuViele, "query/1")
+						ueber++
+					} else {
+						an++
+					}
+					pruefe(t, p, "/S", o.name+"="+strings.Join(k, ","), want)
+				}
+				if t.Failed() {
+					return
+				}
+			}
+		}
+		if ueber != o.sollUeber || an != o.sollAn {
+			t.Errorf("%s: %d Fälle über und %d an der Grenze, erwartet %d und %d", o.name, ueber, an, o.sollUeber, o.sollAn)
+		}
 	}
 }
