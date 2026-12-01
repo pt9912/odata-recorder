@@ -98,9 +98,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/spezifikation.md` | update | der Vertrag steht (Architect, `SPEC-136` Nr. 8); die *Stand*-Sätze entfernt der Implementer |
 | `src/adapters/driving/httpodata/` (`server.go`, `fehler.go`, `antwort.go`) | update | `Konfig.Fehlerform`, angewandt an der einen Stelle des Fehlerobjekts (`LH-FA-17`) |
 | `src/bootstrap/fehlerform.go`, `lebenszyklus.go` | neu / update | Funktion je Pfad aus dem Satz des Service, allein im Modus `mock` (`LH-FA-17`) |
+| `src/bootstrap/version.go` | update | `v2FormFuerSatz` neben `etagFuerSatz`: die Datei bleibt die eine des Root, die eine Version nennt (Implementer; außerhalb des Blocks, 6 Zeilen) |
 | `httpodata/fehlerform_test.go`, `bootstrap/fehlerform_test.go` | neu | Zeilen G1 bis G7 und G10; Version `4.0` unverändert (`LH-QA-05`) |
-| `tests/integration/v2_rundlauf_test.go`, `v2_mehrere_test.go` | update | Umkehr der Prüfung des Fehlerobjekts und der Zeile *Fehler* in `TestV2NebenV4` (`LH-FA-17`) |
-| `docs/user/benutzerhandbuch.md` | update | Satz zur Fehlerantwort im Kapitel zu V2 |
+| `src/bootstrap/export_test.go` | update | `Fehlerform` als Naht für G6, G7 und G10 mit der Wahl von Build (Implementer; außerhalb des Blocks) |
+| `src/bootstrap/version_wahl_test.go` | update | `TestVersionLiteraleAnEinerStelle` zählt die Stellen, die die Version lesen; `v2FormFuerSatz` ist eine neue mit einem Zugriff (Implementer; außerhalb des Blocks) |
+| `tests/integration/v2_rundlauf_test.go`, `v2_mehrere_test.go` | update | Umkehr der Prüfung des Fehlerobjekts und der Zeile *Fehler* in `TestV2NebenV4` (`LH-FA-17`); `v2GemeinsamesObjekt` für N1 (replay, Pfad ohne Service) und den V4-Service daneben, `HEAD` auf einen Fehler |
+| `docs/user/benutzerhandbuch.md` | update | Satz zur Fehlerantwort im Kapitel zu V2, Verweis aus *Fehlerbilder beim Aufzeichnen und Wiedergeben* |
 
 `jsoncodecv2.SchreibeFehler` liegt vor und ist an `SPEC-172` Nr. 6 e getestet; der Slice ändert den Schreiber nicht, solange der Architect die Form nicht ändert.
 

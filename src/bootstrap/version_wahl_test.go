@@ -537,14 +537,16 @@ func TestWahlEtag(t *testing.T) {
 type stelleVersion struct{ datei, funktion string }
 
 // versionStellen sind die Funktionen des Pakets, die die Version eines Dienstes oder Services lesen oder schreiben, mit der Zahl der
-// Zugriffe: die Prüfung der Konfiguration, die Wahl in version.go und die Anlage mit dem Vergleich in lebenszyklus.go (SPEC-139 Nr. 6,
-// 11 b, SPEC-175 Nr. 3). Ein Zugriff an einer anderen Stelle oder ein weiterer in einer dieser Funktionen ändert die Tabelle.
+// Zugriffe: die Prüfung der Konfiguration, die Wahl in version.go (Satz, ETag und Form der Fehlerantwort) und die Anlage mit dem
+// Vergleich in lebenszyklus.go (SPEC-139 Nr. 6, 11 b, SPEC-175 Nr. 3, SPEC-136 Nr. 8). Ein Zugriff an einer anderen Stelle oder ein
+// weiterer in einer dieser Funktionen ändert die Tabelle.
 func versionStellen() map[stelleVersion]int {
 	return map[stelleVersion]int{
 		{"konfig_version.go", "pruefeVersionModus"}: 1,
 		{"konfig_dienste.go", "einzelDienst"}:       1,
 		{"konfig_dienste.go", "dateiEintrag"}:       1,
 		{"version.go", "etagFuerSatz"}:              1,
+		{"version.go", "v2FormFuerSatz"}:            1,
 		{"version.go", "wirksameDienste"}:           2,
 		{"version.go", "waehle"}:                    2,
 		{"lebenszyklus.go", "legeDiensteAn"}:        1,

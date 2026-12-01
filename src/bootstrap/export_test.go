@@ -10,6 +10,7 @@ import (
 
 	"github.com/pt9912/odata-recorder/src/adapters/driven/telemetry"
 	"github.com/pt9912/odata-recorder/src/adapters/driving/admin"
+	"github.com/pt9912/odata-recorder/src/adapters/driving/httpodata"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
@@ -116,6 +117,17 @@ func SatzVersion4() outbound.CodecSatz { return satzVersion4() }
 
 // SatzTabelle ist die Tabelle Version → Satz des Root (SPEC-139 Nr. 11 b).
 func SatzTabelle() map[string]outbound.CodecSatz { return satzTabelle() }
+
+// Fehlerform ist die Funktion, die der Root im Modus modus mit den Diensten und dem Kontext des Starts dem HTTP-Adapter gibt, mit den
+// Sätzen der Wahl von Build (SPEC-136 Nr. 8); eine Wahl, die Build abweist, ist der Fehler.
+func Fehlerform(ctx context.Context, modus string, dienste []Dienst) (httpodata.Fehlerform, error) {
+	k := Konfiguration{Modus: modus, Dienste: wirksameDienste(dienste)}
+	w, err := waehle(k)
+	if err != nil {
+		return nil, err
+	}
+	return fehlerform(ctx, modus, k.Dienste, w.Dienste), nil
+}
 
 // Die Naht der Tests: Das Testpaket bootstrap_test setzt die Haken von Bauteile und ruft Start und
 // Build mit ihnen; der Betrieb nutzt standardBauteile.

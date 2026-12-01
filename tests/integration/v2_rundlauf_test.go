@@ -764,31 +764,42 @@ func TestV2Leer(t *testing.T) {
 	v2Zaehle(t, "Wege × {ohne, mit}", n, 4*2)
 }
 
-// v2Fehlerobjekt prüft Status, Kopfzeilen und das Fehlerobjekt mit `code`, `message` und `target` als Zeichenketten, ohne ein
-// Kennzeichen der Version, und dass keiner der Werte der Anfrage im Body steht.
+// v2Fehlerobjekt prüft Status, Kopfzeilen und Body der Fehlerantwort eines V2-Service im Modus mock in der Form von OData V2: der
+// Body ist byte-gleich `code` und `message` mit `lang` `de` und `value` des Codes, ohne `target`, dazu `Content-Type` mit charset,
+// `Content-Length`, `DataServiceVersion: 2.0`, kein `OData-Version` und die Korrelations-ID; keiner der Werte der Anfrage steht im Body.
 func v2Fehlerobjekt(t *testing.T, was string, r antwort, status int, code string, werte ...string) {
 	t.Helper()
-	var o map[string]map[string]any
-	if err := json.Unmarshal(r.body, &o); err != nil || len(o) != 1 || len(o["error"]) != 3 {
-		t.Errorf("%s: kein Fehlerobjekt: %d %s", was, r.status, r.body)
-		return
+	c, ok := model.ParseCode(code)
+	if !ok {
+		t.Fatalf("%s: kein Code %q", was, code)
 	}
-	for _, name := range []string{"code", "message", "target"} {
-		if s, ok := o["error"][name].(string); !ok || s == "" {
-			t.Errorf("%s: Mitglied %s ist keine Zeichenkette: %s", was, name, r.body)
-		}
+	soll := `{"error":{"code":"` + code + `","message":{"lang":"de","value":"` + c.Message() + `"}}}`
+	if r.status != status || string(r.body) != soll {
+		t.Errorf("%s: %d %s, erwartet %d %s", was, r.status, r.body, status, soll)
 	}
-	if r.status != status || o["error"]["code"] != code {
-		t.Errorf("%s: %d %s, erwartet %d %s", was, r.status, r.body, status, code)
-	}
-	if len(r.header.Values("DataServiceVersion")) != 0 || len(r.header.Values("OData-Version")) != 0 || r.header.Get("X-Correlation-Id") == "" ||
-		r.header.Get("Content-Type") != "application/json" {
+	if !slices.Equal(r.header.Values("DataServiceVersion"), []string{"2.0"}) || len(r.header.Values("OData-Version")) != 0 ||
+		r.header.Get("X-Correlation-Id") == "" || r.header.Get("Content-Type") != "application/json;charset=utf-8" ||
+		r.header.Get("Content-Length") != strconv.Itoa(len(soll)) {
 		t.Errorf("%s: Kopfzeilen %v", was, r.header)
 	}
 	for _, wert := range werte {
 		if strings.Contains(string(r.body), wert) {
 			t.Errorf("%s: der Body nennt %q: %s", was, wert, r.body)
 		}
+	}
+}
+
+// v2GemeinsamesObjekt prüft die gemeinsame Form der Fehlerantwort: der Body ist das Objekt des Codes mit `code`, `message` und
+// `target`, `Content-Type: application/json`, `Content-Length`, kein Kennzeichen der Version und die Korrelations-ID.
+func v2GemeinsamesObjekt(t *testing.T, was string, r antwort, status int, code model.Code) {
+	t.Helper()
+	soll := `{"error":{"code":"` + code.String() + `","message":"` + code.Message() + `","target":"` + string(code.Zielbereich()) + `"}}`
+	if r.status != status || string(r.body) != soll {
+		t.Errorf("%s: %d %s, erwartet %d %s", was, r.status, r.body, status, soll)
+	}
+	if len(r.header.Values("DataServiceVersion")) != 0 || len(r.header.Values("OData-Version")) != 0 || r.header.Get("X-Correlation-Id") == "" ||
+		r.header.Get("Content-Type") != "application/json" || r.header.Get("Content-Length") != strconv.Itoa(len(soll)) {
+		t.Errorf("%s: Kopfzeilen %v", was, r.header)
 	}
 }
 
@@ -882,6 +893,13 @@ func TestV2Methoden(t *testing.T) {
 		}
 	}
 	v2Zaehle(t, "HEAD", koepfe, 4)
+	// HEAD auf einen Fehler: der Kopf der Form von V2 samt Content-Length, kein Body; ein Pfad ohne Service behält die gemeinsame Form.
+	get, head := frage("GET", "/odata/TopProducts"), frage("HEAD", "/odata/TopProducts")
+	v2Fehlerobjekt(t, "GET auf einen Fehler", get, 404, "ODR-E6008")
+	if head.status != 404 || len(head.body) != 0 || !reflect.DeepEqual(v2Vergleich(get), v2Vergleich(head)) {
+		t.Errorf("HEAD auf einen Fehler: %d %v %q, GET %v", head.status, head.header, head.body, get.header)
+	}
+	v2GemeinsamesObjekt(t, "Pfad ohne Service", frage("GET", "/nichts/Products"), 404, model.CodeE5005)
 	if err := h.Herunterfahren(context.Background()); err != nil {
 		t.Fatalf("Herunterfahren: %v", err)
 	}
@@ -1075,9 +1093,7 @@ func TestV2Replay(t *testing.T) {
 		}
 		r := c.roh("GET", a.pfad, kopfzeilen, "")
 		if a.nr == "E4" {
-			if r.status != 422 || !strings.Contains(string(r.body), `"ODR-E5008"`) {
-				t.Errorf("E4: %d %s", r.status, r.body)
-			}
+			v2GemeinsamesObjekt(t, "E4 im Modus replay", r, 422, model.CodeE5008)
 			abgewiesen++
 			continue
 		}
