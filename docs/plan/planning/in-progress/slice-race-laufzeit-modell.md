@@ -128,7 +128,7 @@ Weniger Fälle unter dem Detektor sind **nicht** nötig und in diesem Slice nich
 - *Verteilung:* die Zeichenmenge ist die teuerste (unter dem Detektor, `go test -json`, drei Pakete zugleich: 99,4 s gegen 53,9 s und 53,1 s); sie steht allein, die anderen zwei zusammen, so dass beide Verzeichnisse etwa gleich lang laufen.
 - *Rümpfe:* `folgenParallel`, `summeHoch`, `erschoepfend`, `orakelZeilen`, `preferOrakel`, `preferOrakelZeile`, `alsRunen` und die vier Ausdrücke sind mit dem Stand vor dem Umzug Zeile für Zeile verglichen (nach Rückübersetzung der exportierten Namen und der Konstanten von `model`): kein Unterschied.
 - *Namen* (`SPEC-122` Nr. 11 h; `go test -count=1 -json ./...` ohne Detektor, vorher auf `3d69de7a`, nachher auf dem Stand des Teils): vorher 11755 Zeilen (11738 `pass`, 17 `skip`), nachher 11757 (11740 `pass`, 17 `skip`); der Unterschied ist genau: `TestLiesRueckgabeErschoepfend` entfällt, die drei Namen oben kommen hinzu, alles andere ist gleich, kein neues `SKIP`.
-- *Importverbot* (`SPEC-122` Nr. 11 d): `rueckgabetest` steht in der Liste der Hilfspakete des Tests in `src/bootstrap`, mit Pflicht-Treffer (`rueckgabe_test.go` importiert es), zwei Zielen (das Paket und eines darunter), zwei Orten ohne Fund, zwei weiteren Orten mit Fund und zwei Nachbarn (Menge der Formen 13 × 8 × 24 = 2496 statt 1936).
+- *Importverbot* (`SPEC-122` Nr. 11 d): `rueckgabetest` steht in der Liste der Hilfspakete des Tests in `src/bootstrap`, mit Pflicht-Treffer (`rueckgabe_test.go` importiert es), zwei Zielen (das Paket und eines darunter), zwei Orten ohne Fund, zwei weiteren Orten mit Fund und zwei Nachbarn; mit Teil B steht auch `admintest` in der Liste (Ziel und eines darunter, ohne Pflicht-Treffer, das Paket besteht nicht). Menge der Formen 15 × 8 × 24 = 2880 statt 1936.
 
 | Zusage | Mutation am Produktcode oder am Test | roter Test (aus dem benannten Grund) | ohne Detektor | unter dem Detektor |
 |---|---|---|---|---|
@@ -142,6 +142,43 @@ Weniger Fälle unter dem Detektor sind **nicht** nötig und in diesem Slice nich
 | Importverbot | eine Produktdatei unter `src/hexagon/services/` importiert `rueckgabetest` | `TestKeinProduktcodeImportiertHilfspaket` (`… importiert src/hexagon/model/rueckgabetest`) | 1 von 1 | — |
 
 Raten: je Mutation ein Lauf (`-count=1`, ein Prozess je Test beim Detektor); die Mengen sind erschöpfend und ohne Zufall, ein Datenrennen zählt der Detektor je Prozess (`SPEC-122` Nr. 8). Messender: Implementer.
+
+**Umsetzung Teil B** (Implementer, 2026-12-01):
+
+- *`csdlv2`:* `zeileV2A4` führt die Fälle in einer Liste (die über `a4Probe` Bytes zuerst) auf denselben Arbeitern (`min(GOMAXPROCS, 8)`); die Zählung der Dokumente bis `a4Voll` Bytes und der Zweiteilungen ist unverändert (die großen zählen in keiner der beiden Zahlen), `a4Fall` prüft jeden Fall wie vorher.
+- *`driving/admin`:* `TestEntropieDerPositionen` zieht ohne Änderung des Rumpfes nach `src/adapters/driving/admin/tokenentropie/`; Name, Menge (1000 Token, 32 Positionen, 496 Paare) und Prüfungen bleiben; der Grund, nur diesen Test umzuziehen, steht in §6 (*Weg 3*). Namen (`SPEC-122` Nr. 11 h; `go test -count=1 -json` ohne Detektor über `src/hexagon/model/...`, `csdlv2`, `src/adapters/driving/admin/...` und `src/bootstrap`, vorher auf `3d69de7a`, nachher auf `b9cd586b`): vorher 3794, nachher 3796 Zeilen, alle `pass`; der Unterschied ist allein die Teilung aus Teil A, der Name des umgezogenen Tests steht in beiden Listen, kein `SKIP` in diesen Verzeichnissen.
+
+| Zusage | Mutation | roter Test | ohne Detektor | unter dem Detektor |
+|---|---|---|---|---|
+| Z4, `csdlv2` A4, große Dokumente (über `a4Probe` Bytes, Byte für Byte) | `strom.Read`: ein Read von einem Byte hinter 100000 gelesenen Bytes endet mit `io.ErrUnexpectedEOF` (trifft allein Dokumente über `a4Probe`, 2.807.319 und 2.807.369 Bytes) | `TestVertrag/A4_Zerlegung_in_Reads` (`… zerlegt bei -1 …: unexpected EOF, ganz: … ODR-E6004`); vorher auf `3d69de7a` und nachher rot | vorher 1 von 1, nachher 1 von 1 | vorher 1 von 1, nachher 1 von 1 |
+| Z4, Entropie, Position konstant | `LadeToken`: Byte 0 des Tokens auf 0 (nur bei 32 Bytes, die Hilfsnamen bleiben) | `TestEntropieDerPositionen` (`Position 0 in 1000 Token konstant`), vorher in `admin`, nachher in `tokenentropie` | 1 von 1 je Stand | 1 von 1 je Stand |
+| Z4, Entropie, Spiegel (ein Element, das der Test nicht nennt) | Bytes 16 bis 31 gleich den gespiegelten Bytes 0 bis 15 | `TestEntropieDerPositionen` (`Positionen 0 und 31 … stets gleich`) | 1 von 1 je Stand | 1 von 1 je Stand |
+| Z4, Entropie, Abstand 11 (ein Element, das der Test nicht nennt) | `copy(b[11:22], b[:11])` | `TestEntropieDerPositionen` (`Positionen 0 und 11 … stets gleich`) | 1 von 1 je Stand | 1 von 1 je Stand |
+
+Eine erste Fassung der zweiten und dritten Entropie-Mutation brach den Aufbau (ein Schnitt mit `/` im Muster von `sed`; ein Panik, weil `zufallHex` auch für kürzere Namen gerufen wird) und zählte nicht; die Tabelle gibt die zweite Fassung mit der Bedingung `len(b) == 32` wieder.
+
+**Messung** (Form von `SPEC-217` Nr. 5 c: ein Container, 4 CPUs, 4 GiB, `--memory-swap=4g`, ohne Netz, ohne Mount, leerer Bau-Cache, alle Pakete in einem Aufruf `go test -race -count=1 -trimpath -buildvcs=false ./...`, Image `golang:1.27.1-trixie`; Messender Implementer; Host mit 20 Kernen, Load Average (1 min) vor und nach dem Lauf: Lauf 1 7,0 und 8,2; Lauf 2 6,6 und 8,0; Lauf 3 36,4 und 7,2, die hohe Last zu Beginn kam von fremden Läufen unmittelbar davor). Zeit je Paket in Sekunden aus der Zeile `ok` (Lauf 1 aus `-json`):
+
+| Paket | vorher (`3d69de7a`, ein Lauf) | Lauf 1 | Lauf 2 | Lauf 3 | k × höchster Wert (k = 5,07) |
+|---|---|---|---|---|---|
+| `hexagon/model` | 245,9 | 219,3 | 200,9 (rot, s. u.) | 173,5 | 1112 |
+| `hexagon/model/rueckgabesymbole` | — | 121,4 | 105,2 | 80,2 | 616 |
+| `hexagon/model/rueckgabezeichen` | — | 112,3 | 91,6 | 77,0 | 569 |
+| `driven/odata/csdlv2` | 176,3 | 173,1 | 178,5 | 160,3 | 905 |
+| `driving/admin` | 131,8 | 131,2 | 136,1 | 115,5 | 690 |
+| `driving/admin/tokenentropie` | — | 16,9 | 18,1 | 19,6 | 99 |
+| `driven/telemetry` | 82,1 | 96,4 | 105,3 | 89,5 | 534 |
+| `bootstrap` (nicht Gegenstand) | 381,9 | 429,2 | 411,5 | 403,7 | — |
+
+*k* = höchste Zahl „Zeit im roten Lauf ÷ lokale Zeit vorher“: `csdlv2` 481,8 ÷ 176,3 = 2,73; `driving/admin` 470,7 ÷ 131,8 = 3,57; `driven/telemetry` 416,5 ÷ 82,1 = 5,07. Zeit je Test vorher (ein Lauf je Paket allein, `-json`): `model` 170,8 (davon `TestLiesRueckgabeErschoepfend` 76,8), `csdlv2` 122,3 (A4 69,2; D10 15,8; D9 12,5), `admin` 105,5 (kein Test ab 10 s; `TestEntropieDerPositionen` 8,87); nachher in Lauf 1 (alle Pakete zugleich, nicht vergleichbar mit einem Lauf allein): `TestLiesRueckgabeErschoepfendZeichen` 111,2, `…Struktur` 79,8, `…Symbole` 40,6, A4 von `csdlv2` 95,4 (A4 des V4-Lesers `csdl`, unverändert, 126,5), `TestRedigiereBodyURLSpeicher` 38,8. Ohne Detektor, je Paket in Sekunden (`go test -count=1 -json ./...`): `model` vorher 53,7, nachher auf dem Stand von Teil A 66,2 (andere Last, kein Gewinn zugesagt).
+
+Lesung (Zahlen, kein Urteil über die Abnahme):
+
+- Jedes Paket der drei Läufe liegt lokal unter 450 s (höchster Wert `bootstrap` 429,2 s, nicht Gegenstand; Gegenstand höchstens `model` mit 219,3 s). Z1 ist in dieser Messform erfüllt, in der es schon vorher erfüllt war.
+- **Die Projektion liegt für `model`, beide neuen Pakete, `csdlv2` und `admin` bei 450 s oder darüber** (Spalte rechts); nach §3 geht das mit den Zahlen an den Planner. Mit dem eigenen Faktor des Pakets statt *k* ergibt sich `csdlv2` 2,73 × 178,5 = 487 und `admin` 3,57 × 136,1 = 486; die Projektion ist eine Schätzung aus verschiedenen Ständen und Maschinen und kein Beleg (`zielwert-aus-verhaeltnis-verschiedener-staende-nicht-erreicht`).
+- Für `csdlv2` und `admin` zeigt die Messung keinen Gewinn in dieser Form: die Zeiten liegen nach der Änderung (173,1; 178,5; 160,3 und 131,2; 136,1; 115,5) innerhalb der Streuung der Zeit vorher (176,3 und 131,8, je ein Lauf); das unveränderte `csdl` stieg zwischen den Ständen von 127,8 auf 174,7 s, die Läufe liegen also auf verschieden belasteten Hosts. Die Parallelisierung in `zeileV2A4` verschiebt Zeit nur bei freien Kernen (§6); vier Pakete teilen sich hier vier Kerne.
+- `model` verliert sichtbar (245,9 gegen 173,5 bis 219,3), die zwei neuen Pakete tragen 77 bis 121 s und laufen neben `model`; die Summe der Zeit sinkt nicht (`SPEC-122` Nr. 11 *Aufteilen statt beschleunigen*).
+- Lauf 2 ist rot: `TestLiesRueckgabeZeit` (`Wort ohne Backslash: 42,4 ms für 64000 Wiederholungen, 58 µs für 2000; Grenze das 128-fache`), ein Fänger, der Zeit misst und unter Last ohne Fehler im Code rot werden kann (sein Kopf sagt es). Läufe 1 und 3 sind grün. Die Zeiten je Paket aus Lauf 2 sind gültig, der Lauf ist als rot gezählt. Rate: 1 von 3 Läufen der Form 5c nach dem Umbau, ein Lauf davor (grün); die Mengen, die vorher im Prozess von `model` nacheinander liefen, laufen jetzt als zwei Prozesse neben ihm um dieselben vier Kerne (Vermutung, nicht gemessen).
 
 **Größenmarke:** kein Block. Die Fänger dieses Slice sind überwiegend Messläufe, Ausgaben eines Gates und Listenvergleiche (Geltungsgrenze, `SPEC-128` Nr. 2); ein Umzug von Testdateien zählte zudem seine Zeilen als Änderung. Gemessen wird nach dem Code nicht nach der Formel.
 
@@ -188,7 +225,8 @@ dasteht.
 - Der Runner ist langsamer und wechselnder als die lokale Messform; der Slice kann lokal erfüllt sein und der Lauf dort wieder über 450 s oder rot liegen. — **Ausgang:** offen; Auflösung über [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md).
 - Bis zum Merge kann jeder weitere Push auf einer langsamen Maschine am selben Test rot werden, unabhängig von seinem Inhalt. — **Ausgang:** offen; [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md).
 - `make test` hat dieselbe Grenze je Paket und nennt keine Zeit je Paket; die Stufe brauchte im roten Lauf 633,4 s über alle Pakete. Wie nah `model` dort an 600 s liegt, ist nicht gemessen. Der Implementer nennt die lokale Zeit je Paket ohne Detektor mit; die Hebel aus §3 wirken auch dort. — **Ausgang:** offen.
-- Die Parallelisierung in `zeileV2A4` verschiebt Zeit nur, wenn Kerne frei sind: unter vier Paketen auf vier Kernen kann der Gewinn deutlich unter dem lokal gesehenen liegen, und mehrere große Dokumente zugleich brauchen mehr Speicher (Speicherwächter der Suite). Die Messung in der Form von `SPEC-217` Nr. 5 c entscheidet; sonst Aufteilen. — **Ausgang:** offen.
+- Die Parallelisierung in `zeileV2A4` verschiebt Zeit nur, wenn Kerne frei sind: unter vier Paketen auf vier Kernen kann der Gewinn deutlich unter dem lokal gesehenen liegen, und mehrere große Dokumente zugleich brauchen mehr Speicher (Speicherwächter der Suite). Die Messung in der Form von `SPEC-217` Nr. 5 c entscheidet; sonst Aufteilen. — **Ausgang:** eingetreten (Messung in §3, Teil B: kein Gewinn in der Form 5c für `csdlv2`, 160,3 bis 178,5 s gegen 176,3 s; Speicher ohne Befund, alle Läufe unter 4 GiB); Adresse Planner: die Projektion von `csdlv2` und `driving/admin` liegt bei 450 s oder darüber, nächster Schritt nach `SPEC-122` Nr. 11 (die Suite `TestVertrag` an ihren Zeilen teilen, D10 und D9 auf die Arbeiter; für `admin` ein größerer Schnitt, siehe *Weg 3* oben) oder eine Frage an den User.
+- `TestLiesRueckgabeZeit` (Fänger, der Zeit misst) wurde in einem von drei Läufen der Form 5c nach dem Umbau rot, ohne Fehler im Code (§3, Messung); die zwei neuen Pakete laufen neben `model` um dieselben Kerne. — **Ausgang:** offen; Adresse Architect: den Fänger nicht lockern (`SPEC-285` Nr. 1 bleibt), aber prüfen, ob er unter Last stabil bleibt (Wiederholung der Zeitmessung vor dem Urteil, Zahl der Versuche), oder die zwei Pakete nicht neben `model` laufen lassen.
 - Ein Umbau oder Umzug lockert still einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). — **Ausgang:** offen; DoD Punkt 3.
 - Die laufenden Zweige von `welle-odata-v2` ändern Testdateien, die dieser Slice berührt (`slice-v2-funktionsimport`; `csdlv2` und seine Suite in `outboundtest`, `driving/admin`); eine Änderung an derselben Stelle kollidiert beim Merge. Der Zweig nimmt `main` vor dem Handoff auf und teilt neue Tests mit auf. — **Ausgang:** offen.
 - Wächst die Zeit wieder mit jedem Slice, reicht der gewonnene Abstand nur begrenzt; kein Gate wird bei 450 s rot (`SPEC-122` Nr. 9). — **Ausgang:** offen; Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
