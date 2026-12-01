@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Upsert — [`slice-v2-upsert`](slice-v2-upsert.md).
 - Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
-- Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](slice-v2-schreib-replay.md).
+- Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](../next/slice-v2-schreib-replay.md).
 - Regeln des fremden Dienstes (berechnete Felder, Vorgabewerte, Zeitscheiben, Annotationen `sap:`), `$batch`, ETags für Version `2.0`, Modus `hybrid` — Out-of-Scope der Welle.
 - Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](../in-progress/slice-v2-fehlerobjekt.md) in [welle-odata-v2](../welle-odata-v2.md), vor dem Trigger dieser Welle.
 
