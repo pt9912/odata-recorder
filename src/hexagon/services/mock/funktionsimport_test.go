@@ -112,6 +112,29 @@ func TestFunktionsimportAndererName(t *testing.T) {
 	}
 }
 
+// TestFunktionsimportVersionVierBleibt hält N1 und „der Dienst verzweigt nicht nach der Version“ (SPEC-174 Nr. 7): ein Bericht
+// mit dem Fund `konstrukt` `FunctionImport` und leerem Feld `Funktionsimporte`, wie ihn der Leser der Version 4.0 liefert,
+// lässt ODR-E6008; der Dienst liest die Namen nie aus den Funden. Methode 2 × Art 3 = 6.
+func TestFunktionsimportVersionVierBleibt(t *testing.T) {
+	n := 0
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, a := range fiArten() {
+			n++
+			u := fiUmg(t)
+			u.c.mc.bericht = model.ValidierungsBericht{Funde: []model.Fund{
+				{Art: model.FundKonstrukt, Ort: "N.Container/TopProducts", Name: "FunctionImport"},
+				{Art: model.FundKonstrukt, Ort: "N.Container/Zweiter", Name: "FunctionImport"},
+			}}
+			u.ressource(a.art, "TopProducts", model.Optionen{}, a.teile...)
+			_, err := u.fiRufe(methode)
+			_ = erwarteFehler(t, methode+" "+a.name, err, model.CodeE6008)
+		}
+	}
+	if n != 6 {
+		t.Errorf("%d Fälle, erwartet 6", n)
+	}
+}
+
 // TestFunktionsimportSetGehtVor hält Z7 (SPEC-174 Nr. 7): führt das Modell ein Entity-Set desselben Namens, beantwortet der
 // Dienst das Set mit Coverage und Entities. Methode 2 × Art 3 = 6.
 func TestFunktionsimportSetGehtVor(t *testing.T) {

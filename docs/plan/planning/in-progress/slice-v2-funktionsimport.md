@@ -128,8 +128,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Z7 | Ein Entity-Set gleichen Namens geht vor | ebenda | Funktionsimport wird zuerst geprüft | andere |
 | Z8 | Rang wie beim unbekannten Set: Fehler der URL, der Methode, des Workspace und der Metadaten gehen vor; ein leeres Feld (Version `4.0`) lässt `ODR-E6008` | ebenda | die Prüfung rückt vor das Laden des Modells | andere |
 | Z9 | Am Binary: der Referenzdienst V2 führt einen Funktionsimport mit `m:HttpMethod`; `GET` und `HEAD` in den Formen von Z5 sind `501` `ODR-E6001`, `/Name()` ist `501` `ODR-E6006`, ein unbekannter Name `404` `ODR-E6008`, der Zustand bleibt | `tests/integration/v2_rundlauf_test.go`; `TestV2UnbekanntesSet` nimmt einen anderen Namen als den des Funktionsimports (heute `TopProducts`) | der V2-Leser führt keine Namen | andere |
-| Z10 | Bei jedem Fehler ist jedes Feld des Berichts der Nullwert (`SPEC-125`, `SPEC-171` Nr. 9; Review F-1) | `csdlv2/funktionsimport_test.go`, Dokumente mit Funktionsimport und Fund je Rückweg des Lesers; `outboundtest/` prüft in beiden Verträgen alle Felder | ein Rückweg liefert einen Teilbericht | andere |
-| N1 | Akzeptiertes Negativ: ein Funktionsimport eines Service der Version `4.0` mit Parametern bleibt `404` `ODR-E6008`. Grund: die Welle ändert das Verhalten von `4.0` nicht (§6, offene Frage). Maß: 1 von 2 Versionen | Z4, Z8 halten den Zustand fest | keine | andere |
+| Z10 | Bei jedem Fehler ist jedes Feld des Berichts der Nullwert (`SPEC-125`, `SPEC-171` Nr. 9; Review F-1) | `csdlv2/funktionsimport_test.go`, Dokumente mit Funktionsimport und Fund je Rückweg des Lesers; `csdl/funktionsimport_test.go` für den Rückweg „Kontext nach dem Lesen“ der Version `4.0` (Verifikation V-2); `outboundtest/` prüft in beiden Verträgen alle Felder | ein Rückweg liefert einen Teilbericht | andere |
+| N1 | Akzeptiertes Negativ: ein Funktionsimport eines Service der Version `4.0` mit Parametern bleibt `404` `ODR-E6008`. Grund: die Welle ändert das Verhalten von `4.0` nicht (§6, offene Frage). Maß: 1 von 2 Versionen | Z4, Z8 und `services/mock/funktionsimport_test.go` `TestFunktionsimportVersionVierBleibt` (Bericht mit Fund `konstrukt` `FunctionImport` und leerem Feld lässt `ODR-E6008`; Art 3 × Methode 2) halten den Zustand fest; Verifikation V-1 | der Dienst liest die Namen auch aus den Funden | andere |
 
 **Zusage · Mutation · roter Test** (`AGENTS.md` §3.10; Implementer, 2026-12-01). Alle Mutationen sind Klasse `andere`, Rate gibt es keine. Gefahren mit `tools/harness/mutationslauf.sh` (ein Container, 4 GiB, 4 CPU, ohne Netz): 34 Mutationen, 34 `rot` am genannten Test, keine `rot-paket`, `gruen`, `uebersetzungsfehler` oder `abbruch` (155 s).
 
@@ -151,6 +151,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Z10 | der Rückweg des Auflösens, des Lesens oder nach dem Kontextende trägt die gelesenen `Funktionsimporte` | `TestFunktionsimportBeiFehler` (je eine Mutation, 3) |
 | Z10 | ein Fehlerweg trägt einen erfundenen Eintrag in `Funktionsimporte` (V2 Auflösen und Lesen, V4 Auflösen) | `TestVertrag` in `csdlv2` und `csdl` (3) |
+
+**Auflagen der Verifikation** (Implementer, 2026-12-01). V-1: `TestFunktionsimportVersionVierBleibt` (Art 3 × Methode 2 = 6) trägt N1; die Mutation 15 der Verifikation (der Dienst liest die Namen auch aus den Funden) ist rot. V-2: `TestFunktionsimportKontextNachDemLesen` führt den Rückweg „Kontext nach dem Lesen“ des V4-Lesers. Mutationsbilanz: 4 Mutationen, 4 `rot` am genannten Test. V-3 und V-4 sind vermerkt, ohne Aktion des Implementers.
+
+| Zusage | Mutation | roter Test |
+|---|---|---|
+| N1 | der Dienst liest die Namen auch aus den Funden (für jeden Namen; für einen Namen allein) | `TestFunktionsimportVersionVierBleibt` (2) |
+| Z10 | der V4-Leser trägt nach dem Kontextende einen Teilbericht (`Funktionsimporte`; `Funde`) | `TestFunktionsimportKontextNachDemLesen` (2) |
 
 ## 4. Trigger
 
