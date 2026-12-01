@@ -22,8 +22,9 @@ import (
 func einstellungenDefault() map[string]string {
 	return map[string]string{
 		"REPLAY_STRATEGY": "sequential", "REPLAY_ASSIGNMENT": "explicit", "REPLAY_REDACTED_BODIES": "false",
-		"MATCH_VARY_HEADERS": "Accept,Content-Type,If-Match,Odata-Version,Prefer", "MATCH_INVALID_ENCODING": "literal",
-		"MATCH_BODY_MODE": "bytes", "REDACT_HEADERS": "Authorization,Cookie,Proxy-Authorization,Set-Cookie,X-Api-Key,X-Auth-Token,X-Csrf-Token",
+		"MATCH_VARY_HEADERS":     "Accept,Content-Type,If-Match,Odata-Version,Prefer,X-Http-Method,X-Http-Method-Override,X-Method-Override",
+		"MATCH_INVALID_ENCODING": "literal",
+		"MATCH_BODY_MODE":        "bytes", "REDACT_HEADERS": "Authorization,Cookie,Proxy-Authorization,Set-Cookie,X-Api-Key,X-Auth-Token,X-Csrf-Token",
 		"REDACT_QUERY_PARAMS": "access_token,api_key,apikey,client_secret,code,key,passwd,password,refresh_token,secret,sig,signature,token",
 		"REDACT_JSON_PATHS":   "$..access_token,$..api_key,$..client_secret,$..passwd,$..password,$..refresh_token,$..secret",
 		"MAX_CAPTURE_BODY":    "8388608", "UPSTREAM_TIMEOUT": "30000ms", "UPSTREAM_TLS_VERIFY": "true",
