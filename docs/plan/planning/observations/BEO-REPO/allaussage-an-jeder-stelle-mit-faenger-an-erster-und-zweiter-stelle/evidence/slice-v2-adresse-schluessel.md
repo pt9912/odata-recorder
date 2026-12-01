@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-adresse-schluessel
+**Fund:** V-1 (Verifikation, MEDIUM): Z8 sagt für einen zusammengesetzten Schlüssel „Name fehlt, fremd oder vertauscht“ zu; ein fremder Name stand in den Tests allein am ersten Teil. Ein Schreiber, der ab dem zweiten Teil jeden Namen gleicher Länge annimmt, blieb grün. Umgesetzt als Schleife über jede Stelle von Schlüsseln aus 2, 3 und 4 Teilen (`d5ac984d`, ohne zweite Prüfrunde). Beleg: Report `2026-12-01-slice-v2-adresse-schluessel-verifikation` (V-1) und Plan `slice-v2-adresse-schluessel` §3.
