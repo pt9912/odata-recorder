@@ -1,0 +1,2 @@
+**Vorgang:** slice-gegenproben-ohne-export
+**Fund:** F-2 (Review, LOW; Verifikation V-1): der an den Planner gegebene Nachzug in `slice-worktree-parallel` nannte §1 und §3; der Kopf desselben Plans (`Berührte Spec-Stellen`) führte den Image-Tag der Stufe `gegenproben` ebenfalls und stand in keiner Zuweisung. Berichtigt in der Closure. Beleg: Report `2026-12-01-slice-gegenproben-ohne-export-review`; Plan §2 und §6.

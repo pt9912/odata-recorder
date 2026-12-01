@@ -74,21 +74,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **Kein Export** (`LH-QA-06`): in `harness/mk/gegenproben.mk` ersetzt `--output type=cacheonly` das `-t odata-recorder:gegenproben`. Ein erzwungener Lauf, `make gegenproben GEGENPROBEN_STEMPEL=<Datei im Scratchpad, noch nicht vorhanden>`, ist grün, führt den Schritt mit den Fällen aus (nicht aus dem Cache), zeigt in der Ausgabe keinen Export-Schritt und schreibt die genannte Datei. Ohne die Variable meldet das Ziel „nichts läuft neu“, weil `harness/mk/` nicht zu den Eingaben gehört.
-- [ ] **Rot bleibt rot** (`LH-QA-06`): mit einem vorübergehend rot gemachten Fall (danach zurückgenommen, nicht committet) endet derselbe erzwungene Lauf mit Exit ungleich 0, und die Datei aus `GEGENPROBEN_STEMPEL` entsteht nicht.
-- [ ] **Vertrag:** `SPEC-102` trägt die Einzelregel (Bau ohne Ausgabe, kein Image), die Negative (nach dem Lauf liegt kein neues Image vor; die Rückkehr des Exports fängt kein Fall und kein Gate), die berichtigten Sätze zum *Zeitbudget* (die Gesamtzeit schließt keinen Export mehr ein; Nr. 1; Nr. 6 verlangt die Zeit des Exports nicht mehr; die bisherigen Messwerte bleiben als Messungen mit Export) und den *Stand* ohne „stehen aus“.
+- [x] **Kein Export** (`LH-QA-06`): in `harness/mk/gegenproben.mk` ersetzt `--output type=cacheonly` das `-t odata-recorder:gegenproben`. Ein erzwungener Lauf, `make gegenproben GEGENPROBEN_STEMPEL=<Datei im Scratchpad, noch nicht vorhanden>`, ist grün, führt den Schritt mit den Fällen aus (nicht aus dem Cache), zeigt in der Ausgabe keinen Export-Schritt und schreibt die genannte Datei. Ohne die Variable meldet das Ziel „nichts läuft neu“, weil `harness/mk/` nicht zu den Eingaben gehört. (Der Aufruf ohne die Variable ist allein beim Implementer gesehen, §7.)
+- [x] **Rot bleibt rot** (`LH-QA-06`): mit einem vorübergehend rot gemachten Fall (danach zurückgenommen, nicht committet) endet derselbe erzwungene Lauf mit Exit ungleich 0, und die Datei aus `GEGENPROBEN_STEMPEL` entsteht nicht.
+- [x] **Vertrag:** `SPEC-102` trägt die Einzelregel (Bau ohne Ausgabe, kein Image), die Negative (nach dem Lauf liegt kein neues Image vor; die Rückkehr des Exports fängt kein Fall und kein Gate), die berichtigten Sätze zum *Zeitbudget* (die Gesamtzeit schließt keinen Export mehr ein; Nr. 1; Nr. 6 verlangt die Zeit des Exports nicht mehr; die bisherigen Messwerte bleiben als Messungen mit Export) und den *Stand* ohne „stehen aus“.
 
 Ohne Zählung:
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update im Integrationsschritt (Planner, im selben Zug wie der Merge): `:gegenproben` verlässt die Tag-Liste der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); [slice-worktree-parallel](../open/slice-worktree-parallel.md) §1 und §3 nennen den Tag und die Stufe `gegenproben` als Träger eines Tags nicht mehr; Roadmap und Register nachgezogen.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Doku-Update im Integrationsschritt (Planner, im selben Zug wie der Merge): `:gegenproben` verlässt die Tag-Liste der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); [slice-worktree-parallel](../open/slice-worktree-parallel.md) Kopf, §1 und §3 nennen den Tag und die Stufe `gegenproben` als Träger eines Tags nicht mehr; Roadmap und Register nachgezogen. (Im Zweig vor dem Merge geschrieben, §7.)
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `harness/vertraege/SPEC-102-gegenproben.md` | update, **vor** der Änderung am Ziel in eigenem Commit | Einzelregel und Nachzug (DoD, Punkt 3; `AGENTS.md` §3.12); der Wortlaut folgt der *Entscheidung* von [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) und entscheidet nichts darüber hinaus |
 | `harness/mk/gegenproben.mk` | update | der Aufruf von `docker build` (DoD, Punkt 1) |
-| `docs/plan/planning/README.md`, [slice-worktree-parallel](../open/slice-worktree-parallel.md), Roadmap, Register | update, Integrationsschritt | Tag-Liste und Plan-Sätze (DoD, ohne Zählung) |
+| `docs/plan/planning/README.md`, [slice-worktree-parallel](../open/slice-worktree-parallel.md), Roadmap, Register, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 23, [Beleg-Stand](../beleg-erstabnahme.md) | update, Integrationsschritt | Tag-Liste, Plan-Sätze und Zustandssätze zum Slice (DoD, ohne Zählung) |
 
 Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30, am 2026-12-01 wiederholt): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](../open/slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags. Die Sätze von `SPEC-102` zum „Image der Stufe `gegenproben`“ als Basis-Image der Fälle bleiben wahr und sind kein Gegenstand; die datierten Messwerte mit Export bleiben, wie sie sind.
 
@@ -173,10 +173,10 @@ dasteht.
 
 **Risiken** (Ausgang bei der Closure):
 
-- Der Lauf bleibt ohne Export über 120 s, vor allem wenn er die Stufe `pruefung` neu baut (`BEO-REPO/soll-der-gegenproben-nicht-gehalten`). Der jüngste Lauf mit Export (180,9 s) läge mit den Exportzeiten der Läufe davor rechnerisch bei 124 bis 127 s; das ist nicht gemessen und belegt nichts.
-- `harness/mk/gegenproben.mk` ist keine Eingabe der Prüfsumme: eine fehlerhafte Änderung am Aufruf lässt den Stempel gelten, und allein der erzwungene Lauf fährt sie (`BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand`).
-- Der erzwungene Lauf reißt unter Last die Frist je Fall; er läuft unter der Sperre der schweren Läufe (`BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts`).
-- Ein Satz, der den Export oder das Image nennt, bleibt stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`).
+- Der Lauf bleibt ohne Export über 120 s, vor allem wenn er die Stufe `pruefung` neu baut (`BEO-REPO/soll-der-gegenproben-nicht-gehalten`). Der jüngste Lauf mit Export (180,9 s) läge mit den Exportzeiten der Läufe davor rechnerisch bei 124 bis 127 s; das ist nicht gemessen und belegt nichts. **Ausgang:** weiter offen. Eine gültige Messung ohne Export liegt nicht vor; Register `BEO-REPO/soll-der-gegenproben-nicht-gehalten`.
+- `harness/mk/gegenproben.mk` ist keine Eingabe der Prüfsumme: eine fehlerhafte Änderung am Aufruf lässt den Stempel gelten, und allein der erzwungene Lauf fährt sie (`BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand`). **Ausgang:** entfallen für die Änderung dieses Slice: Implementer, Reviewer und Verifier haben den neuen Aufruf erzwungen grün gefahren und je an anderen Fällen rot, ohne dass dabei ein Stempel geschrieben oder geändert wurde. Dass `harness/mk/` nicht zu den Eingaben gehört, bleibt (§7, *Lerneintrag*).
+- Der erzwungene Lauf reißt unter Last die Frist je Fall; er läuft unter der Sperre der schweren Läufe (`BEO-REPO/gegenprobe-haengt-an-der-laufzeit-des-produkts`). **Ausgang:** entfallen: die erzwungenen Läufe ohne vorsätzlich roten Fall sind beim Implementer, beim Reviewer und beim Verifier mit 237 Fällen und 0 rot belegt; die Berichte nennen keine Überschreitung der Frist.
+- Ein Satz, der den Export oder das Image nennt, bleibt stehen (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`). **Ausgang:** eingetreten: F-1 des Reviews (Grenze der Messungen als Datum, berichtigt in `c898db78`) und F-2 (der Kopf von [slice-worktree-parallel](../open/slice-worktree-parallel.md) stand in keiner Zuweisung). Folge-Slice [slice-worktree-parallel](../open/slice-worktree-parallel.md): Kopf, §1 und §3 sind in dieser Closure berichtigt; kein Carveout.
 
 **Randformen** (`AGENTS.md` §3.12, §3.16; alle Zellen sind entschieden, der Implementer hält an einer fehlenden an):
 
@@ -198,7 +198,47 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Noch offen.
+**Closure** (Planner, 2026-12-01, Zweig `slice-gegenproben-ohne-export`, Stand `63ba9740`; `main` steht bei `c0e76ec0`, dem Ausgang des Zweigs). Geliefert (`LH-QA-06`, [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md)):
+
+- `make gegenproben` baut und fährt die Stufe `gegenproben` mit `--output type=cacheonly`: kein Export, kein Tag. Fälle, Erwartungen, Frist, *Begrenzung*, Soll und Stempel sind unverändert.
+- `SPEC-102`: Absatz *Bau ohne Ausgabe*, zwei Negative unter *Grenze*, *Zeitbudget* und *Stand*; Messungen mit und ohne Export sind am Stand `dd5fa2ad` und am Vermerk im Eintrag getrennt.
+
+**Prüfrunden und ihre Reichweite** (je einmal):
+
+- Review `2026-12-01-slice-gegenproben-ohne-export-review` (Stand `325d655d`): 0 HIGH, 0 MEDIUM, 2 LOW, 1 INFO. F-1 berichtigt (`c898db78`) und von der Verifikation als geschlossen bestätigt; F-2 und F-3 sind in dieser Closure umgesetzt.
+- Verifikation `2026-12-01-slice-gegenproben-ohne-export-verifikation` (Stand `c898db78`): Liefer-Punkte 1 bis 3 erfüllt, kein blockierender Befund; V-1 (gleich F-2 und F-3) in dieser Closure umgesetzt, V-2 steht unter *Nicht belegt*.
+- **Von der Verifikation nicht selbst gesehen und weiter ungeprüft:** (a) der Aufruf ohne `GEGENPROBEN_STEMPEL` („nichts läuft neu“, DoD Punkt 1): gesehen allein beim Implementer (§3, Zeile *DoD 1*), die Verifikation belegt ihn nur mittelbar; (b) die Zelle *leere Stempel-Datei* des Rasters in §6: kein Lauf einer Rolle ist dafür belegt, sie ist **ungeprüft**. Ein Befehl der Verifikation dazu wurde von der Berechtigungsprüfung der Sitzung abgelehnt. Die Closure holt beides nicht nach. Die Zelle beschreibt das Verhalten vor diesem Slice; die Zeile des Rezepts, die den Stempel vergleicht, ist unverändert.
+- Der Planner hat die Berichte gelesen und weder `make gegenproben` noch eine Mutation noch eine Probe zum Stempel gefahren.
+
+**Nicht belegt:** Ob der Lauf ohne Export das Soll von 120 s hält und wie viel er spart. Die erzwungenen Läufe im Zweig sind nach `SPEC-102` *Zeitbudget* Nr. 3 ungültig und kein Eintrag der Reihe. Der Merge ändert keine Eingabe der Prüfsumme, `make gegenproben` meldet danach „nichts läuft neu“; die erste Messung ohne Export entsteht mit dem nächsten Lauf eines Integrationsschritts nach einer geänderten Eingabe. Die Zählung des Re-Evaluierungs-Triggers von [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) steht bei **null von drei**; die Ersparnis ist gerechnet, nicht gemessen.
+
+**Gates:** `make gates` grün (Verifikation an `c898db78`). Aus dem Cache (`CACHED`) kamen die Stufen `deps`, `build`, `pruefung`, `test`, `race`, `handbuch`, `lint`, `katalog-bin`, `katalog`, `zeichen` und `groessenmarke`; der Slice ändert weder Code noch Tests, ein frischer Testlauf ist damit nicht belegt. Für die Closure sind `make docs-check` und `make zeichen-check` gefahren, `make gates` auf den Commits der Closure nicht. Ein CI-Lauf liegt nicht vor.
+
+**Was anders ging als geplant:**
+
+- Der erste Start lag neben `slice-handbuch-mock` in der Gate-Kette und wurde ohne Code zurückgeführt (§4, *Rückführung ohne Code*).
+- Das *Doku-Update* der DoD und die Nachzüge in Roadmap und Register schreibt die Closure im Slice-Zweig vor dem Merge (Anweisung an den Planner), nicht im Hauptbaum (Nr. 4 der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln)); `main` ist seit dem Ausgang des Zweigs unverändert.
+- §5 nennt den Merge als Bedingung. Der Move nach `done/` liegt vor ihm (Nr. 5 der Übergangsregeln: Merge nach Verifikation und Closure) und gelangt erst mit ihm nach `main`.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker):
+
+- Benannte Spec-Lücke (`LH-QA-06`): `SPEC-102` *Grenze* nennt, dass die Rückkehr des Exports kein Fall und kein Gate fängt; die Wirkung der Entscheidung ist allein in der Messung sichtbar.
+- Gezählt, nicht verkörpert: Eine Änderung am Rezept eines Ziels, das nicht zu den Eingaben seiner eigenen Prüfsumme gehört, fährt allein ein erzwungener Lauf, und der Merge liefert keine Messung. Hier trug das der Plan (DoD, §5).
+- Gezählt, nicht verkörpert: Eine Grenze zwischen Ständen vor und nach einer Änderung bindet an einen Stand und an ein Merkmal im Eintrag, nicht an ein Datum, an dem beide Zustände vorkommen (`BEO-REPO/grenze-zwischen-vorher-und-nachher-als-datum`).
+
+**Register:** je eine Datei `evidence/slice-gegenproben-ohne-export.md` in `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (F-2) und in den zwei neuen Beobachtungen `BEO-REPO/grenze-zwischen-vorher-und-nachher-als-datum` (F-1, 1×) und `BEO-REPO/kettenslice-neben-belegter-gate-kette-gestartet` (§4, 1×). `BEO-REPO/soll-der-gegenproben-nicht-gehalten`: kein neuer Beleg, `state.md` nennt den Stand nach der Lieferung. Kein Eintrag erreicht mit diesem Slice neu die Schwelle von drei.
+
+**Finding-Klassen des Reviews:** Zeitliche Grenze als Datum, das beide Zustände trägt · Nachzug ohne den Kopf des Folge-Slice · Zugewiesener Nachzug offen.
+
+**Folge-Slices:** keiner neu angelegt; keine Sendung. [slice-worktree-parallel](../open/slice-worktree-parallel.md) ist berichtigt.
+
+**Risiken aus §6:** je eine Zeile *weiter offen* und *eingetreten*, zwei *entfallen*.
+
+**Drei Paarungen:** Anker (kein Feld `liegt in`, nichts zu prüfen) · Folge-Slice (jeder genannte besteht als Datei im Planungs-Baum) · Register (jede in dieser Notiz genannte Kennung besteht als Verzeichnis mit nicht leerem `evidence/`). Der Slice ist ohne Welle; die nächste Welle-Closure prüft erneut.
+
+**Offen für den Integrationsschritt:** Merge nach `main`; `make gates` im Hauptbaum unter der Sperre; ein Lauf von `make gegenproben` meldet voraussichtlich „nichts läuft neu“ und ist keine Messung; CI-Lauf nach einem Push auf Anweisung des Users.
+
+**Nach dem Merge startbar:** [slice-handbuch-telemetrie](../open/slice-handbuch-telemetrie.md) ist der nächste Slice der Gate-Kette (Drift-Log der Roadmap, 2026-12-01). Seine Vorgänger liegen in `done/`, und kein Kettenslice ist in Arbeit; vor dem Code erweitert der Architect `SPEC-200` samt Tabelle und Raster, und der Planner setzt die Marke. Er ändert `tools/`; sein Integrationsschritt ist damit der erste absehbare Anlass einer Messung ohne Export.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
