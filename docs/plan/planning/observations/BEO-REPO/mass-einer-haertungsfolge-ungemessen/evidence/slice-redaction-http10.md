@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-http10
+**Fund:** Risiko *weiter offen*: die Regel verwirft auch protokollgerechte `HTTP/1.0`-Nachrichten; ein Upstream, Client oder Reverse-Proxy, der `HTTP/1.0` spricht, bekommt keine wiedergebbaren Bodies. Wie häufig das bei echten Gegenstellen ist, misst kein Lauf, und keine Anforderung begrenzt es. Dem User gemeldet, eine eigene Antwort liegt nicht vor. Beleg: Plan §6 offene Entscheidung 8 und *Risiken*; Report `2026-12-01-slice-redaction-http10-verifikation`.

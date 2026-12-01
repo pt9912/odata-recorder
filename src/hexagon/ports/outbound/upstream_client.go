@@ -27,8 +27,10 @@ type UpstreamAnfrage struct {
 }
 
 // UpstreamAntwort ist der Kopf einer Antwort des Upstreams und ihr Body als Strom (SPEC-120 Nr. 5).
+// UnterHTTP11 ist genau dann wahr, wenn die Statuszeile dieser Antwort eine Version unter HTTP/1.1 nennt.
 type UpstreamAntwort struct {
-	Status int
-	Header map[string][]string
-	Body   io.ReadCloser
+	Status      int
+	Header      map[string][]string
+	Body        io.ReadCloser
+	UnterHTTP11 bool
 }

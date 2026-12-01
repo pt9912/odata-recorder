@@ -8,12 +8,14 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// antwort liefert Status, Header und Body der Antwort, wie die Bibliothek sie liest (SPEC-120 Nr. 5).
+// antwort liefert Status, Header und Body der Antwort, wie die Bibliothek sie liest, und ob ihre
+// Statuszeile eine Version unter HTTP/1.1 nennt (SPEC-120 Nr. 5).
 func antwort(ctx context.Context, res *http.Response, ende context.CancelFunc) outbound.UpstreamAntwort {
 	return outbound.UpstreamAntwort{
-		Status: res.StatusCode,
-		Header: res.Header,
-		Body:   &antwortBody{body: res.Body, ctxFehler: ctx.Err, ende: ende},
+		Status:      res.StatusCode,
+		Header:      res.Header,
+		Body:        &antwortBody{body: res.Body, ctxFehler: ctx.Err, ende: ende},
+		UnterHTTP11: !res.ProtoAtLeast(1, 1),
 	}
 }
 
