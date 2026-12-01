@@ -1,0 +1,149 @@
+# Welle welle-odata-v2-schreiben: Schreibzugriff über OData V2 für SAP-SuccessFactors-Connectoren (Kann)
+
+**Lifecycle:** Diese Datei entsteht bei der **Eröffnung** der Welle und liegt
+flach unter `docs/plan/planning/`; bei Closure wandert sie per `git mv` nach
+`done/` (neben ihre `welle-<Kennung>-results.md`). Der Zustand ist die
+Verzeichnis-Position — kein Status-Feld. **Geplante Wellen bekommen noch keine
+Datei:** Sie stehen in der Roadmap unter *Nächste Wellen* und nirgends sonst —
+zwei Positionen, nicht drei.
+
+**Zielmeilenstein:** kein Meilenstein-Bezug (Kann-Umfang, nicht Teil der Erstabnahme nach dem Lastenheft).
+
+**Verantwortlich:** pt9912. **Datum:** 2026-12-01.
+
+---
+
+## 1. Welle-Ziel
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht.
+
+Ein Connector, der über OData V2 schreibt, lässt sich gegen den Recorder prüfen: Seine schreibenden Anfragen werden aufgezeichnet und je Anfrage mit der zu ihr gehörenden Antwort abgespielt, und ein als V2 deklarierter Dienst im Modus `mock` führt Insert, `MERGE`, Replace (`PUT`), Delete, Upsert und das Setzen von Verknüpfungen im Workspace aus; folgende Lesezugriffe sehen den neuen Zustand, Reset stellt die Baseline her. Was der Mock nicht ausführt, ergibt einen expliziten Fehler und ändert nichts (`LH-FA-17` Negative, `LH-FA-07` Negative, `LH-RB-01`).
+
+**Auftrag:** der User, 2026-12-01 („dann brauchen wir noch den schreibenden Zugriff SF odata v2“; SF ist SAP SuccessFactors), mit Verweisen auf die Hilfeseiten von SAP.
+
+**Quelle zum Verhalten des fremden Dienstes:** SAP, „SAP SuccessFactors API Reference Guide: OData V2“, Stand 2611, Abschnitte Edit Operations, Working with Links, Batch Operations und die Annotationen. Es ist eine Angabe des Herstellers, an keiner Instanz gemessen, und nicht Teil dieses Repos. Verbindlich ist allein, was der Architect davon in die Spezifikation übernimmt (`LH-FA-17.a`).
+
+**Befund am Bestand** (am Code und an der Spezifikation gelesen, nicht am Binary gemessen):
+
+- Der Satz der Version `2.0` ist nur lesend (`NurLesend` wahr, kein Leser für Client-Bodies); `POST`, `PATCH`, `PUT` und `DELETE` ergeben `ODR-E6006` (`SPEC-175` Nr. 3, `SPEC-192` Nr. 3).
+- Der Mock der Version `4.0` führt `POST`, `PATCH`, `PUT` und `DELETE` im Workspace aus (`SPEC-192` bis `SPEC-194`); `MERGE` und den Header `x-http-method` kennt er nicht.
+- `record` leitet `x-http-method` an den Upstream weiter. Der Header steht nicht in der Vorgabe von `MATCH_VARY_HEADERS`: ein getunneltes `MERGE` und ein anderes `POST` mit gleicher Adresse und gleichem Body haben im Replay denselben Match-Key (`SPEC-116` Nr. 5).
+- Der Upstream-Fallback im Modus `hybrid` entfernt `x-http-method` (`SPEC-284` Nr. 8 c); `hybrid` für Version `2.0` gibt es nicht (`SPEC-110` Nr. 17).
+- Ein Body vom Typ `multipart/mixed` (`$batch`) wird nicht gespeichert; der Austausch ist nicht abspielbar, auch ein lesender Batch (`SPEC-118`).
+- Das V2-Fehlerobjekt (`error.message.value`) wird nie geliefert; der Adapter schreibt in jeder Version das gemeinsame Objekt (Nr. 43 der offenen Entscheidungen).
+- Die Vorgabe von `REDACT_JSON_PATHS` ersetzt `password` in aufgezeichneten JSON-Bodies; im Modus `mock` speichert der Schreibpfad Werte unverändert im Entity-State und in Snapshots (entschieden, `LH-FA-14.a`).
+
+Eine Welle, weil der Closure-Trigger die Schreiboperationen zusammen an einem Bestand beobachtet (schreiben, zurücklesen, zurücksetzen, aufzeichnen und abspielen); keine DoD eines einzelnen Slice trägt das.
+
+**Eine eigene Welle, nicht die Erweiterung von [welle-odata-v2-iam](welle-odata-v2-iam.md):** deren Closure-Trigger beobachtet das Lesen und ist mit den dort geführten Fragen erreichbar. Der Schreibzugriff hängt an anderen Antworten des Users (§5) und an anderen Vorgängern; in derselben Welle wäre ihr Abschluss an diese Antworten gebunden.
+
+## 2. Trigger (Welle startet)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Regeln — ein Trigger ist **beobachtbar** dann, wenn ein *anderer*
+Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähnt
+werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
+dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
+
+- [welle-odata-v2](welle-odata-v2.md) liegt in `done/`: der Rundlauf V2, der Referenzdienst V2 und das Kapitel zu V2 im Handbuch sind der Bestand, den diese Welle erweitert.
+
+**Trigger je Slice (Code-Abhängigkeit, Zusatz zum Trigger):** Der Trigger der Welle bleibt formal und gilt für den Abschluss. Eine Entscheidung, die ein Slice in §6 als *offen* führt, ist vor seinem ersten Code-Commit beantwortet. [welle-odata-v2-iam](welle-odata-v2-iam.md) muss nicht abgeschlossen sein.
+
+- [`slice-v2-schreib-replay`](open/slice-v2-schreib-replay.md) darf **vor** dem Trigger der Welle starten: Aufzeichnen und Abspielen hängen nicht an der Version und nicht am V2-Adapter. Er braucht die Antwort zu S9 und den Vertrag auf `main`.
+- [`slice-v2-schreib-eingabe`](open/slice-v2-schreib-eingabe.md) braucht den Trigger und [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md) in `done/`.
+- [`slice-v2-mutationen`](open/slice-v2-mutationen.md) braucht `slice-v2-schreib-eingabe` in `done/`; [`slice-v2-upsert`](open/slice-v2-upsert.md) braucht `slice-v2-mutationen` in `done/`.
+- [`slice-v2-links`](open/slice-v2-links.md) braucht `slice-v2-mutationen`, `slice-v2-upsert` und [`slice-v2-expand-bausteine`](open/slice-v2-expand-bausteine.md) (Referenzbedingungen aus V2-Metadaten) in `done/`.
+
+## 3. Closure-Trigger (Welle schließt)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
+einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
+
+- Alle Slices der Welle liegen in `done/`. Ein Slice, dessen Operation der User nicht braucht (S1), geht mit der Zeile `Gegenstand:` nach `done/` (Entfall), seine Zeilen unten entfallen mit ihm.
+- `make gates` ist grün; `make gegenproben` ist grün.
+- Ein Test am Binary zeichnet gegen einen Referenzdienst V2 Insert, ein getunneltes `MERGE`, `PUT`, `DELETE` und Upsert auf und spielt sie ohne Upstream ab: jede Anfrage erhält die zu ihr aufgezeichnete Antwort, auch zwei Anfragen mit gleicher Adresse und gleichem Body, die sich allein im Header der Methode unterscheiden (Träger: [slice-v2-schreib-replay](open/slice-v2-schreib-replay.md)).
+- Ein Test am Binary importiert eine aufgezeichnete Baseline, legt einen Workspace an und führt im Modus `mock` jede gelieferte Operation aus: die Wirkung ist im nächsten Lesezugriff sichtbar, eine gescheiterte Operation ändert nichts, Reset stellt die Baseline her (Träger: [slice-v2-mutationen](open/slice-v2-mutationen.md), erweitert von [slice-v2-upsert](open/slice-v2-upsert.md) und [slice-v2-links](open/slice-v2-links.md)).
+- Ein Dienst der Version `4.0` verhält sich wie vorher: die Tests von `welle-mock` und `welle-etag` laufen unverändert grün.
+- Das Handbuch deckt ab, was das Binary dieser Welle kann und was der Mock beim Schreiben nicht prüft; `make handbuch-check` und `make katalog-check` sind grün.
+- Die Closure-Notiz liegt als `welle-odata-v2-schreiben-results.md` im Ruheort `done/`.
+
+## 4. Slices in dieser Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine — der Zustand eines Slice ist sein
+Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
+
+| Slice | Titel | Bezug |
+|---|---|---|
+| [slice-v2-schreib-replay](open/slice-v2-schreib-replay.md) | (1) Schreibende Anfragen aufzeichnen und abspielen: Header der Methode im Match-Key, Redaction der Schreib-Bodies | `LH-FA-02`, `LH-FA-04`, `LH-FA-05`, `LH-FA-14`, `LH-FA-17`; `SPEC-116`, `SPEC-121` |
+| [slice-v2-schreib-eingabe](open/slice-v2-schreib-eingabe.md) | (2) Leser der Client-Bodies der Version `2.0`, noch nicht verdrahtet | `LH-FA-17`, `LH-FA-07`, `LH-QA-05`; `SPEC-180`, `SPEC-172` |
+| [slice-v2-mutationen](open/slice-v2-mutationen.md) | (3) Insert, `MERGE`, `PUT` und `DELETE` im Mock-Workspace | `LH-FA-17`, `LH-FA-07`, `LH-FA-09`; `SPEC-175`, `SPEC-192` bis `SPEC-195` |
+| [slice-v2-upsert](open/slice-v2-upsert.md) | (4) Upsert (`POST /upsert`) mit Ergebnis je Satz | `LH-FA-17`, `LH-FA-07`, `LH-QA-05`; `SPEC-173`, `SPEC-172` |
+| [slice-v2-links](open/slice-v2-links.md) | (5) Verknüpfungen setzen: Navigation im Body und `$links` | `LH-FA-16`, `LH-FA-17`, `LH-FA-07`; `SPEC-264`, `SPEC-173` |
+
+Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links der Tabelle nennen es. Marken und Betriebsregeln setzt der Planner beim Start (`SPEC-128`). Die Zahl in Klammern ist die vorgeschlagene Reihenfolge.
+
+**Bedingter Slice, noch nicht angelegt:** das Fehlerobjekt in der V2-Form (`error.code`, `error.message.lang` und `value`). Antwortet der User auf Nr. 43 der offenen Entscheidungen mit *nachliefern*, legt der Planner den Slice an und ordnet ihn in diese Welle vor `slice-v2-mutationen` ein. **Empfehlung** des Planners: nachliefern; mit dem Schreiben liest ein V2-Client den Grund eines abgewiesenen Schreibzugriffs in `error.message.value`, und `LH-FA-07` Negative verlangt eine passende OData-Fehlerantwort.
+
+**Pflicht Handbuch:** Jeder Slice, dessen Ergebnis ein Anwender am Binary sieht, trägt in seiner DoD den Punkt zum Handbuch (Ist-Zustand, wo die Beispiel-Datei das Verhalten ausdrückt als gebundenes Beispiel, sonst Prosa und Tabelle unter der Ausnahme von `SPEC-200` Nr. 1); der Leser ohne Verhalten am Binary nicht.
+
+## 5. Abhängigkeiten
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Struktur: fünf Abschnitte.
+
+- Blockiert: keine Welle.
+- Wird blockiert von: [welle-odata-v2](welle-odata-v2.md) (Trigger) und, je Slice, [welle-odata-v2-iam](welle-odata-v2-iam.md) (`slice-v2-datetimeoffset` für den Leser der Bodies; `slice-v2-expand-bausteine` und damit `slice-expand-bausteine` aus [welle-expand-batch](welle-expand-batch.md) für die Verknüpfungen).
+- Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-links` → `slice-v2-upsert` → `slice-v2-mutationen` → `slice-v2-schreib-eingabe`; `slice-v2-schreib-replay` steht in keiner Reihenfolge zu ihnen.
+- Gemeinsame Dateien: `urlparserv2`, `jsoncodecv2`, Mock-Dienst, Referenzdienst V2 und Kapitel zu V2 ändern auch Slices von [welle-odata-v2-iam](welle-odata-v2-iam.md); zwei davon laufen nicht zugleich in getrennten Zweigen, ohne dass der Planner die Kollision beim Start prüft.
+- **Spec-Kennungen:** der Architect ändert die vorhandenen Verträge (`SPEC-116`, `SPEC-170` bis `SPEC-175`, `SPEC-180`, `SPEC-192` bis `SPEC-195`, `SPEC-280`). Braucht er eine neue Kennung, vergibt der Planner vorher den Bereich ([Übergangsregeln](README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 6).
+- **Lastenheft:** keine Änderung. Am Wortlaut geprüft:
+  - `LH-FA-17` Out-of-Scope: „Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen.“ Ausgeschlossen ist die Zusage der Vollständigkeit; eine einzelne Funktion von SAP, etwa Upsert, ist damit nicht ausgeschlossen und wächst als dokumentierter V2-Umfang in der Spezifikation.
+  - `LH-FA-16` Out-of-Scope: „Alle herstellerspezifischen Batch- und Navigations-Erweiterungen.“ Das berührt das Schreiben: die Sonderregeln von SAP zu `$links` (etwa Ersetzen oder Fehler bei `POST` auf eine 1:1-Verknüpfung je Art der Entity, Regeln für Zeitscheiben) und die Parameter von SAP in einem Changeset (`enableUpsertResponseExtensionInChangeset`, Fehlerliste unter `innererror`) verlangt keine Anforderung; die Welle plant sie nicht. `$links`, die Navigation im Body und das Changeset selbst sind Teil von OData und keine solche Erweiterung.
+  - `LH-FA-06` Out-of-Scope: „Vollständige Interpretation herstellerspezifischer Metadaten-Erweiterungen.“ Berührt die Annotationen `sap:` (S5); eine Auswertung einzelner Annotationen schließt der Wortlaut nicht aus.
+  - `LH-FA-07` Out-of-Scope: „Frei programmierbare serverseitige Geschäftsregeln.“ Berührt die Regeln des fremden Dienstes zu Zeitscheiben und Pflichtfeldern (S2).
+- **Folge aus dem Bestand, vor dem Start zu wissen:** eine aus einem Abruf mit `$select` importierte Entity ist unvollständig (`partial`), und eine Teiländerung an ihr ergibt `ODR-E6003` (`SPEC-193` Nr. 2, `LH-FA-11`). Das gilt dann auch für `MERGE` eines V2-Service.
+- **Offene Fragen** (Ausgang und Adresse in §6 des genannten Slice; Schweigen gilt nicht als Zustimmung). S1 bis S8 gehen gebündelt an den User:
+
+  | Nr. | Frage | Empfehlung | Adresse | Ort |
+  |---|---|---|---|---|
+  | S1 | Welche Schreiboperationen nutzen die Connectoren (Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfung im Body, `$links`, auch lesend)? `MERGE` getunnelt oder als Verb? JSON oder Atom/XML? Welche Entitäten? | Einen Lauf eines Connectors gegen eine Testinstanz mit Testdaten aufzeichnen und die Liste daran bilden. Ohne Aufzeichnung: JSON; Insert, `MERGE`, Upsert und Verknüpfung im Body, `PUT` und `DELETE` mit; Atom/XML nicht | User | [`slice-v2-schreib-eingabe`](open/slice-v2-schreib-eingabe.md) §6 |
+  | S2 | Werden effektiv-datierte Entitäten geschrieben (Schlüssel mit `effectiveStartDate`), und braucht es `purgeType=full`? | Jede Zeitscheibe ist eine Entity mit eigenem Schlüssel; der Mock berechnet keine Enddaten und ändert keine Nachbarscheiben; `purgeType` außer der Vorgabe `incremental` ist ein Kompatibilitätsfehler | User | [`slice-v2-upsert`](open/slice-v2-upsert.md) §6 |
+  | S3 | Teilfehler eines Upsert: Was gilt in der Instanz des Users? Das Handbuch von SAP sagt in der Parametertabelle, ein Tipp und die Regel zum Changeset passen dazu: ohne Parameter lässt ein fehlerhafter Satz alle scheitern, `strictTransactionIsolate=true` isoliert die Sätze. Die Einleitung zum Upsert sagt das Gegenteil | Annahme bis zur Beobachtung: ohne Parameter und mit `false` alles oder nichts, mit `strictTransactionIsolate=true` je Satz; das Handbuch des Recorders nennt es als Annahme. Der User beobachtet einen Teilfehler an seinem Testsystem (nicht Produktion); aufzeichnen kann er ihn mit dem Modus `record` | User | [`slice-v2-upsert`](open/slice-v2-upsert.md) §6 |
+  | S4 | Statuscodes eines V2-Service: die des Handbuchs von SAP (Insert `201`, `MERGE` `200`, `PUT` `204`, `DELETE` `200`, je ohne Body außer Insert) oder `204` wie beim Mock der Version `4.0`? | Die von SAP, an einer Aufzeichnung bestätigt; nicht konfigurierbar | User | [`slice-v2-mutationen`](open/slice-v2-mutationen.md) §6 |
+  | S5 | Soll der Mock `sap:creatable`, `sap:updatable`, `sap:upsertable`, `sap:deletable` und `sap:required` durchsetzen? | Zunächst nein; das Handbuch nennt, dass der Mock Schreibzugriffe annimmt, die der Dienst abweist. Bei Bedarf eigener Slice | User | [`slice-v2-mutationen`](open/slice-v2-mutationen.md) §6 |
+  | S6 | Verknüpfungen: Reicht es, Verknüpfungen zu setzen, die das `$metadata` mit Referenzbedingungen beschreibt? Viele-zu-viele (etwa mehrere Matrix-Manager) trägt das nicht | Ja; sonst Kompatibilitätsfehler. Der User stellt das `$metadata` seiner Entitäten bereit (ohne Daten), damit am Dokument geprüft wird, ob `manager` und `hr` beschrieben sind | User, Architect | [`slice-v2-links`](open/slice-v2-links.md) §6 |
+  | S7 | Nutzen die Connectoren `$batch`, schreibend oder auch lesend? | Nicht in dieser Welle (§6); bei *ja* schneidet der Planner einen Slice nach `slice-batch-changesets`, und das Aufzeichnen von `multipart/mixed` ist eine eigene Frage | User | diese Welle |
+  | S8 | Holen die Connectoren vor dem Schreiben ein Token (`X-CSRF-Token: Fetch`)? Der Mock liefert keines | Nur auf Bedarf: dann liefert der Mock ein festes Token und prüft es nicht | User | [`slice-v2-mutationen`](open/slice-v2-mutationen.md) §6 |
+  | S9 | Gehört `x-http-method` in die Vorgabe von `MATCH_VARY_HEADERS`, und was gilt für vorhandene Aufzeichnungen und eigene Listen? | In die Vorgabe aufnehmen; nur Anfragen, die den Header tragen, ändern ihren Key | Architect, der User wird informiert | [`slice-v2-schreib-replay`](open/slice-v2-schreib-replay.md) §6 |
+  | S10 | Wo stehen Methode und Statuscode je Version, wenn die Dienste nie nach der Version verzweigen (`SPEC-175` Nr. 3), und braucht das eine ADR? Was gilt für `If-Match` bei Version `2.0` (der Satz zum ETag in `SPEC-280` begründet sich mit „nur lesend“)? | Als Angaben des Satzes je Version; `If-Match` außer `*` abweisen statt still ignorieren | Architect | [`slice-v2-mutationen`](open/slice-v2-mutationen.md) §6 |
+
+- **Register-Sichtung (Eröffnung Schritt 2):** `observations/` gesichtet, Stand dieses Plans. Treffer, beim Start in den Slice-Plänen (§8) mit dem dann aktuellen Zähler als Risiko zu führen: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen) und `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×, offen), beide mit Ausgang beim Lese-Schritt der nächsten Welle-Closure; `BEO-REPO/zustand-unveraendert-nach-fehler-ohne-ruecklesen` für die Atomarität je Satz und je Operation. Kein Eintrag erreicht durch die Planung dieser Welle 3×.
+
+## 6. Out-of-Scope für diese Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Eröffnung Schritt 1 — Out-of-Scope gehört zur
+Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
+der Closure-Trigger unerreichbar wird.
+
+- **`$batch` für Version `2.0`, mit und ohne Changesets:** nicht in dieser Welle. Gründe: die Ausführung eines Batch gibt es noch für keine Version ([`slice-batch-changesets`](open/slice-batch-changesets.md) in [welle-expand-batch](welle-expand-batch.md)), ob die Connectoren ihn nutzen, ist nicht bekannt (S7), und mit ihm hinge der Closure-Trigger an beidem. Das ist eine Reihenfolge, kein Ausschluss durch das Lastenheft (`LH-FA-16` verlangt `$batch` mit atomaren Changesets als Soll).
+- **Aufzeichnen und Abspielen von `multipart/mixed`:** ein solcher Body wird nicht gespeichert (`LH-FA-14`); eine Änderung ist eine eigene Frage (S7).
+- **Zeitscheiben-Logik des fremden Dienstes:** `purgeType=full`, `fullPurge` und `record`, berechnete Enddaten, bei isolierten Sätzen (`strictTransactionIsolate=true`) das gemeinsame Scheitern aller Zeitscheiben eines Schlüssels, Regeln zu `$links` zwischen Zeitscheiben (S2; `LH-FA-07` Out-of-Scope).
+- **Sonderregeln von SAP zu Batch und Navigation** (§5, `LH-FA-16` Out-of-Scope) und die Durchsetzung der Annotationen `sap:` (S5).
+- **Deep Insert** und Ändern einer verknüpften Entity im selben Body (eingebettete Entity mit eigenen Properties, `inlineResults`): nicht im unterstützten Umfang (`SPEC-049`).
+- Atom/XML als Format eines Schreib-Bodys oder einer Antwort (S1); weitere Funktionsimporte außer Upsert; Soft-Delete; serverseitig vergebene Schlüssel; Anmeldung (`/oauth/token`) und Sitzungen.
+- ETags und bedingte Änderungen für Version `2.0` über das Abweisen hinaus (S10); der Modus `hybrid` für Version `2.0`.
+- Änderungen am Verhalten eines Dienstes der Version `4.0` im Modus `mock`.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
+§Herkunfts-Anker für Steering-Loop-Regeln — dort die **Ruheort-Regel**: Die
+beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
+nicht vom Schreibort.
+
+Ergebnis: `welle-odata-v2-schreiben-results.md` (Geschwister im Ruheort `done/`).
+Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis observations/).

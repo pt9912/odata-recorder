@@ -36,8 +36,8 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-
-Keine: jede angelegte Welle steht unter *Offene Wellen* oder *Abgeschlossene Wellen*.
+| [welle-odata-v2-iam](../welle-odata-v2-iam.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-filter-funktionen-modell](../open/slice-v2-filter-funktionen-modell.md) darf davor starten (Zusatz je Slice in §2 der Welle) | `Edm.DateTimeOffset`, `$filter`-Funktionen, serverseitiges Blättern, Abweisen von Optionen ohne `$`, `$expand` für V2 | L |
+| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../open/slice-v2-schreib-replay.md) darf davor starten (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
 
 ## Meilensteine
 
@@ -79,6 +79,8 @@ flowchart LR
     E[welle-etag]
     X[welle-expand-batch]
     V[welle-odata-v2]
+    VI[welle-odata-v2-iam]
+    VS[welle-odata-v2-schreiben]
 
     F --> D
     F --> P
@@ -104,6 +106,10 @@ flowchart LR
     M -- "Mock-Kern" --> E
     M -- "Mock-Kern; Parser von Batch ohne welle-mock, Parser von expand nach dem Pfad der OData-URL" --> X
     M -- "Mock-Kern; Metadaten und Lesen der Nutzlast nur ADR" --> V
+    V -- "welle-odata-v2 in done/" --> VI
+    X -- "allein $expand in V2: Bausteine und Ausführung von expand in done/" --> VI
+    V -- "welle-odata-v2 in done/" --> VS
+    VI -- "je Slice: DateTimeOffset und Bausteine von expand in V2 in done/" --> VS
 ```
 
 ## Abgeschlossene Wellen
@@ -221,3 +227,5 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-01 | Linie C (Gate-Kette): [slice-gegenproben-ohne-export](../done/slice-gegenproben-ohne-export.md) ist gestartet und hält die Kette, vor [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) und den weiteren offenen Kettenslices; [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) folgt ihm nach `done/`, die Reihenfolge der übrigen bleibt | [slice-handbuch-mock](../done/slice-handbuch-mock.md) liegt in `done/` und ist gemergt, kein anderer Kettenslice ist in Arbeit; die Änderung ist ein Aufruf in einem Fragment und ein Vertrag, und jeder spätere Lauf der Gegenproben mit geänderter Eingabe fährt danach ohne Export |
 | 2026-12-01 | [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): [slice-handbuch-telemetrie](slice-handbuch-telemetrie.md) ist vor dem Code geschnitten; die Anfragen an den Listener, die Maske der JSON- und Span-Zeile und das Beispiel zum Gesamtspan sind [slice-handbuch-telemetrie-anfragen](../open/slice-handbuch-telemetrie-anfragen.md), nach Teil 1 in `done/` und vor [slice-handbuch-abnahme](../open/slice-handbuch-abnahme.md); in der Kette steht Teil 2 unmittelbar nach Teil 1, vor [slice-abdeckung-deklaration](../open/slice-abdeckung-deklaration.md) | Ungeschnitten liegt die Schätzung des Architect über der Schnittgrenze nach `SPEC-128` Nr. 1; die Naht ist am Code bestätigt, Teil 1 ist für sich lieferbar, beide Teile erweitern Leser, Lauf und Maske und laufen darum nacheinander |
 | 2026-12-01 | [welle-odata-v2](../welle-odata-v2.md): neu [slice-v2-faenger](../in-progress/slice-v2-faenger.md) (Nachzug der Fänger der V2-Leser, die schmaler als ihre Zusage sind; nur Tests, kein Kettenslice, ohne Reihenfolge zu [slice-v2-rundlauf](slice-v2-rundlauf.md)); die Welle führt einen Slice mehr | Auftrag des Users zur Welle OData V2: kein Plan nahm die Fänger an, die Zuweisung stand für die Closure der Welle aus |
+| 2026-12-01 | [welle-odata-v2-iam](../welle-odata-v2-iam.md) neu unter *Nächste Wellen*, mit acht Slices in `open/`: sie erweitert den dokumentierten V2-Umfang nach [welle-odata-v2](../welle-odata-v2.md) | Auftrag des Users („ja, plane die Welle V2 für IAM“): der lesende IAM-Zugriff braucht Werte, Filter, Blättern, das Abweisen nicht ausgewerteter Optionen und `$expand`, die der Umfang der laufenden Welle ausschließt |
+| 2026-12-01 | [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) neu unter *Nächste Wellen*, mit fünf Slices in `open/`; eigene Welle neben [welle-odata-v2-iam](../welle-odata-v2-iam.md), nicht deren Erweiterung | Auftrag des Users („dann brauchen wir noch den schreibenden Zugriff SF odata v2“); der Abschluss des Schreibens hängt an eigenen offenen Antworten, die den Abschluss des Lesens nicht binden sollen |
