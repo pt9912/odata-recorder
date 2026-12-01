@@ -117,6 +117,21 @@ Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `
 | 4 | Roter Fall: Exit ungleich 0, kein Stempel | erzwungener Lauf mit rot gemachtem Fall (DoD, Punkt 2) | `;` statt `&&` vor dem Schreiben des Stempels |
 | 5 | Akzeptiert: die Rückkehr des Exports fängt kein Fall und kein Gate (Grund: eine Zeile, deren Rückkehr nur Zeit kostet; Folge: längerer Lauf, sichtbar allein in der Messung; Maß: jede Form des Exports) | benanntes Negativ in `SPEC-102` | — |
 
+**Gesehen** (Implementer, 2026-12-01, Handläufe im Worktree des Zweigs auf einem Host mit 20 Kernen und fremder Last; je ein Lauf; jede Mutation vorübergehend und zurückgenommen, keine committet; jeder Lauf mit `GEGENPROBEN_STEMPEL` auf eine noch nicht vorhandene Datei im Scratchpad):
+
+| Zu Nr. | Lauf | Gesehen |
+|---|---|---|
+| 1, 3 | erzwungen, unverändert | Exit 0, 237 Fälle, 0 rot, keine Zeile `exporting`, `naming to` oder `writing image`; die Datei gleicht dem Stempel der unveränderten Eingaben; Kennung und Zeitpunkt des vorhandenen Image `odata-recorder:gegenproben` sind vor und nach dem Lauf gleich |
+| 2 | derselbe ein zweites Mal | der Schritt `RUN gegenproben` lief (74,3 s), nicht `CACHED`; Exit 0, keine Export-Zeile |
+| 1 | Mutation: `-t` statt `--output type=cacheonly` | die Ausgabe führt `exporting to image` (Schritt 56,3 s, davon `exporting layers` 48,4 s) und `naming to`; Exit 0. Das Tag war ein eigenes (`odata-recorder:gpexport-mutation`, danach entfernt) statt des geteilten `odata-recorder:gegenproben` |
+| 2 | Mutation: `--no-cache-filter gegenproben` entfernt | der Schritt `RUN gegenproben` steht als `CACHED`, der Aufruf endet nach 3,7 s mit Exit 0 und schreibt die Datei |
+| 4 | Fall `migration/gleich` vorübergehend rot (erwarteter Text in `tools/gegenproben/faelle.go` geändert) | 237 Fälle, 1 rot, `make` Exit 2, die Datei entsteht nicht, `harness/gegenproben.stempel` unverändert |
+| 4 | derselbe rote Fall, Mutation `;` statt `&&` vor dem Schreiben des Stempels | 237 Fälle, 1 rot, `make` Exit 0, die Datei entsteht |
+| 3 | `DOCKER_BUILD=true` als Ersatz für den Bau, einmal unverändert und einmal mit entferntem Schreiben des Stempels | unverändert entsteht die Datei, mit der Mutation nicht; beide Exit 0. Ergänzend `DOCKER_BUILD=false`: Exit 2, keine Datei |
+| DoD 1 | ohne `GEGENPROBEN_STEMPEL` | „Eingaben unverändert seit dem letzten grünen Lauf … nichts läuft neu“, Exit 0 |
+
+Wanduhr (`time`, `real`; Load Average über 1 Minute vor und nach dem Lauf; Messender der Implementer): erster erzwungener Lauf 98,0 s (7,99 und 48,29; `MemAvailable` Minimum 13873476 kB), zweiter 89,5 s (41,80 und 54,02; Minimum 12996288 kB). Beide haben mindestens eine Lesung über der Kernzahl, sind nach `SPEC-102` *Zeitbudget* Nr. 3 ungültig und gehen nicht in die Reihe ein; sie belegen weder Gewinn noch Verlust und keine Einhaltung des Soll.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
