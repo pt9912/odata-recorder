@@ -39,7 +39,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - (b) die Masken M2 (`timestamp` der JSON-Zeile) und M3 (`duration_ms` der Span-Zeile), `SPEC-200` Nr. 7 h;
 - (c) vom Kapitel zu den Logzeilen (Sendung der Einbau-Slices von `welle-betrieb`, Entscheidung des Users vom 2026-11-21) die Zeile des Spans je Anfrage: Form der JSON-Zeile, Felder und Reihenfolge an der Zeile, die das Beispiel zeigt, und was diese Zeile nicht trägt (Query-Literal, Header-Wert, Body, Geheimnis);
 - (d) die Fälle H15 und H16 der Gegenprobe;
-- (e) die Zeilen 16 bis 25 der Tabelle *Zusage · Fänger* (§3), die Zeile *Anfrage im Lauf stellen* des Rasters (§6), das Beispiel *Anfrage* und das Risiko zum Gesamtspan einer abgewiesenen Anfrage (§6).
+- (e) die Zeilen 16 bis 25 der Tabelle *Zusage · Fänger* (§3), die Zeile *Anfrage im Lauf stellen* des Rasters (§6), das Beispiel *Anfrage* und das Risiko zum Gesamtspan einer abgewiesenen Anfrage (§6);
+- (f) die Streichung des Absatzes *Solange die Anfragen nicht geliefert sind* in `SPEC-200` Nr. 6 e im selben Commit wie die Lieferung, samt dem Fänger von `slice-handbuch-telemetrie`, der `anfrage`, `header` und `body` als Verstoß verlangt.
 
 Gelesen am 2026-12-01: §1 *Ausdrücklich NICHT* und die DoD des Gebers schließen die Sendung nach dem Schnitt aus und nennen diesen Slice; `slice-handbuch-abnahme` §1 schließt Kapitel über Hybrid und Admin-API aus, nicht Logzeilen.
 
@@ -95,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `tools/pruefung/` (Leser, Lauf und Maske, samt Tests) | update | `anfrage`, `header`, `body` lesen, Anfragen stellen, M2 und M3; ohne `anfrage` bleibt das Verhalten von Teil 1 unverändert (`LH-QA-05`) |
 | `tools/gegenproben/` (`handbuch.go`; Ersatz-Binary mit Listener für H15 und H16), `harness/vertraege/SPEC-102-gegenproben.md`, `harness/gegenproben.stempel` | update | Fälle H15 und H16 (Nr. 7 der Übergangsregeln: Kettenpfade); der Stempel wird im Zweig nicht committet (Übergangsregeln Nr. 2) |
-| `harness/vertraege/SPEC-200-handbuch.md` | update | Zeile **Stand** bei der Lieferung |
+| `harness/vertraege/SPEC-200-handbuch.md` | update | Zeile **Stand** bei der Lieferung; Absatz *Solange die Anfragen nicht geliefert sind* (Nr. 6 e) streichen (§1 f) |
 | `docs/user/benutzerhandbuch.md`, `docs/user/beispiele/` | update, neu | Beispiel *Anfrage* im Kapitel *Logzeilen* (`LH-QA-04`, `LH-RB-04`) |
 
 **Entscheidungen des Architect** (2026-12-01): Sie stehen in [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) §3 (Maske, Anfragen und Ports, Erreichbarkeit, Aussagen ohne Beispiel), die Regeln im Einzelnen in `SPEC-200`. Der Gesamtspan entsteht nach `SPEC-294` Nr. 2 für jede Anfrage, auch die abgewiesene; am gebauten Binary ist das noch nicht gelaufen, den Beleg liefert das Beispiel *Anfrage*.
