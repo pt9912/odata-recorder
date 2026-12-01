@@ -1,0 +1,2 @@
+**Vorgang:** slice-redaction-http10
+**Fund:** F-7 (Review, INFO): bei `HTTP/1.0` mit `Transfer-Encoding` ohne `Content-Length` und `Connection: keep-alive` erhält der Client nach der Antwort zusätzlich `400 Bad Request`. `SPEC-136` *Ungeprüft* nannte das Weiterlesen auf der Verbindung, das Handbuch nicht; in der Fix-Runde nachgezogen. Beleg: Reports `2026-12-01-slice-redaction-http10-review`, `2026-12-01-slice-redaction-http10-verifikation`.

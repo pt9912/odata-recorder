@@ -84,16 +84,16 @@ Ohne Zählung:
 
 - [x] Vertrag vor dem ersten Code-Commit (Architect): die offenen Entscheidungen 1 bis 6 aus §6 sind beantwortet, Tabelle (§3) und Raster (§6) tragen je Zelle ihren Ort.
 - [x] Vor dem ersten Code-Commit: Der Architect nennt `pfad`, `produktcode` und `fakes`, der Planner setzt `basis`, `schaetzung` und `marke` (§4).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün (Verifier am Stand `c883d27e`, `test` und `race` frisch; Grenze in §7, *Gates*).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Verifikation am gebauten Binary mit eigenem rohem Upstream und Client, Report unter `docs/reviews/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure): V1-1 verliert *offen* nur, soweit die Messung aus §5 es trägt.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Verifikation am gebauten Binary mit eigenem rohem Upstream und Client, Report unter `docs/reviews/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure): V1-1 verliert *offen* nur, soweit die Messung aus §5 es trägt.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -197,6 +197,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 *Handbuch* (F-4, F-7): die Folge für `HTTP/1.0` am Daten-Listener ist auf das Aufzeichnen eingeschränkt; der Absatz nennt das zusätzliche `400 Bad Request`. Gemessen am gestarteten Dienst über TCP im Container ohne Netz (Wegwerf-Test, ein Lauf, `record` und `replay`): `HTTP/1.0` mit `Transfer-Encoding: chunked` ohne `Content-Length`, mit `Connection: keep-alive` und Rahmen dahinter, ergibt nach der Antwort `400 Bad Request` und das Schließen; ohne Rahmen bleibt die Verbindung offen; ohne `Connection` schließt der Dienst nach der Antwort. Kein Test hält diesen Satz; er beschreibt Verhalten der Standardbibliothek (`SPEC-136` *Ungeprüft*).
 
+**Akzeptierte Negative nach der Verifikation** (Planner, Closure, `2026-12-01-slice-redaction-http10-verifikation`; weder Code noch Test geändert). Review und Verifikation liefen je einmal; die Lücken sind Fänger-Lücken, am Binary steht in keiner der drei Formen ein Wert unter `DATA_DIR`.
+
+- **V-1 (LOW), Zeile 10, unverändert weitergeleitet.** Ungefangen: eine Kopfzeile der weitergeleiteten Nachricht außer den in den Fixtures geführten (`Content-Type`, im Antwortkopf dazu `X-Frei`). Maß: 2 von 2 Mutationen, die unter 1.1 `Content-Encoding` entfernen (zum Client, zum Upstream), bleiben grün; die Mutationen an der Länge zum Upstream und an einer zusätzlichen Kopfzeile zum Client sind rot. Grund der Annahme: der Stand verändert keine Kopfzeile (Verifikation: 292 Antworten und 35 Anfragen byte-gleich zum Vergleichsstand). Folge: ein späterer Eingriff gäbe gepackte Bytes ohne ihre Kopfzeile weiter, ohne dass ein Test rot wird. Der Fänger ist eine Fixture mit `Content-Encoding` je Richtung; Adresse: [offene Entscheidungen](../offene-entscheidungen.md) Nr. 57 (Planner).
+- **V-2 (INFO), Zeile 4.** Ungefangen: `Content-Length: 0` am Upstream-Client unter 1.1 (1 von 4 Mutationen der Verifikation am Upstream-Client grün). Grund: den leeren Body führt Zeile 3 allein im Dienst mit dem Fake; gespeichert wird kein Byte. Folge: der leere Body stünde als `absent` statt `discarded`.
+- **V-3 (INFO), Zeile 8.** Ungefangen: eine Anfrage unter 1.1 mit einem anderen Typ als JSON oder `application/octet-stream` (2 von 2 Mutationen an `text/plain` und `application/xml` grün). Grund: die Anfrage-Richtung speichert solche Typen auch ohne die Regel nicht (Verifikation: Code gelesen, nicht gemessen). Folge: im Protokoll stünde `typ` statt `encoding`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -265,6 +271,8 @@ dasteht.
 
 9. **`HTTP/0.0` mit anderem `Transfer-Encoding`** (Implementer, Messung vor dem Code). Eine Antwort `HTTP/0.0` mit `Transfer-Encoding: gzip` ist für den Upstream-Client ein Fehler (`ErrUpstreamNichtErreichbar`), wie ab 1.1; die Bibliothek behandelt `0.0` bei der Rahmung wie 1.1. Das Raster nennt diese Zelle *P* („die Version allein entscheidet“) und für den Fehler allein `HTTP/1.1`; `SPEC-121` Nr. 5, *Reichweite*, nennt für `0.0` allein `chunked`. Kein Body wird gespeichert, kein Code hängt daran; gemessen ist allein `gzip`. **Ausgang:** entschieden (Architect, 2026-12-01, nach Review F-3): der Wortlaut folgt dem Verhalten, kein Code. Bei `HTTP/0.0` ist jedes `Transfer-Encoding` außer genau einer Zeile `chunked` ein Fehler von `Senden`, der Client erhält 502 `ODR-E4001`, und kein Body der Antwort wird gespeichert (`SPEC-121` Nr. 5, *Reichweite*; Raster unten). Gemessen am Binary (Review): `gzip`, `identity`, zwei Zeilen, leer, an beiden Ständen gleich; der unbekannte Wert nach dem Quelltext (`transfer.go` im gepinnten Image). Akzeptiertes Negativ ohne Test: Grund, das Verhalten stammt aus der Standardbibliothek und ist vom Slice nicht berührt; Folge, läse eine spätere Bibliothek eine solche Antwort, griffe die Versionsregel, weil `UnterHTTP11` auch bei `0.0` wahr ist (§3 Zeile 4); Maß, alle Formen von `Transfer-Encoding` bei `0.0` außer der einen Zeile `chunked`. Das Handbuch bleibt dazu unverändert: dieselben Werte sind ab `HTTP/1.1` derselbe Fehler. Am Daten-Listener bleibt es bei `SPEC-136` Nr. 4 i (der Handler wird nicht erreicht); welchen Status eine Anfrage `0.0` mit `Transfer-Encoding` bekommt, ist nicht gemessen und kein Gegenstand.
 
+10. **Reichweite und `hybrid`** (Verifikation V-4, INFO). Der Satz in `SPEC-121` Nr. 5, *Protokollversion unter 1.1*, zu dem, was ein Client schreibt, nennt allein `mock`; geschriebene Werte bleiben auch über `hybrid` unredigiert, wie Handbuch und Entscheidung des Owners es sagen. **Ausgang:** weiter offen; **Adresse:** Architect, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 56. Kein Code, am Vergleichsstand gleich.
+
 **Raster der Randformen** (`AGENTS.md` §3.16; Operation × Argumentart). *P* ist `SPEC-121` Nr. 5, *Protokollversion unter 1.1*; *K* ist `SPEC-115` Nr. 2, *Kopfzeilen zum Lesen des Bodys*. `hybrid` hat keine eigene Spalte mehr: sein Upstream-Fallback speichert nichts (*P*, letzter Satz des ersten Absatzes).
 
 | Argumentart | Antwort aufzeichnen (`record`) | Anfrage am Daten-Listener (`record`) | Weiterleitung |
@@ -309,10 +317,10 @@ dasteht.
 
 **Risiken** (Ausgang bei der Closure):
 
-- Der Fix deckt `chunked` und nicht die Klasse der Angaben, die die Bibliothek entfernt (`AGENTS.md` §3.17). — **Ausgang:** — (bei der Closure)
-- Die Erkennung verwirft mehr, als der Befund verlangt, und Aufzeichnungen hinter einem Teilnehmer, der `HTTP/1.0` spricht, werden unbrauchbar. — **Ausgang:** — (bei der Closure)
-- Eine weitere Klartext-Form zeigt sich erst an der Probe am Binary. — **Ausgang:** — (bei der Closure)
-- Textkonflikte im Handbuch und in der Spezifikation mit laufenden Zweigen (§3). — **Ausgang:** — (bei der Closure)
+- Der Fix deckt `chunked` und nicht die Klasse der Angaben, die die Bibliothek entfernt (`AGENTS.md` §3.17). — **Ausgang:** entfallen: die Regel hängt an der Version der Nachricht und an keiner Angabe, die die Bibliothek entfernen könnte (`SPEC-121` Nr. 5); eine zweite Stelle, die eine Angabe zum Body ungenutzt entfernt, hat das Review im Quelltext nicht gesehen, und die Verifikation fand unter 1.1 keine Marke mehr (0 von 258, Vergleichsstand 124). Grenze: gelesen ist der Quelltext im gepinnten Image; ein Wechsel der Standardbibliothek ist damit nicht gedeckt.
+- Die Erkennung verwirft mehr, als der Befund verlangt, und Aufzeichnungen hinter einem Teilnehmer, der `HTTP/1.0` spricht, werden unbrauchbar. — **Ausgang:** weiter offen: das Verwerfen ist so entschieden und geliefert (offene Entscheidung 8), wie häufig Teilnehmer `HTTP/1.0` sprechen, misst kein Lauf. Register: `BEO-REPO/mass-einer-haertungsfolge-ungemessen`.
+- Eine weitere Klartext-Form zeigt sich erst an der Probe am Binary. — **Ausgang:** entfallen für den Gegenstand dieses Slice: die Proben von Review und Verifikation fanden für die Klasse *Protokollversion unter 1.1* keine weitere Form; was im Mock oder Hybrid geschrieben wird, ist der gewollte Weg (offene Entscheidung 10). Das ist kein Audit der übrigen Formen; die Beobachtung führt `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe`.
+- Textkonflikte im Handbuch und in der Spezifikation mit laufenden Zweigen (§3). — **Ausgang:** entfallen: der Zweig hat `main` ohne Konflikt aufgenommen (`a56b25ab`, `414ede7d`), `make handbuch-check` war in der Verifikation grün. Was später laufende Zweige aufnehmen, ist ihr Merge.
 
 ## 7. Closure-Notiz
 
@@ -328,7 +336,43 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Noch nicht geschlossen.
+**Closure** (Planner, 2026-12-01, Zweig `slice-redaction-http10`; geprüfter Code-Stand `c883d27e`, `main` `cf0b5859` ist enthalten, dazwischen allein Planungsdateien). Geliefert, nur für neue Aufzeichnungen:
+
+- `record` speichert den Body keiner Richtung, deren Protokollversion unter 1.1 liegt; weitergeleitet wird unverändert (`SPEC-121` Nr. 5; `LH-FA-14`, `LH-QA-04`). Der Befund V1-1 ist geschlossen;
+- V1-2: `SPEC-115` Nr. 2 sagt zum Tabulator, was am Binary eintritt;
+- Handbuch samt Folgen im Betrieb (`LH-RB-04`).
+
+**Prüfrunden und ihre Reichweite** (je einmal):
+
+- Review `2026-12-01-slice-redaction-http10-review` (Stand `17853f6e`): 0 HIGH, 2 MEDIUM (Fänger), 2 LOW, 3 INFO; zum Verhalten kein Befund. F-1 bis F-7 in der Fix-Runde behoben (`28f5e688`, `c883d27e`), ohne Änderung am Produktcode.
+- Verifikation `2026-12-01-slice-redaction-http10-verifikation` (Stand `c883d27e`): bestanden, F-1 bis F-7 geschlossen. V-1 bis V-3: akzeptierte Negative (§3); V-4: an den Architect (§6 Nr. 10); V-5: `main` ist vor der Closure aufgenommen.
+
+**Beleg-Stand** (geführt in [beleg-erstabnahme](../beleg-erstabnahme.md)):
+
+- Die Messung aus §5 trägt: am gebauten Binary mit eigenem rohem Upstream und Client in `record` 0 von 258 Marken unter `DATA_DIR` (Vergleichsstand 124), in `hybrid` 0 von 169 aus Upstream-Antworten und Fallback-Anfragen; die Kontrollen finden.
+- `LH-QA-04` und `LH-FA-14` sind damit **wieder belegt, mit den bekannten Grenzen**: Out-of-Scope von `LH-FA-14` (Lastenheft 0.18.0), im Mock oder Hybrid Geschriebenes, vorhandene Datenverzeichnisse. Ein neues Audit aller Formen gibt es nicht; geprüft ist die eine Klasse. Nicht am Binary verifiziert: HTTP/2, mehrere Services, OData V2; TLS hat allein das Review gefahren.
+- `LH-RB-04` bleibt unverändert unter Vorbehalt.
+- Die breite Folge (auch protokollgerechtes `HTTP/1.0` verliert den Body) ist dem User gemeldet; eine eigene Antwort liegt nicht vor (§6 Nr. 8; [offene Entscheidungen](../offene-entscheidungen.md) Nr. 52).
+
+**Vor `Accepted` offen** (M7, [Roadmap](../in-progress/roadmap.md)): der Lasttest `abnahme` nach dem Merge und die Entscheidung des Users. Keine Bedingung der Roadmap: ein CI-Lauf auf dem Code dieses Slice (braucht einen Push auf Anweisung) und `make gegenproben` samt Stempel nach dem Merge.
+
+**Gates:** `make gates` grün durch den Verifier am Stand `c883d27e`, `test` und `race` frisch ausgeführt; aus dem Cache kamen `deps`, `pruefung`, `build`, `lint`, `handbuch`, `katalog-bin`, `katalog`, `groessenmarke` und `zeichen`. Für die Closure sind `make docs-check`, `make zeichen-check` und `make groessenmarke` gefahren. Nicht gefahren: `make gates` auf den Commits der Closure, `make gegenproben`; ein CI-Lauf liegt nicht vor.
+
+**Größe** (`SPEC-128` Nr. 9, `make groessenmarke` auf `414ede7d`): Ende `Messpunkt slice-redaction-http10.md: zeilen=14 nebenlaeufig=0 fakes=1 produktcode=40 schaetzung=1360 marke=1900 messung=1229`; von Hand: Produktcode 44 (Summe aus `git diff --numstat 71add0e7..c883d27e` über die sechs Quelldateien; erwartet 40). Eine Messpunkt-Zeile beim Handoff steht nicht im Plan. Ende ÷ *S* 0,90; Auslastung 1229 ÷ 1900 = 0,65: zwischen 0,45 und 1,00, keine Meldung an den Architect.
+
+**Abweichung zu §5:** *der Zweig ist nach `main` gemergt* ist beim Wechsel nach `done/` nicht erfüllt; der Merge gehört dem Integrationsschritt.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker):
+
+- Neuer Sensor (`LH-QA-04`): `tests/integration/protokollversion_test.go` (`TestProtokollversionAntwort`, `TestProtokollversionAnfrage`, `TestProtokollversionImport`, `TestProtokollversionAusgabe`) spricht mit rohem TCP als Upstream und als Client Versionen und Rahmungen, die der Go-Server und -Client nicht schreiben, mit zerteilten Marken und Suche in jeder Datei unter dem Datenverzeichnis.
+- Benannte Spec-Lücke (`LH-FA-14`, `LH-QA-04`): Die Regeln und Grenzen zum Lesen des Bodys sind über die Kopfzeilen auf dem Draht formuliert (*ohne passende Kopfzeile*), der Dienst sieht aber die Nachricht nach der HTTP-Bibliothek; was sie vorher entfernt oder umdeutet, deckt kein Wortlaut. Für `Transfer-Encoding` unter 1.1 ist die Lücke geschlossen; eine Zusage, dass es die einzige Stelle ist, gibt es nicht (Quelltext gelesen, nicht gemessen).
+- Gezählt, nicht verkörpert: Die Zusage *die Version allein entscheidet* hatte zuerst Fälle, deren Kopfzeilen überall gleich waren oder auch ohne die Regel verworfen hätten (F-1, F-2).
+
+**Register:** je eine Datei `evidence/slice-redaction-http10.md` in `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (V1-1), `mass-einer-haertungsfolge-ungemessen` (Risiko 2), `folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (F-7), `menge-ohne-ihre-positionen` (F-1, F-2, F-5), `vertrag-sagt-mehr-zu-als-ein-gate-prueft` (V-1), `schwerer-lauf-ohne-die-sperre` (Review, *Zum Lauf*) und im neuen `handbuch-satz-breiter-als-das-verhalten` (F-4). Die Schwelle 3x erreichen mit diesem Slice neu `mass-einer-haertungsfolge-ungemessen` und `schwerer-lauf-ohne-die-sperre`; ihr Ausgang gehört dem Lese-Schritt der nächsten Welle-Closure.
+
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: keiner genannt. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
+
+**Offen für den Integrationsschritt:** Merge nach `main` (die laufenden Zweige `slice-v2-adresse-schluessel` und `slice-v2-funktionsimport` schreiben dieselbe Spezifikation und dasselbe Handbuch; auch die Nummern 56 und 57 der offenen Entscheidungen sind beim Merge zu prüfen), `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), danach der Lasttest `abnahme`, CI-Lauf nach einem Push auf Anweisung des Users.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
