@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -551,6 +552,186 @@ func TestV2Abfragen(t *testing.T) {
 	v2Zaehle(t, "Filterformen", len(filter), 10)
 }
 
+// v2Vergleichsfall ist ein Vergleich in `$filter` über `Products` mit den Ids seines Ergebnisses.
+type v2Vergleichsfall struct{ ausdruck, ids string }
+
+// v2Schreibweisen ist ein Wort in Klein-, Groß- und gemischter ASCII-Schreibweise.
+func v2Schreibweisen(wort string) []string {
+	return []string{wort, strings.ToUpper(wort), strings.ToUpper(wort[:1]) + wort[1:]}
+}
+
+// v2FilterLiterale sind die Literale im Umfang (SPEC-170 Nr. 3, SPEC-173 Nr. 3 und 5) je Form mit ihren Achsen; die Ids folgen aus
+// der Fixture.
+func v2FilterLiterale() map[string][]v2Vergleichsfall {
+	f := map[string][]v2Vergleichsfall{
+		"Zeichenkette": {{"Name eq 'Bolt'", "2"}, {"Name eq ''", ""}, {"Name ne ''", "1,2,3"}},
+		// führende Nullen und Nullen am Ende des Bruchteils ändern den Wert nicht
+		"Nullen": {{"Qty eq 007L", "1"}, {"Stock eq -003", "2"}, {"Price eq 12.250", "2"}, {"Price eq 001.50M", "1"}},
+	}
+	for wert, ids := range map[string]string{"true": "1", "false": "2"} {
+		for _, w := range v2Schreibweisen(wert) {
+			f["Wahrheitswert"] = append(f["Wahrheitswert"], v2Vergleichsfall{"Active eq " + w, ids})
+		}
+	}
+	// Zahl: Suffix × Vorzeichen, ganz und mit Dezimalpunkt; `gt` mit negativem Dezimalwert trennt vom positiven
+	for _, s := range []string{"", "L", "l", "M", "m"} {
+		f["ganze Zahl"] = append(f["ganze Zahl"], v2Vergleichsfall{"Qty eq 7" + s, "1"}, v2Vergleichsfall{"Stock eq -3" + s, "2"})
+	}
+	for _, s := range []string{"", "M", "m"} {
+		f["Dezimalzahl"] = append(f["Dezimalzahl"], v2Vergleichsfall{"Price eq 12.25" + s, "2"}, v2Vergleichsfall{"Price gt -12.25" + s, "1,2"})
+	}
+	// jenseits der Genauigkeit eines float64: die Nachbarzahl trifft nichts
+	for _, s := range []string{"", "L", "l"} {
+		f["Int64"] = append(f["Int64"], v2Vergleichsfall{"Qty eq 9007199254740993" + s, "2"}, v2Vergleichsfall{"Qty eq 9007199254740992" + s, ""})
+	}
+	for _, p := range v2Schreibweisen("guid") {
+		for _, wert := range []string{"0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d", "0A1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D"} {
+			f["guid"] = append(f["guid"], v2Vergleichsfall{"Ref eq " + p + "'" + wert + "'", "1"})
+		}
+	}
+	// datetime: Präfix × Genauigkeit (ohne Sekunden, mit Sekunden, 1 bis 7 Ziffern); Entity 1 ist 2020-01-02T03:04:05,
+	// Entity 2 ist 2021-01-01T00:00:00.123
+	genauigkeiten := []struct{ op, wert, ids string }{
+		{"gt", "2021-01-01T00:00", "2"},
+		{"eq", "2020-01-02T03:04:05", "1"},
+		{"lt", "2021-01-01T00:00:00.2", "1,2"},
+		{"lt", "2021-01-01T00:00:00.13", "1,2"},
+		{"eq", "2021-01-01T00:00:00.123", "2"},
+		{"eq", "2021-01-01T00:00:00.1230", "2"},
+		{"eq", "2021-01-01T00:00:00.12300", "2"},
+		{"eq", "2021-01-01T00:00:00.123000", "2"},
+		{"eq", "2021-01-01T00:00:00.1230000", "2"},
+		{"lt", "2021-01-01T00:00:00.1230001", "1,2"},
+	}
+	for _, p := range v2Schreibweisen("datetime") {
+		for _, g := range genauigkeiten {
+			f["datetime"] = append(f["datetime"], v2Vergleichsfall{"Created " + g.op + " " + p + "'" + g.wert + "'", g.ids})
+		}
+	}
+	for _, property := range []string{"Name", "Active", "Stock", "Qty", "Price", "Created", "Ref"} {
+		f["null"] = append(f["null"], v2Vergleichsfall{property + " eq null", "3"}, v2Vergleichsfall{property + " ne null", "1,2"})
+	}
+	return f
+}
+
+// TestV2LiteralFormen: jede Form eines Literals im Umfang filtert und adressiert über URL-Leser und Interpreter die erwartete
+// Menge; ein Literal außerhalb ist ODR-E6006, die Formen von V4 und die fehlerhaften sind ODR-E6005.
+func TestV2LiteralFormen(t *testing.T) {
+	w := v2Aufbau(t)
+	// STRICT_COVERAGE=false: die Sätze der Schlüsseltypen sind partial, ihre Collection ist sonst nicht abfragbar.
+	_, c := w.start("mock", "STRICT_COVERAGE=false")
+	frage := w.anfrageAn(c)
+	filter := func(set, ausdruck string) antwort {
+		return frage("GET", "/odata/"+set+"?$filter="+url.PathEscape(ausdruck))
+	}
+	ergebnis := func(set, ausdruck, ids string) {
+		t.Helper()
+		r := filter(set, ausdruck)
+		if r.status != 200 {
+			t.Errorf("%s %s: %d %s", set, ausdruck, r.status, r.body)
+			return
+		}
+		es, _ := v2Elemente(t, r.body)
+		if got := v2Ids(t, es); got != ids {
+			t.Errorf("%s %s: Ids %q, erwartet %q", set, ausdruck, got, ids)
+		}
+	}
+	anzahl := map[string]int{}
+	for form, faelle := range v2FilterLiterale() {
+		for _, f := range faelle {
+			anzahl[form]++
+			ergebnis("Products", f.ausdruck, f.ids)
+		}
+	}
+	soll := map[string]int{
+		"Zeichenkette": 3, "Nullen": 4, "Wahrheitswert": 2 * 3, "ganze Zahl": 5 * 2, "Dezimalzahl": 3 * 2, "Int64": 3 * 2,
+		"guid": 3 * 2, "datetime": 3 * 10, "null": 7 * 2,
+	}
+	if !maps.Equal(anzahl, soll) {
+		t.Errorf("Fälle je Form %v, erwartet %v", anzahl, soll)
+	}
+	// das verdoppelte Anführungszeichen: `Products` trägt keines, `KString` im Schlüssel
+	ergebnis("KString", `Id eq 'a''b'`, `"a'b"`)
+	ergebnis("KString", `Id eq 'ab'`, "")
+
+	// Schlüssel: die Schreibweisen über die elf von TestV2SchluesselLiteral hinaus
+	schluessel := []struct{ set, literal, name string }{
+		{"KBoolean", "TRUE", "Wahr"},
+		{"KBoolean", "True", "Wahr"},
+		{"KInt32", "01", "Ganz"},
+		{"KInt64", "007L", "Lang"},
+		{"KDecimal", "1.50", "Dezimal"},
+		{"KDecimal", "01.50M", "Dezimal"},
+		{"KGuid", "GUID'0A1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D'", "Kennung"},
+		{"KGuid", "Guid'0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d'", "Kennung"},
+		{"KDateTime", "DATETIME'2020-01-02T03:04:05'", "Zeit"},
+		{"KDateTime", "DateTime'2020-01-02T03:04:05.0'", "Zeit"},
+		{"KDateTime", "datetime'2020-01-02T03:04:05.0000000'", "Zeit"},
+	}
+	for _, f := range schluessel {
+		r := frage("GET", "/odata/"+f.set+"("+f.literal+")")
+		if r.status != 200 || string(v2ProduktAus(t, r.body, -1)["Name"]) != strconv.Quote(f.name) {
+			t.Errorf("%s(%s): %d %s", f.set, f.literal, r.status, r.body)
+		}
+	}
+	v2Zaehle(t, "Schreibweisen des Schlüssels", len(schluessel), 11)
+
+	ausserhalb := []string{
+		"1.5d", "1.5D", "1.5f", "1.5F", "1e3", "1.5E-3", "INF", "-INF", "NaN",
+		"binary'AA'", "X'AA'", "time'PT1H'", "datetimeoffset'2021-01-01T00:00:00Z'", "geography'a'", "geometry'a'",
+	}
+	for _, literal := range ausserhalb {
+		v2Fehlerobjekt(t, literal, filter("Products", "Price eq "+literal), 501, "ODR-E6006")
+	}
+	v2Zaehle(t, "Literale außerhalb", len(ausserhalb), 15)
+	// die Formen von V4 ohne Präfix (Guid, Datum, Zeitpunkt, Uhrzeit) und fehlerhafte Literale, je gegen eine Property des Typs,
+	// den die Form meint: ein angenommenes Literal ergäbe sonst denselben Fehler wie ein abgewiesenes
+	ungueltig := []string{
+		"Ref eq 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d", "Created eq 2021-01-01", "Created eq 2021-01-01T00:00:00Z",
+		"Created eq 00:00:00", "Created eq datetime'2021-01-01T00:00:00Z'", "Created eq datetime'2021-01-01'",
+		"Created eq datetime'2021-01-01T00:00:00.12345678'", "Ref eq guid'0a1b'", "Price eq 7.5L",
+	}
+	for _, ausdruck := range ungueltig {
+		v2Fehlerobjekt(t, ausdruck, filter("Products", ausdruck), 400, "ODR-E6005")
+	}
+	v2Zaehle(t, "ungültige Literale", len(ungueltig), 9)
+}
+
+// TestV2Abdeckung: eine Collection und ihre Anzahl über ein Entity-Set, das partial ist, sind ohne Angabe ODR-E6003, mit
+// STRICT_COVERAGE=false die bekannten Entities; `X-Recorder-Coverage` nennt den Zustand.
+func TestV2Abdeckung(t *testing.T) {
+	w := v2Aufbau(t)
+	n := 0
+	for _, strikt := range []bool{true, false} {
+		extra := []string{"STRICT_COVERAGE=false"}
+		if strikt {
+			extra = nil
+		}
+		h, c := w.start("mock", extra...)
+		frage := w.anfrageAn(c)
+		for _, e := range []struct{ pfad, set, zustand, body string }{
+			{"/odata/KInt32", "KInt32", "partial", `{"d":{"results":[{"__metadata":{"uri":"http://mock.example/odata/KInt32(1)","type":"Ref.KInt32"},"Id":1,"Name":"Ganz"}]}}`},
+			{"/odata/KInt32/$count", "KInt32", "partial", "1"},
+			{"/odata/Products", "Products", "complete", v2Collection},
+			{"/odata/Products/$count", "Products", "complete", "3"},
+		} {
+			n++
+			r := frage("GET", e.pfad)
+			if strikt && e.zustand != "complete" {
+				v2Fehlerobjekt(t, e.pfad, r, 422, "ODR-E6003")
+				continue
+			}
+			if r.status != 200 || string(r.body) != e.body || r.header.Get("X-Recorder-Coverage") != e.zustand {
+				t.Errorf("strikt=%v %s: %d %q %s", strikt, e.pfad, r.status, r.header.Get("X-Recorder-Coverage"), r.body)
+			}
+		}
+		if err := h.Herunterfahren(context.Background()); err != nil {
+			t.Fatalf("Herunterfahren: %v", err)
+		}
+	}
+	v2Zaehle(t, "Werte × Anfragen", n, 2*4)
+}
+
 // TestV2Leer: vier Wege zu einem leeren Ergebnis, ohne und mit `$inlinecount`, byte-gleich.
 func TestV2Leer(t *testing.T) {
 	w := v2Aufbau(t)
@@ -1015,8 +1196,7 @@ func TestV2WeitereFolgen(t *testing.T) {
 	}
 }
 
-// TestV2UnbekanntesSet: ein Name, den das Dokument nicht als Entity-Set führt (so sieht der Mock auch einen Funktionsimport), ist
-// ODR-E6008.
+// TestV2UnbekanntesSet: ein Name, den das Dokument nicht als Entity-Set führt, ist ODR-E6008.
 func TestV2UnbekanntesSet(t *testing.T) {
 	w := v2Aufbau(t)
 	frage := w.mock()
