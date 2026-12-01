@@ -91,7 +91,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md), [`slice-metadata-xml-typen`](slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-filter-funktionen-modell` liegen in `done/`, der Vertrag der Grammatik liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md), [`slice-metadata-xml-typen`](../next/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-filter-funktionen-modell` liegen in `done/`, der Vertrag der Grammatik liegt auf `main`.
 
 **Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
 
