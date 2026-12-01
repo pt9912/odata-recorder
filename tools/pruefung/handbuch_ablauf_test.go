@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unicode"
 )
 
 // Fänger von SPEC-200 Nr. 6 e, 7 f und 7 h (Abschnitt `--- Ablauf`, Lauf mit Signal, Maske M1); die
@@ -309,6 +310,40 @@ func TestHandbuchAblaufBereitschaft(t *testing.T) {
 	}
 }
 
+// Zeile 4: vor dem Signal zählt allein eine Zeile, die mit `time=` beginnt, und k zählt dieselben
+// Zeilen (SPEC-200 Nr. 7 f). Generator: jede Änderung eines Zeichens an der Zeile `time=a`; Orakel: die
+// ersten fünf Bytes sind `time=`.
+func TestHandbuchAblaufZeitPraefix(t *testing.T) {
+	basis := "time=a"
+	alphabet := []string{" ", "\t", "a", "e", "t", "T", "=", ":", "x"}
+	n, mit, ohne := 0, 0, 0
+	for _, z := range append(einAenderungen(basis, alphabet), basis) {
+		n++
+		zaehlt := len(z) >= 5 && z[:5] == "time="
+		want := 0
+		if zaehlt {
+			want = 1
+			mit++
+		} else {
+			ohne++
+		}
+		b := neueBereitschaft(1)
+		_, _ = b.Write([]byte(z + "\n"))
+		if b.istBereit() != zaehlt {
+			t.Errorf("Zeile %q: bereit %v", z, b.istBereit())
+		}
+		if got := zeitZeilen(z + "\n"); got != want {
+			t.Errorf("k aus %q: %d, erwartet %d", z, got, want)
+		}
+		if got := zeitZeilen("time=b\n" + z + "\n"); got != 1+want {
+			t.Errorf("k aus der zweiten Zeile %q: %d, erwartet %d", z, got, 1+want)
+		}
+	}
+	if soll := (2*len(basis)+1)*len(alphabet) + len(basis) + 1; n != soll || mit < 2 || ohne < 2 {
+		t.Fatalf("%d Elemente (erwartet %d), %d mit und %d ohne `time=`", n, soll, mit, ohne)
+	}
+}
+
 // Zeile 4: der Lauf richtet nichts an den Prozess, bevor die zweite Zeile geschrieben ist
 // (SPEC-200 Nr. 7 f). Das Ersatz-Binary schreibt sie 1 s nach der ersten; beim Senden und beim
 // Empfang steht die Marke.
@@ -464,6 +499,67 @@ func TestHandbuchAblaufZeitgrenze(t *testing.T) {
 	}
 }
 
+// Zeile 7: an der Aufrufstelle mit Ablauf gilt die Zeitgrenze dem Binary, nicht dem Warten auf offene
+// Ströme (SPEC-200 Nr. 7 c, 7 e, 7 f). Grenze 2 s. Menge: das Ende nach dem Signal und von selbst vor der
+// Bereitschaft, je vor der Grenze (1,5 s) und zwischen Grenze und doppelter Grenze (3 s), je ohne und
+// mit einem Kindprozess, der die Ströme 5 s hält (8 Zellen). Orakel von Hand: Befund, Dauer und Zahl der
+// Signale. Die obere Schranke der Dauer ist eine Uhr-Schranke.
+func TestHandbuchAblaufZeitgrenzeUndWarten(t *testing.T) {
+	const (
+		zeitgrenze   = "k.txt: Zeitgrenze überschritten"
+		bereitschaft = "k.txt: Ablauf gescheitert: Bereitschaft (Fehlerausgabe \"\")"
+	)
+	zellen := []struct {
+		signal, kind bool
+		ende, befund string
+		dauer        float64 // Sekunden, ungefähr
+	}{
+		{true, false, "1.5", "", 1.5},
+		{true, true, "1.5", "", 2.5},
+		{true, false, "3", zeitgrenze, 2.0},
+		{true, true, "3", zeitgrenze, 3.0},
+		{false, false, "1.5", bereitschaft, 1.5},
+		{false, true, "1.5", bereitschaft, 2.5},
+		{false, false, "3", zeitgrenze, 2.0},
+		{false, true, "3", zeitgrenze, 3.0},
+	}
+	n := 0
+	for _, z := range zellen {
+		n++
+		name := fmt.Sprintf("Signal=%v/Kind=%v/Ende=%s", z.signal, z.kind, z.ende)
+		t.Run(name, func(t *testing.T) {
+			koerper, signale := "", 0
+			if z.kind {
+				koerper = "sleep 5 &\n"
+			}
+			if z.signal {
+				koerper, signale = koerper+zeile(zeitStart)+"warte\n", 1
+			}
+			m, g, _ := ablaufUmfeld(t, ablaufDatei(sigTerm, []string{zeitDatei}, "0"), koerper+"exec sleep "+z.ende)
+			m.u.Zeitgrenze = 2 * time.Second
+			t0 := time.Now()
+			code, _, errText := m.lauf()
+			dauer := time.Since(t0).Seconds()
+			if z.befund == "" {
+				if code != exitOK {
+					t.Errorf("Exit %d %q, erwartet kein Befund", code, errText)
+				}
+			} else if code != exitBefund || !slices.Equal(zeilenDer(errText), []string{z.befund}) {
+				t.Errorf("Exit %d %q, erwartet allein %q", code, errText, z.befund)
+			}
+			if len(g.signale) != signale {
+				t.Errorf("Signale %v, erwartet %d", g.signale, signale)
+			}
+			if dauer < z.dauer-0.05 || dauer > z.dauer+0.6 {
+				t.Errorf("Dauer %.2f s, erwartet %.2f s bis %.2f s", dauer, z.dauer-0.05, z.dauer+0.6)
+			}
+		})
+	}
+	if n != 8 {
+		t.Fatalf("%d Zellen, erwartet 8", n)
+	}
+}
+
 // Zeile 8: verglichen werden nach dem Ende beide Ströme und der Ausgangswert, auch was nach dem
 // Signal geschrieben ist (SPEC-200 Nr. 7 d, 7 f).
 func TestHandbuchAblaufVergleichNachEnde(t *testing.T) {
@@ -547,8 +643,32 @@ func TestHandbuchAblaufMaskeForm(t *testing.T) {
 			t.Errorf("Zeile %q maskiert: %q", z, got)
 		}
 	}
-	// Je Zeile höchstens einmal, jede Zeile für sich. Grenze: die letzte Zeile ohne Zeilenende ist
-	// maskiert, wie das Programm es hält; SPEC-200 Nr. 7 h nennt diese Zeile nicht.
+	// `d` ist eine ASCII-Ziffer: an jeder Ziffern-Stelle der Form bleibt jede Dezimalziffer außerhalb
+	// von ASCII (Unicode Nd) unmaskiert.
+	stellen, andere, ersetzt := 0, 0, 0
+	for r := rune(0x80); r <= unicode.MaxRune; r++ {
+		if !unicode.IsDigit(r) {
+			continue
+		}
+		andere++
+		for i := range len(basis) {
+			if basis[i] < '0' || basis[i] > '9' {
+				continue
+			}
+			stellen++
+			z := basis[:i] + string(r) + basis[i+1:] + "\n"
+			if got := maskiere(z); got != z {
+				ersetzt++
+				if ersetzt <= 3 {
+					t.Errorf("U+%04X an Stelle %d maskiert: %q", r, i, got)
+				}
+			}
+		}
+	}
+	if andere != 760 || stellen != 760*17 || ersetzt != 0 {
+		t.Fatalf("%d Dezimalziffern außerhalb von ASCII (erwartet 760), %d Elemente (erwartet 12920), %d maskiert", andere, stellen, ersetzt)
+	}
+	// Je Zeile höchstens einmal, jede Zeile für sich, auch die letzte ohne Zeilenende (SPEC-200 Nr. 7 h).
 	zeit := "2026-12-01T10:11:12.123Z"
 	in := "time=" + zeit + " time=" + zeit + " x\nfoo\ntime=" + zeit + " y\ntime=" + zeit + " z"
 	want := "time=<ZEIT> time=" + zeit + " x\nfoo\ntime=<ZEIT> y\ntime=<ZEIT> z"
@@ -591,33 +711,35 @@ func TestHandbuchAblaufByteGleich(t *testing.T) {
 }
 
 // Zeile 10: trägt die Fehlerausgabe des Binary selbst einen Platzhalter, ist es allein dieser Befund
-// an der Stelle der Fehlerausgabe (SPEC-200 Nr. 7 h, 7 d).
+// an der Stelle der Fehlerausgabe (SPEC-200 Nr. 7 h, 7 d). Menge: beide Signale mal beide Platzhalter.
 func TestHandbuchAblaufPlatzhalter(t *testing.T) {
 	befundText := "k.txt: Fehlerausgabe trägt einen Platzhalter"
-	for _, p := range []string{"<ZEIT>", "<DAUER>"} {
-		faelle := map[string][]string{
-			"Zeile der Zeit wie erwartet": {"time=" + p + " level=INFO msg=bereit listen=127.0.0.1:8080"},
-			"zweite Zeile":                {zeitStart, "x " + p},
-			"mitten in der Zeile":         {zeitStart + " a=" + p},
-		}
-		for name, ausgabe := range faelle {
-			// k zählt die Zeilen `time=` am Anfang der Datei; das Ersatz-Binary schreibt dieselbe Zahl.
-			koerper := ""
-			for _, z := range ausgabe {
-				koerper += zeile(z)
+	for _, sig := range []string{sigTerm, sigInt} {
+		for _, p := range []string{"<ZEIT>", "<DAUER>"} {
+			faelle := map[string][]string{
+				"Zeile der Zeit wie erwartet": {"time=" + p + " level=INFO msg=bereit listen=127.0.0.1:8080"},
+				"zweite Zeile":                {zeitStart, "x " + p},
+				"mitten in der Zeile":         {zeitStart + " a=" + p},
 			}
-			m, _, _ := ablaufUmfeld(t, ablaufDatei(sigTerm, ausgabe, "0"), koerper+"warte\nexit 0")
-			code, _, errText := m.lauf()
-			if code != exitBefund || !slices.Equal(zeilenDer(errText), []string{befundText}) {
-				t.Errorf("%s %s: Exit %d %q", p, name, code, errText)
+			for name, ausgabe := range faelle {
+				// k zählt die Zeilen `time=` am Anfang der Datei; das Ersatz-Binary schreibt dieselbe Zahl.
+				koerper := ""
+				for _, z := range ausgabe {
+					koerper += zeile(z)
+				}
+				m, _, _ := ablaufUmfeld(t, ablaufDatei(sig, ausgabe, "0"), koerper+"warte\nexit 0")
+				code, _, errText := m.lauf()
+				if code != exitBefund || !slices.Equal(zeilenDer(errText), []string{befundText}) {
+					t.Errorf("%s %s %s: Exit %d %q", sig, p, name, code, errText)
+				}
 			}
-		}
-		m, _, _ := ablaufUmfeld(t, ablaufDatei(sigTerm, []string{zeitDatei}, "0"), zeile("time="+p+" a")+"warte\necho x\nexit 4")
-		_, _, errText := m.lauf()
-		z := zeilenDer(errText)
-		if len(z) != 3 || !strings.HasPrefix(z[0], "k.txt: Standardausgabe weicht ab") || z[1] != befundText ||
-			z[2] != "k.txt: Ausgangswert weicht ab (erwartet 0, erhalten 4)" {
-			t.Errorf("%s neben anderen Befunden: %q", p, errText)
+			m, _, _ := ablaufUmfeld(t, ablaufDatei(sig, []string{zeitDatei}, "0"), zeile("time="+p+" a")+"warte\necho x\nexit 4")
+			_, _, errText := m.lauf()
+			z := zeilenDer(errText)
+			if len(z) != 3 || !strings.HasPrefix(z[0], "k.txt: Standardausgabe weicht ab") || z[1] != befundText ||
+				z[2] != "k.txt: Ausgangswert weicht ab (erwartet 0, erhalten 4)" {
+				t.Errorf("%s %s neben anderen Befunden: %q", sig, p, errText)
+			}
 		}
 	}
 }
