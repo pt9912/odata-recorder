@@ -288,6 +288,141 @@ func TestSchluesselZusammengesetztUngueltig(t *testing.T) {
 	pruefeUngueltig(t, dm, "D="+lang+"0,"+g)
 }
 
+// teilMenge sind zu einem Typ die kanonischen Literale mit ihrer Form in der URL und die nicht kanonischen.
+type teilMenge struct {
+	edm      string
+	gut      []string
+	url      func(string) string
+	schlecht []string
+}
+
+// teilMengen führt jeden der sieben Typen, die Zahlen mit beiden Seiten ihrer Grenzen.
+func teilMengen() []teilMenge {
+	gleich := func(s string) string { return s }
+	lang := "1" + strings.Repeat("0", 1023)
+	ganz := []string{"", "-0", "00", "01", "-01", "+1", "1.0", "1e1", "1L", " 1", "1 ", "-", "x", "'1'"}
+	return []teilMenge{
+		{
+			"Edm.String", []string{"''", "'a'", "'a''b'", "'x,y=z'", "''''"}, gleich,
+			[]string{"", "a", "'", "'a", "a'", "'a'b'", "'a'b", "'''"},
+		},
+		{
+			"Edm.Boolean", []string{"true", "false"}, gleich,
+			[]string{"", "TRUE", "True", "FALSE", "1", "0", "tru", "truex", "'true'", " true", "true "},
+		},
+		{
+			"Edm.Int32", []string{"0", "1", "-1", "2147483647", "-2147483648"}, gleich,
+			append([]string{"2147483648", "-2147483649"}, ganz...),
+		},
+		{
+			"Edm.Int64", []string{"0", "-1", "2147483648", "-2147483649", "9223372036854775807", "-9223372036854775808"}, gleich,
+			append([]string{"9223372036854775808", "-9223372036854775809"}, ganz...),
+		},
+		{
+			"Edm.Decimal", []string{"0", "-1", "1.5", "-0.5", "0.001", lang}, gleich,
+			[]string{"", "-0", "00", "01", "1.50", "1.0", "-0.0", ".5", "1.", "+1", "1e2", "1M", "1.5m", " 1", "x", "'1.5'", lang + "0"},
+		},
+		{
+			"Edm.Guid", []string{guidWert, "00000000-0000-0000-0000-000000000000"}, func(s string) string { return "guid'" + s + "'" },
+			[]string{
+				"", strings.ToUpper(guidWert), guidWert[:35], guidWert + "0", "guid'" + guidWert + "'", "'" + guidWert + "'",
+				strings.Replace(guidWert, "-", "0", 1), "g" + guidWert[1:],
+			},
+		},
+		{
+			"Edm.DateTimeOffset",
+			[]string{"2020-01-02T03:04:05Z", "2020-01-02T03:04:05.123Z", "0001-01-01T00:00:00Z", "9999-12-31T23:59:59.999Z"},
+			func(s string) string { return "datetime'" + strings.TrimSuffix(s, "Z") + "'" },
+			[]string{
+				"", "2020-01-02T03:04:05", "2020-01-02T03:04:05.1234Z", "2020-01-02T03:04:05.10Z", "2020-01-02T03:04:05.0Z",
+				"2020-01-02T03:04:05+01:00", "datetime'2020-01-02T03:04:05'", "2021-02-30T00:00:00Z", "0000-01-01T00:00:00Z",
+				"2020-01-02t03:04:05Z", "2020-01-02T24:00:00Z",
+			},
+		},
+	}
+}
+
+// anStelle hat drei Keys A, B, C: an der Stelle i den Typ edm mit dem Literal lit, an den beiden anderen den Teil nachbar. Es
+// liefert das Modell, den Schlüssel und seine Form in der URL mit urlForm an der Stelle i.
+func anStelle(i int, edm, lit, urlForm string, nachbar schluesselTeil) (model.ServiceModel, string, string) {
+	var paare, text, url []string
+	for j, name := range []string{"A", "B", "C"} {
+		typ, t, u := nachbar.edm, nachbar.text, nachbar.url
+		if j == i {
+			typ, t, u = edm, lit, urlForm
+		}
+		paare, text, url = append(paare, name, typ), append(text, name+"="+t), append(url, name+"="+u)
+	}
+	return modellAus(paare...), strings.Join(text, ","), strings.Join(url, ",")
+}
+
+// TestSchluesselTeilForm hält Z8 je Typ: jeder der sieben Typen steht an jeder der drei Stellen neben zwei Teilen vom Typ Guid
+// oder Zeitpunkt; ein kanonisches Literal ergibt die Adresse, jedes nicht kanonische ist ErrUngueltig.
+func TestSchluesselTeilForm(t *testing.T) {
+	nachbarn := []schluesselTeil{guidTeil(), {"Edm.DateTimeOffset", "2020-01-02T03:04:05Z", "datetime'2020-01-02T03:04:05'"}}
+	typen, angenommen, abgewiesen := map[string]bool{}, 0, 0
+	for _, menge := range teilMengen() {
+		typen[menge.edm] = true
+		for _, n := range nachbarn {
+			for i := range 3 {
+				var gut string
+				for _, lit := range menge.gut {
+					m, schluessel, url := anStelle(i, menge.edm, lit, menge.url(lit), n)
+					pruefeAdressen(t, m, schluessel, url)
+					gut = schluessel
+					angenommen++
+				}
+				for _, lit := range menge.schlecht {
+					m, schluessel, _ := anStelle(i, menge.edm, lit, "", n)
+					pruefeUngueltig(t, m, schluessel, gut)
+					abgewiesen++
+				}
+			}
+		}
+	}
+	zaehle(t, "Typen", len(typen), 7)
+	zaehle(t, "kanonische Literale mal Nachbarn mal Stellen", angenommen, 30*2*3)
+	zaehle(t, "nicht kanonische Literale mal Nachbarn mal Stellen", abgewiesen, 87*2*3)
+}
+
+// TestSchluesselTeilZahlen hält Z8 für die Zahlentypen als Klasse: jede Zeichenfolge über 0 1 5 - . + L bis Länge 4 an jeder
+// der drei Stellen neben Guid-Teilen ist an Adresse angenommen genau, wenn der Ausdruck hier sie nennt.
+func TestSchluesselTeilZahlen(t *testing.T) {
+	const ganz = `^(?:0|-?[1-9][0-9]*)$`
+	typen := []struct {
+		edm        string
+		orakel     *regexp.Regexp
+		angenommen int
+	}{
+		{"Edm.Int32", regexp.MustCompile(ganz), 107},
+		{"Edm.Int64", regexp.MustCompile(ganz), 107},
+		{"Edm.Decimal", regexp.MustCompile(ganz + `|^-?(?:0|[1-9][0-9]*)\.[0-9]*[1-9]$`), 149},
+	}
+	rohe := woerter("015-.+L", 4)
+	for _, f := range typen {
+		angenommen := 0
+		for _, r := range rohe {
+			soll := f.orakel.MatchString(r)
+			if soll {
+				angenommen++
+			}
+			for i := range 3 {
+				m, schluessel, url := anStelle(i, f.edm, r, r, guidTeil())
+				want := ""
+				if soll {
+					want = adresseErwartet(url)
+				}
+				got, err := schreiber().Adresse(m, wurzel, "S", schluessel)
+				if got != want || soll != (err == nil) || (!soll && !errors.Is(err, model.ErrUngueltig)) {
+					t.Errorf("%s an Stelle %d, %q: %q, %v; will %q", f.edm, i, r, got, err, want)
+				}
+			}
+		}
+		zaehle(t, "angenommene Zeichenfolgen "+f.edm, angenommen, f.angenommen)
+	}
+	zaehle(t, "Zeichenfolgen", len(rohe), 2801)
+}
+
 // TestSchluesselZeichenkettenForm hält Z8 für die Zeichenkette: jede Zeichenfolge über a ' , = bis Länge 4 roh an der Stelle des
 // Literals ist angenommen genau bei ', Inhalt mit verdoppeltem ', ' (Orakel: der Ausdruck hier), vor und hinter einem Guid-Teil.
 func TestSchluesselZeichenkettenForm(t *testing.T) {
