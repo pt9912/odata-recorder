@@ -1,9 +1,9 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.17.0  
+**Version:** 0.18.0  
 **Status:** Draft  
 **Autor:** Projektentwurf  
-**Datum:** 2026-11-30
+**Datum:** 2026-12-01
 
 ---
 
@@ -259,11 +259,13 @@ Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entferne
 - in der Benutzerangabe einer Adresse, die statt hinter `//` hinter `\\` oder hinter nur einem `/` steht (etwa `https:\\name:geheim@host` oder `https:/name:geheim@host`);
 - in der Abfrage einer Anfrage unter einem genannten Namen, der unmittelbar hinter `??` steht (etwa `??password=…`);
 - in einer Adresse, die unkodiert als Wert eines nicht genannten Abfrageparameters in der Abfrage einer Anfrage steht (etwa `?redirect_uri=https://host/cb?token=…` oder `?next=//name:geheim@host`), auch dann, wenn ein Client diese Adresse einem Link aus einer Antwort entnimmt, in dem dasselbe Geheimnis beim Speichern ersetzt wurde, und sie dem Dienst selbst wieder sendet, etwa beim Weiterblättern;
-- in einer Adresse in einer Kopfzeile unter einem Namen eines Abfrageparameters, in dem Leerraum steht (etwa `?password =…` oder `? password=…`), auch wenn der Leerraum durch eine auf mehrere Zeilen umgebrochene (gefaltete) Kopfzeile entsteht;
+- in einer Adresse in einer Kopfzeile unter einem Namen eines Abfrageparameters, in dem Leerraum steht, unkodiert (etwa `?password =…` oder `? password=…`) oder kodiert als `%20` oder `+` (etwa `access_token%20=…` oder `+token=…`), auch wenn der unkodierte Leerraum durch eine auf mehrere Zeilen umgebrochene (gefaltete) Kopfzeile entsteht;
 - in einer Kopfzeile, der der Doppelpunkt hinter dem Namen fehlt (etwa `Location https://host/?secret=…`);
 - in einer Adresse in Body-Inhalten, auch im reinen Wert (`$value`), unter einem Namen eines Abfrageparameters, in dem Leerraum steht, unkodiert als Leerzeichen, Tabulator oder Zeilenumbruch (etwa `?password =…`, `& token=…` oder eine umgebrochene Adresse) oder kodiert als `%20` oder `+` (etwa `access_token%20=…`);
 - in der Abfrage einer Anfrage unter einem genannten Namen, in dem `%20` oder `+` steht (etwa `access_token%20=…` oder `+token=…`);
-- im Fragment einer Adresse unter einem genannten Namen in den Formen `#//password=…`, `#!!password=…`, `#/!password=…`, `#/pfad/password=…` (mit einem oder mehreren Pfadteilen) und `#%2Fpassword=…` (`password` steht hier für jeden genannten Namen).
+- im Fragment einer Adresse unter einem genannten Namen, der nicht unmittelbar hinter `#`, `#!`, `#/`, `#!/`, `?`, `&` oder `;` steht (etwa `#!/seite/password=…`, `#seite/password=…`, `#//password=…`, `#!//password=…`, `#!!password=…`, `#/!password=…`, `#/pfad/password=…` oder `#%2Fpassword=…`; `password` steht hier für jeden genannten Namen);
+- in Inhalten von Anfrage und Antwort, die gepackt (komprimiert) sind oder die Chunk-Rahmen der Übertragung tragen, ohne dass eine passende Kopfzeile (`Content-Encoding`, `Transfer-Encoding`) es sagt: Sie fehlt, trägt einen anderen Namen oder ist als Fortsetzung an die Zeile davor angehängt;
+- in Adressen im reinen Wert (`$value`), dessen Text in UTF-16 oder UTF-32 ohne BOM oder in UTF-7 vorliegt, ohne dass eine Angabe zum Zeichensatz es zutreffend sagt (sie fehlt oder ist falsch); das gilt für Werte von Abfrageparametern wie für die Benutzerangabe.
 
 ---
 
@@ -484,3 +486,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.15.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `null` und Wahrheitswerte unter einem genannten Namen, das Fragment einer Adresse ohne Name mit `=`, selbst eingestellte Parameternamen mit `?`, `"`, `<` oder `>`, Namen, die sich allein in der Groß- und Kleinschreibung außerhalb von ASCII unterscheiden, und Adressen mit kodierten Trennzeichen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
 | 0.16.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich den Rest eines Werts hinter unkodierten Leerzeichen und Sonderzeichen in `Link`, `Refresh` und Adressen in Body-Inhalten, Benutzerangaben hinter `\\` oder nur einem `/`, Namen hinter `??` in der Abfrage, unkodierte Adressen in nicht genannten Abfrageparametern einschließlich der vom Client selbst zurückgesendeten, Leerraum im Namen eines Parameters in Kopfzeilen und Kopfzeilen ohne Doppelpunkt; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
 | 0.17.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidungen des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich Leerraum, auch kodiert, im Namen eines Abfrageparameters einer Adresse in Body-Inhalten und im reinen Wert, `%20` oder `+` in einem Namen in der Abfrage einer Anfrage und weitere Formen des Fragments mit zusätzlichem `/`, `!` oder Pfad vor dem Namen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert. `LH-FA-18` (Import-Autorisierung) sagt, dass „nicht autorisiert“ „ohne gültiges Token“ heißt und Rollen nicht verlangt werden. Status bleibt `Draft` | — |
+| 0.18.0 | 2026-12-01 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `%20` oder `+` im Namen eines Abfrageparameters in einer Adresse in Kopfzeilen, gepackte Inhalte und Chunk-Rahmen ohne passende Kopfzeile und Adressen im reinen Wert (`$value`) in UTF-16, UTF-32 oder UTF-7 ohne zutreffende Angabe; die Formen des Fragments sind statt einzeln als Klasse genannt (genannter Name nicht unmittelbar hinter den aufgezählten Zeichen). Die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |

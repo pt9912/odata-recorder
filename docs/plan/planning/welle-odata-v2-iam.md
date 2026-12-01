@@ -1,0 +1,140 @@
+# Welle welle-odata-v2-iam: OData V2 für den lesenden IAM-Zugriff (Kann)
+
+**Lifecycle:** Diese Datei entsteht bei der **Eröffnung** der Welle und liegt
+flach unter `docs/plan/planning/`; bei Closure wandert sie per `git mv` nach
+`done/` (neben ihre `welle-<Kennung>-results.md`). Der Zustand ist die
+Verzeichnis-Position — kein Status-Feld. **Geplante Wellen bekommen noch keine
+Datei:** Sie stehen in der Roadmap unter *Nächste Wellen* und nirgends sonst —
+zwei Positionen, nicht drei.
+
+**Zielmeilenstein:** kein Meilenstein-Bezug (Kann-Umfang, nicht Teil der Erstabnahme nach dem Lastenheft).
+
+**Verantwortlich:** pt9912. **Datum:** 2026-12-01.
+
+---
+
+## 1. Welle-Ziel
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht.
+
+Ein IAM-Client liest einen als V2 deklarierten Dienst im Modus `mock` mit dem Ausschnitt, den sein Abgleich braucht: Werte vom Typ `Edm.DateTimeOffset`, `$filter` mit Zeichenketten-Funktionen, serverseitiges Blättern mit `__next` und `$skiptoken` und `$expand` über eine Navigation. Eine Option ohne `$`, die der Mock nicht auswertet und die das Ergebnis ändern würde, ergibt einen expliziten Kompatibilitätsfehler statt einer still ungefilterten Antwort (`LH-FA-17` Negative, `LH-RB-01`).
+
+**Auftrag:** der User, 2026-12-01 („ja, plane die Welle V2 für IAM“), in der Reihenfolge der Slice-Liste (§4: erst `Edm.DateTimeOffset`, dann Funktionen, Blättern, Optionen ohne `$`, `$expand`).
+
+**Was der Bestand schon trägt** (aus [welle-odata-v2](welle-odata-v2.md), Umfang in `SPEC-170` bis `SPEC-175`): EDMX V2, `d.results`, `__metadata`, `Edm.DateTime`, zusammengesetzte Schlüssel, `$filter` mit Vergleichen und Verknüpfungen, `$select`, `$inlinecount` (vom User unter P1 geführt, bereits im Umfang) und das Folgen von `__next` beim Import (`SPEC-175` Nr. 4).
+
+Eine Welle, weil der Closure-Trigger die Teile zusammen an einem Bestand beobachtet (filtern, blättern, erweitern und abweisen in einem Rundlauf); keine DoD eines einzelnen Slice trägt das.
+
+## 2. Trigger (Welle startet)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Regeln — ein Trigger ist **beobachtbar** dann, wenn ein *anderer*
+Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähnt
+werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
+dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
+
+- [welle-odata-v2](welle-odata-v2.md) liegt in `done/`: der Rundlauf V2, der Referenzdienst V2, das Kapitel zu V2 im Handbuch und der Nachzug der Fänger sind der Bestand, den diese Welle erweitert.
+- Die Reihenfolge der Slices ist Priorisierung des Users; Abhängigkeiten stehen in §5, nicht im Trigger.
+
+**Trigger je Slice (Code-Abhängigkeit, Zusatz zum Trigger):** Der Trigger der Welle bleibt formal und gilt für den Abschluss. Eine Entscheidung, die ein Slice in §6 als *offen* führt, ist vor seinem ersten Code-Commit beantwortet.
+
+- [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) darf **vor** dem Trigger der Welle starten: er ändert allein `src/hexagon/model`, keinen V2-Adapter, kein Handbuch und keine Antwort des Binary. Er braucht seine zwei Entscheidungen (§6 dort) und den Vertrag auf `main`.
+- [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md), [`slice-v2-paging-bausteine`](open/slice-v2-paging-bausteine.md) und [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) brauchen den Trigger der Welle und ihre Entscheidungen (§6 dort).
+- [`slice-v2-filter-funktionen`](open/slice-v2-filter-funktionen.md) braucht den Trigger und `slice-v2-filter-funktionen-modell` in `done/`; [`slice-v2-paging`](open/slice-v2-paging.md) braucht den Trigger und `slice-v2-paging-bausteine` in `done/`.
+- [`slice-v2-expand-bausteine`](open/slice-v2-expand-bausteine.md) braucht zusätzlich [`slice-expand-bausteine`](open/slice-expand-bausteine.md) in `done/` ([welle-expand-batch](welle-expand-batch.md)).
+- [`slice-v2-expand`](open/slice-v2-expand.md) braucht [`slice-expand-ausfuehrung`](open/slice-expand-ausfuehrung.md) in `done/` und alle anderen Slices dieser Welle in `done/` (er trägt den Rundlauf der Welle).
+
+## 3. Closure-Trigger (Welle schließt)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
+einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
+
+- Alle Slices der Welle liegen in `done/`.
+- `make gates` ist grün; `make gegenproben` ist grün.
+- Ein Test am Binary zeichnet einen Referenzdienst V2 auf (Entity-Typ mit `Edm.DateTimeOffset`, eine Navigation mit Referenzbedingung, eine Collection über mehr als eine Seite), importiert die Session, legt einen Workspace an und beantwortet im Modus `mock` (Träger: [slice-v2-expand](open/slice-v2-expand.md)):
+  - `$filter` mit einem Vergleich auf `Edm.DateTimeOffset` und mit einer der entschiedenen Funktionen liefert die erwartete Menge;
+  - wer `__next` folgt, bis es fehlt, erhält jede Entity genau einmal, bei Wiederholung in derselben Folge (`LH-QA-02`);
+  - `$expand` liefert die verknüpften Entities, eine leere Navigation ist leer;
+  - eine Anfrage mit `asOfDate` ergibt den Kompatibilitätsfehler `ODR-E6006`, `sap-client` bleibt ohne Wirkung (nach der Entscheidung in [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6).
+- Ein Dienst der Version `4.0` verhält sich wie vorher: die Tests von `welle-mock` und von [welle-expand-batch](welle-expand-batch.md) zur Version `4.0` laufen unverändert grün.
+- Das Handbuch deckt ab, was das Binary dieser Welle kann; `make handbuch-check` und `make katalog-check` sind grün.
+- Die Closure-Notiz liegt als `welle-odata-v2-iam-results.md` im Ruheort `done/`.
+
+## 4. Slices in dieser Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine — der Zustand eines Slice ist sein
+Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
+
+| Slice | Titel | Bezug |
+|---|---|---|
+| [slice-v2-datetimeoffset](open/slice-v2-datetimeoffset.md) | (1) `Edm.DateTimeOffset` in V2: Metadaten, Antworten lesen und schreiben, Literale im Schlüssel und in `$filter` | `LH-FA-17`; `SPEC-170` bis `SPEC-173` |
+| [slice-v2-filter-funktionen-modell](open/slice-v2-filter-funktionen-modell.md) | (2) Funktionen im Filter-AST: Knoten, Typprüfung und Auswertung im Interpreter | `LH-FA-17`, `LH-QA-02`; `SPEC-165` bis `SPEC-167`, `SPEC-191` |
+| [slice-v2-filter-funktionen](open/slice-v2-filter-funktionen.md) | (2) Leser von `$filter` V2 liest die Funktionen; sichtbar am Binary | `LH-FA-17`, `LH-QA-05`; `SPEC-170`, `SPEC-173`, `SPEC-174` |
+| [slice-v2-paging-bausteine](open/slice-v2-paging-bausteine.md) | (3) `$skiptoken` lesen (eingehängt, noch nicht verdrahtet) und `__next` schreiben | `LH-FA-17`; `SPEC-168`, `SPEC-172`, `SPEC-173` |
+| [slice-v2-paging](open/slice-v2-paging.md) | (3) Seitengröße und serverseitiges Blättern im Mock | `LH-FA-17`, `LH-FA-12`, `LH-QA-02`; `SPEC-170`, `SPEC-175` |
+| [slice-v2-fremdoptionen](open/slice-v2-fremdoptionen.md) | (4) Optionen ohne `$`, die der Mock nicht auswertet, klar abweisen statt still ignorieren | `LH-FA-17`, `LH-QA-05`, `LH-RB-01`; `SPEC-173`, `SPEC-174` |
+| [slice-v2-expand-bausteine](open/slice-v2-expand-bausteine.md) | (5) Referenzbedingungen aus V2-Metadaten, eingebettete Entities in V2 schreiben, `$expand` lesen (eingehängt, noch nicht verdrahtet) | `LH-FA-16`, `LH-FA-17`; `SPEC-171` bis `SPEC-173`, `SPEC-264`, `SPEC-266` |
+| [slice-v2-expand](open/slice-v2-expand.md) | (5) `$expand` im Mock für V2 und der Rundlauf der Welle | `LH-FA-16`, `LH-FA-17`, `LH-FA-11`; `SPEC-170`, `SPEC-175`, `SPEC-265` |
+
+Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links der Tabelle nennen es. Marken und Betriebsregeln setzt der Planner beim Start (`SPEC-128`). Die Zahl in Klammern ist der Punkt des Auftrags.
+
+**Pflicht Handbuch:** Jeder Slice, dessen Ergebnis ein Anwender am Binary sieht, trägt in seiner DoD den Punkt zum Kapitel zu V2 (Ist-Zustand, wo die Beispiel-Datei das Verhalten ausdrückt als gebundenes Beispiel, sonst Prosa und Tabelle unter der Ausnahme von `SPEC-200` Nr. 1); die Bausteine ohne Verhalten am Binary nicht.
+
+## 5. Abhängigkeiten
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Struktur: fünf Abschnitte.
+
+- Blockiert: [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) je Slice, nicht als Welle (`slice-v2-datetimeoffset` für den Leser der Schreib-Bodies, `slice-v2-expand-bausteine` für die Verknüpfungen).
+- Wird blockiert von: [welle-odata-v2](welle-odata-v2.md) (Trigger) und, allein für die zwei Slices zu `$expand`, [welle-expand-batch](welle-expand-batch.md) ([`slice-expand-bausteine`](open/slice-expand-bausteine.md), [`slice-expand-ausfuehrung`](open/slice-expand-ausfuehrung.md)).
+- Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-filter-funktionen` → `slice-v2-filter-funktionen-modell`; `slice-v2-paging` → `slice-v2-paging-bausteine`; `slice-v2-expand` → `slice-v2-expand-bausteine` und alle übrigen.
+- Gemeinsame Dateien: `urlparserv2` (Query, Filter), `jsoncodecv2` (Schreiber), Referenzdienst V2 und Kapitel zu V2 werden von mehreren Slices geändert; zwei davon laufen nicht zugleich in getrennten Zweigen, ohne dass der Planner die Kollision beim Start prüft.
+- **Spec-Kennungen:** der Architect ändert die vorhandenen Verträge (`SPEC-165` bis `SPEC-175`, `SPEC-191`, `SPEC-264` bis `SPEC-266`). Braucht er eine neue Kennung, vergibt der Planner vorher den Bereich ([Übergangsregeln](README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 6).
+- **Lastenheft:** keine Änderung. Gelesen: `LH-FA-17` (dokumentierter V2-Umfang, Negative; Out-of-Scope allein die Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen), `LH-FA-16` (`$expand` im definierten Umfang), `LH-FA-08` (V4-Optionen, Funktionsbibliothek außerhalb der ersten Version; V4 bleibt), `LH-RB-01`, `LH-QA-02`, `LH-QA-05`. Der dokumentierte Umfang wächst in der Spezifikation (`LH-FA-17.a`).
+- **Offene Entscheidungen** (Ausgang und Adresse in §6 des genannten Slice; Schweigen gilt nicht als Zustimmung):
+
+  | Nr. | Frage in Kürze | Adresse | Ort |
+  |---|---|---|---|
+  | W1 | Trägt die Annahme 1 von [ADR-0011](../adr/0011-versionierter-adapter-fuer-odata-v2.md) noch, wenn V2 neue Elemente des Modells braucht, oder braucht es eine neue ADR? | Architect | [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) §6 |
+  | W2 | Welche Funktionen von `$filter`? | User | ebenda |
+  | W3 | Form von `Edm.DateTimeOffset` in JSON und URL, Verbleib des Versatzes | Architect | [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md) §6 |
+  | W4 | Woher die Seitengröße, wie heißt der Schlüssel, was ist die Vorgabe? | Architect, Vorgabe an den User | [`slice-v2-paging`](open/slice-v2-paging.md) §6 |
+  | W5 | Welche Namen ohne `$` werden abgewiesen, gilt das auch für V4, und ist das mit dem Lastenheft vereinbar? | User, Architect | [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6 |
+  | W6 | Reichen die Referenzbedingungen des `$metadata` als Datenbasis von `$expand` in V2? | User | [`slice-v2-expand-bausteine`](open/slice-v2-expand-bausteine.md) §6 |
+  | W7 | `paging=cursor` und `paging=snapshot`: abweisen oder als Anforderung des Blätterns annehmen? | User, Architect | [`slice-v2-paging`](open/slice-v2-paging.md) §6 |
+  | W8 | `$select` mit Navigationspfad und `$expand` mit mehreren Navigationen: im Umfang? | User, Architect | [`slice-v2-expand-bausteine`](open/slice-v2-expand-bausteine.md) §6 |
+  | W9 | Wie nimmt ein Anwender auf, damit der Import Vollständigkeit belegt? | Architect, Planner | [`slice-v2-expand`](open/slice-v2-expand.md) §6 |
+
+- **Aus dem Handbuch von SAP** (2026-12-01, `2026-12-01-sap-handbuch-odata-v2-abgleich`; **gelesen, nicht gemessen**): vier Annahmen dieser Planung stehen in Frage. (a) Der Hersteller empfiehlt Integrationen `paging=cursor` und `paging=snapshot`; mit der vorgeschlagenen Abweisung erreichte ein Connector, der dem folgt, `__next` nie (W7). (b) Die Vorgabe des Dienstes ist eine Seite von 1000, der Vorschlag war „kein Blättern“ (W4). (c) Die Menge der Funktionen führt `trim`, der Vorschlag nicht (W2). (d) Referenzbedingungen kommen im Handbuch nicht vor; die Datenbasis von `$expand` ist damit weniger sicher als angenommen (W6). Die Vorschläge zu W3 und W5 sind um Formen und Namen ergänzt, W7 bis W9 sind neu. Nichts davon ist entschieden; §1, §3 und §6 ändern sich erst mit den Antworten.
+- **Vorbedingung am Bestand:** liefert der Dienst `$metadata` allein als `application/atom+xml` (offene Entscheidung 44 der [offenen Entscheidungen](offene-entscheidungen.md)), lässt sich ein Dienst von SuccessFactors heute nicht importieren, und diese Welle erreichte ihn nicht. **Vorschlag** des Planners: Nr. 44 vor dem ersten Slice dieser Welle klären.
+
+- **Nachbar-Entscheidung, nicht Teil dieser Welle:** die Form des Fehlerobjekts eines V2-Service ist beantwortet (Nr. 43 der offenen Entscheidungen; User, 2026-12-01: nachliefern). Der Träger ist [slice-v2-fehlerobjekt](open/slice-v2-fehlerobjekt.md) in [welle-odata-v2](welle-odata-v2.md) und liegt damit vor dem Trigger dieser Welle.
+- **Register-Sichtung (Eröffnung Schritt 2):** `observations/` gesichtet, Stand dieses Plans. Treffer, beim Start in den Slice-Plänen (§8) mit dem dann aktuellen Zähler als Risiko zu führen: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen) und `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×, offen), beide mit Ausgang beim Lese-Schritt der nächsten Welle-Closure; `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×), `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2×), `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (1×). Kein Eintrag erreicht durch die Planung dieser Welle 3×.
+
+## 6. Out-of-Scope für diese Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Eröffnung Schritt 1 — Out-of-Scope gehört zur
+Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
+der Closure-Trigger unerreichbar wird.
+
+- **Funktionen von SAP:** die Wirkung von `asOfDate`, `fromDate`, `toDate` (Stichtag), `paging=cursor` und `paging=snapshot`, Benutzerstatus, `/oauth/token`, Delta-Verhalten um `lastModifiedDateTime`. Ausgeschlossen sind sie für diese Welle, weil der Auftrag sie nicht nennt, nicht durch das Lastenheft: `LH-FA-17` Out-of-Scope nennt allein die Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen; eine einzelne Funktion kann als dokumentierter V2-Umfang geplant werden. Diese Welle weist die Optionen nur ab; eine Property namens `lastModifiedDateTime` ist eine gewöhnliche Property.
+- **Schreibzugriff** (`POST`, `MERGE`, `PUT`, `PATCH`, `DELETE`, `/upsert`, `$links`): Teil von [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md); in dieser Welle bleiben V2-Mutationen `ODR-E6006`.
+- **P1 des Users, soweit nicht in §4:** `__deferred` (nicht erweiterte Navigationen erscheinen weiter nicht), Format Atom/XML.
+- **P2 des Users:** `$batch` für V2 (offene Frage S7 von [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md)).
+- `$expand` über mehr als eine Ebene (`A/B`), Optionen innerhalb der Erweiterung, Blättern innerhalb einer eingebetteten Collection; `$value`, Navigation im Pfad, Funktionsimporte.
+- Funktionen außerhalb der entschiedenen Menge, Rechenoperatoren, Funktionen in `$orderby`.
+- Änderungen am Verhalten eines Dienstes der Version `4.0` (keine Funktionen, kein serverseitiges Blättern, keine Abweisung von Optionen ohne `$`) und am Modus `hybrid` für V2.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
+§Herkunfts-Anker für Steering-Loop-Regeln — dort die **Ruheort-Regel**: Die
+beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
+nicht vom Schreibort.
+
+Ergebnis: `welle-odata-v2-iam-results.md` (Geschwister im Ruheort `done/`).
+Zähler: das Beobachtungs-Register eine Ebene über dem Ruheort (das Verzeichnis observations/).

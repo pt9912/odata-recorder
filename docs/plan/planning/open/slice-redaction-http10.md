@@ -1,0 +1,292 @@
+# Slice slice-redaction-http10: HTTP/1.0 mit Transfer-Encoding nicht mit Chunk-Rahmen speichern
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle, aus demselben Grund wie bei [slice-redaction-restformen](../done/slice-redaction-restformen.md): keine Closure-Bedingung, die von der DoD verschieden ist.
+
+**Bezug:** `LH-QA-04` (Datensicherheit), `LH-FA-14` (Schutz sensibler Aufzeichnungsdaten), `LH-RB-04` (Schutz von Daten und Zugangsdaten). Keine ADR.
+
+**Berührte Spec-Stellen:** `SPEC-121` Kopf und Nr. 5 (die Regel, *Protokollversion unter 1.1*) · `SPEC-120` Port und Nr. 5 · `SPEC-135` Signatur · `SPEC-136` Signatur, Nr. 4 i und k, *Ungeprüft* · `SPEC-115` Nr. 2 (Wortlaut zum Tabulator, Verweis auf die Regel). Keine ADR: die Entscheidung steht an der Regel in `SPEC-121`; die Ports bekommen je ein `bool` ohne Typ einer HTTP-Bibliothek, die Schichten bleiben.
+Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
+
+**Verantwortlich:** — bis zur Priorisierung.
+
+**Autor:** pt9912. **Datum:** 2026-12-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Bei neuen Aufzeichnungen steht der Body einer Nachricht mit Protokollversion unter 1.1, die `Transfer-Encoding` trägt, nicht mehr mit Chunk-Rahmen oder gepackt im Datenverzeichnis.
+
+**Befund** (V1-1, MEDIUM, `2026-12-01-redaction-v1-nachpruefung-verifikation`, `main` `cf860a2c`, am Binary gemessen): Eine Upstream-Antwort `HTTP/1.0` mit `Transfer-Encoding: chunked` wird mit den Chunk-Rahmen gespeichert und so an den Client gegeben. Zerteilt der Rahmen einen gelisteten Namen, steht der Wert im Klartext unter `DATA_DIR`. Dieselbe Antwort als `HTTP/1.1` ist entrahmt. Gezeigt am `$value`; andere Typen sind mit dieser Form nicht gefahren. Auslöser ist ein Upstream, der das Protokoll verletzt; an keinem Dienst gemessen. Die bekannte Grenze des Lastenhefts zu gepackten Inhalten und Chunk-Rahmen deckt den Fall nicht: sie setzt voraus, dass keine passende Kopfzeile es sagt, hier steht sie auf dem Draht.
+
+**Ursache** (der Bericht schließt sie aus dem Verhalten; der Planner hat danach den Quelltext der Standardbibliothek im gepinnten Image gelesen, nicht gemessen): `parseTransferEncoding` in `net/http/transfer.go` entfernt die Kopfzeile `Transfer-Encoding` und wertet sie bei einer Version unter 1.1 nicht aus. Aus dem Quelltext folgt, ebenfalls nicht gemessen: (a) das gilt für Antwort und Anfrage; (b) es gilt für jeden Wert, nicht allein `chunked`, also bliebe auch ein allein so angekündigtes `gzip` gepackt; (c) bei einer Anfrage mit `Content-Length` stehen die Rahmen im gelesenen Body; (d) Aufnahme und Dienst sehen danach keine Spur der Kopfzeile, allein die Version.
+
+**Entscheidung:** härten (fail-closed), nicht als Grenze führen. **Herkunft:** Entscheidung des Orchestrators nach seiner Empfehlung, in Anwendung der Genehmigung des Users („deine Empfehlungen sind genehmigt“), dem User gemeldet; eine Antwort des Users zu genau diesem Punkt liegt nicht vor ([offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 52). Das Lastenheft ändert sich nicht.
+
+**Liefert** (Architect, 2026-12-01): `record` speichert den Body keiner Richtung, deren Protokollversion unter 1.1 liegt, mit oder ohne `Transfer-Encoding`; weitergeleitet wird unverändert. Die Regel steht in `SPEC-121` Nr. 5 und wird hier nicht wiederholt. `hybrid` speichert keine Nachricht des Upstreams und braucht keinen Code; die Formulierungen des Entwurfs zu `hybrid` sind berichtigt.
+
+**Folgen im Betrieb** (im Einzelnen `SPEC-121` Nr. 5, *Folge im Betrieb*; sie gehen ins Handbuch und an den User, §6 Zeile 8): Die Regel verwirft mehr als die gemeldete Form. Ein Upstream, der auch protokollgerecht mit `HTTP/1.0` antwortet, liefert keine wiedergebbaren Bodies und keine Baseline. Ein Client oder Reverse-Proxy, der mit `HTTP/1.0` an den Daten-Listener sendet, bekommt für Anfragen mit Body keinen wiedergebbaren Austausch. Anfragen ohne Body und Antworten ohne Body nach HTTP sind nicht berührt. Bestehende Datenverzeichnisse behalten den Klartext.
+
+**Sendungen an diesen Slice** (Planner, 2026-12-01, `AGENTS.md` §3.13), beide aus `2026-12-01-redaction-v1-nachpruefung-verifikation`:
+
+- V1-1 (oben);
+- V1-2 (INFO): Ein Kopfzeilenname mit **Tabulator** am Ende ist für den Upstream-Client keine HTTP-Antwort (502). `SPEC-115` Nr. 2 sagt auch für diese Form, der Body werde unverändert weitergeleitet; das kann am Binary nicht eintreten. Der Architect berichtigt den Wortlaut im selben Schritt oder nennt, warum er bleibt (§6, offene Entscheidung 6). Kein Code.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Gepackte Bytes oder Chunk-Rahmen ohne passende Kopfzeile — bekannte Grenze (Lastenheft 0.18.0, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 41); keine Kopfzeile meldet den Fall.
+- Eine Änderung am Lastenheft — entschieden ist Härten.
+- Das Entrahmen oder Entpacken eines solchen Bodys, um ihn doch zu speichern — die Entscheidung ist fail-closed; die Rahmung einer Nachricht zu deuten, die das Protokoll verletzt, wäre ein eigener Leser fremder Bytes.
+- Den Kopf der Nachricht an der Verbindung selbst lesen, um allein die Fälle mit `Transfer-Encoding` zu verwerfen — verworfen in `SPEC-121` Nr. 5, *Entscheidung* (b): ein zweiter Leser fremder Bytes hinter TLS, an beiden Seiten.
+- Neue Zellen der Matrix von `make test-security` und neue Stufen der Prozess-Ziele — damit ändert der Slice die Gate-Kette nicht; die Fänger liegen unter `make test` und `make test-race`.
+- Umschreiben bestehender Datenverzeichnisse — der Slice wirkt allein auf neue Aufzeichnungen.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+Liefer-Punkte:
+
+- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): Nach `SPEC-121` Nr. 5 speichert `record` den Body keiner Richtung unter einer Version unter 1.1; weitergeleitet wird unverändert; je Zeile der Tabelle in §3 mit Mutation ein Test mit gesehener Mutation, die Mengen nach `AGENTS.md` §3.17.
+- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Das Handbuch nennt das Verhalten und die Folgen im Betrieb (a) bis (d) aus `SPEC-121` Nr. 5, auch im Zusammenhang mit dem Absatz `Gepackt ohne Kopfzeile`; die `*Stand:*`-Sätze (`SPEC-120` Nr. 5, `SPEC-121` Kopf und Nr. 5, `SPEC-136` Nr. 4 k) und die Änderungs-Tabelle der Spezifikation sind nachgezogen.
+
+Ohne Zählung:
+
+- [x] Vertrag vor dem ersten Code-Commit (Architect): die offenen Entscheidungen 1 bis 6 aus §6 sind beantwortet, Tabelle (§3) und Raster (§6) tragen je Zelle ihren Ort.
+- [ ] Vor dem ersten Code-Commit: Der Architect nennt `pfad`, `produktcode` und `fakes` (§4, genannt), der Planner setzt `basis`, `schaetzung` und `marke` (§4, offen).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Verifikation am gebauten Binary mit eigenem rohem Upstream und Client, Report unter `docs/reviews/`.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beleg-Stand zur Erstabnahme ([beleg-erstabnahme](../beleg-erstabnahme.md)) und Roadmap Zeile M7 nachgezogen (Planner, Closure): V1-1 verliert *offen* nur, soweit die Messung aus §5 es trägt.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+**Entwurf des Planners** (2026-12-01, `main` `cf860a2c`). Die Pfade sind Kandidaten; sie folgen aus der Entscheidung zur Erkennung. Der Architect berichtigt beide Tabellen vor dem Code.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `src/hexagon/ports/outbound/upstream_client.go`, `src/adapters/driven/httpupstream/antwort.go` | update | `UpstreamAntwort.UnterHTTP11`, im Adapter `!res.ProtoAtLeast(1, 1)` (`SPEC-120` Nr. 5) |
+| `src/hexagon/ports/inbound/record.go`, `src/adapters/driving/httpodata/anfrage.go` | update | `Anfrage.UnterHTTP11`, im Adapter `!r.ProtoAtLeast(1, 1)` (`SPEC-136` Nr. 4 k) |
+| `src/hexagon/services/record/header.go`, `ende.go` | update | `codierungVon` liefert bei gesetztem Feld der Richtung das leere Glied wie für die Namen mit Leerzeichen am Ende; kein neuer Grund, kein neuer Code (`SPEC-121` Nr. 5) |
+| `protokollversion_test.go` in `httpupstream`, `httpodata`, `services/record` und `tests/integration/` | neu | Fänger der Tabelle; der rohe Upstream `rohUpstream` besteht, neu ist ein roher TCP-Client am Daten-Listener |
+| `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 2 |
+| `spec/spezifikation.md` | update | Vertrag (Architect, geliefert), *Stand* (Implementer) |
+
+**Leser des Verhaltens** (`grep` nach `HTTP/1.0`, `ProtoMinor`, `ProtoAtLeast` unter `tests/`, `src/`, `tools/`, `harness/`, `docs/user/`; Planner, `main` `cf860a2c`): kein Test und kein Vertrag führt eine Nachricht unter 1.1 am HTTP-Eingang oder am Upstream-Client. Die Treffer im Paket `batchcodec` betreffen Teile eines `$batch`, nicht die Verbindung; `src/adapters/driven/httpupstream/client.go` setzt allein die Version der gesendeten Anfrage.
+
+**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, 2026-12-01): [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändern das Handbuch, [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und [slice-v2-faenger](../in-progress/slice-v2-faenger.md) die Spezifikation; keine gemeinsame Quell- oder Testdatei mit den Kandidaten oben. Beim Start erneut prüfen.
+
+**Zusage · Fänger** (Architect; Testnamen setzt der Implementer, die Datei je Paket ist `protokollversion_test.go`). *Mengen* (`AGENTS.md` §3.17): Versionen {0.0, 0.9, 1.0} gegen {1.1, 1.2, 2.0}; Richtungen {Anfrage, Antwort} je unter und ab 1.1; Formen der Antwort unter 1.1 aus den Zeilen 1 bis 3.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| 1 | `record`, Antwort `HTTP/1.0` mit `Transfer-Encoding: chunked`, Ende durch Verbindungsende: Body `discarded`, `failed`; unter `DATA_DIR` weder der Canary noch seine Hälfte bei zerteiltem Rahmen | Prozess: roher TCP-Upstream, Suche in allen Dateien, auch nach Entpacken; Kontrolle: dieselbe Antwort als 1.1 ist entrahmt gespeichert, die Suche findet | Regel ohne Wirkung; Feld im Adapter `httpupstream` nicht gesetzt | andere |
+| 2 | Die Version allein entscheidet: `Content-Length` daneben; keine Zeile `Transfer-Encoding` (mit Länge und mit Verbindungsende); `gzip`, `identity`, unbekannt, leer; zwei Zeilen; Kleinschreibung; `Connection: keep-alive` | Prozess, Schleife über die Menge | nur ohne `Content-Length`; nur ohne `keep-alive`; Regel zusätzlich an eine Kopfzeile gebunden | andere |
+| 3 | Jede Body-Art (JSON, `$value`, `$metadata`, `$count`), Status 500 und ein leerer Body mit `Content-Length: 0`: Antwort `discarded`, Grund `encoding` | Dienst, Schleife über die Menge | allein ein Typ; leerer Body ausgenommen | andere |
+| 4 | `httpupstream`: `UnterHTTP11` wahr bei 0.0, 0.9, 1.0, falsch bei 1.1, 1.2, 2.0; die Version einer Zwischenantwort zählt nicht. Weist die Bibliothek eine dieser Statuszeilen ab, geht die Zeile an den Architect | Adapter, roher TCP-Upstream, Schleife | nur genau 1.0; Feld immer falsch; immer wahr | andere |
+| 5 | `httpodata`: `UnterHTTP11` wahr bei `HTTP/1.0`, falsch bei `HTTP/1.1`; `Body` und `Laenge` unverändert | Adapter, rohe Anfragen | Feld nicht gesetzt; immer wahr | andere |
+| 6 | Kontrolle: ab 1.1 wird `chunked` entrahmt und der Body gespeichert wie bisher, in beiden Richtungen | Prozess; die bestehenden Tests unverändert grün | Regel ohne Bedingung zur Version | andere |
+| 7 | Ohne Aufnahme nichts zu verwerfen: Antwort auf `HEAD`, 204, 304 unter 1.0 ist `absent` und `complete`; Anfrage unter 1.0 ohne Body (keine Länge, Länge 0) ist `absent` | Dienst, Fälle | Richtung unter 1.1 stets `discarded` | andere |
+| 8 | Anfrage `HTTP/1.0` mit Body (`Content-Length`, mit und ohne `Transfer-Encoding: chunked`): `discarded`, `failed`, kein Match-Key, kein Canary unter `DATA_DIR` | Prozess mit rohem TCP-Client; Dienst | Regel allein auf der Antwort | andere |
+| 9 | Richtungen unabhängig, alle vier Kombinationen; je verworfene Richtung ein Eintrag | Dienst, Schleife | ein Feld für beide Richtungen | andere |
+| 10 | Weitergeleitet wird unverändert: Status, Header und Body zum Client, Body zum Upstream | Dienst (Fake) und Prozess: Vergleich der Bytes | Strom bei gesetztem Feld verändert oder gekürzt | andere |
+| 11 | `replay`: verworfene Antwort ist `ODR-E5008` (beide Werte von `REPLAY_REDACTED_BODIES`), verworfene Anfrage `ODR-E5001`; Import mit `$metadata` allein aus 1.0 ist `ODR-E6004` | Prozess | Aufnahme als `complete` mit leerem Body | andere |
+| 12 | Protokoll: `capture`, `ODR-E2401`, `grund` `encoding`, `richtung`; mit weiterem Anlass (`Content-Encoding: br`, unbekannter Typ, Name mit Leerzeichen) ein Eintrag; keine Ausgabe nennt einen Wert der Nachricht | Dienst; Suche in der Ausgabe des Prozesses | Grund `typ`; zwei Einträge | andere |
+| 13 | Akzeptiert: Anfrage `HTTP/1.0` mit `Transfer-Encoding` ohne `Content-Length` wird ohne Body aufgezeichnet (`SPEC-136` *Ungeprüft*). Grund: keine Spur der Zeile, kein Byte gespeichert. Folge: der Austausch beschreibt eine Anfrage ohne Body. Maß: 1 von 3 Formen der Rahmung einer Anfrage | — | — | andere |
+| 14 | Akzeptiert: kein eigener Fall für `hybrid`, `replay`, `mock`, Admin und TLS. Grund: keiner dieser Wege liest das Feld oder speichert eine Nachricht des Upstreams (`hybrid` ruft keine Ablage), und das Feld stammt aus der gelesenen Nachricht, die TLS nicht ändert. Folge: ein späterer Weg, der in `hybrid` speichert, braucht die Regel neu. Maß: 4 Modi, davon 1 mit Fänger | Verifikation misst `hybrid` am Binary (§5) | — | andere |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. Beim Schnitt (2026-12-01) sind alle drei belegt ([slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md), [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), [slice-v2-faenger](../in-progress/slice-v2-faenger.md)); der Slice nimmt den Platz, den der nächste Merge frei macht.
+
+**Priorität:** vor jedem noch nicht gestarteten Slice der V2-Wellen. Der Slice liegt vor `Accepted` des Lastenhefts in `done/` (Release-Bedingung, [Roadmap](../in-progress/roadmap.md) Zeile M7), weil `LH-QA-04` und `LH-FA-14` für diese Form sonst nicht erfüllt sind. Er ändert die Gate-Kette nicht. Der Architect kann seinen Teil vor dem freien Platz liefern.
+
+**Größe:** Die Marke gibt es noch nicht. Der Architect hat unten seinen Teil des Blocks genannt; der Planner setzt `basis`, `schaetzung` und `marke` (`AGENTS.md` §3.14, `SPEC-128` Nr. 1) und prüft die Schnittfrage. Ein Schnitt der Anfrage-Richtung teilte den Mechanismus (`codierungVon`) mit der Antwort-Richtung und ist deshalb kein Kandidat.
+
+```groessenmarke
+pfad: src/hexagon/ports/outbound/upstream_client.go
+pfad: src/hexagon/ports/inbound/record.go
+pfad: src/adapters/driven/httpupstream/antwort.go
+pfad: src/adapters/driving/httpodata/anfrage.go
+pfad: src/hexagon/services/record/header.go
+pfad: src/hexagon/services/record/ende.go
+pfad: src/adapters/driven/httpupstream/protokollversion_test.go
+pfad: src/adapters/driving/httpodata/protokollversion_test.go
+pfad: src/hexagon/services/record/protokollversion_test.go
+pfad: tests/integration/protokollversion_test.go
+produktcode: 40
+fakes: 1
+```
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Erkennung verlangt eine Änderung an einem Eingang, einem Port oder einem eigenen Leser, die der Vertrag nicht nennt.
+- `in-progress` → `open` (blockiert — Carveout?): Die entschiedene Erkennung lässt sich mit der Standardbibliothek nicht umsetzen; die Frage geht an den Architect, eine Folge für den Betrieb an den User.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Zwei beobachtbare Kriterien und der Lerneintrag:
+
+- DoD vollständig und der Zweig nach `main` gemergt.
+- Die Verifikation misst am gebauten Binary mit eigenem rohem Upstream und Client in `record` und `hybrid`: für die Formen der Zeilen 1 bis 4 und 8 steht kein Canary und kein Teil davon unter `DATA_DIR` (in `hybrid` nichts aus einer Nachricht des Upstreams); eine Kontrolle zeigt, dass die Suche findet.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+**Offene Entscheidungen** (vor dem Code, `AGENTS.md` §3.12; Fragen, keine Vorentscheidung des Planners):
+
+1. **Erkennung.** `net/http` entfernt `Transfer-Encoding` bei einer Version unter 1.1, bevor Adapter oder Dienst die Header sehen (§1, *Ursache*). Woran wird der Fall erkannt? Sichtbar bleibt die Version der Nachricht, die Kopfzeile nicht. Wege, die der Planner sieht, ohne Anspruch auf Vollständigkeit: (a) jeden Body einer Nachricht unter 1.1 verwerfen, mit oder ohne die Kopfzeile; breiter als der Befund, und ein Upstream oder ein Client oder Vorschaltproxy, der `HTTP/1.0` spricht, bekäme keinen wiedergebbaren Austausch mehr (nicht gemessen, wie häufig); (b) allein ohne `Content-Length` verwerfen; deckt Zeile 2 nicht und verfehlt damit die Entscheidung; (c) den Kopf der Nachricht vor der Bibliothek selbst lesen, je Richtung an der Verbindung, auch hinter TLS; ein zweiter Leser fremder Bytes mit eigenem Zustand je Verbindung; (d) an den Bytes des Bodys raten; für Nr. 41 der offenen Entscheidungen als Weg nicht gewählt. Verlangt die Wahl eine Folge im Betrieb, die über das Verwerfen der gemeldeten Form hinausgeht, geht sie an den User. **Ausgang:** entschieden (Architect, 2026-12-01): Weg (a), die Version allein verwirft den Body der Richtung (`SPEC-121` Nr. 5, mit Gründen gegen die anderen Wege). Mit `Content-Length` und ohne die Zeile ist der Fall nicht unterscheidbar; enger geht nur Weg (c), und er trägt den Aufwand nicht: zwei Leser an der Verbindung hinter TLS, eigener TLS-Aufbau statt dem des Transports, Kopfgrenzen im Gleichschritt mit `net/http`. Die Folge ist breiter als die gemeldete Form (Zeile 8).
+2. **Weiterleitung.** Bleibt die Antwort an den Client unverändert (heute: der Client erhält die Rahmen als Inhalt), wie bei den Kopfzeilen mit Leerzeichen am Ende, oder wird der Austausch abgewiesen? **Ausgang:** entschieden: unverändert, in beiden Richtungen; die Regel betrifft die Ablage (`SPEC-121` Nr. 5).
+3. **Anfrage-Richtung.** Gilt die Regel auch für die Anfrage am Daten-Listener, in welchen Modi, und was geht an den Upstream? Aus dem Quelltext (nicht gemessen): mit `Content-Length` stehen die Rahmen im Body; ohne ist der Body leer, und was auf der Verbindung folgt, liest der Server als nächste Anfrage. Gilt die Frage auch für den Admin-Listener, oder ist er nicht berührt, weil er nichts aufzeichnet? **Ausgang:** entschieden: dieselbe Regel in `record` für die Anfrage; der Upstream erhält die Bytes wie bisher; `replay`, `mock`, `hybrid` und Admin sind nicht berührt (`SPEC-121` Nr. 5); die Form ohne `Content-Length` ist akzeptiertes Negativ (`SPEC-136` *Ungeprüft*, §3 Zeile 13).
+4. **Ort und Meldung.** Wie erreicht die Angabe den Dienst (heute trägt `UpstreamAntwort` keine Version), mit welchem Grund endet die Aufnahme, welcher Code und welche Diagnose, und was liefert `replay`? **Ausgang:** entschieden: je ein `bool` `UnterHTTP11` an `UpstreamAntwort` (`SPEC-120` Nr. 5) und `Anfrage` (`SPEC-136` Nr. 4 k); Grund `encoding`, `ODR-E2401`, kein neuer Grund und kein neuer Code; `replay` bei verworfener Antwort `ODR-E5008`, bei verworfener Anfrage `ODR-E5001` (kein Match-Key). Ein eigener Grund brächte `capture`, Katalog und Handbuch eine neue Klasse; dass das Protokoll die Version nicht nennt, steht als Folge (c) im Vertrag.
+5. **Reichweite der Klasse** (`AGENTS.md` §3.17). Entfernt oder verbraucht `net/http` an anderer Stelle eine Angabe, ohne die ein Body gepackt oder gerahmt gespeichert wird? Dazu der Quelltext-Befund, nicht gemessen: `HTTP/0.0` behandelt die Bibliothek wie 1.1, `HTTP/0.9` wie eine Version darunter. Die Menge und ihre Grenze stehen vor dem Code im Vertrag. **Ausgang:** entschieden: die Klasse ist die Version unter 1.1 (`SPEC-121` Nr. 5, *Reichweite*); `Content-Encoding` entfernt die Bibliothek nicht, ab 1.1 wendet sie `chunked` an und weist andere Werte ab. Gestützt auf den Quelltext im gepinnten Image (`transfer.go`, `server.go`), nicht gemessen.
+6. **Wortlaut zu V1-2** (§1, *Sendungen*). **Ausgang:** entschieden: `SPEC-115` Nr. 2 sagt jetzt, dass die Form am Binary allein mit Leerzeichen entsteht und ein Tabulator `ODR-E4001` mit 502 ergibt; kein Code.
+7. **Lasttest `abnahme` nach diesem Slice?** Die Bedingung von M7 nennt einen Lauf nach der Härtung; er ist am 2026-12-01 gefahren, vor diesem Befund. Vorschlag des Planners: ein neuer Lauf, wenn der Diff Code im Weg von `replay` oder `mock` ändert (etwa den HTTP-Eingang), sonst keiner. **Ausgang:** offen; **Adresse:** Orchestrator, nach der Entscheidung 1 und vor der Closure. Hinweis des Architect: im Weg von `replay` und `mock` ändert der Diff allein eine Zuweisung in `anfrageAus` (ein Vergleich je Anfrage); ein neuer Lauf trägt dafür nach seiner Einschätzung nichts, gemessen ist das nicht.
+8. **Folge im Betrieb an den User.** Die Regel verwirft auch protokollgerechte `HTTP/1.0`-Nachrichten: (a) ein `HTTP/1.0`-Upstream liefert keine wiedergebbaren Bodies, kein `$metadata` für den Import; (b) ein Client oder Reverse-Proxy mit `HTTP/1.0` (etwa nginx ohne `proxy_http_version 1.1`, je nach Version) bekommt für Anfragen mit Body keinen wiedergebbaren Austausch. Wie häufig, ist nicht gemessen. Die Alternative ist Weg (c) aus Zeile 1. Der Vertrag steht nach der Vorgabe fail-closed; eine andere Wahl des Users ändert ihn vor dem Code. **Ausgang:** offen; **Adresse:** Orchestrator (Meldung an den User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 52).
+
+**Raster der Randformen** (`AGENTS.md` §3.16; Operation × Argumentart). *P* ist `SPEC-121` Nr. 5, *Protokollversion unter 1.1*; *K* ist `SPEC-115` Nr. 2, *Kopfzeilen zum Lesen des Bodys*. `hybrid` hat keine eigene Spalte mehr: sein Upstream-Fallback speichert nichts (*P*, letzter Satz des ersten Absatzes).
+
+| Argumentart | Antwort aufzeichnen (`record`) | Anfrage am Daten-Listener (`record`) | Weiterleitung |
+|---|---|---|---|
+| unter 1.1, `Transfer-Encoding: chunked`, ohne `Content-Length` (Ende durch Verbindungsende) | *P* | `SPEC-136` *Ungeprüft* (kein Body, nichts zu verwerfen) | *P* (unverändert) |
+| unter 1.1, `Transfer-Encoding` mit `Content-Length` | *P* | *P* | *P* |
+| unter 1.1, `Transfer-Encoding` mit anderem Wert (`gzip`, `identity`, unbekannt, leer), zwei Zeilen | *P* (die Version allein entscheidet) | *P* | *P* |
+| unter 1.1, ohne `Transfer-Encoding`, mit `Content-Length` | *P* | *P* | *P* |
+| unter 1.1, ohne `Transfer-Encoding`, ohne `Content-Length` | *P* (Ende durch Verbindungsende) | gilt nicht: ohne Länge ist `Body` nil (`SPEC-136` Nr. 4 e) | *P* |
+| unter 1.1, `Connection: keep-alive` | *P* | *P* | *P* |
+| unter 1.1, nur `Content-Encoding` | *P* | *P* | *P* |
+| unter 1.1, Name mit Leerzeichen am Ende | *K* und *P*: eine Verwerfung (*P*) | gilt nicht: `net/http` weist die Anfrage vor dem Handler ab (*K*) | *K* |
+| Version `0.9`, `0.0` | *P*, *Reichweite* | *P*, *Reichweite*, und `SPEC-136` Nr. 4 i | *P* |
+| `HTTP/1.1` mit `chunked` (Kontrolle) | `SPEC-120` Nr. 5, entrahmt | `SPEC-136` Nr. 4 d und e | `SPEC-121` Nr. 7 |
+| `HTTP/1.1` mit anderem `Transfer-Encoding` | `SPEC-120` Nr. 8 (Fehler von `Senden`, kein Body) | `SPEC-136` Nr. 4 i (vor dem Handler) | folgt dem Fehler (`SPEC-121` Nr. 11) |
+| HTTP/2 | gilt nicht: der Client spricht `HTTP/1.1` (`SPEC-120` Nr. 7) | gilt nicht: ab 1.1 ist `UnterHTTP11` falsch (`SPEC-136` Nr. 4 k) | gilt nicht, ebenda |
+| ohne Body nach HTTP (`HEAD`, 204, 304) | *P* (ohne Aufnahme nichts zu verwerfen) | gilt nicht (Antwort-Fall) | *P* |
+| leerer Body | *P* (mit Aufnahme Grund `encoding`) | gilt nicht: Länge 0 gibt keine Aufnahme (`SPEC-121` Nr. 5) | *P* |
+| Abbruch vor dem Ende | `SPEC-119` Nr. 9 (`encoding` geht jeder anderen Ursache vor) | `SPEC-119` Nr. 9 | `SPEC-121` Nr. 7 (Fehler werden durchgereicht) |
+| TLS zum Upstream bzw. zum Client | *P* (die Version allein entscheidet) | *P* | *P* |
+| Zwischenantwort mit anderer Version | `SPEC-120` Nr. 5 (die Statuszeile der Antwort, die `Senden` liefert) | gilt nicht | `SPEC-120` Nr. 5 |
+| Wiederholung: zweite Nachricht auf derselben Verbindung | `SPEC-120` Nr. 5 (je Antwort) | `SPEC-136` Nr. 4 k (je Anfrage) | *P* |
+
+**Modus** (`AGENTS.md` §3.16, Zusatztabelle):
+
+| Modus | Regel | Fänger |
+|---|---|---|
+| `record` | *P* | §3 Zeilen 1 bis 12 |
+| `hybrid` | speichert keine Nachricht des Upstreams; ein Replay-Fallback auf einen verworfenen Austausch ist wie `replay` (*P*, `SPEC-284`) | §3 Zeile 14 (akzeptiertes Negativ) |
+| `replay` | liest `UnterHTTP11` nicht; verworfene Austausche nach *P*, *Folge im Betrieb* | §3 Zeile 11 |
+| `mock` | verworfene Austausche gelangen nicht in den Import (`SPEC-127`); was ein Client in `mock` schreibt, wird nicht redigiert (*P*, `LH-FA-14.a`) | §3 Zeile 11 (Import) |
+| Admin-Listener | zeichnet nichts auf (*P*) | §3 Zeile 14 |
+
+**Zwei Anlässe in einer Richtung** (je eine Verwerfung, ein Eintrag mit `encoding`, *P*):
+
+| Paar | Ort | Fänger |
+|---|---|---|
+| Version unter 1.1 und Name mit Leerzeichen am Ende | *P*, *K* | §3 Zeile 12 |
+| Version unter 1.1 und `Content-Encoding` | *P*, `SPEC-119` Nr. 9 | §3 Zeile 12 |
+| Version unter 1.1 und unbekannter Typ | *P*, `SPEC-119` Nr. 9 | §3 Zeile 12 |
+| Anfrage und Antwort beide unter 1.1 | *P* (jede Richtung für sich) | §3 Zeile 9 |
+
+**Risiken** (Ausgang bei der Closure):
+
+- Der Fix deckt `chunked` und nicht die Klasse der Angaben, die die Bibliothek entfernt (`AGENTS.md` §3.17). — **Ausgang:** — (bei der Closure)
+- Die Erkennung verwirft mehr, als der Befund verlangt, und Aufzeichnungen hinter einem Teilnehmer, der `HTTP/1.0` spricht, werden unbrauchbar. — **Ausgang:** — (bei der Closure)
+- Eine weitere Klartext-Form zeigt sich erst an der Probe am Binary. — **Ausgang:** — (bei der Closure)
+- Textkonflikte im Handbuch und in der Spezifikation mit laufenden Zweigen (§3). — **Ausgang:** — (bei der Closure)
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Noch nicht geschlossen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-12-01, `main` `cf860a2c`):
+
+- `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (3×): V1-1 ist ein weiterer Fall dieser Art, und den Beleg dazu schreibt die Closure; Gegenmittel hier ist die Messung aus §5 und die Frage nach der Klasse (§6, offene Entscheidung 5).
+- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×): die Entscheidung zu V1-1 stammt nicht vom User selbst (§1, *Herkunft*); eine Folge im Betrieb geht an ihn (§6, offene Entscheidung 1).
+- `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×): DoD, Punkt 2.
+- Verkörpert und hier einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99), `BEO-REPO/randform-erst-im-review-entschieden` (50), `BEO-REPO/menge-ohne-ihre-positionen` (31).
+
+**Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
+Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
+Hinweis *"alle berührten Sub-Areas GF"*; bei reinem Refactor ohne neue
+Sub-Area-Berührung entfällt **er** — nicht der Abschnitt.
+
+Alle berührten Sub-Areas GF.
