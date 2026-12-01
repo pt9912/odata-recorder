@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-redaction-http10](slice-redaction-http10.md) (ohne Welle, Bedingung von M7; Zweig `slice-redaction-http10`; kein Kettenslice).
+In Arbeit: [slice-redaction-http10](slice-redaction-http10.md) (ohne Welle, Bedingung von M7; Zweig `slice-redaction-http10`; kein Kettenslice) · [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md) (`welle-odata-v2`; Zweig `slice-v2-adresse-schluessel`; kein Kettenslice).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.

@@ -18,7 +18,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
-**Verantwortlich:** — (bis zur Priorisierung).
+**Verantwortlich:** pt9912 (Zweig slice-v2-adresse-schluessel).
 
 **Autor:** pt9912 (Planner; Schnitt nach der Entscheidung des Architect in [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) §6). **Datum:** 2026-12-01.
 
@@ -106,6 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 - unter `tests/integration/`: `v2_rundlauf_test.go` und `v2_referenzdienst_test.go` (Sets `KGuid` und `KDateTime`);
 - unter `harness/vertraege/` und `tests/e2e/`: kein Treffer. Die `Location` des Mock entsteht aus `Adresse` allein bei Mutationen, die ein V2-Dienst nicht ausführt (`SPEC-175` Nr. 3, `NurLesend`).
 
+**Neu gesucht beim Start** (Planner, 2026-12-01, `main` `65bbd193`, nach `__metadata`, `Adresse`, `KGuid`, `KDateTime` und den Importen von `jsoncodecv2`; gelesen, nicht ausgeführt): in `jsoncodecv2` treffen außer den oben genannten Dateien auch `schreiber_entity_test.go`, `schreiber_format_test.go`, `schreiber_klasse_test.go` und `schreiber_vertrag_test.go`; ob einer ihrer Fälle einen Schlüssel mit Guid- oder Zeitpunkt-Teil führt, zeigt `make test` beim Implementer. Außerhalb: `src/bootstrap/version.go` verdrahtet den Satz, `src/bootstrap/v2_ursache_test.go` und `outboundtest/odata_codec_v2_*.go` führen `__metadata` allein als Eingabe von Lesern.
+
 **Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01). *Einheit* heißt `schreiber_schluessel_test.go`; jede Erwartung ist aus den Teilen gebaut, nie mit Code des Schreibers.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
@@ -131,7 +133,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen `SPEC-172` Nr. 6 h in der berichtigten Fassung, der Rundlauf und das Kapitel zu V2 auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen `SPEC-172` Nr. 6 h in der berichtigten Fassung, der Rundlauf und das Kapitel zu V2 auf `main`). **Eingetreten** (2026-12-01, Merge `7a5dc585`); der Architect-Teil liegt mit `65bbd193` auf `main`. Worktree `/Development/odata-recorder-wt-v2adr`, Zweig `slice-v2-adresse-schluessel`.
 
 **Vor dem ersten Code-Commit:** die Tabelle *Zusage · Fänger* in §3 und das Raster *Operation × Argumentart* in §6 liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
 
@@ -147,7 +149,12 @@ pfad: tests/integration/v2_adresse_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 produktcode: 120
 fakes: 0
+basis: 65bbd193
+schaetzung: 1320
+marke: 1800
 ```
+
+Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 15 Zeilen `andere`, keine `nebenläufig`, `produktcode` 120, `fakes` 0 ergeben *S* = 1320 und *M* = 1800; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 65bbd193..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. `basis` ist der Stand von `main`, der den Vertrag abschließt. Kein Teil ist für einen Schnitt beim Handoff benannt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -174,7 +181,7 @@ dasteht.
 - **`ErrUngueltig` im Betrieb:** ein Schlüssel mit Guid- oder Zeitpunkt-Teil, der nicht die Form von `SPEC-172` Nr. 5 hat, lässt die ganze Ausgabe scheitern; ob ein Bestand ihn tragen kann und was der Client dann sieht, ist am Binary nicht gemessen. Entschieden (Architect, 2026-12-01, an Vertrag und Code gelesen): kein Bestand ist erreichbar, der ihn auslöst (§3, N3) — **Ausgang:** offen (der Reviewer liest die Begründung gegen den Code).
 - **Schreiber und Leser nicht als Paar geprüft** (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`): so ist dieser Fehler stehen geblieben (`SPEC-172` *Ungeprüft*: Gleichheit von Adresse und Pfad des URL-Lesers); die Aussage unter *Ungeprüft* zieht der Slice nach dem, was seine Fänger prüfen (`AGENTS.md` §3.9, §3.11) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Berichtigung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das alte Verhalten oder den *Stand* trägt (Handbuch, Spezifikation, Kommentare an Code und Test), zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` in `done/` bleibt als Zeitdokument stehen — **Ausgang:** offen.
-- **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](../open/slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](../open/slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4) — **Ausgang:** offen; Adresse: Planner beim Start.
+- **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](../open/slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](../open/slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4). **Beim Start geprüft** (2026-12-01, `git diff main...slice-redaction-http10`, Stand `17853f6e`, im Review): [slice-redaction-http10](slice-redaction-http10.md) hat keine Quell- oder Testdatei mit dem Block aus §4 gemeinsam; Handbuch und Spezifikation ändern beide, an verschiedenen Stellen. Er legt `tests/integration/protokollversion_test.go` im selben Paket wie `v2_adresse_test.go` an (Namen mit Präfix `proto`); die Hilfen dieses Slice tragen ein anderes Präfix. Wer zuerst gemergt ist, gilt; der andere nimmt `main` vor dem Handoff auf (Übergangsregeln Nr. 5) — **Ausgang:** offen; Adresse: Planner (Integration).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Jede Zelle nennt ihren Ort.
 
@@ -222,7 +229,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register bei der Anlage gesichtet (2026-12-01; Zähler: die Dateien unter `evidence/`; der Planner sichtet beim Start neu). Einschlägig: `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (4×, verkörpert) für Adresse und URL-Leser; `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, verkörpert) und `BEO-REPO/universalaussage-im-vertrag-ungeprueft` (20×) für „je Schlüsseltyp“; `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (69×) für *Stand* und Handbuch; `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5×, verkörpert) für die Leser in §3; `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×, verkörpert) für die Erwartungen am Binary.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Start gesichtet (2026-12-01, `main` `65bbd193`; Zähler: die Dateien unter `evidence/`). Einschlägig: `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (5×, verkörpert) für Adresse und URL-Leser (Z11); `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (88×) und `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation` (7×, beide verkörpert) für die Zerlegung (Z5, Z8); `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (102×) und `BEO-REPO/universalaussage-im-vertrag-ungeprueft` (20×, beide verkörpert) für „je Schlüsseltyp“; `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (41×, verkörpert) für N1 bis N3; `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (71×, verkörpert) für *Stand* und Handbuch; `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5×, verkörpert) für die Leser in §3; `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×, verkörpert) für die Erwartungen am Binary; `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (5×, verkörpert) für die kodierten Zeichen der Adressen; `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen, Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure) für das Handbuch; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7×, geplant in `slice-groessenmarke-blockpfad`) für den Block (Dateien einzeln); `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (25×, verkörpert) für die Betriebsregel. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
