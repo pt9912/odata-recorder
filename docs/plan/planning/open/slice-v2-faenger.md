@@ -48,7 +48,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Änderung am Produktcode — die Verifikationen fanden keine Abweichung; macht ein neuer Fänger eine sichtbar, hält der Implementer an (§6, Rückgabe an den Planner).
-- Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../next/slice-v2-rundlauf.md) (dort §1, Sendungen).
+- Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) (dort §1, Sendungen).
 - Der Wortlaut von `SPEC-162` Nr. 7 — Sache des Architect (§6, Rückgabe); dieser Slice ändert keine Spezifikation.
 - Fänger der Leser von V4 (`urlparser`) und die übrigen benannten Prüfgrenzen der V2-Leser (Minus-Läufe, Namen, Generator der Ausdrücke) — Bestand: sie stehen als akzeptierte Negative mit Prüfgrenze bei den Gebern, keine Verifikation nennt sie als Lücke gegen die Klasse.
 - Die Fragen an den User zur Verkörperung ab 3× aus den V2-Slices — Lese-Schritt der Closure von [welle-odata-v2](../welle-odata-v2.md).
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`): die Geber liegen in `done/` ([slice-v2-payload-lesen](../done/slice-v2-payload-lesen.md), [slice-v2-query](../done/slice-v2-query.md), [slice-v2-query-filter](../done/slice-v2-query-filter.md); beim Anlegen erfüllt). Vor dem ersten Code-Commit hat der Architect die Rückgabe zu `SPEC-162` Nr. 7 beantwortet und die Tabelle in §3 bestätigt (`AGENTS.md` §3.12).
 
-- Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../next/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
+- Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
 - Parallelbetrieb: eigener Worktree; auf der Sperre für schwere Läufe warten oder fahren höchstens zwei Linien zugleich (Nr. 1).
 
 **Größenmarke** (`SPEC-128` Nr. 1): `basis`, `schaetzung` und `marke` setzt der Planner beim Start. Aus der Tabelle in §3 (9 Zeilen, keine nebenläufig, kein Fake, kein Produktcode) ergäben sich *S* = 720 und *M* = 1000. Die Pfade nennen Dateien einzeln.

@@ -76,7 +76,7 @@ Das Kapitel verweist für die Regeln der Schwärzung auf *Geschwärzte Werte* un
 - Der Probelauf durch eine Rolle ohne Vorwissen — `slice-handbuch-abnahme`; dieser Slice belegt Beispiele durch das Gate, nicht die Verständlichkeit.
 - Szenarien des gebauten Binary in `make test-integration` — `slice-bootstrap-m3-e2e-mock`; das Handbuch-Gate fährt seine eigene Stufe `handbuch`.
 - Neue Gate-Klassen über die Umgebung hinaus (Signal, Anfragen, Mehrprozess-Läufe, Netz, Upstream, vorbefüllter Zustand von `DATA_DIR`) — die Beispiele dieses Slice brauchen sie nicht; was darüber hinaus nötig scheint, geht als Rückgabe an den Planner.
-- `Prefer`, Version `2.0` und eine Änderung am Produktverhalten — die Tabelle des Teilumfangs nennt `Prefer: return=…` als unterstützt (`SPEC-044` *Handbuch*, Punkt 4), mehr nicht; das Kapitel zu V2 gehört [slice-v2-rundlauf](../next/slice-v2-rundlauf.md).
+- `Prefer`, Version `2.0` und eine Änderung am Produktverhalten — die Tabelle des Teilumfangs nennt `Prefer: return=…` als unterstützt (`SPEC-044` *Handbuch*, Punkt 4), mehr nicht; das Kapitel zu V2 gehört [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md).
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -341,7 +341,7 @@ Produktcode unter `src/` ändert der Slice nicht. Hingenommen und benannt: Nr. 1
 - [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md): Vorgänger erfüllt; Kettenslice, nicht neben dem vorigen; vor dem Code erweitert der Architect `SPEC-200`, und der Planner setzt die Marke.
 - [slice-handbuch-abnahme](../open/slice-handbuch-abnahme.md): nach der Reihenfolge der Welle (§5) erst nach `slice-handbuch-telemetrie`, auch wenn sein eigener Trigger nur `slice-handbuch-record-replay` nennt.
 - [slice-batch-changesets](../open/slice-batch-changesets.md): die Bedingung *Binary und Handbuch* ist erfüllt; kein Kettenslice.
-- [slice-v2-rundlauf](../next/slice-v2-rundlauf.md): war nicht an diesen Slice gebunden; die Bedingung für das gebundene Beispiel zu V2 (dort Sendung 5) ist jetzt erfüllt, der Planner trägt es beim Start ein.
+- [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md): war nicht an diesen Slice gebunden; die Bedingung für das gebundene Beispiel zu V2 (dort Sendung 5) ist jetzt erfüllt, der Planner trägt es beim Start ein.
 - [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) ist nicht startbar: [slice-expand-bausteine](../open/slice-expand-bausteine.md) liegt nicht in `done/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
