@@ -182,7 +182,17 @@ Gründe für „einmal, danach“: (a) Der Gesamtspan ist die einzige Span-Zeile
 
 **Gate-Kette (Nr. 7 der Übergangsregeln):** Linie C, Kettenslice. Er ändert `tools/` (Programm `pruefung`, Stufe `handbuch`), `tools/gegenproben/` und den Stempel `harness/gegenproben.stempel`, also Pfade aus Nr. 7; er läuft nie zugleich mit einem anderen Kettenslice und liegt in der Reihenfolge von `welle-benutzerhandbuch` §5 nach `slice-handbuch-mock` und vor `slice-handbuch-abnahme`. Ändert der Architect das `Dockerfile` oder `Makefile` zusätzlich, steht das in §3.
 
-**Größenmarke** (`AGENTS.md` §3.14, vorläufig als Prosa, keine Rechnung des Architect, keine Marke): Die Umgebung liegt bei `slice-handbuch-mock`; Signal, Anfragen und Maske samt Gegenproben liegen hier (Entscheidung zum Schnitt, 2026-11-30), die Mock-Zeilen, Upstream-Zeilen und der Hybrid-Fallback sind ausgeschlossen, das Kapitel und der Vertrag zählen nicht (`SPEC-128` Nr. 3 m: `docs/` und `harness/vertraege/` zählen nicht). Ob der Slice unter der Schnittgrenze von `SPEC-128` Nr. 1 (*S* < 2223) bleibt, ist mit dem Signal-Lauf nicht mehr zugesichert: es zeigt erst die Tabelle des Architect; darüber wird vor dem Code an der Naht unten geschnitten. Der Block `groessenmarke` fehlt bewusst; der Planner setzt `basis`, `schaetzung` und `marke` nach `SPEC-128` Nr. 1 aus der Tabelle des Architect in eigenem Commit vor dem ersten Code-Commit (Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Plans, Tests eingeschlossen). Nebenläufig zählt der Lauf mit Signal und Anfragen, weil das Werkzeug ein Binary startet, anspricht und beendet.
+**Größenmarke** (`AGENTS.md` §3.14; Planner, 2026-12-01, vor dem ersten Code-Commit): Die Marke gilt für Teil 1 und steht im Block unten (Zeilen 1 bis 15 der Tabelle in §3, `produktcode` und `fakes` nach den Angaben des Architect, Basis ist der Commit, der den Vertrag abschließt, `c3407bae`). Die Schnittfrage nach `SPEC-128` Nr. 1 stellt sich für Teil 1 nicht. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen; Kapitel, Beispiele und Vertrag zählen nicht (`SPEC-128` Nr. 3 m). Nebenläufig zählt der Lauf mit Signal, weil das Werkzeug ein Binary startet und beendet.
+
+```groessenmarke
+pfad: tools/pruefung
+pfad: tools/gegenproben
+produktcode: 200
+fakes: 0
+basis: c3407bae
+schaetzung: 1420
+marke: 2000
+```
 
 **Angaben des Architect zur Größenmarke** (2026-12-01; Block und Marke setzt der Planner):
 
