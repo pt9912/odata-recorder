@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) (`welle-odata-v2`; Zweig `slice-v2-fehlerobjekt`; kein Kettenslice) · [slice-race-laufzeit-modell](slice-race-laufzeit-modell.md) (ohne Welle; Zweig `slice-race-laufzeit-modell`; kein Kettenslice; [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md)).
+In Arbeit: [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) (`welle-odata-v2`; Zweig `slice-v2-fehlerobjekt`; kein Kettenslice) · [slice-metadata-xml-typen](slice-metadata-xml-typen.md) (ohne Welle, im Trigger von [welle-odata-v2-iam](../welle-odata-v2-iam.md); Zweig `slice-metadata-xml-typen`; kein Kettenslice) · [slice-race-laufzeit-modell](slice-race-laufzeit-modell.md) (ohne Welle; Zweig `slice-race-laufzeit-modell`; kein Kettenslice; [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md)).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
