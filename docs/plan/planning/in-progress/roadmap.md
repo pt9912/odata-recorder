@@ -21,7 +21,7 @@ In Arbeit: [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) (`welle-odata-v2`; 
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
 - [welle-odata-v2](../welle-odata-v2.md): gestartet.
-- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger nicht eingetreten; [slice-v2-schreib-replay](slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
+- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger nicht eingetreten; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
 **Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen*. Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
@@ -38,7 +38,7 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
 | [welle-odata-v2-iam](../welle-odata-v2-iam.md) | [welle-odata-v2](../welle-odata-v2.md) und [slice-metadata-xml-typen](../open/slice-metadata-xml-typen.md) (ohne Welle) in `done/`; [slice-v2-filter-funktionen-modell](../open/slice-v2-filter-funktionen-modell.md) darf davor starten (Zusatz je Slice in §2 der Welle) | `Edm.DateTimeOffset`, `$filter`-Funktionen, `+` im Query je Dienst, serverseitiges Blättern, Abweisen von Optionen ohne `$`, `$expand` für V2 mit und ohne Referenzbedingung | L |
-| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../in-progress/slice-v2-schreib-replay.md) als Ausnahme davor geschlossen (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
+| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme davor geschlossen (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
 
 ## Meilensteine
 
