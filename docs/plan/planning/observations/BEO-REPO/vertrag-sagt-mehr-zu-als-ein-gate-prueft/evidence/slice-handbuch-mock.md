@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** F-1, F-2 (Review, MEDIUM) und F-4 (LOW): Sätze des Kapitels `Modus mock` waren falsch oder unvollständig (`Edm.Guid` ohne Ausnahme bei Ordnungsvergleich und `$orderby`; der genannte Weg zu `complete` führte nicht dorthin; „bei jedem Zustand“ für eine unvollständige Entity). Die Sätze stehen unter der Ausnahme von `SPEC-200` Nr. 1, kein Gate liest sie; der Implementer hatte je Zeile einer Tabelle einen Fall am Binary gemessen. Berichtigt in `1fc19e55`. Beleg: Report `2026-12-01-slice-handbuch-mock-review`; Plan §6.

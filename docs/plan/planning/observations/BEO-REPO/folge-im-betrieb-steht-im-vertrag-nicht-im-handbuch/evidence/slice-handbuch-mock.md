@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** F-5 (Review, LOW): das Kapitel nannte nicht, dass ein Schreiben mit dem Marker als Text mit `ODR-E6007` abgewiesen wird (`SPEC-193` Nr. 3 b). V-3 (Verifikation, LOW): es nannte nicht, dass die Namen in einer wirkungslosen Option ungeprüft bleiben; `PATCH` oder `DELETE` mit unbekanntem Namen in `$select` ändert oder löscht die Entity (`SPEC-192`, `SPEC-193`). Beide Sätze nachgezogen. Beleg: Reports `2026-12-01-slice-handbuch-mock-review` und `-verifikation`.

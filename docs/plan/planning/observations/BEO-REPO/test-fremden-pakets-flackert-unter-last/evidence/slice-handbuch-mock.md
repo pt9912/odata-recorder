@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** `TestHandbuchZeitgrenzeUndWarten/B1/K1/version` (`tools/pruefung`) war in einem Mutationslauf des Implementers rot, in der Nullprobe und in den übrigen Läufen nicht; der Test verlangt eine gemessene Dauer in einem Fenster von 0,65 s bei 16 parallelen Fällen (Review F-10). Die Ursache ist nicht gemessen. Abweichung von der Form: der Slice berührt das Paket, aber weder den Test noch die Zeitgrenze, und das Rot trat nicht in `make gates` auf. Beleg: Plan §6; Report `2026-12-01-slice-handbuch-mock-review`.
