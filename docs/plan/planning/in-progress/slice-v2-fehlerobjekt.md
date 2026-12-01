@@ -130,10 +130,52 @@ Aussagen-Berührung steht hier gar nicht.
 | G7 | Der Body ist die Ausgabe von `SchreibeFehler` des Satzes für jeden Code (`error.code`, `message.lang` `de`, `message.value`; kein `target`) | ebenda, Schleife über `model.AlleCodes`, Erwartung als eigene Zeichenfolge | Schreiber der Version `4.0` | andere |
 | G8 | Am Binary: jede Fehlerantwort am V2-Service im Modus `mock` trägt die Form, `Content-Type: application/json;charset=utf-8`, `DataServiceVersion: 2.0`, kein `OData-Version`, mit Korrelations-ID; auch `HEAD` | `tests/integration/v2_rundlauf_test.go`, `v2Fehlerobjekt` umgekehrt samt jeder Aufrufstelle, ein Fall mit `HEAD` | der Root setzt die Funktion nicht | andere |
 | G9 | Am Binary: der V4-Service daneben antwortet im Fehler byte-gleich wie allein und wie vorher | `tests/integration/v2_mehrere_test.go` | die Form gilt für alle Services | andere |
-| G10 | Die Funktion des Root ist für gleichzeitigen Aufruf sicher (`SPEC-136` Nr. 8): gleichzeitige Aufrufe liefern dasselbe wie einzeln, ohne Datenrennen | `bootstrap/fehlerform_test.go`: die Fälle von G6 und G7 rufen **eine** Funktion, je Fall eine Goroutine, Vergleich mit dem Einzelaufruf; `make test-race` (`-test.count=1`). Gefangen nur, wenn rot in jedem Prozesslauf (mindestens 10); Rate mit Zahl der Prozesse und Messendem trägt der Implementer hier ein (`AGENTS.md` §3.10). Ein Zustand unter Sperre bleibt grün und ist zulässig: zugesagt ist Sicherheit, nicht Zustandslosigkeit | die Funktion merkt sich den letzten Pfad oder legt Treffer ohne Sperre in einer Map ab | nebenläufig |
-| N1 | Akzeptiertes Negativ: `record` und `replay` eines V2-Service und ein Pfad ohne Service behalten das gemeinsame Objekt. Grund: `SPEC-006` sagt die Form dem Mock-Dienst zu. Maß: 2 von 3 Betriebsarten eines V2-Service | G5, G6 halten den Zustand fest | keine | andere |
+| G10 | Die Funktion des Root ist für gleichzeitigen Aufruf sicher (`SPEC-136` Nr. 8): gleichzeitige Aufrufe liefern dasselbe wie einzeln, ohne Datenrennen | `bootstrap/fehlerform_test.go`: die Fälle von G6 und G7 rufen **eine** Funktion, je Fall eine Goroutine, Vergleich mit dem Einzelaufruf; `make test-race` (`-test.count=1`). Gefangen nur, wenn rot in jedem Prozesslauf (mindestens 10); Rate mit Zahl der Prozesse und Messendem trägt der Implementer hier ein (`AGENTS.md` §3.10; eingetragen im Absatz *Mutationen des Implementers* unter dieser Tabelle: je 10 von 10). Ein Zustand unter Sperre bleibt grün und ist zulässig: zugesagt ist Sicherheit, nicht Zustandslosigkeit | die Funktion merkt sich den letzten Pfad oder legt Treffer ohne Sperre in einer Map ab | nebenläufig |
+| N1 | Akzeptiertes Negativ: `record` und `replay` eines V2-Service und ein Pfad ohne Service behalten das gemeinsame Objekt. Grund: `SPEC-006` sagt die Form dem Mock-Dienst zu. Maß: 2 von 3 Betriebsarten eines V2-Service | G5, G6 halten den Zustand fest; am Binary `v2GemeinsamesObjekt` in `TestV2Replay` (`replay`) und `TestV2Methoden` (Pfad ohne Service) | keine | andere |
 | N2 | Akzeptiertes Negativ: die Klartext-Antworten von `net/http` (Kopf zu groß, unlesbare Anfrage) bleiben. Grund: sie entstehen vor dem Adapter | keiner | keine | andere |
 | N3 | Akzeptiertes Negativ: scheitert `SchreibeFehler`, gilt die gemeinsame Form. Grund: unerreichbar, das Objekt stammt aus der Tabelle und der Puffer scheitert nicht (`SPEC-168` Nr. 5 f und 6). Folge: Status und Code bleiben lesbar | keiner | keine | andere |
+
+**Mutationen des Implementers** (2026-12-01, `AGENTS.md` §3.10, §3.15; je Mutation ein eigener Container ohne Netz unter der geteilten Sperre, Image der Stufe `race`, `--memory=4g --cpus=4`, Quellstand dieses Zweigs vor und nach dem Merge von `main`; gemessen vom Implementer). Zusage · Mutation · roter Test:
+
+| Zeile | Zusage (Teil) | Mutation | rot |
+|---|---|---|---|
+| G1 | Stelle Herunterfahren | die Funktion gilt bei 503 nicht | `TestFehlerformStellen`, `TestFehlerformJeCode` (`httpodata`) |
+| G1 | Stelle rohes `#` | ebenso bei 400 | ebenda |
+| G1 | Stelle Fehler des Dienstes | ebenso bei 404 | ebenda |
+| G1 | Stelle Verstoß gegen die Antwort | ebenso bei 500 | ebenda |
+| G1 | Kennzeichen | die Kopfzeile `d.Kennzeichen` fehlt | `TestFehlerformStellen` |
+| G1 | `Content-Type` | `application/json` statt `d.ContentType` | ebenda |
+| G1 | `Content-Length` | Länge der gemeinsamen Form | ebenda |
+| G1 | Status | 200 statt des Status in der Form der Funktion | `TestFehlerformStellen`, `TestFehlerformJeCode` |
+| G1 | `X-Correlation-Id` | fehlt in der Form der Funktion | `TestFehlerformStellen` |
+| G1 | `Connection: close` | entfernt in der Form der Funktion | ebenda |
+| G2 | `ok` falsch | die Form gilt, sobald eine Funktion gesetzt ist | ebenda |
+| G2 | `nil` | die Prüfung auf `nil` entfällt | ebenda (Panik am Aufruf der fehlenden Funktion) |
+| G3 | Pfad vor dem ersten `?` | der Pfad trägt die Query | `TestFehlerformStellen`, `TestFehlerformPfad` |
+| G3 | genau einmal | ein zweiter Aufruf | `TestFehlerformStellen` |
+| G3 | Fehlerobjekt des Codes | ein Objekt mit leerem `target` | ebenda |
+| G4 | `HEAD` ohne Body | Body bei `HEAD` in der Form der Funktion | ebenda |
+| G4 | Kontextfehler ruft nicht | Aufruf beim Kontextfehler vor dem Abbruch | `TestFehlerformKontextfehler` |
+| G4 | Zählung eins | doppelt gezählt in der Form der Funktion | `TestFehlerformStellen` |
+| G5 | nicht in `replay` | die Funktion auch in `replay` | `TestFehlerformJeModus` (`bootstrap`) |
+| G5 | nicht in `record` | auch in `record` | ebenda |
+| G5 | nur mit V2-Service | auch ohne V2-Service | ebenda |
+| G5 | der Root setzt sie | `Konfig.Fehlerform` nicht gesetzt | ebenda |
+| G6 | Segmentgrenze | Präfix ohne `/` | `TestFehlerformZuordnung` |
+| G6 | V4-Service daneben | jeder Satz gilt als Form von V2 | `TestFehlerformZuordnung`, `TestFehlerformJeModus` |
+| G6 | längster Root | kürzester Root gewinnt | `TestFehlerformZuordnung` |
+| G6 | Root `/` | der Sonderfall `/` entfällt | ebenda |
+| G7 | Schreiber des Satzes | Schreiber der Version `4.0` | `TestFehlerformZuordnung`, `TestFehlerformJeCode` |
+| G7 | Fehler des Schreibers: `ok` falsch | `ok` wahr beim Fehler | `TestFehlerformJeCode` |
+| G7 | ohne Kontext des Starts (Abbruch des Starts ändert nichts) | `SchreibeFehler` erhält den Kontext des Starts mit Abbruch | `TestFehlerformZuordnung`, `TestFehlerformJeCode` |
+| G8 | am Binary | der Root setzt die Funktion nicht | `TestV2NebenV4`, `TestV2Kompat` (`tests/integration`) |
+| G9 | am Binary | jeder Satz gilt als Form von V2 | `TestV2NebenV4` |
+| G10 | gleichzeitig sicher | die Funktion merkt sich den letzten Pfad ohne Sperre | `TestFehlerformGleichzeitig` unter `-race`, 10 von 10 Prozessen |
+| G10 | ebenso | Treffer in einer Map ohne Sperre | ebenda, 10 von 10 Prozessen |
+
+Grün bleibt die Mutation „die Funktion auch in `hybrid`“: sie ist gleichwertig, denn `hybrid` startet mit keinem V2-Service (`SPEC-175` Nr. 5), und ohne V2-Service ist die Funktion nil. G10, Rate je Mutation (Prozesse mit `go test -race -count=1 -run '^TestFehlerformGleichzeitig$'`, je Lauf ein Prozess, Last des Hosts als Mittel über eine Minute vor und nach dem Lauf in Klammern; 4 CPU des Containers, 20 Kerne des Hosts, gemessen vom Implementer): ohne Mutation 0 von 10 rot (6,3; 9,7); letzter Pfad ohne Sperre 10 von 10 rot, je Prozess 2 Meldungen `DATA RACE` (9,7; 6,5); Map ohne Sperre 10 von 10 rot, je Prozess 1 bis 3 Meldungen `DATA RACE`, in 9 davon zusätzlich `concurrent map writes` (6,5; 9,8). Der Fänger der Map rief die Funktion zuerst einzeln und füllte so die Map, bevor die Goroutinen liefen (0 von 10 rot); er ruft jetzt eine frische Funktion zuerst gleichzeitig und vergleicht mit einer zweiten.
+
+**Umsetzung, die der Vertrag offen lässt** (Implementer, zur Prüfung durch Review und Verifikation): `SchreibeFehler` verlangt einen Kontext, die Funktion hat keinen; der Root gibt ihr den Kontext des Starts ohne Abbruch und Frist (`context.WithoutCancel`), denn `contextcheck` verlangt an der Aufrufstelle den vorhandenen Kontext, und ein abgebrochener Kontext des Starts ergäbe sonst die gemeinsame Form. Das Raster (Zeile *Fehlerobjekt schreiben*, Spalte *Abbruch*: „gilt nicht“) bleibt wahr; der Fänger ist die Zeile G7 *ohne Kontext des Starts*. Die Kopfzeile `d.Kennzeichen` setzt der Adapter mit `Add`: `TestPaketNenntOperationenJeEinmal` zählt jedes `Set` ohne Namen als Literal als Operation des Spans. Die Zuordnung nach `SPEC-195` Nr. 4 steht im Root ein zweites Mal neben `dienstFuer` des Mock-Dienstes, den dieser Slice nicht ändert; G6 hält die Seite des Root.
 
 ## 4. Trigger
 
@@ -170,6 +212,8 @@ ersetzt: 1500 | Zeile G10 (nebenläufig) nach §6 vor dem ersten Code-Commit
 
 Marke vor dem ersten Code-Commit neu gesetzt (`AGENTS.md` §3.14, `SPEC-128` Nr. 1): 12 Zeilen `andere` (G1 bis G9, N1 bis N3), eine `nebenläufig` (G10), `produktcode` 80, `fakes` 0 ergeben *S* = 1125 und *M* = 1600; keine Schnittfrage. Die ältere Marke 1500 (*S* = 1040, ohne G10) steht unter `ersetzt`. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat cc803ce0..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Nimmt der Zweig `main` mit dem Funktionsimport auf, zählt die Messung dessen Zeilen in `v2_rundlauf_test.go` mit (Stand `e3bc086c`: 42; `SPEC-128` Nr. 4 g); die Notiz zur Messung nennt sie getrennt. Bekommt die Tabelle nach §6 eine Zeile mehr, setzt der Planner die Marke vor dem ersten Code-Commit neu (`ersetzt` mit Grund). Kein Teil ist für einen Schnitt beim Handoff benannt.
 
+**Messung beim Handoff** (Implementer, `git diff --numstat cc803ce0..<letzter Commit>` über die Pfade des Blocks): 697 von 1600, davon 42 Zeilen des Funktionsimports in `v2_rundlauf_test.go` aus dem Merge von `main` (`SPEC-128` Nr. 4 g), also 655 dieses Slice. Außerhalb des Blocks, nicht gezählt: `src/bootstrap/version.go` 6, `src/bootstrap/export_test.go` 12, `src/bootstrap/version_wahl_test.go` 6 (§3).
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): nur vor dem Code und nur über der Schnittgrenze (`SPEC-128` Nr. 1).
@@ -199,7 +243,7 @@ dasteht.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das gemeinsame Objekt für Version `2.0` oder den *Stand* trägt, zieht im selben Commit nach — **Ausgang:** offen.
 - **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Fehlerantwort je Entstehungsort und Betriebsart; Argumentarten: Methode `HEAD`, Anfrage ohne Service, mehrere Services verschiedener Versionen, Abbruch, Herunterfahren, Wiederholung — **Ausgang:** offen (Raster unten, entschieden).
 - **Zusage ohne Zeile** (Planner beim Start, 2026-12-01, `AGENTS.md` §3.10, §3.15): `SPEC-136` Nr. 8 sagt „Die Funktion ist für gleichzeitigen Aufruf sicher“, das Raster nennt es in der Zeile *Pfad zuordnen*, Spalte *Wiederholung*; die Tabelle in §3 hat dafür keine Zeile, weder einen Fänger (Klasse `nebenläufig`) noch ein akzeptiertes Negativ mit Grund (etwa: die Funktion hält keinen veränderlichen Zustand). Vor dem ersten Code-Commit entscheidet der Architect Zeile oder Negativ; eine neue Zeile ändert die Marke (§4). **Entschieden** (Architect, 2026-12-01): Zeile G10 mit Fänger, kein Negativ. Grund: die Fälle von G6 und G7 liegen ohnehin vor, sie gleichzeitig gegen eine Funktion zu fahren kostet wenige Zeilen, und `make test-race` meldet dann jeden geteilten Schreibzugriff, den ein Fall erreicht; ein Negativ ließe einen künftigen Cache ohne Sperre ungesehen. Marke neu (§4) — **Ausgang:** offen (G10, Rate durch den Implementer).
-- **Parallel zum Funktionsimport** (§4, *Reihenfolge*): dessen Zweig kann bis zum Merge weitere Änderungen an den gemeinsamen Dateien tragen; neue Hilfen dieses Slice im Paket `tests/integration` tragen ein eigenes Präfix (der Zweig dort legt dort keine neue Hilfe an, Stand `e3bc086c`). Die Summe beider (Fehlerform an der Aufrufstelle von `TestV2Funktionsimport`) belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration).
+- **Parallel zum Funktionsimport** (§4, *Reihenfolge*): dessen Zweig kann bis zum Merge weitere Änderungen an den gemeinsamen Dateien tragen; neue Hilfen dieses Slice im Paket `tests/integration` tragen ein eigenes Präfix (der Zweig dort legt dort keine neue Hilfe an, Stand `e3bc086c`). Die Summe beider (Fehlerform an der Aufrufstelle von `TestV2Funktionsimport`) belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration). **Stand beim Handoff** (Implementer): der Funktionsimport ist zuerst gemergt; dieser Zweig hat `main` aufgenommen (Merge `92f69edf`, Konflikt allein in der Historie der Spezifikation), `TestV2Funktionsimport` ruft `v2Fehlerobjekt` mit der Form von V2 und ist grün. Nach dem Merge ist `TopProducts` im Dokument ein Funktionsimport: der neue Fall `HEAD` auf einen Fehler in `TestV2Methoden` nimmt `BestProducts` (`6b97a3ef`). Die neue Hilfe heißt `v2GemeinsamesObjekt`.
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
 

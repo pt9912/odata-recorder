@@ -179,10 +179,12 @@ func TestFehlerformJeModus(t *testing.T) {
 	zaehle(t, "Modi × Belegungen", n, 4+3+3)
 }
 
-// TestFehlerformGleichzeitig hält G10 (SPEC-136 Nr. 8): eine Funktion, je Fall der Zuordnung und je Code vier Goroutinen hinter einer
-// Schranke; jede liefert dasselbe wie der Einzelaufruf. Ein geteilter Schreibzugriff ohne Sperre ist ein Befund von `make test-race`.
+// TestFehlerformGleichzeitig hält G10 (SPEC-136 Nr. 8): eine frische Funktion, je Fall der Zuordnung und je Code vier Goroutinen hinter
+// einer Schranke, als erste Aufrufe dieser Funktion; jede liefert dasselbe wie der Einzelaufruf an einer zweiten Funktion derselben
+// Dienste. Ein geteilter Schreibzugriff ohne Sperre ist ein Befund von `make test-race`.
 func TestFehlerformGleichzeitig(t *testing.T) {
-	f := formAuf(t, [2]string{"/v2/a", "2.0"}, [2]string{"/v4", "4.0"}, [2]string{"/a", "4.0"}, [2]string{"/a/b", "2.0"})
+	dienste := [][2]string{{"/v2/a", "2.0"}, {"/v4", "4.0"}, {"/a", "4.0"}, {"/a/b", "2.0"}}
+	f, einzelForm := formAuf(t, dienste...), formAuf(t, dienste...)
 	type aufruf struct {
 		pfad string
 		obj  model.Fehlerobjekt
@@ -201,7 +203,7 @@ func TestFehlerformGleichzeitig(t *testing.T) {
 	zaehle(t, "Aufrufe", len(aufrufe), 25+2*41)
 	einzeln := make([]formErgebnis, len(aufrufe))
 	for i, a := range aufrufe {
-		einzeln[i] = rufeForm(f, a.pfad, a.obj)
+		einzeln[i] = rufeForm(einzelForm, a.pfad, a.obj)
 	}
 	const je = 4
 	los := make(chan struct{})
