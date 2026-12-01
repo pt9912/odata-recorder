@@ -132,6 +132,8 @@ Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `
 
 Wanduhr (`time`, `real`; Load Average über 1 Minute vor und nach dem Lauf; Messender der Implementer): erster erzwungener Lauf 98,0 s (7,99 und 48,29; `MemAvailable` Minimum 13873476 kB), zweiter 89,5 s (41,80 und 54,02; Minimum 12996288 kB). Beide haben mindestens eine Lesung über der Kernzahl, sind nach `SPEC-102` *Zeitbudget* Nr. 3 ungültig und gehen nicht in die Reihe ein; sie belegen weder Gewinn noch Verlust und keine Einhaltung des Soll.
 
+**Fix-Runde** (Implementer, 2026-12-01; F-1 aus `2026-12-01-slice-gegenproben-ohne-export-review`): `SPEC-102` bindet die Grenze zwischen Messungen mit und ohne Export an die Messung am Stand `dd5fa2ad` statt an ein Datum, und *Zeitbudget* Nr. 6 verlangt je Eintrag ohne Export den Vermerk **ohne** Export des Images. Beide Stellen sind Wortlaut ohne Prüfer; eine Mutation dazu gibt es nicht. F-2 und F-3 gehören dem Planner.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
