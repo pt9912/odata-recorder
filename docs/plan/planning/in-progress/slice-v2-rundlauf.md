@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-12`, `LH-FA-14`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3, 4, 6 · `SPEC-171` Nr. 2, 4 · `SPEC-172` Nr. 3, 5, 6, 7 · `SPEC-173` Nr. 3, 7 · `SPEC-174` Nr. 1 bis 7 · `SPEC-175` Nr. 4 bis 7 · `SPEC-127` Nr. 2, 5, 8, 12, 14 · `SPEC-195` Nr. 2, 3, 7 · `SPEC-192` Nr. 3, 7 · `SPEC-198` Nr. 4 · `SPEC-168` Nr. 5 · `SPEC-125` Nr. 14 · `SPEC-118` Nr. 3, `SPEC-119`, `SPEC-045` und `SPEC-121` Nr. 13 (Typ eines Bodys, Ausgang der Aufnahme, Replay und Status der Session bei Atom, §6) · `SPEC-170` Nr. 7 · `SPEC-006` und `SPEC-136` Nr. 8 (Fehlerobjekt, §6 *Fehlerform*) · `SPEC-197` Nr. 3 · `SPEC-200` Nr. 1, 6 a, 6 d, 7 b (das Kapitel zu V2 und sein Beispiel mit Umgebung; Zeile *Stand* mit der Zahl der Beispiele) · `SPEC-128` Nr. 3 m (das Handbuch zählt nicht) · `LH-FA-17.a` (versionierter Adapter, keine Vermischung von V2 und V4) · `LH-FA-12.a` (Betriebsarten) · `ARC-005`, `ARC-012` · `architecture.md` §2.5 (Modus-Routing), §7 (Erweiterungspunkt OData V2).
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3, 4, 6 · `SPEC-171` Nr. 2, 4 · `SPEC-172` Nr. 3, 5, 6, 7 · `SPEC-173` Nr. 3, 7 · `SPEC-174` Nr. 1 bis 7 · `SPEC-175` Nr. 4 bis 7 · `SPEC-127` Nr. 2, 5, 8, 12, 14 · `SPEC-195` Nr. 2, 3, 7 · `SPEC-192` Nr. 3, 7 · `SPEC-198` Nr. 4 · `SPEC-168` Nr. 5 · `SPEC-125` Nr. 14 · `SPEC-118` Nr. 3, `SPEC-119`, `SPEC-045` und `SPEC-121` Nr. 13 (Typ eines Bodys, Ausgang der Aufnahme, Replay und Status der Session bei Atom, §6) · `SPEC-170` Nr. 7 · `SPEC-006` und `SPEC-136` Nr. 8 (Fehlerobjekt, §6 *Fehlerform*) · `SPEC-197` Nr. 3 · `SPEC-196` Nr. 1, 7 b, 8 (`ODR-E6001` an einem V2-Dienst, §6) · `SPEC-200` Nr. 1, 6 a, 6 d, 7 b (das Kapitel zu V2 und sein Beispiel mit Umgebung; Zeile *Stand* mit der Zahl der Beispiele) · `SPEC-128` Nr. 3 m (das Handbuch zählt nicht) · `LH-FA-17.a` (versionierter Adapter, keine Vermischung von V2 und V4) · `LH-FA-12.a` (Betriebsarten) · `ARC-005`, `ARC-012` · `architecture.md` §2.5 (Modus-Routing), §7 (Erweiterungspunkt OData V2).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tests/integration/v2_mehrere_test.go` | neu | ein Prozess mit einem V4- und einem V2-Dienst: Vergleich mit den Einzelläufen (B11) und gleichzeitige Anfragen (B18) |
 | `src/bootstrap/v2_ursache_test.go` | neu | Ursache und Ort des Fehlers und Rangfolge der Paare am Port des Mock im Root: der Haken `NeuerMock` umhüllt `mock.New` (B10); der Wächter um den Port ist der zweite Fake dieses Slice |
 | `docs/user/benutzerhandbuch.md`, `docs/user/beispiele/` | update, neu | das Kapitel zu V2 (B20) mit der Beispiel-Datei zu `hybrid` mit `2.0` (Sendung 5); Platz des Kapitels zwischen *Modus hybrid* und *Admin-Schnittstelle*, getrennt von der Einfügestelle von `slice-handbuch-telemetrie`; das Handbuch zählt nicht in die Größenmarke (`SPEC-128` Nr. 3 m) |
-| `harness/vertraege/SPEC-200-handbuch.md` | update, allein Zeile *Stand* | die Zahl der Beispiel-Dateien (heute sieben, mit diesem Slice acht; §6, *Kollisionen*); keine Änderung an einer Zusage |
+| `harness/vertraege/SPEC-200-handbuch.md` | update, allein Zeile *Stand*; **nicht ausgeführt** (§6, *Zeile Stand von `SPEC-200`*) | die Zahl der Beispiel-Dateien (heute sieben, mit diesem Slice acht; §6, *Kollisionen*); keine Änderung an einer Zusage |
 | `src/` außer `src/bootstrap/v2_ursache_test.go`, `Makefile`, `Dockerfile`, `harness/README.md`, `harness/mk/`, `tools/` | keine Änderung | kein Produktcode (`produktcode: 0`); die Gate-Kette (Nr. 7 der Übergangsregeln) berührt der Slice nicht: kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/` |
 
 Die Zuordnung der Zeilen zu den Dateien ist der Vorschlag des Planners nach den vier Pfaden des Blocks (§4); B17 ist die Suite des Bestands ohne Änderung, B19 prüft die Testdateien von Teil B und liegt bei dem Referenzdienst, B20 ist das Handbuch. Eine weitere neue Datei nennt der Implementer dem Planner vor dem Anlegen (§6, Ausgang *offen*), damit der Block sie führt.
@@ -155,6 +155,54 @@ Zählprüfung gegen die Quelle: 13 Austausche; gelesen 11 (Metadaten 1, Collecti
 | B20 | Das Handbuch führt V2 als Kapitel (Inhalt oben, Sendung 4): Ist-Zustand, ohne Kennung der Planung, die Aussagen belegt der Rundlauf; das gebundene Beispiel nach Sendung 5; die Kataloge bleiben grün | `make handbuch-check` und `make katalog-check`, Ausgabe `ok` (benannte Ausgabe) | Kapitel nennt `SPEC-175` (Befund der Menge von Kennungen); Aussage über Geplantes (Befund) | andere |
 
 Der Implementer trägt die Mutationen und Raten mit Zahl der Prozesse und Messendem in einen Absatz darunter ein (`AGENTS.md` §3.10); die Laufzeit des Rundlaufs steht dort gemessen, mit der Last des Hosts vor und nach jedem Lauf. Die Zeile B18 ist die nebenläufige: jede Wirkung wird in jedem Lauf rot, ein Datenrennen zählt der Detektor von `make test-race` je Prozess (`-test.count=1`).
+
+**Umsetzung (Implementer).** Die vier Pfade des Blocks tragen die Zeilen B01 bis B19; B17 ist die Suite des Bestands ohne Änderung. Abweichungen von der Tabelle, jede ohne Änderung einer Zusage:
+
+- B09: `HEAD` ohne Body ist über HTTP nicht beobachtbar (der Server schneidet bei `HEAD` jeden Body ab). Den Body fängt `TestV2KopfOhneBody` in `src/bootstrap/v2_ursache_test.go` am Port (4 Ressourcen); `TestV2Methoden` vergleicht Status und Header von `HEAD` und `GET`. *Der Body wird nicht gelesen* fängt `TestV2Methoden` mit `Expect: 100-continue`: ein Dienst, der liest, antwortet zuerst `100`.
+- B18: die Einzelantworten kommen von einem eigenen Prozess, die gleichzeitigen Anfragen treffen einen frischen Prozess, damit eine beim ersten Zugriff gefüllte Tabelle im gleichzeitigen Lauf entsteht; je Goroutine 10 Runden. Die Mutationen sitzen im Mock, nicht im Root: der Root wählt den Satz einmal beim Bau, dort gibt es keinen Zugriff je Anfrage.
+- Weitere Fänger für Aussagen des Kapitels (B20), die keine Zeile B01 bis B19 belegt: `TestV2FormatJSON` (Aufnahme mit `$format=json`), `TestV2AtomProtokoll` (Meldung mit `ODR-E2401`, im Root), `TestV2UnbekanntesSet` (Name, der kein Set ist), `TestV2WeitereFolgen` (weitere Ressourcen, Optionen und Pfade mit `ODR-E6006`; die Antworten mit `ODR-E6001` aus §6; `ODR-E6003` an einem Satz `partial`).
+
+**Zuordnung Kapitel → Fänger (B20).** Aufgabe und Betriebsarten: B01, B04, B16, `make handbuch-check` (Beispiel `hybrid-start-mit-version-2.txt`). Version einstellen: B11, B15. Aufzeichnen und Import: B01, B02, B16, `TestV2FormatJSON`, `TestV2AtomProtokoll`. Antworten: B04, B05, B06, B07, B11 (`ETag`), B14, `TestV2WeitereFolgen` (Abdeckung), B12, B13. Umfang: B06, B08, B09, `TestV2WeitereFolgen`, `TestV2UnbekanntesSet`. Fehlerantworten: B08, B11. Ohne eigenen Fänger bleibt der Satzteil, ein Funktionsimport antworte wie ein unbekanntes Set: gefangen ist der Name, der kein Set ist; der Referenzdienst führt keinen Funktionsimport (Zusatztabelle in §6).
+
+**Mutationen (Implementer, Container ohne Netz aus `odata-recorder:race`, 4 GiB, 4 CPU, Wegwerfkopie je Mutation; die Zahl nennt die Fehlerzeilen des roten Tests).**
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| B01 | `Root` des V2-Dienstes in `record.Dienste` verstellt | `TestV2Aufzeichnung` (Client `ODR-E5005`, alle Austausche) |
+| B01 | JSON mit `charset=utf-8` verworfen | `TestV2Aufzeichnung` (12) |
+| B01 | Redaktor reicht Atom byte-gleich durch | `TestV2Aufzeichnung` (E4) |
+| B02 | Import mit dem Satz `4.0` | `TestV2Import` (`ODR-E6004` im Aufbau) |
+| B02 | `capture_status` nicht geprüft | `TestV2Import` (`body` statt `capture`) |
+| B02 | `$inlinecount` gelesen | `TestV2Import` (3) |
+| B03 | V2-Leser meldet je Collection einen Folgelink | `TestV2Coverage` |
+| B03 | leeres Set `partial` | `TestV2Coverage` |
+| B04 | Kennzeichen `OData-Version: 4.0` | `TestV2Antwortarten` (4) |
+| B04 | `Content-Type` `application/json;odata.metadata=minimal` | `TestV2Antwortarten` (2: Collection, Entity) |
+| B04 | Body in der Form von V4 | `TestV2Antwortarten` (2: Collection, Entity) |
+| B05 | `Edm.Int64` als Zahl · `Edm.DateTime` ohne Hülle `Date` · `Weight` geschrieben | `TestV2Typen` (je 2) |
+| B06 | `$skip` ignoriert (1) · `__count` als Zahl (1) · `lt` und `le` vertauscht (2) · `not` ohne Wirkung (1) | `TestV2Abfragen` |
+| B07 | `results` fehlt (8) · `__count` zählt die Seite (2) · `null` statt `[]` (8) | `TestV2Leer` |
+| B08 | Mock mit dem Satz `4.0` (12) · `404` statt `501` (12) · `POST` löscht den Zustand (1) | `TestV2Kompat` |
+| B09 | `NurLesend` falsch (26) · Body gelesen (24, `100`) | `TestV2Methoden` |
+| B09 | `HEAD` mit Body: Collection, Entity, Anzahl (3) · `$metadata` (1) | `TestV2KopfOhneBody` |
+| B10 | `option` und `filter` vertauscht (5) · `methode` hinter dem Lesen des Workspace (1) · Kompatibilitätsfehler vor `ODR-E6005` (1) | `TestV2Ursache` |
+| B11 | ein Satz für beide Dienste, der letzte gewinnt (nur die Seite V4 ändert sich) · `ETAG_ENABLED` für V2 (1) · ein Metadaten-Modell je Prozess (4) | `TestV2NebenV4` |
+| B12 | `MaxDataServiceVersion: 1.0` ändert die Form (8) · `DataServiceVersion` der Anfrage in der Antwort (16) · `MinDataServiceVersion` wirkt (20) · `OData-Version` wirkt (20) | `TestV2Kopfzeilen` |
+| B13 | Atom-Typ bei `Accept: application/atom+xml` (3) | `TestV2Accept` |
+| B14 | Guid groß (`422`) · Zeitpunkt ohne `Z` (`422`) · Suffix `L` nicht gelesen · Suffix `m` nicht gelesen | `TestV2SchluesselLiteral` |
+| B15 | Fehler des Metadaten-Lesers ignoriert (beide Richtungen) · Importer nimmt den Leser der Konfig (Richtung V4 unter `2.0`) | `TestV2Kreuzdokument` |
+| B16 | `Root` des V2-Dienstes in `replay.Dienste` verstellt (13) · Atom durchgereicht (E4) | `TestV2Replay` |
+| B17 | Satz `2.0` für jeden Dienst | `TestM3` |
+| B18 | Satz im Feld des Mock statt je Anfrage | `TestV2Gleichzeitig` (Raten unten) |
+| B18 | Tabelle der Sätze beim ersten Zugriff gefüllt, ohne Sperre | `TestV2Gleichzeitig` unter `-race` (Raten unten) |
+| B19 | Import von `jsoncodecv2` in `v2_rundlauf_test.go` | `TestV2OrakelOhneCode` |
+| B20 | Kapitel nennt eine Kennung der Spezifikation · Aussage über Geplantes · Meldung des Beispiels im Binary geändert | `make handbuch-check` |
+| B20 | `$format` gilt nicht als ungefiltert | `TestV2FormatJSON` |
+| B20 | Name, der kein Set ist, ist `ODR-E6001` · `$filter` an der Entity ist `ODR-E6006` · Meldung der Aufnahme mit anderem Code | `TestV2UnbekanntesSet` · `TestV2WeitereFolgen` · `TestV2AtomProtokoll` |
+
+**Raten B18** (Messender: Implementer; je 20 Prozesse mit `-test.count=1`, 4 CPU; Last des Hosts, `/proc/loadavg` erster Wert, je Lauf des Containers vor und nach 4,3 bis 6,4): ohne Mutation 0 von 20 rot, ohne und mit Detektor. *Satz im Feld:* ohne Detektor 20 von 20 rot, mit Detektor 20 von 20 rot (je 20 mit gemeldetem Datenrennen). *Tabelle beim ersten Zugriff:* ohne Detektor 0 von 20 rot (kein Wirkungs-Fänger, reines Datenrennen), mit Detektor 20 von 20 rot.
+
+**Laufzeit des Rundlaufs** (Messender: Implementer; die Tests `TestV2…` aus vorher gebauten Test-Binaries ohne Detektor, ein Container mit 4 CPU und 4 GiB; Summe der Testzeiten, nicht die Zeit von `make test`): Lauf 1: 20 Tests in `tests/integration` 10,03 s, 3 in `src/bootstrap` 0,75 s (Last des Hosts vorher 4,23, nachher 4,43); Lauf 2: 10,12 s und 0,76 s (4,43 und 4,44); Lauf 3: 9,92 s und 0,73 s (4,44 und 4,67).
 
 **Betriebsregeln** (gelten für jede Rolle dieses Slice):
 
@@ -237,6 +285,10 @@ dasteht.
 - Marke und Block sind gesetzt (§4); eine weitere Datei nennt der Implementer dem Planner vor dem Anlegen — **Ausgang:** offen; Adresse: Planner.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster steht vor dem ersten Code-Commit; jede Zelle nennt ihren Ort in der Spezifikation oder „gilt nicht“ mit Grund, und eine Zelle ohne Ort geht an den Architect — **Ausgang:** entschieden (Architect, 2026-11-22): alle Zellen gefüllt; offen ist allein, ob der Implementer eine ungenannte Randform findet (Rückgabe an den Architect).
 - Der Funktionsimport eines V2-Dienstes im Mock ist ein unbekanntes Set statt `ODR-E6006` (`SPEC-174` Nr. 7) — **Ausgang:** akzeptiertes Negativ, siehe Zusatztabelle unten: Grund: der Referenzdienst führt keinen Funktionsimport; Folge: der Client sieht den Fehler eines unbekannten Sets; Maß: 1 von 6 Ursachenklassen des Rasters.
+- **`ODR-E6001` statt `ODR-E6006` an einem V2-Dienst** (Implementer, am Mock gemessen; Fänger `TestV2WeitereFolgen`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines Typs außerhalb (hier `Edm.Double`, `SPEC-170` Nr. 3 *Typen außerhalb*); `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Das folgt `SPEC-196` Nr. 1, 7 b und 8 (der Mock verzweigt nicht nach der Version); dagegen sagen `LH-RB-01.a` (alles außerhalb ist für einen V2-Service `ODR-E6006`), der Kopf von `SPEC-174` und die Zeile *Ziel* in §1 (eine nicht unterstützte Eigenschaft ergibt `ODR-E6006`); `SPEC-174` Nr. 2 und 3 nennen keine Ursache und keinen Erzeuger dafür. Keine Zeile B01 bis B20 ist betroffen, kein Code ist geändert; das Handbuch nennt das gelieferte Verhalten — **Ausgang:** offen; Adresse: Architect. Entscheidet er `ODR-E6006`, ändert der Slice, der es liefert, `TestV2WeitereFolgen` und den Absatz *Umfang im Modus mock* des Handbuchs.
+- **`__metadata.uri` bei Schlüsseln vom Typ `Edm.Guid` und `Edm.DateTime`** (Implementer, an der Scratch-Kopie gemessen, kein Fänger im Repo): der Mock schreibt die Literalform ohne Präfix (`KGuid(0a1b…)`, `KDateTime(2020-01-02T03%3A04%3A05Z)`, `SPEC-172` Nr. 5 und 6 a), und ein `GET` auf diese Adresse antwortet `400` mit `ODR-E6005`, weil `SPEC-173` Nr. 3 `guid'…'` und `datetime'…'` verlangt; für `Edm.String` und `Edm.Int64` ist die Adresse lesbar. `SPEC-172` führt die Gleichheit unter *Ungeprüft*. Folge: ein Client, der der Adresse folgt, findet die Entity nicht. Das Handbuch sagt über das Folgen der Adresse nichts und nennt die Form mit Präfix — **Ausgang:** offen; Adresse: Architect (Vertrag), danach Planner (eigener Slice, falls Produktfehler; dieser Slice ändert keinen Produktcode).
+- **Fixture über die Zeile E1 hinaus:** `Product` führt zusätzlich `Stock` (`Edm.Int32`, nullbar). Grund: B05 verlangt je Typ Wert und `null`, und der einzige `Edm.Int32` der Zeile E1 ist der Schlüssel `Id`, der nie `null` ist — **Ausgang:** offen; Adresse: Planner (Wortlaut der Zeile E1).
+- **Zeile *Stand* von `SPEC-200`** (acht statt sieben Beispiel-Dateien): der Berechtigungs-Klassifikator hat den `Edit` an `harness/vertraege/SPEC-200-handbuch.md` abgelehnt; die Datei ist unverändert, die Beispiel-Datei liegt, `make handbuch-check` ist grün — **Ausgang:** offen; Adresse: der Integrationsschritt (§6, *Kollisionen*) bzw. der Auftraggeber.
 
 **Raster *Operation × Argumentart* (Teil B).** Der Dienst `Mock` an einem V2-Dienst; jede Zelle nennt ihren Ort oder „gilt nicht“ mit Grund.
 
