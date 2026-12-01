@@ -56,7 +56,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Aufzeichnen im Modus `record` als Änderung: die Aufzeichnung ist von der Version unabhängig (`welle-odata-v2` §1); B01 belegt das, kein Teil des Record-Pfads ändert sich.
 - V2-Mutationen und der Modus `hybrid` für einen V2-Dienst — `welle-odata-v2` §6 bzw. `welle-hybrid`; die Mutationen sind außerhalb des Umfangs und ergeben `ODR-E6006` mit der Ursache `methode` (B09), `hybrid` mit `2.0` verhindert den Start (A07, Teil A; das gebundene Beispiel dazu ist Sendung 5).
 - Änderungen am V4-Pfad (Mock, Replay, Record) über die Ports hinaus, hinter denen der Adapter steht — `welle-odata-v2` §6; B11 und B17 belegen, dass er sich nicht ändert.
-- Der Nachzug der schmaleren Fänger der V2-Slices — [slice-v2-faenger](../next/slice-v2-faenger.md) nimmt ihn an (§1 dort); der Rundlauf prüft die Klassen am Binary (B06, B14), er schließt die Prüfgrenzen der Fänger der Leser nicht.
+- Der Nachzug der schmaleren Fänger der V2-Slices — [slice-v2-faenger](../in-progress/slice-v2-faenger.md) nimmt ihn an (§1 dort); der Rundlauf prüft die Klassen am Binary (B06, B14), er schließt die Prüfgrenzen der Fänger der Leser nicht.
 - Eine Änderung am Beispiel-Format oder am Lauf von `SPEC-200` (Ablauf, Signal, Anfragen, Maske) — `slice-handbuch-telemetrie` und [slice-handbuch-telemetrie-anfragen](../open/slice-handbuch-telemetrie-anfragen.md); die Umgebung ist mit [slice-handbuch-mock](../done/slice-handbuch-mock.md) geliefert. Dieser Slice ändert allein die Zahl der Beispiele in der Zeile *Stand* und berührt die Gate-Kette nicht (§3).
 - Vollständige Kompatibilität zu herstellerspezifischen (SAP-)Erweiterungen — Out-of-Scope von `LH-FA-17`.
 
