@@ -18,7 +18,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
-**Verantwortlich:** — (bis zur Priorisierung).
+**Verantwortlich:** pt9912 (Zweig slice-v2-funktionsimport).
 
 **Autor:** pt9912 (Planner; Schnitt nach der Entscheidung zu Nr. 51 der [offenen Entscheidungen](../offene-entscheidungen.md)). **Datum:** 2026-12-01.
 
@@ -112,6 +112,8 @@ Aussagen-Berührung steht hier gar nicht.
 - `docs/user/benutzerhandbuch.md` (im Zweig): der Satz zu den Antworten mit anderem Code;
 - unter `harness/vertraege/` und `tests/e2e/`: kein Treffer zum Funktionsimport.
 
+**Neu gesucht beim Start** (Planner, 2026-12-01, `main` `8be23490`, nach denselben Termen und nach `ValidierungsBericht`; gelesen, nicht ausgeführt): zum Funktionsimport dieselben Stellen wie oben. Den Bericht lesen außerhalb des Blocks `src/hexagon/services/baselineimport/` (`importer.go` übernimmt allein `Funde`, das neue Feld ändert den Bericht des Imports nicht) und der Vertragstest unter `src/hexagon/ports/outbound/outboundtest/` (`metadata_codec_vertrag.go`); ob einer seiner Fälle das neue Feld sieht, zeigt `make test` beim Implementer. Die übrigen Treffer zu `ODR-E6008` betreffen Sets und Entities ohne Funktionsimport.
+
 **Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01).
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
@@ -132,13 +134,13 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`). **Eingetreten** (2026-12-01, Merge `7a5dc585`). Worktree `/Development/odata-recorder-wt-v2fi`, Zweig `slice-v2-funktionsimport`.
 
-**Reihenfolge:** nach [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md), vor [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md). Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 und `spec/spezifikation.md`, und dieser Slice und das Fehlerobjekt beide `src/hexagon/services/mock/`; nicht zwei zugleich in getrennten Zweigen. Der Code beginnt, wenn der Vorgänger in `done/` und gemergt ist; die Arbeit des Architect darf davor laufen. Der Fix der Adresse geht vor, weil sein Vertrag entschieden ist; dieser folgt vor dem Fehlerobjekt, weil er ein nicht erfülltes Kriterium schließt und das Fehlerobjekt seinen Fall dann in seiner Menge hat. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
+**Reihenfolge:** neben [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md), vor [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md). Geändert gegenüber „nach dem Fix der Adresse“ (Planner, 2026-12-01, Drift-Log der [Roadmap](../in-progress/roadmap.md)). Grund, geprüft an `git diff main...slice-v2-adresse-schluessel` (Stand `730921af`, Produktcode committet, im Review): der Produktcode ist disjunkt (dort allein `src/adapters/driven/odata/jsoncodecv2/`, hier `model/metadaten.go`, `csdlv2/` und `services/mock/`), und die gemeinsamen Dateien ändern beide an verschiedenen Stellen: `tests/integration/v2_rundlauf_test.go` (dort der Test zur Adresse, hier der zum unbekannten Set und ein neuer Fall), das Kapitel zu V2 (dort der Absatz zu `__metadata.uri`, hier der Satz zu den Antworten mit anderem Code), `spec/spezifikation.md` (dort `SPEC-172`, hier `SPEC-171`, `SPEC-174`, `LH-RB-01.a`; beide können eine Zeile in der Änderungs-Tabelle anlegen, beim Merge bleiben beide). Wer zuerst gemergt ist, gilt; der andere nimmt `main` vor dem Handoff auf und fährt `make gates` neu (Übergangsregeln Nr. 5). Das Fehlerobjekt läuft zu keinem der beiden parallel: dieser Slice geht ihm voran, weil er ein nicht erfülltes Kriterium schließt und das Fehlerobjekt seinen Fall dann in seiner Menge hat.
 
-**Weitere gemeinsame Dateien** (der Planner prüft beim Start): `src/hexagon/services/mock/` mit [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) und [slice-batch-changesets](../open/slice-batch-changesets.md).
+**Weitere gemeinsame Dateien** (beim Start geprüft, 2026-12-01): [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) und [slice-batch-changesets](../open/slice-batch-changesets.md) (`src/hexagon/services/mock/`) liegen in `open/`. [slice-redaction-http10](slice-redaction-http10.md) (`git diff main...slice-redaction-http10`, im Review) hat keine Quell- oder Testdatei mit dem Block gemeinsam; Handbuch und Spezifikation ändern beide.
 
-**Vor dem ersten Code-Commit:** Weg der Namen, Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
+**Vor dem ersten Code-Commit:** Weg der Namen, Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); `basis`, `schaetzung` und `marke` stehen im Block (Planner, 2026-12-01).
 
 **Größenmarke** (Teil des Architect):
 
@@ -157,7 +159,12 @@ pfad: tests/integration/v2_referenzdienst_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 produktcode: 50
 fakes: 0
+basis: 8be23490
+schaetzung: 850
+marke: 1200
 ```
+
+Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 10 Zeilen `andere`, keine `nebenläufig`, `produktcode` 50, `fakes` 0 ergeben *S* = 850 und *M* = 1200; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 8be23490..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Nimmt der Zweig `main` mit dem Fix der Adresse auf, zählt die Messung dessen Zeilen in `v2_rundlauf_test.go` mit (Stand `730921af`: 27; `SPEC-128` Nr. 4 g); die Notiz zur Messung nennt sie getrennt. Kein Teil ist für einen Schnitt beim Handoff benannt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -187,6 +194,7 @@ dasteht.
 - **`upsert` ist ein Funktionsimport:** die Abweisung darf die Ausführung von `POST` auf `upsert` nicht vorwegnehmen; die Sendungen stehen in [slice-v2-upsert](../open/slice-v2-upsert.md) und [slice-v2-mutationen](../open/slice-v2-mutationen.md) (jeweils §1 und DoD) — **Ausgang:** offen.
 - **Referenzdienst und Rundlauf ziehen mit:** ein Funktionsimport im `$metadata` ändert die Bytes des Dokuments und den Bericht des Imports, die der Rundlauf prüft (`BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit`) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die den Funktionsimport als unbekanntes Set oder als Ausnahme führt, zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` bleibt als Zeitdokument stehen — **Ausgang:** offen.
+- **Parallel zum Fix der Adresse** (§4, *Reihenfolge*): dessen Review kann dort weitere Änderungen auslösen, auch an den gemeinsamen Dateien; im Paket `tests/integration` tragen die Hilfen dort das Präfix `adr`, bei [slice-redaction-http10](slice-redaction-http10.md) `proto`, die Hilfen dieses Slice ein anderes. `TestV2AdresseFolgt` des anderen Zweigs liest den Referenzdienst V2, den dieser Slice um einen Funktionsimport ergänzt; die Summe beider belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
 
@@ -235,7 +243,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register bei der Anlage gesichtet (2026-12-01; Zähler: die Dateien unter `evidence/`; der Planner sichtet beim Start neu). Einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, verkörpert) und `BEO-REPO/universalaussage-im-vertrag-ungeprueft` (20×, verkörpert) für „in jeder Form der Ressource“; `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (69×, verkörpert) für *Stand*, Ausnahme und Handbuch; `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen); `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5×, verkörpert) für die Leser in §3; `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×, verkörpert) für die Erwartungen am Binary. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Start gesichtet (2026-12-01, `main` `8be23490`; Zähler: die Dateien unter `evidence/`). Einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (102×, verkörpert) und `BEO-REPO/universalaussage-im-vertrag-ungeprueft` (20×, verkörpert) für „in jeder Form der Ressource“; `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (88×, verkörpert) für die Mengen in Z1, Z2 und Z5; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7×) für die Messung in §4; `BEO-REPO/betriebsregel-fuer-repo-dateien-verletzt` (25×, verkörpert) für die Betriebsregel; `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (71×, verkörpert) für *Stand*, Ausnahme und Handbuch; `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×, offen); `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5×, verkörpert) für die Leser in §3; `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×, verkörpert) für die Erwartungen am Binary. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
