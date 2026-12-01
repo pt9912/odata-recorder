@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Verdrahten des Lesers der Client-Bodies, der Satz `2.0` liest nicht mehr nur, Handbuch. Die Pflichten, die der Vertrag des Lesers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
-**Übernimmt** (Geber [`slice-v2-funktionsimport`](../in-progress/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): liest der Satz `2.0` nicht mehr nur, erreichen `POST`, `MERGE`, `PUT` und `DELETE` auf den Namen eines Funktionsimports die Suche des Sets (`SPEC-192` Nr. 4). Er ergibt den Kompatibilitätsfehler wie beim Lesen nach `SPEC-174`, nicht `ODR-E6008`, ohne Änderung (`LH-FA-17` Negative). Das gilt auch für `upsert`, bis [`slice-v2-upsert`](slice-v2-upsert.md) ihn ausführt.
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): liest der Satz `2.0` nicht mehr nur, erreichen `POST`, `MERGE`, `PUT` und `DELETE` auf den Namen eines Funktionsimports die Suche des Sets (`SPEC-192` Nr. 4). Er ergibt den Kompatibilitätsfehler wie beim Lesen nach `SPEC-174`, nicht `ODR-E6008`, ohne Änderung (`LH-FA-17` Negative). Das gilt auch für `upsert`, bis [`slice-v2-upsert`](slice-v2-upsert.md) ihn ausführt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,7 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Mock führt die vier Operationen mit den Antworten nach S4 aus: `MERGE` ändert allein die genannten Properties, `PUT` ersetzt nach `SPEC-193` Nr. 3, nach `DELETE` ist die Entity nicht gefunden; jede gescheiterte Operation lässt Zustand und Revision unverändert (`LH-FA-07`); eine der vier Operationen auf den Namen eines Funktionsimports ergibt den Kompatibilitätsfehler, je Operation mit Fänger (Sendung aus [`slice-v2-funktionsimport`](../in-progress/slice-v2-funktionsimport.md), `LH-FA-17`).
+- [ ] Der Mock führt die vier Operationen mit den Antworten nach S4 aus: `MERGE` ändert allein die genannten Properties, `PUT` ersetzt nach `SPEC-193` Nr. 3, nach `DELETE` ist die Entity nicht gefunden; jede gescheiterte Operation lässt Zustand und Revision unverändert (`LH-FA-07`); eine der vier Operationen auf den Namen eines Funktionsimports ergibt den Kompatibilitätsfehler, je Operation mit Fänger (Sendung aus [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `LH-FA-17`).
 - [ ] Rundlauf V2 am Binary: Import, Workspace, schreiben, zurücklesen, Reset; ein Dienst der Version `4.0` verhält sich wie vorher (`LH-FA-17.a`).
 - [ ] Kapitel zu V2 im Handbuch und Kataloge: Operationen, Statuscodes, was der Mock nicht prüft, Teiländerung an einer unvollständigen Entity (`ODR-E6003`), geschriebene Kennwörter liegen unverändert im Entity-State und in Snapshots.
 - [ ] `make gates` grün.

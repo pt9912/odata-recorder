@@ -148,6 +148,8 @@ type dokument struct {
 	// Zahl der Bindings, die das Auflösen der AssociationSet gezählt hat.
 	navs      map[*rawAssoc][]*member
 	bindungen int
+	// funktionsimporte sind die nichtleeren Namen der FunctionImport des Containers (Nr. 9).
+	funktionsimporte []string
 }
 
 func neuesDokument() dokument {

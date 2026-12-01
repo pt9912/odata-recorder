@@ -59,13 +59,13 @@ func (m *Mocker) frage(ctx context.Context, a inbound.Anfrage, d Dienst, w model
 // lese beantwortet Collection, Entity und Anzahl (SPEC-196, SPEC-197, SPEC-198): das Modell, das Entity-Set, dann der
 // Ablauf der Art. Das Modell lebt nur für den Aufruf. Der Name des Sets aus dem Modell, nicht der des Requests, ist das Attribut des Spans.
 func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.Workspace, s model.Service, u model.ODataURL, span support.Span) (inbound.Antwort, error) {
-	modell, err := m.ladeModell(ctx, d, s)
+	modell, bericht, err := m.ladeModell(ctx, d, s)
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
 	set, ok := modell.EntitySet(u.Ressource.EntitySet)
 	if !ok {
-		return inbound.Antwort{}, mitCode(model.CodeE6008, nil)
+		return inbound.Antwort{}, mitCode(ohneSet(bericht, u.Ressource.EntitySet), nil)
 	}
 	span.Set(support.Str(attrEntitySet, set.Name))
 	typ, ok := modell.EntityType(set.EntityType)
@@ -82,18 +82,28 @@ func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.
 	return m.entity(ctx, l)
 }
 
-// ladeModell öffnet den Blob, liest das Modell und schließt den Strom genau einmal (SPEC-196 Nr. 2).
-func (m *Mocker) ladeModell(ctx context.Context, d Dienst, s model.Service) (model.ServiceModel, error) {
+// ohneSet ist der Code eines Namens, den das Modell nicht als Entity-Set führt: der eines Funktionsimports, bytegleich, ist
+// nicht unterstützt, jeder andere nicht vorhanden (SPEC-174 Nr. 7).
+func ohneSet(bericht model.ValidierungsBericht, name string) model.Code {
+	if slices.Contains(bericht.Funktionsimporte, name) {
+		return model.CodeE6001
+	}
+	return model.CodeE6008
+}
+
+// ladeModell öffnet den Blob, liest Modell und Bericht und schließt den Strom genau einmal (SPEC-196 Nr. 2).
+func (m *Mocker) ladeModell(ctx context.Context, d Dienst, s model.Service) (model.ServiceModel, model.ValidierungsBericht, error) {
+	var leer model.ServiceModel
 	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
 	if err != nil {
-		return model.ServiceModel{}, abbilden(err, outbound.GegenstandSonstiges)
+		return leer, model.ValidierungsBericht{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	modell, _, err := d.Codecs.Metadaten.ParseMetadata(ctx, strom, m.k.MaxBytes)
+	modell, bericht, err := d.Codecs.Metadaten.ParseMetadata(ctx, strom, m.k.MaxBytes)
 	_ = strom.Close()
 	if err != nil {
-		return model.ServiceModel{}, abbilden(err, outbound.GegenstandSonstiges)
+		return leer, model.ValidierungsBericht{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	return modell, nil
+	return modell, bericht, nil
 }
 
 // kontextFehler sagt, ob err einen Kontextfehler enthält (SPEC-109 Nr. 6).
