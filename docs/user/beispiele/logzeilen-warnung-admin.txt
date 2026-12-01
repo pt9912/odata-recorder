@@ -1,0 +1,9 @@
+$ docker run --rm -e MODE=mock -e ADMIN_LISTEN=0.0.0.0:8081 -e ADMIN_ALLOW_PLAINTEXT=true odata-recorder:build /out/odata-recorder start
+--- Ablauf
+signal SIGTERM
+--- Standardausgabe
+--- Fehlerausgabe
+time=<ZEIT> level=WARN msg="start: Admin-Listener ohne TLS erreichbar" ereignis=admin_klartext
+time=<ZEIT> level=INFO msg="start: bereit" mode=mock listen=127.0.0.1:8080
+--- Ausgangswert
+0
