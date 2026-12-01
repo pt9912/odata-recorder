@@ -1204,8 +1204,9 @@ func TestV2UnbekanntesSet(t *testing.T) {
 }
 
 // TestV2Funktionsimport: GET und HEAD auf den Funktionsimport `TopProducts` des Referenzdienstes sind in jeder Form der
-// Ressource und mit eigenem Parameter und `$top` 501 ODR-E6001; `TopProducts()` ist ODR-E6006, ein Name in anderer
-// Schreibweise ODR-E6008, und der Zustand des Workspace bleibt (SPEC-174 Nr. 7).
+// Ressource und mit eigenem Parameter und `$top` 501 ODR-E6001; `TopProducts()` und ein Literal außerhalb des Umfangs sind
+// ODR-E6006, eine nicht lesbare Schlüsselform ODR-E6005, ein Name in anderer Schreibweise ODR-E6008, und der Zustand des
+// Workspace bleibt (SPEC-174 Nr. 4, 7).
 func TestV2Funktionsimport(t *testing.T) {
 	w := v2Aufbau(t)
 	vorher := w.ausgang()
@@ -1228,8 +1229,10 @@ func TestV2Funktionsimport(t *testing.T) {
 	}
 	v2Zaehle(t, "Formen × Querys", n, 3*3)
 	pruefe("/odata/TopProducts()", 501, "ODR-E6006")
+	pruefe("/odata/TopProducts(1.5f)", 501, "ODR-E6006")
+	pruefe("/odata/TopProducts(abc)", 400, "ODR-E6005")
 	pruefe("/odata/topproducts", 404, "ODR-E6008")
-	v2Zaehle(t, "Pfade", n, 3*3+2)
+	v2Zaehle(t, "Pfade", n, 3*3+4)
 	if err := h.Herunterfahren(context.Background()); err != nil {
 		t.Fatalf("Herunterfahren: %v", err)
 	}

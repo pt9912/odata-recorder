@@ -2,6 +2,8 @@ package csdlv2_test
 
 import (
 	"context"
+	"errors"
+	"io"
 	"reflect"
 	"slices"
 	"strings"
@@ -130,6 +132,104 @@ func TestFunktionsimportNichtGefuehrt(t *testing.T) {
 	}
 	if _, b := fiLies(t, "ohne Element", fiDokument(fiEdm2008, fiStellen{})); len(b.Funktionsimporte) != 0 {
 		t.Errorf("ohne Element: Funktionsimporte %q", b.Funktionsimporte)
+	}
+}
+
+// fiQuelle liefert je Read höchstens einen Teil; mit dem letzten Teil kommt ende. nach läuft nach jedem ausgelieferten
+// Teil mit der Zahl der verbleibenden Teile.
+type fiQuelle struct {
+	teile []string
+	ende  error
+	nach  func(rest int)
+}
+
+func (q *fiQuelle) Read(p []byte) (int, error) {
+	if len(q.teile) == 0 {
+		return 0, q.ende
+	}
+	n := copy(p, q.teile[0])
+	if q.teile[0] = q.teile[0][n:]; q.teile[0] != "" {
+		return n, nil
+	}
+	q.teile = q.teile[1:]
+	if q.nach != nil {
+		q.nach(len(q.teile))
+	}
+	if len(q.teile) == 0 {
+		return n, q.ende
+	}
+	return n, nil
+}
+
+// TestFunktionsimportBeiFehler hält „bei jedem Fehler sind Modell und Bericht Nullwerte“ (SPEC-125, SPEC-171 Nr. 9) für
+// jedes Feld des Berichts, in Dokumenten mit Funktionsimport und Fund: Fehler beim Lesen dahinter, ein Kontextende nach dem
+// letzten Read und Fehler des Auflösens.
+func TestFunktionsimportBeiFehler(t *testing.T) {
+	const zeuge = `<FunctionImport Name="Zeuge"/>`
+	dok := func(schema, container string) string {
+		return fiDokument(fiEdm2008, fiStellen{schema: schema, container: zeuge + container})
+	}
+	gut := dok("", "")
+	if _, b := fiLies(t, "ohne Fehler", gut); len(b.Funde) != 1 || !slices.Equal(b.Funktionsimporte, []string{"Zeuge"}) {
+		t.Fatalf("Aufbau: %+v", b)
+	}
+	schnitt := strings.Index(gut, zeuge) + len(zeuge)
+	errQuelle := errors.New("Quelle")
+	tief := strings.Repeat("<Documentation>", 70) + strings.Repeat("</Documentation>", 70)
+	schluessel := `<Key><PropertyRef Name="Id"/></Key>`
+	spaeter := `</Schema><Schema Namespace="Z" xmlns="http://schemas.microsoft.com/ado/2009/11/edm"/>`
+
+	faelle := []struct {
+		name    string
+		doc     string
+		ursache model.MetadatenUrsache
+	}{
+		{"Lesen: Syntax", dok("", `</Falsch>`), model.UrsacheSyntax},
+		{"Lesen: Struktur", dok("", `<EntitySet Name="Dinge" EntityType="Ns.Ding"/>`), model.UrsacheStruktur},
+		{"Lesen: Tiefe", dok("", tief), model.UrsacheTiefe},
+		{"Lesen: Version", strings.Replace(gut, `</Schema>`, spaeter, 1), model.UrsacheVersion},
+		{"Auflösen: Basistyp", dok(`<EntityType Name="Q" BaseType="Ns.Fehlt"/>`, ""), model.UrsacheNichtAufloesbar},
+		{"Auflösen: Vererbung", dok(`<EntityType Name="Q" BaseType="Ns.Ding"><Property Name="Id" Type="Edm.Int32"/></EntityType>`, ""), model.UrsacheStruktur},
+		{"Auflösen: Property-Typ", dok(`<EntityType Name="Q">`+schluessel+`<Property Name="Id" Type="Ns.Fehlt"/></EntityType>`, ""), model.UrsacheNichtAufloesbar},
+		{"Auflösen: Entity-Set", dok("", `<EntitySet Name="Q" EntityType="Ns.Fehlt"/>`), model.UrsacheNichtAufloesbar},
+		{"Auflösen: Schlüsseltyp", dok(`<EntityType Name="Q">`+schluessel+`<Property Name="Id" Type="Edm.Double"/></EntityType>`, ""), model.UrsacheSchluesseltyp},
+		{"Auflösen: ohne Schlüssel", dok(`<EntityType Name="Q"/>`, ""), model.UrsacheOhneSchluessel},
+	}
+	n := 0
+	pruefe := func(name string, ctx context.Context, src io.Reader, grenze int64, passt func(error) bool) {
+		n++
+		m, b, err := csdlv2.New().ParseMetadata(ctx, src, grenze)
+		if !passt(err) {
+			t.Errorf("%s: Fehler %v", name, err)
+		}
+		if !reflect.ValueOf(m).IsZero() || !reflect.ValueOf(b).IsZero() {
+			t.Errorf("%s: Bericht %+v, erwartet Nullwerte", name, b)
+		}
+	}
+	ursache := func(u model.MetadatenUrsache) func(error) bool {
+		return func(err error) bool {
+			var mf *model.MetadatenFehler
+			return errors.As(err, &mf) && mf.Ursache == u
+		}
+	}
+	ist := func(ziel error) func(error) bool { return func(err error) bool { return errors.Is(err, ziel) } }
+	for _, f := range faelle {
+		pruefe(f.name, context.Background(), strings.NewReader(f.doc), 1<<20, ursache(f.ursache))
+	}
+	pruefe("Lesen: zu groß", context.Background(), strings.NewReader(gut), int64(len(gut)-1), ursache(model.UrsacheZuGross))
+	pruefe("Lesen: Quelle", context.Background(), &fiQuelle{teile: []string{gut[:schnitt]}, ende: errQuelle}, 1<<20, ist(errQuelle))
+	for name, bei := range map[string]int{"Kontextende beim Lesen": 1, "Kontextende im letzten Read": 0} {
+		ctx, ende := context.WithCancel(context.Background())
+		q := &fiQuelle{teile: []string{gut[:schnitt], gut[schnitt:]}, ende: io.EOF, nach: func(rest int) {
+			if rest == bei {
+				ende()
+			}
+		}}
+		pruefe(name, ctx, q, 1<<20, ist(context.Canceled))
+		ende()
+	}
+	if n != 14 {
+		t.Errorf("%d Fälle, erwartet 14", n)
 	}
 }
 

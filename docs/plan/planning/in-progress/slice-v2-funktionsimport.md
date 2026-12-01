@@ -100,6 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/csdlv2/` (`elemente.go`, `dokument.go`, `aufloesen.go`) | update | Namen sammeln, Fund `konstrukt` bleibt (`LH-FA-17`) |
 | `src/hexagon/services/mock/lesen.go`, `schreiben.go` | update | `ladeModell` gibt den Bericht weiter (in `schreiben.go` verworfen); ein Funktionsimport ergibt `ODR-E6001` statt `ODR-E6008`, ohne Verzweigung nach der Version (`SPEC-175` Nr. 3) |
 | `csdlv2/funktionsimport_test.go`, `csdl/funktionsimport_test.go`, `services/mock/funktionsimport_test.go`, `services/mock/fakes_test.go` | neu / update | Zeilen Z1 bis Z8; der Fake des Metadatenlesers trägt den Bericht |
+| `src/hexagon/ports/outbound/outboundtest/metadata_codec_vertrag.go` | update | die Vertragshilfe prüft bei jedem Fehler jedes Feld des Berichts, nicht allein `Funde` (Review F-1) |
 | `tests/integration/v2_referenzdienst_test.go`, `v2_rundlauf_test.go` | update | Funktionsimport im `$metadata` des Referenzdienstes, Fall am Binary |
 | `docs/user/benutzerhandbuch.md` | update | Satz zum Funktionsimport; zählt nicht in die Größenmarke (`SPEC-128` Nr. 3 m) |
 
@@ -127,6 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Z7 | Ein Entity-Set gleichen Namens geht vor | ebenda | Funktionsimport wird zuerst geprüft | andere |
 | Z8 | Rang wie beim unbekannten Set: Fehler der URL, der Methode, des Workspace und der Metadaten gehen vor; ein leeres Feld (Version `4.0`) lässt `ODR-E6008` | ebenda | die Prüfung rückt vor das Laden des Modells | andere |
 | Z9 | Am Binary: der Referenzdienst V2 führt einen Funktionsimport mit `m:HttpMethod`; `GET` und `HEAD` in den Formen von Z5 sind `501` `ODR-E6001`, `/Name()` ist `501` `ODR-E6006`, ein unbekannter Name `404` `ODR-E6008`, der Zustand bleibt | `tests/integration/v2_rundlauf_test.go`; `TestV2UnbekanntesSet` nimmt einen anderen Namen als den des Funktionsimports (heute `TopProducts`) | der V2-Leser führt keine Namen | andere |
+| Z10 | Bei jedem Fehler ist jedes Feld des Berichts der Nullwert (`SPEC-125`, `SPEC-171` Nr. 9; Review F-1) | `csdlv2/funktionsimport_test.go`, Dokumente mit Funktionsimport und Fund je Rückweg des Lesers; `outboundtest/` prüft in beiden Verträgen alle Felder | ein Rückweg liefert einen Teilbericht | andere |
 | N1 | Akzeptiertes Negativ: ein Funktionsimport eines Service der Version `4.0` mit Parametern bleibt `404` `ODR-E6008`. Grund: die Welle ändert das Verhalten von `4.0` nicht (§6, offene Frage). Maß: 1 von 2 Versionen | Z4, Z8 halten den Zustand fest | keine | andere |
 
 **Zusage · Mutation · roter Test** (`AGENTS.md` §3.10; Implementer, 2026-12-01). Alle Mutationen sind Klasse `andere`, Rate gibt es keine. Gefahren mit `tools/harness/mutationslauf.sh` (ein Container, 4 GiB, 4 CPU, ohne Netz): 34 Mutationen, 34 `rot` am genannten Test, keine `rot-paket`, `gruen`, `uebersetzungsfehler` oder `abbruch` (155 s).
@@ -141,7 +143,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Z6 | jeder Fehlschlag `ODR-E6001`; ohne Schreibweise; Anfang genügt; getrimmt | `TestFunktionsimportAndererName` (Name 9 × Art 3 = 27) |
 | Z7 | der Funktionsimport wird zuerst geprüft | `TestFunktionsimportSetGehtVor` (6) |
 | Z8 | Abweisung vor dem Laden des Service (an einem festen Namen, denn die Prüfung braucht den Bericht, den erst das Laden liefert); der Bericht wird über Aufrufe gemerkt | `TestFunktionsimportRang` (Verstoß 9 × Art 3 = 27), `TestFunktionsimportJeAufruf` |
-| Z9 | der V2-Leser führt keine Namen; der Mock antwortet `ODR-E6008` | `TestV2Funktionsimport` (3 Formen × 3 Querys, dazu `/TopProducts()` und eine andere Schreibweise, je `GET` und `HEAD`) |
+| Z9 | der V2-Leser führt keine Namen; der Mock antwortet `ODR-E6008` | `TestV2Funktionsimport` (3 Formen × 3 Querys, dazu `/TopProducts()`, `/TopProducts(1.5f)`, `/TopProducts(abc)` und eine andere Schreibweise, je `GET` und `HEAD`) |
+
+**Fix-Runde nach dem Review** (Implementer, 2026-12-01). F-1, Menge: jedes Feld des Berichts (2: `Funde`, `Funktionsimporte`) bei jedem Fehler; Achse Rückweg des V2-Lesers mit gelesenen Daten (3: Lesen, Kontextende danach, Auflösen). `TestFunktionsimportBeiFehler` führt 14 Fehlerfälle über diese Rückwege. Mutationsbilanz: 6 Mutationen, 6 `rot` am genannten Test. F-2: der Handbuch-Satz nennt die Formen einzeln, am Binary belegt (Z9). F-4 nicht umgesetzt: die Bedingung „allein unter `Schema`“ besteht vor diesem Slice, der Report verlangt keine Aktion.
+
+| Zusage | Mutation | roter Test |
+|---|---|---|
+| Z10 | der Rückweg des Auflösens, des Lesens oder nach dem Kontextende trägt die gelesenen `Funktionsimporte` | `TestFunktionsimportBeiFehler` (je eine Mutation, 3) |
+| Z10 | ein Fehlerweg trägt einen erfundenen Eintrag in `Funktionsimporte` (V2 Auflösen und Lesen, V4 Auflösen) | `TestVertrag` in `csdlv2` und `csdl` (3) |
 
 ## 4. Trigger
 
@@ -165,6 +174,7 @@ pfad: src/adapters/driven/odata/csdlv2/dokument.go
 pfad: src/adapters/driven/odata/csdlv2/aufloesen.go
 pfad: src/adapters/driven/odata/csdlv2/funktionsimport_test.go
 pfad: src/adapters/driven/odata/csdl/funktionsimport_test.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_vertrag.go
 pfad: src/hexagon/services/mock/lesen.go
 pfad: src/hexagon/services/mock/schreiben.go
 pfad: src/hexagon/services/mock/funktionsimport_test.go
@@ -212,7 +222,7 @@ dasteht.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die den Funktionsimport als unbekanntes Set oder als Ausnahme führt, zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` bleibt als Zeitdokument stehen — **Ausgang:** offen.
 - **Parallel zum Fix der Adresse** (§4, *Reihenfolge*): dessen Review kann dort weitere Änderungen auslösen, auch an den gemeinsamen Dateien; im Paket `tests/integration` tragen die Hilfen dort das Präfix `adr`, bei [slice-redaction-http10](../done/slice-redaction-http10.md) `proto`, die Hilfen dieses Slice ein anderes. `TestV2AdresseFolgt` des anderen Zweigs liest den Referenzdienst V2, den dieser Slice um einen Funktionsimport ergänzt; die Summe beider belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration).
 
-- **Code-Klammer in `LH-RB-01.a`** (Implementer, 2026-12-01): mit dem Entfall der befristeten Ausnahme nannte der Satz davor für einen V2-Service `ODR-E6006` „außer den Fällen von `SPEC-174` Nr. 8“, womit er dem Funktionsimport `ODR-E6006` zuschrieb; er nennt jetzt „Nr. 7 und 8“. Keine neue Entscheidung (der Code steht in `SPEC-174` Nr. 7), aber über §1 Punkt 3 hinaus — **Ausgang:** offen; Adresse: Architect (Bestätigung), Reviewer.
+- **Code-Klammer in `LH-RB-01.a`** (Implementer, 2026-12-01): mit dem Entfall der befristeten Ausnahme nannte der Satz davor für einen V2-Service `ODR-E6006` „außer den Fällen von `SPEC-174` Nr. 8“, womit er dem Funktionsimport `ODR-E6006` zuschrieb; er nennt jetzt „Nr. 7 und 8“. Keine neue Entscheidung (der Code steht in `SPEC-174` Nr. 7), aber über §1 Punkt 3 hinaus. Der Reviewer hält die Änderung für richtig und nötig (Report `2026-12-01-slice-v2-funktionsimport-review`, F-3) — **Ausgang:** offen; Adresse: Architect (Bestätigung).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
 

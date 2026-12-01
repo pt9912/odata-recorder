@@ -571,7 +571,7 @@ Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/ato
 
 Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument weder als Entity-Set noch als Funktionsimport führt, ist `ODR-E6008` (404).
 
-Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf den Namen eines Funktionsimports, auch in der Form `/<Name>(…)` oder `/<Name>/$count` und mit Parametern in der Query, sind HTTP 501 mit `ODR-E6001`. Leere Klammern, `/<Name>()`, sind wie bei jedem Namen `ODR-E6006`. Die Schreibweise des Namens zählt, und führt das Dokument ein Entity-Set desselben Namens, antwortet der Mock mit dem Entity-Set.
+Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf `/<Name>`, `/<Name>(1)` und `/<Name>/$count` mit dem Namen eines Funktionsimports, auch mit Parametern in der Query, sind HTTP 501 mit `ODR-E6001`. Was schon an der URL abgewiesen wird, behält seinen Code: `/<Name>()` und `/<Name>(1.5f)` sind `ODR-E6006`, `/<Name>(abc)` ist `ODR-E6005` (HTTP 400). Die Schreibweise des Namens zählt, und führt das Dokument ein Entity-Set desselben Namens, antwortet der Mock mit dem Entity-Set.
 
 ### Fehlerantworten
 
