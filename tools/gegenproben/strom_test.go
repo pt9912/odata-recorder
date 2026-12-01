@@ -97,7 +97,7 @@ func TestFuehreFallStartetMitDerHuelleDesFalls(t *testing.T) {
 	}
 }
 
-// Die Fälle 38 bis 170, 174 bis 204 und 209 bis 236 lesen die Ströme getrennt, die Fälle 1 bis 37, 171 bis 173 und
+// Die Fälle 38 bis 170, 174 bis 204 und 209 bis 237 lesen die Ströme getrennt, die Fälle 1 bis 37, 171 bis 173 und
 // 205 bis 208 gemeinsam (Randform 13), und kein getrennter Fall nennt einen Text ohne Strom.
 func TestStroemeJeNachFall(t *testing.T) {
 	alt, neu := 0, 0
@@ -119,8 +119,8 @@ func TestStroemeJeNachFall(t *testing.T) {
 			}
 		}
 	}
-	if alt != 44 || neu != 192 {
-		t.Errorf("%d Fälle mit gemeinsamer und %d mit getrennter Hülle statt 44 und 192", alt, neu)
+	if alt != 44 || neu != 193 {
+		t.Errorf("%d Fälle mit gemeinsamer und %d mit getrennter Hülle statt 44 und 193", alt, neu)
 	}
 }
 

@@ -46,10 +46,11 @@ func eingabeText(err error) string {
 	return "Binary nicht startbar: " + err.Error()
 }
 
-// fahre startet bin mit args ohne Shell, in leerer Umgebung, in einem leeren Verzeichnis unter
-// arbeit und mit leerer Standardeingabe. Der Fehler ist gesetzt, wenn der Prozess nicht gestartet
-// werden konnte oder das Verzeichnis des Laufs nicht anzulegen war (arbeitFehler; SPEC-200 Nr. 7 a, b).
-func fahre(bin string, args []string, arbeit string, grenze time.Duration) (ergebnis, error) {
+// fahre startet bin mit args ohne Shell, in der Umgebung env (jeder Eintrag `Name=Wert`, nil gilt
+// als leer; keine Variable des Prozesses der Prüfung), in einem leeren Verzeichnis unter arbeit und
+// mit leerer Standardeingabe. Der Fehler ist gesetzt, wenn der Prozess nicht gestartet werden konnte
+// oder das Verzeichnis des Laufs nicht anzulegen war (arbeitFehler; SPEC-200 Nr. 7 a, b).
+func fahre(bin string, env, args []string, arbeit string, grenze time.Duration) (ergebnis, error) {
 	dir, err := os.MkdirTemp(arbeit, "lauf-")
 	if err != nil {
 		return ergebnis{}, &arbeitFehler{err}
@@ -58,7 +59,8 @@ func fahre(bin string, args []string, arbeit string, grenze time.Duration) (erge
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
-	cmd.Env = []string{}
+	// Eine nil-Umgebung wäre die des eigenen Prozesses, darum immer eine Liste.
+	cmd.Env = append([]string{}, env...)
 	cmd.WaitDelay = time.Second
 	// Die Zeitgrenze gilt dem Binary, nicht dem Warten auf die Ströme (SPEC-200 Nr. 7 c, 7 e): sie
 	// ist überschritten, wenn das Binary beim Ablauf noch lebte und beendet wurde; Cancel läuft
@@ -102,13 +104,20 @@ func regexpName() *regexp.Regexp {
 
 // beispiel ist der Inhalt einer Beispiel-Datei (SPEC-200 Nr. 6).
 type beispiel struct {
-	args           []string
+	env, args      []string
 	stdout, stderr string
 	code           int
 }
 
-// aufrufPraefix ist die Kopfzeile jeder Beispiel-Datei bis zu den Argumenten.
-const aufrufPraefix = "$ docker run --rm odata-recorder:build /out/odata-recorder"
+// Die Teile der Kopfzeile jeder Beispiel-Datei: davor, vor jedem Paar der Umgebung und dahinter
+// bis zu den Argumenten (SPEC-200 Nr. 6 a).
+const (
+	aufrufStart = "$ docker run --rm"
+	aufrufPaar  = " -e "
+	aufrufImage = " odata-recorder:build /out/odata-recorder"
+	// aufrufPraefix ist die Kopfzeile ohne Umgebung bis zu den Argumenten.
+	aufrufPraefix = aufrufStart + aufrufImage
+)
 
 func trennzeilen() []string {
 	return []string{"--- Standardausgabe", "--- Fehlerausgabe", "--- Ausgangswert"}
@@ -128,7 +137,7 @@ func leseBeispiel(b []byte) (beispiel, string) {
 	zeilen := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
 	var bsp beispiel
 	var grund string
-	if bsp.args, grund = kopfzeile(zeilen[0]); grund != "" {
+	if bsp.env, bsp.args, grund = kopfzeile(zeilen[0]); grund != "" {
 		return beispiel{}, grund
 	}
 	abschnitte, grund := schneide(zeilen[1:])
@@ -142,27 +151,88 @@ func leseBeispiel(b []byte) (beispiel, string) {
 	return bsp, ""
 }
 
-// kopfzeile liest das wörtliche Präfix und die Argumente (SPEC-200 Nr. 6 a).
-func kopfzeile(z string) ([]string, string) {
-	rest, ok := strings.CutPrefix(z, aufrufPraefix)
+// kopfzeile liest das wörtliche Präfix, die Paare der Umgebung und die Argumente (SPEC-200 Nr. 6 a).
+// env trägt jedes Paar als `Name=Wert` in der Reihenfolge der Zeile; der dritte Wert ist der Grund
+// eines Verstoßes.
+func kopfzeile(z string) (env, args []string, grund string) {
+	rest, ok := strings.CutPrefix(z, aufrufStart)
+	if !ok {
+		return nil, nil, "Kopfzeile: Präfix"
+	}
+	if env, rest, grund = umgebungsPaare(rest); grund != "" {
+		return nil, nil, grund
+	}
+	rest, ok = strings.CutPrefix(rest, aufrufImage)
 	if !ok || (rest != "" && rest[0] != ' ') {
-		return nil, "Kopfzeile: Präfix"
+		return nil, nil, "Kopfzeile: Präfix"
 	}
 	if rest == "" {
-		return nil, ""
+		return env, nil, ""
 	}
-	args := strings.Split(rest[1:], " ")
+	args = strings.Split(rest[1:], " ")
 	for _, a := range args {
 		if a == "" {
-			return nil, "Kopfzeile: leeres Argument"
+			return nil, nil, "Kopfzeile: leeres Argument"
 		}
 		for _, c := range []byte(a) {
 			if !argumentZeichen(c) {
-				return nil, fmt.Sprintf("Kopfzeile: Zeichen %q im Argument", c)
+				return nil, nil, fmt.Sprintf("Kopfzeile: Zeichen %q im Argument", c)
 			}
 		}
 	}
-	return args, ""
+	return env, args, ""
+}
+
+// umgebungsPaare liest die Paare ` -e Name=Wert` am Anfang von rest und liefert sie mit dem Rest der
+// Zeile; jeder Name steht höchstens einmal (SPEC-200 Nr. 6 a).
+func umgebungsPaare(rest string) (env []string, hinter, grund string) {
+	namen := map[string]bool{}
+	for {
+		r, ok := strings.CutPrefix(rest, aufrufPaar)
+		if !ok {
+			return env, rest, ""
+		}
+		ende := strings.IndexByte(r, ' ')
+		if ende < 0 {
+			ende = len(r)
+		}
+		paar := r[:ende]
+		name, wert, gleich := strings.Cut(paar, "=")
+		switch {
+		case !gleich:
+			return nil, "", "Kopfzeile: Paar ohne ="
+		case !umgebungsName(name):
+			return nil, "", "Kopfzeile: Name " + strconv.Quote(name)
+		case !umgebungsWert(wert):
+			return nil, "", "Kopfzeile: Wert von " + name
+		case namen[name]:
+			return nil, "", "Kopfzeile: Name " + name + " zweimal"
+		}
+		namen[name] = true
+		env = append(env, paar)
+		rest = r[ende:]
+	}
+}
+
+// umgebungsName: ein Zeichen A-Z, dann A-Z 0-9 _ (SPEC-200 Nr. 6 a).
+func umgebungsName(n string) bool {
+	for i, c := range []byte(n) {
+		if c >= 'A' && c <= 'Z' || i > 0 && (c >= '0' && c <= '9' || c == '_') {
+			continue
+		}
+		return false
+	}
+	return n != ""
+}
+
+// umgebungsWert: ein oder mehr Zeichen A-Z a-z 0-9 . _ = - : / (SPEC-200 Nr. 6 a).
+func umgebungsWert(w string) bool {
+	for _, c := range []byte(w) {
+		if !argumentZeichen(c) && c != ':' && c != '/' {
+			return false
+		}
+	}
+	return w != ""
 }
 
 // argumentZeichen: A-Z a-z 0-9 . _ = - (SPEC-200 Nr. 6 a).
@@ -244,7 +314,7 @@ func pruefeBeispiele(u Umgebung, bin, wurzel, arbeit string, bindungen []string)
 			bf = append(bf, befund{nr: nrBeispiel, name: name, text: fmt.Sprintf("%s: Beispiel-Datei ungültig: %s", name, grund)})
 			continue
 		}
-		l, err := fahre(bin, bsp.args, arbeit, u.Zeitgrenze)
+		l, err := fahre(bin, bsp.env, bsp.args, arbeit, u.Zeitgrenze)
 		if err != nil {
 			return nil, []string{eingabeText(err)}
 		}

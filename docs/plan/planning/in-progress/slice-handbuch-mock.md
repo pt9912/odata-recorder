@@ -121,8 +121,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/vertraege/SPEC-200-handbuch.md` | geschrieben (Architect) | Umgebung im Beispiel-Format (Nr. 1, 6 a, 6 d, 7 b, 14 i, Fall H11) |
 | `spec/spezifikation.md` | geschrieben (Architect) | `SPEC-044` Absatz *Handbuch*; `SPEC-052` und `SPEC-300` *Ungeprüft* nennen die Umgebung nicht mehr als Grund; Historie |
 | `tools/pruefung/handbuch_beispiel.go` | update | `kopfzeile` liest die Paare, `fahre` erhält die Umgebung (Aufrufer: `version` mit leerer Umgebung) |
-| `tools/pruefung/handbuch*_test.go` | update, neu | Fänger der Tabelle unten |
-| `tools/gegenproben/handbuch.go`, `tools/gegenproben/handbuch_test.go`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/gegenproben.stempel` | update | Fall H11 unter der nächsten freien Fallnummer; Stempel nach grünem Lauf (Nr. 7 der Übergangsregeln: Kettenpfade) |
+| `tools/pruefung/handbuch*_test.go` | update, neu | Fänger der Tabelle unten (`handbuch_umgebung_test.go` neu; `handbuch_runde5b_test.go` nur an die Signatur von `kopfzeile` angepasst, Prüfungen unverändert) |
+| `tools/gegenproben/handbuch.go`, `tools/gegenproben/handbuch_test.go`, `tools/gegenproben/strom_test.go`, `harness/vertraege/SPEC-102-gegenproben.md`, `harness/gegenproben.stempel` | update | Fall H11 als Fall 237 (Zählprüfung 192 auf 193 getrennte Fälle); Stempel nach grünem Lauf (Nr. 7 der Übergangsregeln: Kettenpfade) |
 | `docs/user/benutzerhandbuch.md`, `docs/user/beispiele/` | update, neu | Kapitel `Modus mock`, Beispiel im Kapitel *TLS*, die zwei Beispiel-Dateien, Zeilen der Tabelle *Einstellungen*, Zeile `ODR-E6003` der Fehlercodes, `Stand` im Kopf |
 | `harness/vertraege/SPEC-200-handbuch.md`, `spec/spezifikation.md` | update | die *Stand*-Sätze („noch nicht geliefert“) mit der Lieferung |
 
@@ -149,6 +149,27 @@ Ein `Dockerfile`, `Makefile` oder `harness/mk/` ändert der Slice nicht.
 | 13 | Die zwei Beispiele des Handbuchs binden die Meldungen des gebauten Binary (`SPEC-044` *Handbuch*, §1 dritte Sendung) | `make handbuch-check` | je Datei ein Byte der erwarteten Meldung ändern; im Handbuch-Block abweichen | andere |
 | 14 | Akzeptiert: die übrigen Sätze des Kapitels sind ungebunden (Grund: Dienst, Anfragen und importierte Baseline; Folge: ein falscher Satz bleibt grün; Maß: ein gebundenes Beispiel zum Kapitel) | Reviewer gegen die Tests, die `SPEC-044` *Ungeprüft* nennt | — | andere |
 | 15 | Akzeptiert: Umgebung des Image und Arbeitsverzeichnis beim Anwender (`SPEC-200` Nr. 14 i; Maß: die zwei neuen Beispiele hängen nicht daran) | Reviewer | — | andere |
+
+**Gefahrene Mutationen** (Implementer, 2026-12-01; je Mutation ein Prozess `go test -count=1 -run Handbuch` auf einer Kopie von `tools/pruefung` im Container ohne Netz, `--memory 4g --cpus 4`, unter der Sperre der schweren Läufe, Load Average (1 Minute) 2,6 vor und 2,3 nach dem Lauf; Nullprobe ohne Mutation grün; jede Zeile deterministisch, keine nebenläufig; roter Test ohne das Präfix `TestHandbuch`):
+
+| Nr. | Mutation | rot |
+|---|---|---|
+| 1 | mindestens ein Paar verlangen | `KopfzeileTrenner`, `BeispielKopfzeile` und 66 weitere |
+| 2 | Paare nicht an den Prozess geben | `BeispielUmgebungWeitergabe`, `-JeDatei`, `-HinterDemPfad`, `UmgebungDublette` (Gutfall) |
+| 2 | Reihenfolge drehen · am letzten `=` trennen und neu zusammensetzen | `BeispielUmgebungWeitergabe` (beide); `UmgebungNamen`, `UmgebungWerte` (zweite) |
+| 3 | `os.Environ` ergänzen · Umgebung `nil` bei null Paaren | `BeispielUmgebungWeitergabe`, `Umgebung` (beide) |
+| 4 | die Paare einer Datei an `version` geben | `BeispielUmgebungWeitergabe`, `-JeDatei` |
+| 5 | Paare über die Läufe sammeln | `BeispielUmgebungJeDatei`, `-Weitergabe` |
+| 6 | Kleinbuchstaben · Ziffer oder `_` zuerst · leerer Name · `-` im Namen | `UmgebungNamen` (jede) |
+| 7 | `$` · Anführung · `,` im Wert · leerer Wert · Paar ohne `=` | `UmgebungWerte` (jede) |
+| 8 | `--env`, `-eA=1`, `-e=`, zwei Leerzeichen vor oder hinter `-e`, Option vor oder hinter `--rm`, Paar ohne `-e`, Paar hinter dem Image, doppeltes Leerzeichen hinter dem Paar durchlassen (10) | `UmgebungSchreibung` (jede) |
+| 9 | Dublette zulassen | `UmgebungDublette`, `UmgebungEinBefund` |
+| 10 | `-e` hinter dem Pfad als Umgebung lesen | `BeispielUmgebungHinterDemPfad` |
+| 11 | Lauf mit Paaren ohne Zeitgrenze | `UmgebungZeitgrenze` |
+| 12 | `pruefung` gibt die Umgebung nicht weiter | `TestFaelleDesHandbuchsLaufenGegenPruefung`: `handbuch/h11-umgebung` Exit 1, `Standardausgabe weicht ab` (Test von `tools/gegenproben` mit `pruefung` im PATH; `make gegenproben` selbst ist nicht gefahren) |
+| Raster | Trennzeilen vor der Kopfzeile prüfen | `UmgebungEinBefund` |
+
+Mengen: Namen jedes Byte an erster und an späterer Stelle und der leere Name (513 Elemente; Orakel `A-Z`, dann `A-Z 0-9 _`, `=` an späterer Stelle ist der Trenner); Werte jedes Byte als ganzer Wert und im Wert, leerer Wert, Paar ohne `=` (514); Schreibungen 21 Formen.
 
 Im Block sind `pfad`, `produktcode` und `fakes` der Teil des Architect, `basis`, `schaetzung` und `marke` der des Planners (`SPEC-128` Nr. 3 k).
 
@@ -209,6 +230,7 @@ dasteht.
 - Der Abgleich der Schlüssel liest die Zeile `Geprüft werden` von `SPEC-110` Nr. 2; eine Zahl, die zwischen Geber und diesem Slice wandert, bricht die Zählstellen — **Ausgang:** entfallen: der Slice fügt keinen Schlüssel hinzu, `STRICT_COVERAGE`, `ETAG_ENABLED` und `PUBLIC_BASE_URL` stehen beim Start in der Zeile und in der Tabelle *Einstellungen*.
 - Außerhalb dieses Slice: die DoD von [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) und [slice-batch-changesets](../open/slice-batch-changesets.md) verlangt ein gebundenes Beispiel zum Verhalten des Mock gegen das Binary. Auch nach diesem Slice drückt das Format das nicht aus (`SPEC-200` Nr. 6 d: kein laufender Dienst, keine importierte Baseline). Empfehlung des Architect: dort Prosa und Tabelle unter der Ausnahme, mit Nachzug der Tabelle des Teilumfangs (`SPEC-044` *Handbuch*, Punkt 4) — **Ausgang:** entschieden (Planner, 2026-12-01, `main` `9f8f3e29`): die DoD beider Slices verlangt Prosa und Tabelle unter der Ausnahme und den Nachzug der Tabelle (Sendung dieses Slice, dort eingetragen); sie starten nach diesem Slice. Gate und Vertrag bleiben.
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) §4 und §5 nennen bei diesem Slice den Lauf mit Signal und das gebundene Beispiel zu `ETAG_ENABLED`; das Drift-Log der Roadmap führt den Schnitt noch nicht — **Ausgang:** entschieden (Planner, 2026-12-01, `main` `9f8f3e29`): Welle §4 und §5 und das Drift-Log sind dort nachgezogen.
+- **Flackern eines vorhandenen Tests** (Implementer, 2026-12-01): `TestHandbuchZeitgrenzeUndWarten/B1/K1/version` war in einem der Mutationsläufe rot (Mutation *Paare nicht weitergeben*, die den Lauf ohne Paare nicht ändert), in den anderen und in der Nullprobe nicht; Ursache ungeprüft, der Slice ändert die Zeitgrenze nicht — **Ausgang:** offen; Adresse: Planner (Register).
 - Randformen (`AGENTS.md` §3.12, §3.16): Raster unten — **Ausgang:** entschieden (Architect, 2026-11-30, vor dem ersten Code-Commit); jede Zelle nennt ihren Ort.
 
 | Operation | fehlender Wert | leerer Wert | unbekannter oder fremder Wert | Abbruch | Wiederholung |
