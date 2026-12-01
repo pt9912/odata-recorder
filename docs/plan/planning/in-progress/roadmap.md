@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-handbuch-telemetrie](slice-handbuch-telemetrie.md) (Kapitel zu den Logzeilen des Prozesses; Zweig `slice-handbuch-telemetrie`; hält die Gate-Kette), [slice-v2-rundlauf](slice-v2-rundlauf.md) (Rundlauf und Kapitel zu OData V2; Zweig `slice-v2-rundlauf`; kein Kettenslice; vor dem Code beim Architect, §6 *Atom-Austausch* dort).
+In Arbeit: [slice-handbuch-telemetrie](slice-handbuch-telemetrie.md) (Kapitel zu den Logzeilen des Prozesses; Zweig `slice-handbuch-telemetrie`; hält die Gate-Kette), [slice-v2-rundlauf](slice-v2-rundlauf.md) (Rundlauf und Kapitel zu OData V2; Zweig `slice-v2-rundlauf`; kein Kettenslice; vor dem Code beim Architect, §6 *Atom-Austausch* dort), [slice-v2-faenger](slice-v2-faenger.md) (Fänger der V2-Leser, nur Tests; Zweig `slice-v2-faenger`; kein Kettenslice; vor dem Code beim Architect, §6 *Rückgabe an den Architect* dort).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
