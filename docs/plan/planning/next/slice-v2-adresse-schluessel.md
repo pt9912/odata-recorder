@@ -50,8 +50,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - `Entity.Schluessel`, Speicher, Zuordnung, Mock-Kern und URL-Leser (`urlparserv2`) — bleiben unverändert (`SPEC-172` Nr. 6 h; Umfang nach `slice-v2-rundlauf` §6: kein anderes Paket).
 - Formen ohne Präfix in der URL annehmen — vom Architect verworfen (`SPEC-172` Nr. 6 h, *Entscheidung*: keine Literalformen von V2).
 - Der Pfad der Version `4.0` (`jsoncodec`) — anderes Paket, das Paket von V2 teilt keinen Code mit ihm (`LH-FA-17.a`).
-- `Edm.DateTimeOffset` der Version 2 mit `datetimeoffset'…'` — der Typ ist heute außerhalb des Umfangs; er kommt mit [slice-v2-datetimeoffset](slice-v2-datetimeoffset.md), der die Adresse seines Schlüssels annimmt (dessen §1).
-- Die Fehlerform von OData V2 — [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) (Antwort des Users vom 2026-12-01 zu Nr. 43 der offenen Entscheidungen), kein Teil dieses Fehlers.
+- `Edm.DateTimeOffset` der Version 2 mit `datetimeoffset'…'` — der Typ ist heute außerhalb des Umfangs; er kommt mit [slice-v2-datetimeoffset](../open/slice-v2-datetimeoffset.md), der die Adresse seines Schlüssels annimmt (dessen §1).
+- Die Fehlerform von OData V2 — [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md) (Antwort des Users vom 2026-12-01 zu Nr. 43 der offenen Entscheidungen), kein Teil dieses Fehlers.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -174,7 +174,7 @@ dasteht.
 - **`ErrUngueltig` im Betrieb:** ein Schlüssel mit Guid- oder Zeitpunkt-Teil, der nicht die Form von `SPEC-172` Nr. 5 hat, lässt die ganze Ausgabe scheitern; ob ein Bestand ihn tragen kann und was der Client dann sieht, ist am Binary nicht gemessen. Entschieden (Architect, 2026-12-01, an Vertrag und Code gelesen): kein Bestand ist erreichbar, der ihn auslöst (§3, N3) — **Ausgang:** offen (der Reviewer liest die Begründung gegen den Code).
 - **Schreiber und Leser nicht als Paar geprüft** (`BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft`): so ist dieser Fehler stehen geblieben (`SPEC-172` *Ungeprüft*: Gleichheit von Adresse und Pfad des URL-Lesers); die Aussage unter *Ungeprüft* zieht der Slice nach dem, was seine Fänger prüfen (`AGENTS.md` §3.9, §3.11) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Berichtigung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das alte Verhalten oder den *Stand* trägt (Handbuch, Spezifikation, Kommentare an Code und Test), zieht im selben Commit nach; der Plan von `slice-v2-rundlauf` in `done/` bleibt als Zeitdokument stehen — **Ausgang:** offen.
-- **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4) — **Ausgang:** offen; Adresse: Planner beim Start.
+- **Gleichzeitig laufende Slices an `jsoncodecv2` oder `v2_rundlauf_test.go`:** [slice-v2-datetimeoffset](../open/slice-v2-datetimeoffset.md) und die übrigen Slices der Folgewellen ändern `jsoncodecv2`; ihre Wellen warten auf `welle-odata-v2` in `done/` (Ausnahmen je Slice in deren §2). In derselben Welle ändern [slice-v2-funktionsimport](../open/slice-v2-funktionsimport.md) und [slice-v2-fehlerobjekt](../open/slice-v2-fehlerobjekt.md) den Rundlauf und das Kapitel zu V2; beide folgen diesem Slice (deren §4) — **Ausgang:** offen; Adresse: Planner beim Start.
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Jede Zelle nennt ihren Ort.
 
