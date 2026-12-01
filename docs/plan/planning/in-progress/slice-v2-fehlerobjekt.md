@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/spezifikation.md` | update | der Vertrag steht (Architect, `SPEC-136` Nr. 8); die *Stand*-Sätze entfernt der Implementer |
 | `src/adapters/driving/httpodata/` (`server.go`, `fehler.go`, `antwort.go`) | update | `Konfig.Fehlerform`, angewandt an der einen Stelle des Fehlerobjekts (`LH-FA-17`) |
 | `src/bootstrap/fehlerform.go`, `lebenszyklus.go` | neu / update | Funktion je Pfad aus dem Satz des Service, allein im Modus `mock` (`LH-FA-17`) |
-| `httpodata/fehlerform_test.go`, `bootstrap/fehlerform_test.go` | neu | Zeilen G1 bis G7; Version `4.0` unverändert (`LH-QA-05`) |
+| `httpodata/fehlerform_test.go`, `bootstrap/fehlerform_test.go` | neu | Zeilen G1 bis G7 und G10; Version `4.0` unverändert (`LH-QA-05`) |
 | `tests/integration/v2_rundlauf_test.go`, `v2_mehrere_test.go` | update | Umkehr der Prüfung des Fehlerobjekts und der Zeile *Fehler* in `TestV2NebenV4` (`LH-FA-17`) |
 | `docs/user/benutzerhandbuch.md` | update | Satz zur Fehlerantwort im Kapitel zu V2 |
 
@@ -127,6 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | G7 | Der Body ist die Ausgabe von `SchreibeFehler` des Satzes für jeden Code (`error.code`, `message.lang` `de`, `message.value`; kein `target`) | ebenda, Schleife über `model.AlleCodes`, Erwartung als eigene Zeichenfolge | Schreiber der Version `4.0` | andere |
 | G8 | Am Binary: jede Fehlerantwort am V2-Service im Modus `mock` trägt die Form, `Content-Type: application/json;charset=utf-8`, `DataServiceVersion: 2.0`, kein `OData-Version`, mit Korrelations-ID; auch `HEAD` | `tests/integration/v2_rundlauf_test.go`, `v2Fehlerobjekt` umgekehrt samt jeder Aufrufstelle, ein Fall mit `HEAD` | der Root setzt die Funktion nicht | andere |
 | G9 | Am Binary: der V4-Service daneben antwortet im Fehler byte-gleich wie allein und wie vorher | `tests/integration/v2_mehrere_test.go` | die Form gilt für alle Services | andere |
+| G10 | Die Funktion des Root ist für gleichzeitigen Aufruf sicher (`SPEC-136` Nr. 8): gleichzeitige Aufrufe liefern dasselbe wie einzeln, ohne Datenrennen | `bootstrap/fehlerform_test.go`: die Fälle von G6 und G7 rufen **eine** Funktion, je Fall eine Goroutine, Vergleich mit dem Einzelaufruf; `make test-race` (`-test.count=1`). Gefangen nur, wenn rot in jedem Prozesslauf (mindestens 10); Rate mit Zahl der Prozesse und Messendem trägt der Implementer hier ein (`AGENTS.md` §3.10). Ein Zustand unter Sperre bleibt grün und ist zulässig: zugesagt ist Sicherheit, nicht Zustandslosigkeit | die Funktion merkt sich den letzten Pfad oder legt Treffer ohne Sperre in einer Map ab | nebenläufig |
 | N1 | Akzeptiertes Negativ: `record` und `replay` eines V2-Service und ein Pfad ohne Service behalten das gemeinsame Objekt. Grund: `SPEC-006` sagt die Form dem Mock-Dienst zu. Maß: 2 von 3 Betriebsarten eines V2-Service | G5, G6 halten den Zustand fest | keine | andere |
 | N2 | Akzeptiertes Negativ: die Klartext-Antworten von `net/http` (Kopf zu groß, unlesbare Anfrage) bleiben. Grund: sie entstehen vor dem Adapter | keiner | keine | andere |
 | N3 | Akzeptiertes Negativ: scheitert `SchreibeFehler`, gilt die gemeinsame Form. Grund: unerreichbar, das Objekt stammt aus der Tabelle und der Puffer scheitert nicht (`SPEC-168` Nr. 5 f und 6). Folge: Status und Code bleiben lesbar | keiner | keine | andere |
@@ -142,7 +143,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Weitere gemeinsame Dateien** (beim Start geprüft, 2026-12-01): [slice-race-laufzeit-modell](slice-race-laufzeit-modell.md) (`git diff main...slice-race-laufzeit-modell`, Stand `cbae3b42`) hat keine Datei mit dem Block oder mit §3 gemeinsam (dort unter `src/bootstrap/` allein `hilfspaket_import_test.go`). Die übrigen Slices, die `src/adapters/driving/httpodata/` oder `src/bootstrap/` ändern, liegen in `open/`.
 
-**Vor dem ersten Code-Commit:** Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); `basis`, `schaetzung` und `marke` stehen im Block (Planner, 2026-12-01). Offen vor dem Code ist die Zeile zur Zusage „für gleichzeitigen Aufruf sicher“ (§6, Adresse Architect).
+**Vor dem ersten Code-Commit:** Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); `basis`, `schaetzung` und `marke` stehen im Block (Planner, 2026-12-01). Die Zeile zur Zusage „für gleichzeitigen Aufruf sicher“ ist G10 (Architect, 2026-12-01, §6); die Marke ist danach neu gesetzt.
 
 **Größenmarke** (Teil des Architect):
 
@@ -159,11 +160,12 @@ pfad: tests/integration/v2_mehrere_test.go
 produktcode: 80
 fakes: 0
 basis: cc803ce0
-schaetzung: 1040
-marke: 1500
+schaetzung: 1125
+marke: 1600
+ersetzt: 1500 | Zeile G10 (nebenläufig) nach §6 vor dem ersten Code-Commit
 ```
 
-Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 12 Zeilen `andere` (G1 bis G9, N1 bis N3), keine `nebenläufig`, `produktcode` 80, `fakes` 0 ergeben *S* = 1040 und *M* = 1500; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat cc803ce0..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Nimmt der Zweig `main` mit dem Funktionsimport auf, zählt die Messung dessen Zeilen in `v2_rundlauf_test.go` mit (Stand `e3bc086c`: 42; `SPEC-128` Nr. 4 g); die Notiz zur Messung nennt sie getrennt. Bekommt die Tabelle nach §6 eine Zeile mehr, setzt der Planner die Marke vor dem ersten Code-Commit neu (`ersetzt` mit Grund). Kein Teil ist für einen Schnitt beim Handoff benannt.
+Marke vor dem ersten Code-Commit neu gesetzt (`AGENTS.md` §3.14, `SPEC-128` Nr. 1): 12 Zeilen `andere` (G1 bis G9, N1 bis N3), eine `nebenläufig` (G10), `produktcode` 80, `fakes` 0 ergeben *S* = 1125 und *M* = 1600; keine Schnittfrage. Die ältere Marke 1500 (*S* = 1040, ohne G10) steht unter `ersetzt`. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat cc803ce0..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Nimmt der Zweig `main` mit dem Funktionsimport auf, zählt die Messung dessen Zeilen in `v2_rundlauf_test.go` mit (Stand `e3bc086c`: 42; `SPEC-128` Nr. 4 g); die Notiz zur Messung nennt sie getrennt. Bekommt die Tabelle nach §6 eine Zeile mehr, setzt der Planner die Marke vor dem ersten Code-Commit neu (`ersetzt` mit Grund). Kein Teil ist für einen Schnitt beim Handoff benannt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -193,7 +195,7 @@ dasteht.
 - **Umkehr der Fänger:** die Rundlauf-Zeilen B08, B11 und B12 und die Tests, die `SchreibeFehler` verbieten, ändern ihre Aussage; die Aussagen zu Status, Code und Korrelations-ID bleiben scharf (`BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit`) — **Ausgang:** offen.
 - **Handbuch und Vertrag nach der Änderung** (`BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`): jede Stelle, die das gemeinsame Objekt für Version `2.0` oder den *Stand* trägt, zieht im selben Commit nach — **Ausgang:** offen.
 - **Randformen** (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Fehlerantwort je Entstehungsort und Betriebsart; Argumentarten: Methode `HEAD`, Anfrage ohne Service, mehrere Services verschiedener Versionen, Abbruch, Herunterfahren, Wiederholung — **Ausgang:** offen (Raster unten, entschieden).
-- **Zusage ohne Zeile** (Planner beim Start, 2026-12-01, `AGENTS.md` §3.10, §3.15): `SPEC-136` Nr. 8 sagt „Die Funktion ist für gleichzeitigen Aufruf sicher“, das Raster nennt es in der Zeile *Pfad zuordnen*, Spalte *Wiederholung*; die Tabelle in §3 hat dafür keine Zeile, weder einen Fänger (Klasse `nebenläufig`) noch ein akzeptiertes Negativ mit Grund (etwa: die Funktion hält keinen veränderlichen Zustand). Vor dem ersten Code-Commit entscheidet der Architect Zeile oder Negativ; eine neue Zeile ändert die Marke (§4) — **Ausgang:** offen; Adresse: Architect.
+- **Zusage ohne Zeile** (Planner beim Start, 2026-12-01, `AGENTS.md` §3.10, §3.15): `SPEC-136` Nr. 8 sagt „Die Funktion ist für gleichzeitigen Aufruf sicher“, das Raster nennt es in der Zeile *Pfad zuordnen*, Spalte *Wiederholung*; die Tabelle in §3 hat dafür keine Zeile, weder einen Fänger (Klasse `nebenläufig`) noch ein akzeptiertes Negativ mit Grund (etwa: die Funktion hält keinen veränderlichen Zustand). Vor dem ersten Code-Commit entscheidet der Architect Zeile oder Negativ; eine neue Zeile ändert die Marke (§4). **Entschieden** (Architect, 2026-12-01): Zeile G10 mit Fänger, kein Negativ. Grund: die Fälle von G6 und G7 liegen ohnehin vor, sie gleichzeitig gegen eine Funktion zu fahren kostet wenige Zeilen, und `make test-race` meldet dann jeden geteilten Schreibzugriff, den ein Fall erreicht; ein Negativ ließe einen künftigen Cache ohne Sperre ungesehen. Marke neu (§4) — **Ausgang:** offen (G10, Rate durch den Implementer).
 - **Parallel zum Funktionsimport** (§4, *Reihenfolge*): dessen Zweig kann bis zum Merge weitere Änderungen an den gemeinsamen Dateien tragen; neue Hilfen dieses Slice im Paket `tests/integration` tragen ein eigenes Präfix (der Zweig dort legt dort keine neue Hilfe an, Stand `e3bc086c`). Die Summe beider (Fehlerform an der Aufrufstelle von `TestV2Funktionsimport`) belegt erst `make gates` nach dem zweiten Merge — **Ausgang:** offen; Adresse: Planner (Integration).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01).
@@ -201,7 +203,7 @@ dasteht.
 | Operation | fehlender oder leerer Wert | unbekannter oder fremder Wert | `HEAD` | Abbruch | Herunterfahren | Wiederholung |
 |---|---|---|---|---|---|---|
 | Funktion rufen (Adapter) | `nil`: gemeinsame Form (`SPEC-136` Nr. 8) | `ok` falsch: gemeinsame Form (Nr. 8) | Kopfzeilen ohne Body (Nr. 8) | Kontextfehler: kein Aufruf (Nr. 9 a) | Form der Funktion, mit `Connection: close` (Nr. 8, 13 b) | je Antwort ein Aufruf (Nr. 8) |
-| Pfad zuordnen (Root) | Pfad gleich dem Root: Service des Roots (`SPEC-195` Nr. 4) | kein Service: `ok` falsch (`SPEC-136` Nr. 8) | gilt nicht: die Methode geht nicht ein | gilt nicht: ohne Kontext | wie sonst: die Funktion hat keinen Zustand | gleichzeitig sicher (Nr. 8) |
+| Pfad zuordnen (Root) | Pfad gleich dem Root: Service des Roots (`SPEC-195` Nr. 4) | kein Service: `ok` falsch (`SPEC-136` Nr. 8) | gilt nicht: die Methode geht nicht ein | gilt nicht: ohne Kontext | wie sonst: die Funktion hat keinen Zustand | gleichzeitig sicher (Nr. 8; G10) |
 | Fehlerobjekt schreiben (V2) | gilt nicht: das Objekt stammt aus dem Code | Fehler des Schreibers: gemeinsame Form (Nr. 8) | wie oben | gilt nicht: ohne Kontext des Requests | wie oben | `SPEC-168` Nr. 9 |
 
 | Zusatz | Entscheidung | Fänger |
