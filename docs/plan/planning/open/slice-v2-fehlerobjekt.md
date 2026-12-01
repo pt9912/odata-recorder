@@ -53,7 +53,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Fehlerantworten der Version `4.0` — kein Befund, und Änderungen am V4-Pfad sind Out-of-Scope der Welle (`LH-FA-17.a`).
 - Fehlerantworten der Admin-Schnittstelle — eigener Vertrag, sie hängt an keiner OData-Version.
 - Die Codes, Meldungen oder die Sprachkennung eines fremden Dienstes (SAP) — Out-of-Scope von `LH-FA-17`; Status und Code des Recorders tragen die Fehlerklasse (`LH-QA-05`). Die Abweichungen von der Form des Herstellers stehen in §6 als Frage.
-- Die Adresse in `__metadata.uri` — [slice-v2-adresse-schluessel](../next/slice-v2-adresse-schluessel.md).
+- Die Adresse in `__metadata.uri` — [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md).
 - Welcher Code zu welchem Fall gehört (`ODR-E6001` gegen `ODR-E6006`, `SPEC-174` Nr. 8) — entschieden; der Slice ändert die Form, nicht die Zuordnung.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -136,7 +136,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
-**Reihenfolge:** nach [slice-v2-adresse-schluessel](../next/slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Mock-Dienst bleibt in diesem Slice unberührt; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
+**Reihenfolge:** nach [slice-v2-adresse-schluessel](../in-progress/slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Mock-Dienst bleibt in diesem Slice unberührt; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 
 **Vor dem ersten Code-Commit:** Vertrag, Raster und Tabelle liegen (Architect, 2026-12-01); der Planner setzt `basis`, `schaetzung` und `marke` im Block (`SPEC-128` Nr. 1, 3 k).
 

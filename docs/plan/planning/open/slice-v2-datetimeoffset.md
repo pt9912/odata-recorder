@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` ist unterstützt: der Import übernimmt den Zeitpunkt, der Mock gibt ihn in der V2-Form aus, und das Literal `datetimeoffset'…'` wirkt im Schlüssel und in `$filter`. Heute ist der Typ außerhalb des Umfangs (`SPEC-170` Nr. 3).
 
-**Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../next/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
+**Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../in-progress/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
