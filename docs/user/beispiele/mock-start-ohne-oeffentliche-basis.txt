@@ -1,0 +1,6 @@
+$ docker run --rm -e MODE=mock -e LISTEN=0.0.0.0:8080 odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 PUBLIC_BASE_URL: im Modus mock oder hybrid bei diesem Host erforderlich
+--- Ausgangswert
+1

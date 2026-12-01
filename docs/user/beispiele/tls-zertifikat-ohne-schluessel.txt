@@ -1,0 +1,7 @@
+$ docker run --rm -e LISTEN_TLS_CERT=zertifikat.pem odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 LISTEN_TLS_CERT: Datei nicht lesbar
+ODR-E2001 LISTEN_TLS_KEY: erforderlich, wenn LISTEN_TLS_CERT gesetzt ist
+--- Ausgangswert
+1

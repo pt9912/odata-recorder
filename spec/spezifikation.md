@@ -3141,7 +3141,7 @@ Beim Import unterscheidet der Leser der Antworten `null` (Property im Body mit d
 7. **Fehlercodes.** Die Zeile `ODR-E6003` der Tabelle der Fehlercodes sagt nicht weniger als das Kapitel: sie nennt die weiteren Fälle oder verweist auf das Kapitel.
 
 Das Kapitel steht als Prosa und Tabelle (`SPEC-200` Nr. 1, Ausnahme), weil sein Verhalten einen laufenden Dienst, Anfragen und einen Workspace aus einer importierten Baseline braucht, die das Format der Beispiel-Datei nicht ausdrückt (`SPEC-200` Nr. 6 d). Gebunden ist ein Start, der von selbst endet: im Modus `mock` ohne `PUBLIC_BASE_URL` an einem `LISTEN`, das nicht Loopback ist (Ausgangswert `1`).
-*Stand:* noch nicht geliefert.
+*Stand:* geliefert: das Kapitel `Modus mock` in docs/user/benutzerhandbuch.md mit dem gebundenen Beispiel docs/user/beispiele/mock-start-ohne-oeffentliche-basis.txt und die Zeile `ODR-E6003` der Fehlercodes.
 *Ungeprüft:* die übrigen Sätze des Kapitels, darunter die Wirkung von `STRICT_COVERAGE`, `ETAG_ENABLED` und `PUBLIC_BASE_URL` auf Antworten. Grund: ein Workspace entsteht aus einer Baseline, und die nur aus einer Aufzeichnung gegen einen Upstream; auch ein Beispiel-Format mit Anfragen belegte sie ohne diesen Zustand nicht. Folge: ein falscher Satz bleibt bei grünen Gates stehen (`SPEC-200` Nr. 14 b), bis Review oder Probelauf ihn finden; das Verhalten selbst prüfen die Tests von `make test`, `make test-contract` und `make test-integration`, den Text liest der Reviewer gegen sie. Maß: ein gebundenes Beispiel zu diesem Kapitel.
 
 ### SPEC-045 — Capture-/Replay-Fähigkeitsmatrix
@@ -5834,6 +5834,7 @@ Abnahmeparameter für Performance und Concurrency stehen in `LH-QA-01.a` und `LH
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-01 | Handbuch-Kapitel `Modus mock` und die Umgebung der Beispiel-Datei geliefert (`LH-FA-06`, `LH-FA-11`, `LH-FA-14`, `LH-FA-15`, `LH-QA-05`; Lastenheft, Vertrag und Produktverhalten unverändert): der *Stand*-Satz in `SPEC-044` Absatz *Handbuch* |
 | 2026-11-30 | Kopfzeilen zum Lesen des Bodys mit Leerzeichen am Ende geliefert (`LH-QA-04`, `LH-FA-14`; Lastenheft und Vertrag unverändert): die *Stand*-Sätze in `SPEC-115` Nr. 2 und `SPEC-121` Nr. 5 nennen die Tests |
 | 2026-11-30 | Vertrag nach der Verifikation der zwei Härtungen, vor dem Code (Architect, `LH-QA-04`, `LH-FA-14`; Lastenheft unverändert, Verhalten des Binary noch unverändert, keine neue Klartext-Grenze): `SPEC-115` Nr. 2 verwirft den Body einer Richtung mit `Content-Encoding` oder `Transfer-Encoding` unter einem Namen mit Leerzeichen am Ende; `SPEC-121` Nr. 5 verweist darauf; `SPEC-118` *Ungeprüft* nennt gepackte Bytes und Chunk-Rahmen ohne Kopfzeile; `SPEC-136` *Ungeprüft* zieht mit |
 | 2026-11-30 | Beschreibung nach dem Review der zwei Härtungen (`LH-QA-04`, `LH-FA-14`; Lastenheft und Verhalten unverändert): `SPEC-115` *Ungeprüft* nennt die Klartext-Formen im Fragment als Klasse; Nr. 2 sagt den Vergleich ohne Leerzeichen am Ende auch für Nicht-Token-Namen und nennt die Folge eines so geschriebenen `Content-Encoding`; Nr. 2 und `SPEC-136` *Ungeprüft* nennen den Test, der das Weglassen solcher Kopfzeilen beim Client hält |

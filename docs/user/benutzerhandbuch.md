@@ -2,7 +2,7 @@
 
 Software-Version: dev
 Gültigkeitsbereich: das Binary, das `make build` erzeugt
-Stand: 2026-11-30
+Stand: 2026-12-01
 
 ## Einleitung
 
@@ -123,8 +123,8 @@ Dieser Abschnitt führt die Einstellungen, die der Dienst aus den Umgebungsvaria
 | `SQLITE_BUSY_TIMEOUT` | Wartezeit der Datenbank bei gleichzeitigem Zugriff: eine Dauer wie bei `UPSTREAM_TIMEOUT`, höchstens 2147483647 ms. Ohne Angabe gilt `5000ms`. |
 | `VOLATILE_HEADERS` | Header-Namen, die der Vergleich der Antworten übergeht, durch Komma getrennt; `none` steht für keinen Header. Ohne Angabe gilt `Date, Server, Via, Age, X-Request-Id, X-Correlation-Id, Traceparent`. |
 | `LINK_REWRITE` | Umschreiben absoluter Links; der Dienst nimmt nur `off` an, und `off` gilt ohne Angabe. |
-| `STRICT_COVERAGE` | Wahrheitswert; wirkt in den Modi `mock` und `hybrid`: `true` weist eine Collection-Abfrage über einen nicht vollständigen Bestand ab, `false` beantwortet sie aus den bekannten Entities; im Modus `hybrid` gibt es mit `false` für diese Abfrage keinen Fallback, weil der Mock sie ohne Fehler beantwortet. Ohne Angabe gilt `true`. |
-| `ETAG_ENABLED` | Wahrheitswert; wirkt in den Modi `mock` und `hybrid` für Services der OData-Version 4.0: `true` liefert zu jeder Entity einen ETag der Form `W/"<n>"`, dessen Zahl allein der Zähler der Entity bestimmt. Er steht in der Kopfzeile `ETag` und, in der Stufe `odata.metadata=minimal`, als Mitglied `@odata.etag` der Entity. `true` wertet außerdem bei `PATCH`, `PUT` und `DELETE` die Kopfzeilen `If-Match` und `If-None-Match` gegen den ETag der Entity aus (der Vergleich ist schwach, `W/` zählt nicht) und weist eine nicht erfüllte Bedingung mit `412` ab, ohne den Zustand zu ändern (der Fehlercode steht in der Tabelle der Fehlercodes). `false` liefert keinen ETag und liest beide Kopfzeilen nie. Ohne Angabe gilt `false`. |
+| `STRICT_COVERAGE` | Wahrheitswert; wirkt in den Modi `mock` und `hybrid` auf Collection-Abfragen über einen nicht vollständigen Bestand (Abschnitt `Modus mock`). Ohne Angabe gilt `true`. |
+| `ETAG_ENABLED` | Wahrheitswert; wirkt in den Modi `mock` und `hybrid` für Services der OData-Version 4.0: `true` schaltet die ETags der Entities und die Auswertung von `If-Match` und `If-None-Match` ein (Abschnitt `Modus mock`). Ohne Angabe gilt `false`. |
 | `PUBLIC_BASE_URL` | Öffentliche Basis der Links, die der Dienst in den Modi `mock` und `hybrid` erzeugt: `http://` oder `https://`, Host, optional Port und Segmente, ohne abschließenden Schrägstrich, höchstens 2048 Bytes. Ohne Angabe leitet der Dienst sie aus `LISTEN` ab, wenn dessen Host `127.0.0.1`, `[::1]` oder `localhost` ist, mit dem Schema `https`, wenn `LISTEN_TLS_CERT` und `LISTEN_TLS_KEY` gesetzt sind, sonst mit `http`; bei jedem anderen Host verlangen beide Modi sie. Eine gesetzte Basis gleicht der Dienst nicht mit TLS ab: Setze sie auf die Adresse, die der Client sieht. |
 | `HYBRID_FALLBACK` | Hauptschalter des Upstream-Fallbacks im Modus `hybrid`: `disabled` oder `enabled`, in dieser Schreibweise. Mit `enabled` verlangt die Prüfung mindestens einen Eintrag in `FALLBACK_ALLOW_HOSTS` und je Service eine `UPSTREAM_URL`. Ohne Angabe gilt `disabled`: dann geht keine Anfrage an den Upstream, auch wenn die übrigen Schlüssel gesetzt sind. |
 | `HYBRID_REPLAY_FALLBACK` | Kategorien, für die im Modus `hybrid` der Replay-Fallback gilt, durch Komma getrennt: `unsupported` und `coverage_insufficient`, in dieser Schreibweise. Ein anderer Eintrag, auch ein leerer, verhindert den Start. Ohne Angabe ist die Liste leer. Eine Anfrage, die der Mock nicht beantwortet, erhält für die Kategorie dann die Antwort aus den aufgezeichneten Austauschen. |
@@ -322,6 +322,119 @@ Beim Abspielen wirkt das Schwärzen so:
 
 Einen Body, den der Dienst nicht aufzeichnen kann, leitet er unverändert weiter, speichert ihn aber nicht; auf der Fehlerausgabe steht dazu eine Meldung mit `ODR-E2401`. Beim Abspielen ist die Antwort `ODR-E5001`, wenn der Body der Anfrage betroffen ist, und `ODR-E5008`, wenn allein der Body der Antwort betroffen ist.
 
+## Modus mock
+
+Aufgabe: Anfragen allein aus dem Bestand eines Workspace beantworten, ohne den Upstream, und diesen Bestand mit Anfragen ändern.
+
+Voraussetzung: ein Workspace aus einer Baseline. Den Weg dorthin (aufzeichnen, Session beenden, importieren, Workspace anlegen) zeigt der Abschnitt `Rundlauf: aufzeichnen, importieren, abspielen` im Kapitel `Aufzeichnen und Wiedergeben`, Schritte 1 bis 7. Die Aufzeichnung muss `$metadata` enthalten.
+
+Vorgehen:
+
+1. Beende den aufzeichnenden Dienst und starte ihn auf demselben Datenverzeichnis und mit denselben Einstellungen zum Service (`SERVICE_ID`, `SERVICE_ROOT_PATH`, `SERVICE_ODATA_VERSION` oder `SERVICES_FILE`). `mock` ist der Modus ohne Angabe von `MODE`; der Start verlangt weder `UPSTREAM_URL` noch eine Session. Im Container entfernst du den Container mit `docker stop recorder` und `docker rm recorder` und startest ihn mit `docker run -d --name recorder -v odata-daten:/data -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 -e MODE=mock -e LISTEN=0.0.0.0:8080 -e PUBLIC_BASE_URL=http://127.0.0.1:8080 -e ADMIN_LISTEN=0.0.0.0:8081 -e ADMIN_ALLOW_PLAINTEXT=true odata-recorder:image`.
+2. Nimmt der Dienst Anfragen an einem Host außerhalb von Loopback an, setze `PUBLIC_BASE_URL` auf die Adresse, die der Client sieht.
+3. Sende jede Anfrage mit dem Header `X-Recorder-Workspace` und der Kennung des Workspace. Fehlt er, antwortet der Dienst mit `ODR-E5003`, ist der Workspace unbekannt, mit `ODR-E7001`.
+
+Ergebnis: Der Mock antwortet aus dem Bestand des Workspace und kontaktiert keinen Upstream. Eine Änderung wirkt allein in diesem Workspace und bleibt nach einem Neustart erhalten; die Baseline und andere Workspaces bleiben unverändert. `POST /__admin/workspaces/{id}/reset` stellt den Stand der Baseline wieder her; Snapshots eines Workspace legst du über die Admin-Schnittstelle an und stellst sie dort wieder her (Abschnitt `Admin-Schnittstelle`).
+
+Ohne `PUBLIC_BASE_URL` an einem `LISTEN` außerhalb von Loopback startet der Dienst nicht, wie das Beispiel zeigt:
+
+Datei: [beispiele/mock-start-ohne-oeffentliche-basis.txt](beispiele/mock-start-ohne-oeffentliche-basis.txt)
+```
+$ docker run --rm -e MODE=mock -e LISTEN=0.0.0.0:8080 odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 PUBLIC_BASE_URL: im Modus mock oder hybrid bei diesem Host erforderlich
+--- Ausgangswert
+1
+```
+
+### Adressen in den Antworten
+
+Die Adressen, die der Mock in einer Antwort erzeugt (`@odata.context`, `@odata.id`, die Kopfzeilen `Location` und `OData-EntityId`), bildet er aus `PUBLIC_BASE_URL` und dem Service-Root, nie aus dem Header `Host` der Anfrage.
+
+### Lesen und Abdeckung
+
+`GET` und `HEAD` lesen eine Collection, ihre Anzahl (`/$count`), eine Entity über ihren einfachen oder zusammengesetzten Schlüssel und das Dokument `$metadata`, wie es aufgezeichnet ist. Eine Collection kommt ohne `$orderby` nach dem Schlüssel geordnet; bei gleichem Wert ordnet auch `$orderby` nach dem Schlüssel. Der Mock antwortet in JSON; der Header `Accept` wählt allein die Stufe der Metadaten: mit `odata.metadata=none` fehlen `@odata.context` und `@odata.id`, jede andere Stufe beantwortet er wie `minimal`.
+
+Der Import hält je Entity-Set fest, ob die Aufzeichnung es vollständig belegt: `complete`, `partial` oder `unknown` (`GET /__admin/coverage?baseline_id=<Baseline>`). Für `complete` zeichnest du die Collection ohne Filter und mit allen Folgeseiten auf. Änderungen im Workspace ändern den Zustand nicht. `STRICT_COVERAGE` entscheidet, was eine Abfrage auf die Collection oder auf `/$count` erhält:
+
+| Zustand des Entity-Sets | `STRICT_COVERAGE=true` (ohne Angabe) | `STRICT_COVERAGE=false` |
+|---|---|---|
+| `complete` | die Antwort | die Antwort |
+| `partial` oder `unknown` | `ODR-E6003` | die Antwort aus den bekannten Entities |
+
+Jede Antwort mit dem Status `200` auf eine Collection oder `/$count` nennt den Zustand im Header `X-Recorder-Coverage`. Im Modus `hybrid` gibt es mit `STRICT_COVERAGE=false` für die Collection-Abfrage keinen Fallback, weil der Mock sie ohne Fehler beantwortet.
+
+Eine einzelne Entity, die der Bestand kennt, liefert der Mock bei jedem Zustand. Kennt der Bestand die Entity nicht, ist die Antwort bei `complete` `404` mit `ODR-E6008`, sonst `ODR-E6003`; das gilt bei beiden Werten von `STRICT_COVERAGE` und ebenso für `PATCH`, `PUT` und `DELETE`. Eine gelöschte Entity ist `404`. Ein unbekanntes Entity-Set ist `404` mit `ODR-E6008`.
+
+Kennt der Bestand eine Eigenschaft einer Entity nicht, etwa weil die Aufzeichnung sie nur mit `$select` ohne diese Eigenschaft las oder weil der Dienst sie geschwärzt hat (Abschnitt `Geschwärzte Werte im Mock`), gilt:
+
+- Ein `GET` der Entity ohne `$select` und mit einem `$select`, das die Eigenschaft nennt, ist `ODR-E6003`.
+- Eine Collection ohne `$select` antwortet mit `200`, und das Element trägt die Eigenschaft nicht, weder als `null` noch als Marker. `X-Recorder-Coverage` nennt weiter den Zustand des Entity-Sets; nichts kennzeichnet das Fehlen.
+- Bei einer Collection ist ein `$filter` oder `$orderby`, das die Eigenschaft nennt, `ODR-E6003`, bei `/$count` ein solches `$filter`. Ein `$select` einer Collection, das sie nennt, ist `ODR-E6003`, wenn keine Entity des Entity-Sets sie kennt, sonst `200` ohne die Eigenschaft in den Entities, die sie nicht kennen.
+- Ein `PATCH` auf eine solche Entity ist `ODR-E6003`, weil sie unvollständig ist; `PUT` und `DELETE` bleiben möglich.
+
+Diese vier Regeln gelten bei beiden Werten von `STRICT_COVERAGE`; eine Collection über ein Entity-Set, das nicht `complete` ist, weist `true` schon vorher ab.
+
+### Geschwärzte Werte im Mock
+
+Eine Eigenschaft, deren Wert der Dienst beim Aufzeichnen durch den Marker `[REDACTED]` ersetzt hat, kennt der Bestand nicht, wenn keine Antwort der Aufzeichnung einen anderen Wert dieser Entity für sie trägt. So steht es mit jedem Text unter einem geschwärzten JSON-Namen und mit jedem Text, der genau `[REDACTED]` ist. Es gelten die vier Regeln aus `Lesen und Abdeckung`. `true`, `false` und `null` unter einem geschwärzten Namen bleiben beim Aufzeichnen stehen; der Mock kennt sie und liefert sie aus.
+
+Ist eine Eigenschaft des Schlüssels geschwärzt, scheitert schon der Import (`ODR-E6101`). Welche Werte der Dienst schwärzt, beschreibt der Abschnitt `Geschwärzte Werte`; steht der Marker nur als Teil eines Textes, etwa in einer Adresse, ist der Text ein gewöhnlicher Wert, den der Mock mit `[REDACTED]` liefert (Absatz `Adressen in Bodies` dort). Was ein Client im Modus `mock` schreibt, speichert der Dienst unverändert (Abschnitt `Schutz der Daten`).
+
+### Ändern
+
+| Anfrage | Wirkung | Antwort ohne `Prefer` |
+|---|---|---|
+| `POST` auf die Collection | legt die Entity an; ein vergebener Schlüssel ist `409` mit `ODR-E6009` | `201` mit der Entity und `Location` |
+| `PATCH` auf die Entity | ändert die genannten Eigenschaften | `204` |
+| `PUT` auf die Entity | ersetzt die Entity; nicht genannte nullbare Eigenschaften werden `null`, eine fehlende erforderliche ist `ODR-E6007` | `204` |
+| `DELETE` auf die Entity | entfernt die Entity | `204` |
+
+Der Body ist JSON mit `Content-Type: application/json`; die Eigenschaften des Schlüssels nennt er bei `POST` und `PUT`, und er ändert sie nie. Mit `Prefer: return=minimal` antwortet `POST` mit `204`, mit `Prefer: return=representation` antworten `PATCH` und `PUT` mit `200` und der Entity; der Header `Preference-Applied` nennt die angewendete Wahl.
+
+### Teilumfang
+
+Die Tabellen gelten für einen Service der Version `4.0`.
+
+| Gegenstand | Unterstützt | Nicht unterstützt | Antwort darauf |
+|---|---|---|---|
+| Lesende Zugriffe | `GET` und `HEAD` auf eine Collection, eine Entity (einfacher oder zusammengesetzter Schlüssel), `/$count` und `$metadata` | das Service-Dokument, Eigenschaften und `$value` im Pfad, Navigation im Pfad, `$ref`, Typen und Funktionen als Segment | `ODR-E6001` |
+| Optionen der Abfrage | `$filter`, `$select`, `$orderby`, `$top`, `$skip`, `$count` und `$format=json`; Parameter ohne `$`, etwa `sap-client`, bleiben ohne Wirkung | `$expand`, `$search`, `$apply`, `$compute`, `$skiptoken`, `$format` mit einem anderen Wert, `$filter` an einer einzelnen Entity | `ODR-E6001` |
+| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not` und Klammern | Funktionen wie `startswith` oder `contains`, Rechenoperatoren, `in`, `any` und `all`, Pfade durch Eigenschaften oder Navigation | `ODR-E6001` |
+| `$batch` | – | jede Anfrage auf `$batch`, mit jeder Methode | `ODR-E6001` |
+| Typen der Eigenschaften | `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Guid`, `Edm.Date`, `Edm.DateTimeOffset` | andere, etwa `Edm.Double`, Sammlungen und komplexe Typen: der Mock liefert sie nicht aus | in `$filter`, `$orderby` und `$select` `ODR-E6001`, in einem Body `ODR-E6002` |
+| Ändernde Zugriffe | `POST` auf eine Collection, `PATCH`, `PUT` und `DELETE` auf eine Entity | `POST` auf eine Entity, `PATCH`, `PUT` und `DELETE` auf eine Collection, `MERGE` und andere Methoden | `ODR-E6002` |
+| Änderungen in Pfaden | – | Änderungen an einer Eigenschaft im Pfad, an `$value` oder an `$ref` | `ODR-E6001` |
+| Bodies | Eigenschaften der unterstützten Typen, `null`, fehlende Eigenschaften | eingebettete Entities (Deep Insert) und `@odata.bind` | `ODR-E6002` |
+| Header der Anfrage | `Accept` (Stufe der Metadaten), `Content-Type` eines Bodys, `Prefer: return=minimal` und `return=representation`, `If-Match` und `If-None-Match` (nur mit `ETAG_ENABLED=true`) | ein anderes Format als JSON über `Accept` | die Antwort bleibt JSON |
+
+Ungültig ist eine Anfrage, die unabhängig vom Umfang nicht stimmt; ihr Fehlercode ist ein anderer:
+
+| Ungültige Anfrage | Antwort |
+|---|---|
+| eine OData-URL, die nicht stimmt, etwa ein negatives `$top`, eine unbekannte Option mit `$`, ein Schlüssel mit falschem Typ oder ohne alle Teile, eine unbekannte Eigenschaft in `$filter` oder `$select` oder ein Vergleich verschiedener Typen | `ODR-E6005` |
+| ein Body, der nicht lesbar ist oder gegen das Modell verstößt, etwa eine unbekannte Eigenschaft, ein falscher Typ, ein fehlender oder geänderter Schlüssel | `ODR-E6007` |
+
+### ETag und bedingte Änderung
+
+`ETAG_ENABLED=true` wirkt in den Modi `mock` und `hybrid` und allein für Services der Version `4.0`. Jede Entity hat dann einen ETag der Form `W/"<n>"`; die Zahl ist der Zähler der Entity. Er steht bei der Baseline auf `0` und wächst mit jeder erfolgreichen Änderung um eins, auch bei einem `PATCH` ohne Eigenschaften. `reset` und das Wiederherstellen eines Snapshots stellen den Zähler mit dem Bestand wieder her.
+
+| Antwort | Kopfzeile `ETag` | Mitglied `@odata.etag` |
+|---|---|---|
+| `GET` oder `HEAD` einer Entity | ja | ja |
+| `GET` oder `HEAD` einer Collection | nein | je Element |
+| `POST`, `PATCH` oder `PUT` mit der Entity im Body | ja | ja |
+| `POST`, `PATCH` oder `PUT` mit `204` | ja | kein Body |
+| `DELETE` | nein | kein Body |
+| `/$count`, `$metadata` und jede Fehlerantwort | nein | nein |
+
+Mit `odata.metadata=none` fehlt das Mitglied, die Kopfzeile bleibt.
+
+Bei `PATCH`, `PUT` und `DELETE` wertet der Mock `If-Match` und `If-None-Match` gegen den ETag der Entity vor der Änderung aus. `If-Match` ist erfüllt, wenn ein genannter ETag passt oder der Wert `*` ist; `If-None-Match` ist erfüllt, wenn kein genannter ETag passt, und `*` ist für eine vorhandene Entity nicht erfüllt. Der Vergleich ist schwach: `W/` zählt nicht. Ein unlesbarer Wert ist nicht erfüllt. Eine nicht erfüllte Bedingung ist `412` mit `ODR-E6010`, und die Änderung unterbleibt. Scheitert die Änderung schon aus einem anderen Grund, etwa weil die Entity fehlt, kommt dessen Fehlercode. Beim Lesen und bei `POST` bleiben beide Kopfzeilen ohne Wirkung.
+
+Bei `ETAG_ENABLED=false` (ohne Angabe) liefert der Mock keinen ETag, und beide Kopfzeilen bleiben ohne Wirkung: Eine Änderung geschieht unabhängig von ihnen.
+
 ## Modus hybrid
 
 Aufgabe: Anfragen aus dem Bestand beantworten und nur dort auf aufgezeichnete Austausche oder den Upstream zurückgreifen, wo der Mock sie nicht beantwortet.
@@ -412,6 +525,19 @@ Vorgehen:
 2. Starte den Dienst mit `start`.
 3. Setze in den Modi `mock` und `hybrid` die Schlüssel `LISTEN` und `PUBLIC_BASE_URL` so, dass die Links die Adresse tragen, die der Client erreicht.
 
+Ein Zertifikatspfad ohne Schlüssel beendet den Start. Das Beispiel setzt allein `LISTEN_TLS_CERT`, auf eine Datei, die es nicht gibt; die Meldung nennt beide Verstöße:
+
+Datei: [beispiele/tls-zertifikat-ohne-schluessel.txt](beispiele/tls-zertifikat-ohne-schluessel.txt)
+```
+$ docker run --rm -e LISTEN_TLS_CERT=zertifikat.pem odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 LISTEN_TLS_CERT: Datei nicht lesbar
+ODR-E2001 LISTEN_TLS_KEY: erforderlich, wenn LISTEN_TLS_CERT gesetzt ist
+--- Ausgangswert
+1
+```
+
 Ergebnis: Der Dienst nimmt unter `LISTEN` Anfragen über HTTPS an, in jedem Modus. Ohne beide Schlüssel nimmt er Anfragen über HTTP an. Er bedient TLS 1.2 und TLS 1.3 und spricht HTTP/1.1; ein Client, der allein HTTP/2 anbietet, kommt über den Handshake nicht hinaus. Die Dateien liest der Dienst einmal beim Start: ein neues Zertifikat oder ein neuer Schlüssel gilt ab dem nächsten Start. Läuft das Zertifikat im Betrieb ab, bedient der Dienst es weiter und meldet nichts; der Client lehnt es ab.
 
 Prüfung beim Start: Der Dienst prüft, dass beide Dateien lesbar sind, dass die Zertifikatsdatei ein PEM-Zertifikat und die Schlüsseldatei einen PEM-Schlüssel enthält, dass der Schlüssel zum Zertifikat passt und dass das Zertifikat des Dienstes zur Zeit des Starts gilt. Bei einem Verstoß endet der Start mit der Meldung `ODR-E2001`, bevor der Dienst das Datenverzeichnis anlegt und bevor er eine Adresse öffnet. Der Dienst prüft nicht, ob die Zwischenzertifikate gelten, ob die Kette zu einer Wurzel führt, ob der Name im Zertifikat zum Host passt und ob das Zertifikat widerrufen ist; einen solchen Fehler zeigt der Client.
@@ -494,7 +620,7 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 | `ODR-E5010` | Der Server ist angehalten und verarbeitet die Anfrage nicht. |
 | `ODR-E6001` | Der Mock unterstützt die Abfrage oder den lesenden Zugriff nicht. |
 | `ODR-E6002` | Der Mock unterstützt die Änderung oder den schreibenden Zugriff nicht. |
-| `ODR-E6003` | Die aufgezeichneten Daten decken das Entity-Set nicht vollständig ab, und der strikte Modus weist die Abfrage ab. |
+| `ODR-E6003` | Die aufgezeichneten Daten decken die Anfrage nicht ab: eine Abfrage auf ein nicht vollständiges Entity-Set im strikten Modus, eine unbekannte Entity in einem solchen Set oder eine Eigenschaft, die der Bestand nicht kennt (Abschnitt `Modus mock`). |
 | `ODR-E6004` | Die Metadaten des Services fehlen oder sind ungültig. |
 | `ODR-E6005` | Die OData-URL der Anfrage ist ungültig. |
 | `ODR-E6006` | Der Service hat die Version `2.0`, und die Anfrage nutzt eine Eigenschaft von OData V2 außerhalb des Umfangs (HTTP 501). |
