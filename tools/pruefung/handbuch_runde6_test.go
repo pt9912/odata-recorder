@@ -61,6 +61,8 @@ exit 3
 // Z83: Die Zeitgrenze gilt dem Binary, nicht dem Warten (SPEC-200 Nr. 7 c, 7 e, 4 c). Wirkungs-Fänger:
 // Grenze 2 s, Ende des Binary B und Ende des Kindprozesses K, 8 Zellen mal beide Aufrufstellen (16
 // Elemente); Befund ja oder nein, Ausgabe und Ausgangswert, Dauer. Abstand zu jeder Grenze mindestens 0,3 s.
+// Die Fälle laufen nacheinander: die obere Schranke der Dauer ist eine Uhr-Schranke, und gleichzeitige
+// Fälle wären die Last, gegen die sie steht.
 func TestHandbuchZeitgrenzeUndWarten(t *testing.T) {
 	type zelle struct {
 		name   string
@@ -84,7 +86,6 @@ func TestHandbuchZeitgrenzeUndWarten(t *testing.T) {
 		for _, stelle := range []string{"version", "Beispiel"} {
 			n++
 			t.Run(z.name+"/"+stelle, func(t *testing.T) {
-				t.Parallel()
 				m := bspUmfeld(t, "k.txt", bspDatei(praef, []string{"hallo"}, nil, "3\n"), okAntworten())
 				m.e.bin = zeitErsatz(t, stelle, z.b, z.k, z.bleibt)
 				m.u.Zeitgrenze = 2 * time.Second

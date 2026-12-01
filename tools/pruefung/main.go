@@ -27,12 +27,14 @@ const (
 	kommando = "odata-recorder"
 )
 
-// Umgebung nennt die Programme, die eine Prüfung aufruft, als Name oder Pfad, und die Zeitgrenze
-// eines Laufs des Binary in `pruefung handbuch` (SPEC-200 Nr. 7 c).
+// Umgebung nennt die Programme, die eine Prüfung aufruft, als Name oder Pfad, die Zeitgrenze
+// eines Laufs des Binary in `pruefung handbuch` (SPEC-200 Nr. 7 c) und das Senden des Signals eines
+// Laufs mit Ablauf (Nr. 7 f); ist Signal nil, geht es unmittelbar an den Prozess.
 type Umgebung struct {
 	Gofmt      string
 	Go         string
 	Zeitgrenze time.Duration
+	Signal     func(*os.Process, os.Signal) error
 }
 
 func standard() Umgebung {
