@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-replay
+**Fund:** F-3 (Review, LOW): die Rasterzelle *Weiterleiten × andere Schreibweise des Namens* nannte „unverändert (`SPEC-121` Nr. 4)“; der Wortlaut dort trug das für Werte, nicht für die Bytes des Namens. Am Binary kommt jeder Name in kanonischer Schreibweise an. Der Implementer gab die Frage an den Architect, der sie in `SPEC-121` Nr. 4 mit *Ungeprüft* entschied. Beleg: Report `2026-12-01-slice-v2-schreib-replay-review` (F-3), Plan `slice-v2-schreib-replay` §6.
