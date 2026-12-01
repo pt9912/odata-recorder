@@ -318,17 +318,22 @@ func TestKompatFehlerWert(t *testing.T) {
 	}
 }
 
+// zuLangesLiteral ist eine Zeichenkette von 513 Bytes.
+func zuLangesLiteral() string { return "'" + strings.Repeat("a", 511) + "'" }
+
 // TestSchluesselLiteralPaar (Zeile 7, Schlüsselpaare): ein Literal außerhalb des Umfangs (`literal_typ`) und ein ungültiges Literal
-// (`literal`, `zu_lang`) im selben Schlüssel sind `ODR-E6005`, gleich in welcher Reihenfolge. Menge 1600: 25 Formen außerhalb ×
-// 32 ungültige Formen (31 `literal`, 1 `zu_lang`) × 2 Reihenfolgen. Die Zahl zählt Fälle, nicht Paare: in 75 davon steht eine Form
-// mit ungerader Zahl von Anführungszeichen im ersten Teil, `zerlegeTeile` liest den Rest als Text, und es bleibt ein Einzelverstoß.
-// Der Test führt nur Schlüssel mit zwei Teilen (akzeptiertes Negativ, Plan §3).
+// (`literal`, `zu_lang`) im selben Schlüssel sind `ODR-E6005`, gleich an welcher Stelle und in welcher Teilezahl.
+// Zwei Teile mit allen Formen: 25 Formen außerhalb × 32 ungültige Formen (31 `literal`, 1 `zu_lang`) × 2 Reihenfolgen = 1600
+// Fälle, davon 1525 Paare und 75 Einzelverstöße: eine Form mit ungerader Zahl von Anführungszeichen im ersten Teil macht den Rest
+// des Schlüssels zu Text.
+// Teilezahl 2 bis 16: jedes geordnete Paar von Stellen (1360), die übrigen Teile gültig, je ein `literal_typ` gegen ein `literal`
+// und gegen das `zu_lang` (2720 Fälle). Ab drei Teilen sind andere Formen und mehr als zwei Verstöße je Schlüssel nicht geführt.
 func TestSchluesselLiteralPaar(t *testing.T) {
-	zuLang := "'" + strings.Repeat("a", 511) + "'"
+	zuLang := zuLangesLiteral()
 	schlecht := map[string]model.URLUrsache{zuLang: model.URLZuLang}
 	formen := append(literalVerstoesse(), zuLang)
 	p := urlparserv2.New()
-	n := 0
+	paare, einzeln := 0, 0
 	for _, typ := range ausserhalbLiterale() {
 		for _, f := range formen {
 			ursache, ok := schlecht[f]
@@ -337,10 +342,50 @@ func TestSchluesselLiteralPaar(t *testing.T) {
 			}
 			pruefe(t, p, "/S(A="+typ+",B="+f+")", "", ung(ursache, "pfad/1"))
 			pruefe(t, p, "/S(A="+f+",B="+typ+")", "", ung(ursache, "pfad/1"))
-			n += 2
+			paare++
+			if strings.Count(f, "'")%2 == 1 {
+				einzeln++
+			} else {
+				paare++
+			}
 		}
 	}
-	if len(formen) != 32 || n != 1600 {
-		t.Errorf("%d Formen, %d Fälle, erwartet 32 und 1600", len(formen), n)
+	if len(formen) != 32 || paare != 1525 || einzeln != 75 {
+		t.Errorf("%d Formen, %d Paare, %d Einzelverstöße, erwartet 32, 1525 und 75", len(formen), paare, einzeln)
+	}
+	schluesselStellenPaare(t, p)
+}
+
+// schluesselStellenPaare führt je Teilezahl 2 bis 16 jedes geordnete Paar von Stellen: `literal_typ` an der einen, ein ungültiges
+// Literal an der anderen, jeder übrige Teil gültig.
+func schluesselStellenPaare(t *testing.T, p *urlparserv2.Parser) {
+	t.Helper()
+	ungueltig := []struct {
+		form    string
+		ursache model.URLUrsache
+	}{{"yes", model.URLLiteral}, {zuLangesLiteral(), model.URLZuLang}}
+	stellen, faelle := 0, 0
+	for k := 2; k <= 16; k++ {
+		for i := range k {
+			for j := range k {
+				if i == j {
+					continue
+				}
+				stellen++
+				for _, u := range ungueltig {
+					teile := make([]string, k)
+					for n := range teile {
+						teile[n] = "K" + strconv.Itoa(n) + "=" + strconv.Itoa(n)
+					}
+					teile[i] = "K" + strconv.Itoa(i) + "=1d"
+					teile[j] = "K" + strconv.Itoa(j) + "=" + u.form
+					pruefe(t, p, "/S("+strings.Join(teile, ",")+")", "", ung(u.ursache, "pfad/1"))
+					faelle++
+				}
+			}
+		}
+	}
+	if stellen != 1360 || faelle != 2720 {
+		t.Errorf("%d Paare von Stellen, %d Fälle, erwartet 1360 und 2720", stellen, faelle)
 	}
 }
