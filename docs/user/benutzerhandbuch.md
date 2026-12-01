@@ -691,6 +691,59 @@ Verantwortung für den Klartext: Ohne TLS kann jeder auf dem Weg das Token und d
 
 Ein Client, dessen Handshake scheitert, etwa weil er das Zertifikat ablehnt, erreicht die Schnittstelle nicht. Der Dienst schreibt dazu keine Zeile; den Fehler sieht der Betreiber am Client.
 
+## Logzeilen
+
+Aufgabe: die Zeilen lesen, die der Dienst beim Start auf die Fehlerausgabe schreibt.
+
+So liest du die Beispiele dieses Kapitels:
+
+- Die erste Zeile ist der Aufruf. Der Abschnitt `--- Ablauf` ist kein Teil davon und kein Befehl, den du eingibst: Er nennt das Signal, mit dem der gezeigte Lauf beendet wird. Wie du den Dienst beendest, steht im Abschnitt `Dienst starten und beenden`.
+- `<ZEIT>` steht an der Stelle des Zeitstempels, der auf deinem Rechner einen eigenen Wert trägt.
+
+Das erste Beispiel startet den Dienst im Modus `mock` ohne weitere Einstellung. Es zeigt die Zeile `start: bereit`, die leere Standardausgabe und den Ausgangswert.
+
+Datei: [beispiele/logzeilen-start.txt](beispiele/logzeilen-start.txt)
+```
+$ docker run --rm -e MODE=mock odata-recorder:build /out/odata-recorder start
+--- Ablauf
+signal SIGTERM
+--- Standardausgabe
+--- Fehlerausgabe
+time=<ZEIT> level=INFO msg="start: bereit" mode=mock listen=127.0.0.1:8080
+--- Ausgangswert
+0
+```
+
+Das zweite Beispiel startet den Dienst im Modus `hybrid` mit dem Upstream-Fallback und ohne Prüfung des Zertifikats des Upstreams (Abschnitt `Modus hybrid`). Vor `start: bereit` steht die Warnung dazu.
+
+Datei: [beispiele/logzeilen-warnung-upstream.txt](beispiele/logzeilen-warnung-upstream.txt)
+```
+$ docker run --rm -e MODE=hybrid -e HYBRID_FALLBACK=enabled -e UPSTREAM_URL=https://upstream.example -e FALLBACK_ALLOW_HOSTS=upstream.example -e UPSTREAM_TLS_INSECURE_SKIP_VERIFY=true odata-recorder:build /out/odata-recorder start
+--- Ablauf
+signal SIGTERM
+--- Standardausgabe
+--- Fehlerausgabe
+time=<ZEIT> level=WARN msg="start: Zertifikatsprüfung zum Upstream abgeschaltet" ereignis=tls_pruefung_aus
+time=<ZEIT> level=INFO msg="start: bereit" mode=hybrid listen=127.0.0.1:8080
+--- Ausgangswert
+0
+```
+
+Das dritte Beispiel öffnet die Admin-Schnittstelle außerhalb von Loopback ohne TLS (Abschnitt `TLS der Admin-Schnittstelle`). Vor `start: bereit` steht die Warnung dazu.
+
+Datei: [beispiele/logzeilen-warnung-admin.txt](beispiele/logzeilen-warnung-admin.txt)
+```
+$ docker run --rm -e MODE=mock -e ADMIN_LISTEN=0.0.0.0:8081 -e ADMIN_ALLOW_PLAINTEXT=true odata-recorder:build /out/odata-recorder start
+--- Ablauf
+signal SIGTERM
+--- Standardausgabe
+--- Fehlerausgabe
+time=<ZEIT> level=WARN msg="start: Admin-Listener ohne TLS erreichbar" ereignis=admin_klartext
+time=<ZEIT> level=INFO msg="start: bereit" mode=mock listen=127.0.0.1:8080
+--- Ausgangswert
+0
+```
+
 ## Schutz der Daten
 
 Um Core-Dumps, Swap, Diagnose-Dumps und Body-Logging in Middleware kümmert sich der Betreiber, der Recorder prüft nichts davon. Werte, die ein Client im Modus `mock` oder `hybrid` schreibt, speichert der Dienst unverändert. Welche Testdaten zulässig sind, verantwortet der Betreiber.

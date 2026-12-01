@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-telemetrie
+**Fund:** `TestHandbuchZeitgrenzeUndWarten` scheiterte an `text file busy`, weil gleichzeitige Fälle ihr Ersatz-Skript schrieben, während ein anderer einen Prozess startete; behoben durch Wegfall von `t.Parallel`. Dieselbe Form steht in `tools/gegenproben`, das Fälle nebenläufig führt und je Fall ausführbare Skripte schreibt; sie bleibt unverändert, ein Rot ist dort nicht gesehen. Beleg: Plan §3 (*Zeittest*) und §6.

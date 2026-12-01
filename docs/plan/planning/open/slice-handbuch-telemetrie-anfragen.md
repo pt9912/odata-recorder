@@ -9,11 +9,11 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Teil 2 des Schnitts von [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) vor dem Code, Planner, 2026-12-01).
+**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Teil 2 des Schnitts von [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) vor dem Code, Planner, 2026-12-01).
 
 **Bezug:** `LH-QA-05` (diagnostischer Kontext der Meldungen), `LH-QA-04` (keine Geheimnisse in regulären Logs), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-RB-01` (Ist-Zustand des Handbuchs), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md), [ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)
 
-**Berührte Spec-Stellen:** `SPEC-200` Nr. 1 (K1), 6 b, 6 d, 6 e (`anfrage`, `header`, `body`), 7 f (Anfrage ohne Antwort), 7 g, 7 h (Regeln M2 und M3), 14 j, 14 m, Gegenprobe H15 und H16 (`harness/vertraege/SPEC-200-handbuch.md`; der Wortlaut liegt seit `c3407bae` im Zweig `slice-handbuch-telemetrie` und kommt mit dessen Merge nach `main`) · `SPEC-102` (Fälle H15 und H16, Nummern bei der Lieferung) · `SPEC-231` Nr. 1, 2, 3, 6 (JSON-Zeile, Zeit, Span-Zeile) · `SPEC-232` Nr. 2 (sensible Inhalte) · `SPEC-026` und `SPEC-294` Nr. 2, 3 b (Gesamtspan jeder Anfrage) · `SPEC-110` Nr. 7 (Port 0 in der Umgebung ungültig).
+**Berührte Spec-Stellen:** `SPEC-200` Nr. 1 (K1), 6 b, 6 d, 6 e (`anfrage`, `header`, `body`), 7 f (Anfrage ohne Antwort), 7 g, 7 h (Regeln M2 und M3), 14 j, 14 m, Gegenprobe H15 und H16 (`harness/vertraege/SPEC-200-handbuch.md`; Wortlaut aus `c3407bae`, geliefert mit Teil 1) · `SPEC-102` (Fälle H15 und H16, Nummern bei der Lieferung) · `SPEC-231` Nr. 1, 2, 3, 6 (JSON-Zeile, Zeit, Span-Zeile) · `SPEC-232` Nr. 2 (sensible Inhalte) · `SPEC-026` und `SPEC-294` Nr. 2, 3 b (Gesamtspan jeder Anfrage) · `SPEC-110` Nr. 7 (Port 0 in der Umgebung ungültig).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -33,19 +33,21 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Das Kapitel *Logzeilen* des Handbuchs zeigt als gebundenes Beispiel die Zeile des Gesamtspans `odata.gateway.request` zu einer Anfrage, deren Query-Literal, Header-Wert und Body in der Zeile fehlen; dafür erhalten `SPEC-200` und `pruefung handbuch` Anfragen an den Listener im Beispiel-Format und die Maske der Zeit und der Dauer in der JSON-Zeile.
 
-**Übernimmt:** Teil von [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) (Schnitt vor dem Code an der vom Architect am Code bestätigten Naht, Planner, 2026-12-01, `AGENTS.md` §3.13). Gesendet ist:
+**Übernimmt:** Teil von [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) (Schnitt vor dem Code an der vom Architect am Code bestätigten Naht, Planner, 2026-12-01, `AGENTS.md` §3.13). Gesendet ist:
 
 - (a) die Anfragen an den Listener im Beispiel-Format (`SPEC-200` Nr. 6 e, 7 f, 7 g), ursprünglich Sendung von `slice-handbuch-mock` an den Geber;
 - (b) die Masken M2 (`timestamp` der JSON-Zeile) und M3 (`duration_ms` der Span-Zeile), `SPEC-200` Nr. 7 h;
 - (c) vom Kapitel zu den Logzeilen (Sendung der Einbau-Slices von `welle-betrieb`, Entscheidung des Users vom 2026-11-21) die Zeile des Spans je Anfrage: Form der JSON-Zeile, Felder und Reihenfolge an der Zeile, die das Beispiel zeigt, und was diese Zeile nicht trägt (Query-Literal, Header-Wert, Body, Geheimnis);
 - (d) die Fälle H15 und H16 der Gegenprobe;
-- (e) die Zeilen 16 bis 25 der Tabelle *Zusage · Fänger* (§3), die Zeile *Anfrage im Lauf stellen* des Rasters (§6), das Beispiel *Anfrage* und das Risiko zum Gesamtspan einer abgewiesenen Anfrage (§6).
+- (e) die Zeilen 16 bis 25 der Tabelle *Zusage · Fänger* (§3), die Zeile *Anfrage im Lauf stellen* des Rasters (§6), das Beispiel *Anfrage* und das Risiko zum Gesamtspan einer abgewiesenen Anfrage (§6);
+- (f) die Streichung des Absatzes *Solange die Anfragen nicht geliefert sind* in `SPEC-200` Nr. 6 e im selben Commit wie die Lieferung, samt dem Fänger von `slice-handbuch-telemetrie`, der `anfrage`, `header` und `body` als Verstoß verlangt (`TestHandbuchAblaufSignalzeile` in `tools/pruefung/handbuch_ablauf_test.go`, die Folgen mit diesen Zeilen und ihre Zählung);
+- (g) nachgesendet bei der Closure des Gebers (2026-12-01): die Prosa des gelieferten Kapitels *Logzeilen*. Seine Aufgabe nennt allein die Zeilen des Starts, und die Erklärung *So liest du die Beispiele* sagt, der Abschnitt `--- Ablauf` nenne das Signal, und erklärt allein `<ZEIT>`. Mit dem Beispiel *Anfrage* werden Aufgabe und Erklärung um die Anfrage und `<DAUER>` nachgezogen.
 
 Gelesen am 2026-12-01: §1 *Ausdrücklich NICHT* und die DoD des Gebers schließen die Sendung nach dem Schnitt aus und nennen diesen Slice; `slice-handbuch-abnahme` §1 schließt Kapitel über Hybrid und Admin-API aus, nicht Logzeilen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Lauf mit Signal, die Maske M1 der Textzeile, der Befund zum Platzhalter in der Ausgabe, H12 bis H14, die Änderung an `TestHandbuchZeitgrenzeUndWarten` und die Beispiele zu den Zeilen des Starts — [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) liefert sie; sie sind die Bedingung dieses Slice (§4), er erweitert Leser, Lauf und Maske und ändert ihr Verhalten nicht.
+- Der Lauf mit Signal, die Maske M1 der Textzeile, der Befund zum Platzhalter in der Ausgabe, H12 bis H14, die Änderung an `TestHandbuchZeitgrenzeUndWarten` und die Beispiele zu den Zeilen des Starts — [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) liefert sie; sie sind die Bedingung dieses Slice (§4), er erweitert Leser, Lauf und Maske und ändert ihr Verhalten nicht.
 - Gebundene Beispiele und Kapiteltext zu `odata.mock.query`, `odata.workspace.mutation` und den Einträgen des Dienstes `workspace` — ohne Kapitel, ohne Folge-Slice (Entscheidung zum Geber, dort §6, 2026-12-01).
 - Spans `odata.record.capture` und `odata.replay.match` und die Einträge der Dienste `record`, `session` und `maintenance` — sie brauchen Upstream, offene Session oder importierte Austausche; das Beispiel-Format kennt keines davon (`SPEC-200` Nr. 14 m).
 - Span und Zähler des Hybrid-Fallbacks — derselbe Grund.
@@ -95,10 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `tools/pruefung/` (Leser, Lauf und Maske, samt Tests) | update | `anfrage`, `header`, `body` lesen, Anfragen stellen, M2 und M3; ohne `anfrage` bleibt das Verhalten von Teil 1 unverändert (`LH-QA-05`) |
 | `tools/gegenproben/` (`handbuch.go`; Ersatz-Binary mit Listener für H15 und H16), `harness/vertraege/SPEC-102-gegenproben.md`, `harness/gegenproben.stempel` | update | Fälle H15 und H16 (Nr. 7 der Übergangsregeln: Kettenpfade); der Stempel wird im Zweig nicht committet (Übergangsregeln Nr. 2) |
-| `harness/vertraege/SPEC-200-handbuch.md` | update | Zeile **Stand** bei der Lieferung |
+| `harness/vertraege/SPEC-200-handbuch.md` | update | Zeile **Stand** bei der Lieferung; Absatz *Solange die Anfragen nicht geliefert sind* (Nr. 6 e) streichen (§1 f) |
 | `docs/user/benutzerhandbuch.md`, `docs/user/beispiele/` | update, neu | Beispiel *Anfrage* im Kapitel *Logzeilen* (`LH-QA-04`, `LH-RB-04`) |
 
-**Entscheidungen des Architect** (2026-12-01): Sie stehen in [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) §3 (Maske, Anfragen und Ports, Erreichbarkeit, Aussagen ohne Beispiel), die Regeln im Einzelnen in `SPEC-200`. Der Gesamtspan entsteht nach `SPEC-294` Nr. 2 für jede Anfrage, auch die abgewiesene; am gebauten Binary ist das noch nicht gelaufen, den Beleg liefert das Beispiel *Anfrage*.
+**Entscheidungen des Architect** (2026-12-01): Sie stehen in [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) §3 (Maske, Anfragen und Ports, Erreichbarkeit, Aussagen ohne Beispiel), die Regeln im Einzelnen in `SPEC-200`. Der Gesamtspan entsteht nach `SPEC-294` Nr. 2 für jede Anfrage, auch die abgewiesene; am gebauten Binary ist das noch nicht gelaufen, den Beleg liefert das Beispiel *Anfrage*.
 
 **Beispiel des Kapitels** (Dateiname wählt der Implementer):
 
@@ -128,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) liegt in `done/` und ist in `main`, und kein anderer Slice der Gate-Kette liegt in `in-progress/` (Nr. 7 der Übergangsregeln); er startet nie neben Teil 1, weil beide dieselben drei Stellen erweitern (Leser, Lauf, Maske). Beim Start liest der Planner §1 *Ausdrücklich NICHT* und die DoD der Nachbarn neu (`AGENTS.md` §3.13) und setzt `basis` und die Marke; der Architect gleicht Tabelle, Raster und `SPEC-200` gegen den gelieferten Teil 1 ab, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
+**Start** (`next` → `in-progress`): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) liegt in `done/` und ist in `main`, und kein anderer Slice der Gate-Kette liegt in `in-progress/` (Nr. 7 der Übergangsregeln); er startet nie neben Teil 1, weil beide dieselben drei Stellen erweitern (Leser, Lauf, Maske). Beim Start liest der Planner §1 *Ausdrücklich NICHT* und die DoD der Nachbarn neu (`AGENTS.md` §3.13) und setzt `basis` und die Marke; der Architect gleicht Tabelle, Raster und `SPEC-200` gegen den gelieferten Teil 1 ab, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
 
 **Gate-Kette (Nr. 7 der Übergangsregeln):** Linie C, Kettenslice (`tools/pruefung`, `tools/gegenproben`, Stempel). In der Reihenfolge der Kette steht er unmittelbar nach Teil 1 (Drift-Log der Roadmap, 2026-12-01).
 
@@ -220,6 +222,7 @@ Hälften.
 
 - Vertrag und Fänger: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, `AGENTS.md` §3.15), `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86×, §3.17), `BEO-REPO/randform-erst-im-review-entschieden` (50×, §3.16), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (44×), `BEO-REPO/menge-ohne-ihre-positionen` (31×), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×).
 - Lauf und Dateien: `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (27×, §3.10), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×), `BEO-REPO/werkzeug-eingabe-setzt-escape-in-zeichen-um` (5×, §3.18), `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×).
+- Aus der Closure von Teil 1: `BEO-REPO/form-eines-behobenen-flackerns-steht-in-weiteren-tests` (3×; Tests, die gleichzeitig ausführbare Skripte schreiben und Prozesse starten, `text file busy`; H15 und H16 kommen in `tools/gegenproben` hinzu, das Fälle nebenläufig führt) und die Lehre zur neuen Aufrufstelle (jede Zusage der Aufrufstellen hat auch für die Anfrage einen Fänger, `AGENTS.md` §3.15).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der

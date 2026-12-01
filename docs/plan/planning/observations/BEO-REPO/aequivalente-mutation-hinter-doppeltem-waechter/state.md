@@ -1,1 +1,1 @@
-**Stand:** offen; zwei Vorgänge unter `evidence/` (`slice-v4-schreiber-marker-text`, `slice-test-security`), unter der Schwelle 3x
+**Stand:** offen; Schwelle 3x erreicht (`slice-v4-schreiber-marker-text`, `slice-test-security`, `slice-v2-faenger`), kein Ausgang zugewiesen; Adresse: Lese-Schritt der nächsten Welle-Closure. Zähler: die Dateien unter `evidence/`.

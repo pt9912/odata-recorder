@@ -147,17 +147,47 @@ func v2Modelle() map[string]model.ServiceModel {
 	return map[string]model.ServiceModel{"R": v2ModellR(), "W": v2ModellW(), "T": v2ModellT(), "Z": v2ModellZ(), "M": v2ModellM(), "Y": v2ModellY()}
 }
 
+// Prüfgrenzen der Kreise in `v2ModellY`: Ringe der Länge 1 bis v2RingMax, Anhänge der Länge 0 bis v2AnhangMax.
+const (
+	v2RingMax   = 12
+	v2AnhangMax = 4
+)
+
+// v2YTyp ist der Name eines Typs von `v2ModellY`: der Knoten i des Rings der Länge l (Art `R` ohne den Typ eines Sets, Art `S`
+// mit dem Typ des Sets im Knoten 0), mit a > 0 der a-te Typ des Anhangs an diesem Knoten.
+func v2YTyp(art string, l, i, a int) string {
+	if a == 0 {
+		return fmt.Sprintf("Y.%s%d_%d", art, l, i)
+	}
+	return fmt.Sprintf("Y.%s%d_%d_A%d", art, l, i, a)
+}
+
 // v2ModellY ist ein Modell, wie `model.NeuesServiceModel` es annimmt und kein Leser von CSDL es liefert: die Ketten von
-// `BaseType` schließen sich. Der Typ des Sets `Ss` ist `Y.S` ohne Basistyp; `Y.Self` ist sein eigener Basistyp, `Y.R1` und `Y.R2`
-// sind ein Ring über zwei, `Y.Q1` bis `Y.Q3` ein Ring über drei Typen, `Y.T` hängt mit seinem Basistyp an einem Ring.
+// `BaseType` schließen sich. Der Typ des Sets `Ss` ist `Y.S` ohne Basistyp und steht in keinem Ring. Je Länge l ist `R` ein Ring
+// mit einem Anhang am Knoten 0 und `S` ein Ring mit je einem Anhang an jedem Knoten; der Knoten 0 von `S` ist der Typ des Sets
+// `S<l>`. Der erste Typ eines Anhangs hat den Knoten als Basistyp, jeder weitere den vorigen.
 func v2ModellY() model.ServiceModel {
 	id := p("Id", "Edm.Int32", false)
 	typ := func(name, basis string) model.EntityType {
 		return model.EntityType{Name: name, BaseType: basis, Keys: []string{"Id"}, Properties: []model.Property{id}}
 	}
-	typen := []model.EntityType{typ("Y.S", ""), typ("Y.Self", "Y.Self"), typ("Y.R1", "Y.R2"), typ("Y.R2", "Y.R1"),
-		typ("Y.Q1", "Y.Q2"), typ("Y.Q2", "Y.Q3"), typ("Y.Q3", "Y.Q1"), typ("Y.T", "Y.R1")}
-	return model.NeuesServiceModel("2.0", []string{"Y"}, typen, []model.EntitySet{{Name: "Ss", EntityType: "Y.S"}}, nil)
+	typen := []model.EntityType{typ("Y.S", "")}
+	sets := []model.EntitySet{{Name: "Ss", EntityType: "Y.S"}}
+	for l := 1; l <= v2RingMax; l++ {
+		for _, art := range []string{"R", "S"} {
+			for i := range l {
+				typen = append(typen, typ(v2YTyp(art, l, i, 0), v2YTyp(art, l, (i+1)%l, 0)))
+				if art == "R" && i > 0 {
+					continue
+				}
+				for a := 1; a <= v2AnhangMax; a++ {
+					typen = append(typen, typ(v2YTyp(art, l, i, a), v2YTyp(art, l, i, a-1)))
+				}
+			}
+		}
+		sets = append(sets, model.EntitySet{Name: "S" + strconv.Itoa(l), EntityType: v2YTyp("S", l, 0, 0)})
+	}
+	return model.NeuesServiceModel("2.0", []string{"Y"}, typen, sets, nil)
 }
 
 // v2ModellR ist das Modell der Echtfälle (Olingo-Referenzszenario nach 03-metadata) und der Produkte der Strom-Zeilen.

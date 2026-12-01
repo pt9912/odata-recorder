@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-121` Kopf und Nr. 5 (die Regel, *Protokollversion unter 1.1*) · `SPEC-120` Port und Nr. 5 · `SPEC-135` Signatur · `SPEC-136` Signatur, Nr. 4 i und k, *Ungeprüft* · `SPEC-115` Nr. 2 (Wortlaut zum Tabulator, Verweis auf die Regel). Keine ADR: die Entscheidung steht an der Regel in `SPEC-121`; die Ports bekommen je ein `bool` ohne Typ einer HTTP-Bibliothek, die Schichten bleiben.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** — bis zur Priorisierung.
+**Verantwortlich:** pt9912 (Zweig slice-redaction-http10).
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -83,7 +83,7 @@ Liefer-Punkte:
 Ohne Zählung:
 
 - [x] Vertrag vor dem ersten Code-Commit (Architect): die offenen Entscheidungen 1 bis 6 aus §6 sind beantwortet, Tabelle (§3) und Raster (§6) tragen je Zelle ihren Ort.
-- [ ] Vor dem ersten Code-Commit: Der Architect nennt `pfad`, `produktcode` und `fakes` (§4, genannt), der Planner setzt `basis`, `schaetzung` und `marke` (§4, offen).
+- [x] Vor dem ersten Code-Commit: Der Architect nennt `pfad`, `produktcode` und `fakes`, der Planner setzt `basis`, `schaetzung` und `marke` (§4).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des Verhaltens** (`grep` nach `HTTP/1.0`, `ProtoMinor`, `ProtoAtLeast` unter `tests/`, `src/`, `tools/`, `harness/`, `docs/user/`; Planner, `main` `cf860a2c`): kein Test und kein Vertrag führt eine Nachricht unter 1.1 am HTTP-Eingang oder am Upstream-Client. Die Treffer im Paket `batchcodec` betreffen Teile eines `$batch`, nicht die Verbindung; `src/adapters/driven/httpupstream/client.go` setzt allein die Version der gesendeten Anfrage.
 
-**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, 2026-12-01): [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändern das Handbuch, [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und [slice-v2-faenger](../in-progress/slice-v2-faenger.md) die Spezifikation; keine gemeinsame Quell- oder Testdatei mit den Kandidaten oben. Beim Start erneut prüfen.
+**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, beim Start erneut geprüft, 2026-12-01, `main` `26e7d8a0`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändert das Handbuch, die Spezifikation und eigene Testdateien unter `tests/integration/` und `src/bootstrap/`; keine gemeinsame Quell- oder Testdatei mit dem Block aus §4. Handbuch und Spezifikation überschneiden sich allein textuell. Die Gate-Kette ändert dieser Slice nicht.
 
 **Zusage · Fänger** (Architect; Testnamen setzt der Implementer, die Datei je Paket ist `protokollversion_test.go`). *Mengen* (`AGENTS.md` §3.17): Versionen {0.0, 0.9, 1.0} gegen {1.1, 1.2, 2.0}; Richtungen {Anfrage, Antwort} je unter und ab 1.1; Formen der Antwort unter 1.1 aus den Zeilen 1 bis 3.
 
@@ -141,11 +141,11 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. Beim Schnitt (2026-12-01) sind alle drei belegt ([slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md), [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), [slice-v2-faenger](../in-progress/slice-v2-faenger.md)); der Slice nimmt den Platz, den der nächste Merge frei macht.
+**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. **Eingetreten** (2026-12-01, `main` `2332133c`): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) und [slice-v2-faenger](../done/slice-v2-faenger.md) sind gemergt, daneben läuft allein [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md). Worktree `/Development/odata-recorder-wt-http10`, Zweig `slice-redaction-http10`.
 
 **Priorität:** vor jedem noch nicht gestarteten Slice der V2-Wellen. Der Slice liegt vor `Accepted` des Lastenhefts in `done/` (Release-Bedingung, [Roadmap](../in-progress/roadmap.md) Zeile M7), weil `LH-QA-04` und `LH-FA-14` für diese Form sonst nicht erfüllt sind. Er ändert die Gate-Kette nicht. Der Architect kann seinen Teil vor dem freien Platz liefern.
 
-**Größe:** Die Marke gibt es noch nicht. Der Architect hat unten seinen Teil des Blocks genannt; der Planner setzt `basis`, `schaetzung` und `marke` (`AGENTS.md` §3.14, `SPEC-128` Nr. 1) und prüft die Schnittfrage. Ein Schnitt der Anfrage-Richtung teilte den Mechanismus (`codierungVon`) mit der Antwort-Richtung und ist deshalb kein Kandidat.
+**Größe** (Teil des Architect: `pfad`, `produktcode`, `fakes`; Teil des Planner: `basis`, `schaetzung`, `marke`):
 
 ```groessenmarke
 pfad: src/hexagon/ports/outbound/upstream_client.go
@@ -160,7 +160,12 @@ pfad: src/hexagon/services/record/protokollversion_test.go
 pfad: tests/integration/protokollversion_test.go
 produktcode: 40
 fakes: 1
+basis: 71add0e7
+schaetzung: 1360
+marke: 1900
 ```
+
+Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 14 Zeilen `andere`, keine `nebenläufig`, `produktcode` 40, `fakes` 1 ergeben *S* = 1360 und *M* = 1900; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 71add0e7..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. `basis` ist der Commit, der den Vertrag abschließt; über die Pfade des Blocks gibt es seitdem bis `main` `26e7d8a0` keine Änderung. Ein Schnitt der Anfrage-Richtung teilte den Mechanismus (`codierungVon`) mit der Antwort-Richtung und ist deshalb auch beim Handoff kein Kandidat; einen vorab benannten Schnitt gibt es nicht. Der Block nennt Dateien und kein Verzeichnis. Wer eine weitere Datei unter `src/`, `tests/` oder `tools/` anlegt oder ändert, ergänzt sie im Block (`AGENTS.md` §3.9).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -193,8 +198,8 @@ dasteht.
 4. **Ort und Meldung.** Wie erreicht die Angabe den Dienst (heute trägt `UpstreamAntwort` keine Version), mit welchem Grund endet die Aufnahme, welcher Code und welche Diagnose, und was liefert `replay`? **Ausgang:** entschieden: je ein `bool` `UnterHTTP11` an `UpstreamAntwort` (`SPEC-120` Nr. 5) und `Anfrage` (`SPEC-136` Nr. 4 k); Grund `encoding`, `ODR-E2401`, kein neuer Grund und kein neuer Code; `replay` bei verworfener Antwort `ODR-E5008`, bei verworfener Anfrage `ODR-E5001` (kein Match-Key). Ein eigener Grund brächte `capture`, Katalog und Handbuch eine neue Klasse; dass das Protokoll die Version nicht nennt, steht als Folge (c) im Vertrag.
 5. **Reichweite der Klasse** (`AGENTS.md` §3.17). Entfernt oder verbraucht `net/http` an anderer Stelle eine Angabe, ohne die ein Body gepackt oder gerahmt gespeichert wird? Dazu der Quelltext-Befund, nicht gemessen: `HTTP/0.0` behandelt die Bibliothek wie 1.1, `HTTP/0.9` wie eine Version darunter. Die Menge und ihre Grenze stehen vor dem Code im Vertrag. **Ausgang:** entschieden: die Klasse ist die Version unter 1.1 (`SPEC-121` Nr. 5, *Reichweite*); `Content-Encoding` entfernt die Bibliothek nicht, ab 1.1 wendet sie `chunked` an und weist andere Werte ab. Gestützt auf den Quelltext im gepinnten Image (`transfer.go`, `server.go`), nicht gemessen.
 6. **Wortlaut zu V1-2** (§1, *Sendungen*). **Ausgang:** entschieden: `SPEC-115` Nr. 2 sagt jetzt, dass die Form am Binary allein mit Leerzeichen entsteht und ein Tabulator `ODR-E4001` mit 502 ergibt; kein Code.
-7. **Lasttest `abnahme` nach diesem Slice?** Die Bedingung von M7 nennt einen Lauf nach der Härtung; er ist am 2026-12-01 gefahren, vor diesem Befund. Vorschlag des Planners: ein neuer Lauf, wenn der Diff Code im Weg von `replay` oder `mock` ändert (etwa den HTTP-Eingang), sonst keiner. **Ausgang:** offen; **Adresse:** Orchestrator, nach der Entscheidung 1 und vor der Closure. Hinweis des Architect: im Weg von `replay` und `mock` ändert der Diff allein eine Zuweisung in `anfrageAus` (ein Vergleich je Anfrage); ein neuer Lauf trägt dafür nach seiner Einschätzung nichts, gemessen ist das nicht.
-8. **Folge im Betrieb an den User.** Die Regel verwirft auch protokollgerechte `HTTP/1.0`-Nachrichten: (a) ein `HTTP/1.0`-Upstream liefert keine wiedergebbaren Bodies, kein `$metadata` für den Import; (b) ein Client oder Reverse-Proxy mit `HTTP/1.0` (etwa nginx ohne `proxy_http_version 1.1`, je nach Version) bekommt für Anfragen mit Body keinen wiedergebbaren Austausch. Wie häufig, ist nicht gemessen. Die Alternative ist Weg (c) aus Zeile 1. Der Vertrag steht nach der Vorgabe fail-closed; eine andere Wahl des Users ändert ihn vor dem Code. **Ausgang:** offen; **Adresse:** Orchestrator (Meldung an den User, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 52).
+7. **Lasttest `abnahme` nach diesem Slice?** Die Bedingung von M7 nennt einen Lauf nach der Härtung; er ist am 2026-12-01 gefahren, vor diesem Befund. Vorschlag des Planners: ein neuer Lauf, wenn der Diff Code im Weg von `replay` oder `mock` ändert (etwa den HTTP-Eingang), sonst keiner. **Ausgang:** entschieden (Orchestrator, 2026-12-01): ja, der Lasttest `abnahme` wird nach diesem Slice neu gefahren, nach dem Merge und vor `Accepted`; er ist eine Bedingung von M7 ([Roadmap](roadmap.md)), keine der DoD dieses Slice. Hinweis des Architect, bei der Entscheidung vorliegend: im Weg von `replay` und `mock` ändert der Diff allein eine Zuweisung in `anfrageAus` (ein Vergleich je Anfrage); ein neuer Lauf trägt dafür nach seiner Einschätzung nichts, gemessen ist das nicht.
+8. **Folge im Betrieb an den User.** Die Regel verwirft auch protokollgerechte `HTTP/1.0`-Nachrichten: (a) ein `HTTP/1.0`-Upstream liefert keine wiedergebbaren Bodies, kein `$metadata` für den Import; (b) ein Client oder Reverse-Proxy mit `HTTP/1.0` (etwa nginx ohne `proxy_http_version 1.1`, je nach Version) bekommt für Anfragen mit Body keinen wiedergebbaren Austausch. Wie häufig, ist nicht gemessen. Die Alternative ist Weg (c) aus Zeile 1. Der Vertrag steht nach der Vorgabe fail-closed. **Ausgang:** so umsetzen. **Herkunft:** Die Folge ist dem User am 2026-12-01 mit der Empfehlung „so umsetzen“ gemeldet; umgesetzt wird nach seiner allgemeinen Genehmigung („deine Empfehlungen sind genehmigt“). Eine eigene Antwort des Users zu diesem Punkt liegt nicht vor; widerspricht er, ändert der Architect den Vertrag und der Planner den Slice ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 52).
 
 **Raster der Randformen** (`AGENTS.md` §3.16; Operation × Argumentart). *P* ist `SPEC-121` Nr. 5, *Protokollversion unter 1.1*; *K* ist `SPEC-115` Nr. 2, *Kopfzeilen zum Lesen des Bodys*. `hybrid` hat keine eigene Spalte mehr: sein Upstream-Fallback speichert nichts (*P*, letzter Satz des ersten Absatzes).
 
@@ -277,12 +282,13 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein die deklarierte Sub-Area `*` (Kürzel `REPO`, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, Stand 2026-12-01, `main` `cf860a2c`):
+**Vorgelagert — offene Beobachtungen sichten** (Zähler = Dateien unter `evidence/`, beim Start neu gezählt, 2026-12-01, `main` `26e7d8a0`):
 
 - `BEO-REPO/klartext-form-ausserhalb-des-regelwortlauts-erst-an-der-probe` (3×): V1-1 ist ein weiterer Fall dieser Art, und den Beleg dazu schreibt die Closure; Gegenmittel hier ist die Messung aus §5 und die Frage nach der Klasse (§6, offene Entscheidung 5).
-- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×): die Entscheidung zu V1-1 stammt nicht vom User selbst (§1, *Herkunft*); eine Folge im Betrieb geht an ihn (§6, offene Entscheidung 1).
+- `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×): die Entscheidung zu V1-1 stammt nicht vom User selbst (§1, *Herkunft*); die breite Folge im Betrieb ist ihm gemeldet, eine eigene Antwort liegt nicht vor (§6, offene Entscheidung 8).
+- `BEO-REPO/mass-einer-haertungsfolge-ungemessen` (2×, offen): wie häufig Teilnehmer `HTTP/1.0` sprechen, misst kein Lauf (§6, offene Entscheidung 8 und das zweite Risiko); fällt der Fall bei der Closure an, ist es der dritte Beleg.
 - `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×): DoD, Punkt 2.
-- Verkörpert und hier einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99), `BEO-REPO/randform-erst-im-review-entschieden` (50), `BEO-REPO/menge-ohne-ihre-positionen` (31).
+- Verkörpert und hier einschlägig: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (101), `BEO-REPO/randform-erst-im-review-entschieden` (51), `BEO-REPO/menge-ohne-ihre-positionen` (31).
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
