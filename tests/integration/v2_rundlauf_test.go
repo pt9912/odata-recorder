@@ -894,7 +894,7 @@ func TestV2Methoden(t *testing.T) {
 	}
 	v2Zaehle(t, "HEAD", koepfe, 4)
 	// HEAD auf einen Fehler: der Kopf der Form von V2 samt Content-Length, kein Body; ein Pfad ohne Service behält die gemeinsame Form.
-	get, head := frage("GET", "/odata/TopProducts"), frage("HEAD", "/odata/TopProducts")
+	get, head := frage("GET", "/odata/BestProducts"), frage("HEAD", "/odata/BestProducts")
 	v2Fehlerobjekt(t, "GET auf einen Fehler", get, 404, "ODR-E6008")
 	if head.status != 404 || len(head.body) != 0 || !reflect.DeepEqual(v2Vergleich(get), v2Vergleich(head)) {
 		t.Errorf("HEAD auf einen Fehler: %d %v %q, GET %v", head.status, head.header, head.body, get.header)
