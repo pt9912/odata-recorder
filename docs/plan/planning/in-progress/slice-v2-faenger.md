@@ -1,0 +1,213 @@
+# Slice slice-v2-faenger: Nachzug der Fänger der V2-Leser, die schmaler als ihre Zusage sind (Kreis in `BaseType`, Schlüsselliteral-Paar, Elementzahl, Filter-Leser)
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [welle-odata-v2](../welle-odata-v2.md).
+
+**Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+
+**Berührte Spec-Stellen:** `SPEC-172` Nr. 3 (Kreis in `BaseType`) · `SPEC-173` Nr. 1, 5 c, 6 · `SPEC-162` Nr. 6 und 7 · `SPEC-164` Nr. 3, 4 b, 4 c (Absätze 1 und 7)
+Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
+(Baseline-Regelwerk `grundlagen-referenz-richtung.md`
+§Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
+
+**Verantwortlich:** pt9912 (Zweig `slice-v2-faenger`).
+
+**Autor:** pt9912 (Planner; angelegt auf den Auftrag des Users zur Welle). **Datum:** 2026-12-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Jede Zusage der V2-Leser, deren Fänger laut Verifikation schmaler ist als die Zusage, bekommt einen Fänger in der Suite, der die ganze Klasse als Schleife führt (`AGENTS.md` §3.17), oder bleibt als akzeptiertes Negativ mit benannter Prüfgrenze stehen; die Mutanten, die die Verifier grün gesehen haben, sind danach rot. Der Produktcode ändert sich nicht: er ist laut den Probe-Paketen der Verifier richtig.
+
+**Übernimmt (Sendungen, `AGENTS.md` §3.13; Eintrag des Planners beim Anlegen, 2026-12-01).** Die Geber liegen in `done/` und sind Zeitdokumente; sie nennen den Nachzug *weiter offen* beim Planner und in [welle-odata-v2](../welle-odata-v2.md) §5, die seit diesem Commit hierher zeigt. Gelesen: §1 *Ausdrücklich NICHT* und die DoD dieses Plans sind mit den Sendungen geschrieben, kein Ausschluss trifft eine. Mengen und Mutanten stehen bei den Gebern in §3, Absatz *Akzeptierte Negative nach der Verifikation*.
+
+1. **Geber [slice-v2-payload-lesen](../done/slice-v2-payload-lesen.md), V-1:** zwei Sätze von `SPEC-172` Nr. 3 zum Kreis in `BaseType` ohne Fänger: die Länge des Rings ist ohne Wirkung (auch ab Länge 4), und ein Typ in einer geschlossenen Kette, die den Typ des Sets erreicht, ist abgeleitet.
+2. **Geber [slice-v2-query](../done/slice-v2-query.md), V-1 und V-3:** `TestSchluesselLiteralPaar` führt nur Schlüssel mit zwei Teilen und zählt 75 Einzelverstöße als Paare mit; Nachzug als Schleife über die Teilezahl 3 bis 16 mit der Stelle des Paares, die Einzelverstöße getrennt gezählt.
+3. **Geber [slice-v2-query](../done/slice-v2-query.md), V-2:** `TestRangElementzahl` führt die Elementzahl nur gegen die Form `option`, nicht gegen die `wert`-Formen (leeres und doppeltes Element, Leerraum, `(`, Name über 128 Zeichen, falsche Richtung), in `$select` (257 Elemente) und `$orderby` (33 Elemente).
+4. **Geber [slice-v2-query-filter](../done/slice-v2-query-filter.md), V-1:** der Aufruf vor `(` nicht über die Wortarten der Lesefolge (`null`, `false`, `INF`, `NaN`, `and`, `or`, `eq`, Namen mit `_` oder Nicht-ASCII am Anfang); 6 Mutanten grün.
+5. **Geber [slice-v2-query-filter](../done/slice-v2-query-filter.md), V-2:** die Form von V4 nicht je Position mit Ersatzzeichen (Nachbarzeichen der Klassen, Trenner anderer Art, Anfänge mit `+`, `.`, `-`); 15 von 28 Mutanten grün.
+6. **Geber [slice-v2-query-filter](../done/slice-v2-query-filter.md), V-3:** `INF` und `NaN` nicht über die Schreibweisen mit den Vorzeichen `-`, `+` und ohne; 4 Mutanten grün.
+7. **Geber [slice-v2-query-filter](../done/slice-v2-query-filter.md), V-4:** die Kompatibilitätsfaltung ist unbeschränkt, die Prüfgrenze ist dort benannt, ein Nachzug ist laut Geber nicht nötig, solange der Code nicht normalisiert; dieser Slice führt den Punkt als akzeptiertes Negativ weiter (Zeile F09) und schreibt keinen Fänger.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Eine Änderung am Produktcode — die Verifikationen fanden keine Abweichung; macht ein neuer Fänger eine sichtbar, hält der Implementer an (§6, Rückgabe an den Planner).
+- Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) (dort §1, Sendungen).
+- Der Wortlaut von `SPEC-162` Nr. 7 — Sache des Architect (§6, Rückgabe); dieser Slice ändert keine Spezifikation.
+- Fänger der Leser von V4 (`urlparser`) und die übrigen benannten Prüfgrenzen der V2-Leser (Minus-Läufe, Namen, Generator der Ausdrücke) — Bestand: sie stehen als akzeptierte Negative mit Prüfgrenze bei den Gebern, keine Verifikation nennt sie als Lücke gegen die Klasse.
+- Die Fragen an den User zur Verkörperung ab 3× aus den V2-Slices — Lese-Schritt der Closure von [welle-odata-v2](../welle-odata-v2.md).
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Der Kreis in `BaseType` (`LH-FA-17`, Sendung 1): Zeilen F01 und F02 in `v2N1Kreis`, die Mutanten des Gebers rot.
+- [ ] Die Rangfolgen des URL-Lesers (`LH-QA-05`, Sendungen 2 und 3): Zeilen F03 bis F05, Zählprüfung ohne Einzelverstöße als Paare, die Mutanten des Gebers rot.
+- [ ] Der Filter-Leser (`LH-QA-05`, Sendungen 4 bis 7): Zeilen F06 bis F08, die Mutanten des Gebers rot; F09 als akzeptiertes Negativ mit Prüfgrenze.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update: kein öffentlicher Vertrag berührt (nur Tests).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `src/hexagon/ports/outbound/outboundtest/odata_codec_v2_entity.go` | update | `v2N1Kreis` (F01, F02) |
+| `src/adapters/driven/odata/urlparserv2/rang_test.go` | update | `TestSchluesselLiteralPaar` (F03) |
+| `src/adapters/driven/odata/urlparserv2/query_test.go` | update | `TestRangElementzahl` (F04, F05) |
+| `src/adapters/driven/odata/urlparserv2/fl_menge_test.go` | update | `TestFlAufrufWortlaeufe`, `TestFlV4FormPositionen`, `TestFlInfNanSchreibweise` (F06 bis F08) |
+| `src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go` | update, falls F06 dort liegt | `TestFlAufruf` |
+
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Vorschlag des Planners aus dem Wortlaut der Geber, der Architect bestätigt ihn vor dem ersten Code-Commit; der Implementer trägt Mutationen und Raten darunter ein):
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| F01 | Ein Kreis in `BaseType` ohne den Typ des Sets ist `odata_typ`, bei jeder Länge des Rings (`SPEC-172` Nr. 3) | `v2N1Kreis`: Schleife über Ringlängen 1 bis 12, Anhänge 0 bis 4, beide Methoden; Prüfgrenze Länge 12 | Abbruch wirkt nur bis zur Ringlänge 3 | andere |
+| F02 | Erreicht die geschlossene Kette den Typ des Sets, ist der Typ abgeleitet (`SPEC-172` Nr. 3) | `v2N1Kreis`: dieselbe Schleife mit dem Typ des Sets im Ring | Kreis vor der Suche nach dem Typ des Sets geprüft | andere |
+| F03 | Ein ungültiges Literal geht dem Kompatibilitätsfehler im Schlüssel vor, in jeder Teilezahl bis 16 (`SPEC-173` Nr. 1, 6) | `TestSchluesselLiteralPaar`: Schleife über die Teilezahl 2 bis 16 und die Stelle des Paares | Rückkehr nach `literal_typ` ab dem dritten Teil | andere |
+| F04 | Mehr als 256 Elemente in `$select` sind `zu_viele` vor der Prüfung der Elemente (`SPEC-162` Nr. 6) | `TestRangElementzahl`: 257 Elemente mit je einer `wert`-Form an jeder Stelle | leeres Element vor der Zählung gemeldet | andere |
+| F05 | Mehr als 32 Elemente in `$orderby` sind `zu_viele` vor der Prüfung der Elemente (`SPEC-162` Nr. 7, Wortlaut beim Architect, §6) | `TestRangElementzahl`: 33 Elemente mit je einer `wert`-Form an jeder Stelle | falsch gerichtetes Element vor der Zählung gemeldet | andere |
+| F06 | Jeder Wortlauf unmittelbar vor `(` außer `not` ist ein Aufruf (`SPEC-164` Nr. 4 c) | `TestFlAufrufWortlaeufe`: Schleife über die Wortarten der Lesefolge, `_` und Nicht-ASCII am Anfang | `null(1)` nicht als Aufruf | andere |
+| F07 | Die Form von V4 wird Position für Position erkannt (`SPEC-173` Nr. 5 c, `SPEC-164` Nr. 4 b) | `TestFlV4FormPositionen`: Schleife über die Ersatzzeichen je Stelle (Nachbarn, Trenner anderer Art, Anfänge) | `g` als Hex-Ziffer | andere |
+| F08 | `INF`, `-INF`, `NaN` gelten genau so (`SPEC-164` Nr. 4 b, 4 c) | `TestFlInfNanSchreibweise`: Schleife über die Schreibweisen mal Vorzeichen `-`, `+`, ohne | `-iNf` als `-INF` gelesen | andere |
+| F09 | Schlüsselwörter ohne Beachtung der ASCII-Schreibweise, ohne Kompatibilitätsfaltung (`SPEC-164` Nr. 3): akzeptiertes Negativ | benannt, kein Fänger: die Menge ist unbeschränkt (Vollbreite, Ligaturen, hochgestellt); Folge: ein faltender Leser läse ein Vollbreite-Wort als Operator statt `wert`; Maß: 1 von 7 Sendungen | Vollbreite als ASCII gefaltet bleibt grün | andere |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`open` → `next` → `in-progress`): die Geber liegen in `done/` ([slice-v2-payload-lesen](../done/slice-v2-payload-lesen.md), [slice-v2-query](../done/slice-v2-query.md), [slice-v2-query-filter](../done/slice-v2-query-filter.md); beim Anlegen erfüllt). Vor dem ersten Code-Commit hat der Architect die Rückgabe zu `SPEC-162` Nr. 7 beantwortet und die Tabelle in §3 bestätigt (`AGENTS.md` §3.12).
+
+- Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
+- Parallelbetrieb: eigener Worktree; auf der Sperre für schwere Läufe warten oder fahren höchstens zwei Linien zugleich (Nr. 1).
+
+**Beim Start geprüft** (Planner, 2026-12-01, `main` `38cbface`, auf den Auftrag des Users zur Welle):
+
+- Erfüllt: die drei Geber liegen in `done/` (geprüft an den Dateien); die in §3 genannten Testfunktionen und `v2N1Kreis` stehen an den Pfaden des Blocks.
+- In `in-progress/` liegen `slice-handbuch-telemetrie` (Kettenslice) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), je in eigenem Worktree; dieser Slice ist der dritte Worktree (`/Development/odata-recorder-wt-v2f`, Obergrenze drei). Kein Block eines dieser Pläne nennt einen Pfad dieses Blocks.
+- Offen vor dem ersten Code-Commit: der Architect beantwortet die Rückgabe zu `SPEC-162` Nr. 7 und bestätigt die Tabelle in §3. Er arbeitet im Zweig des Slice (Übergangsregeln Nr. 3). Bis dahin beginnt kein Code.
+
+**Größenmarke** (`SPEC-128` Nr. 1; gesetzt vom Planner beim Start, 2026-12-01): die Tabelle in §3 trägt 9 Zeilen (F01 bis F09), *a* = 0, *b* = 9 (F09 ist das akzeptierte Negativ und zählt als `andere`, `SPEC-128` Nr. 3 e), *f* = 0, *p* = 0: *S* = 720, *M* = 1000; die Schnittfrage stellt sich nicht. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat` von der Basis bis zum letzten Commit des Slice über die Pfade des Blocks, Tests eingeschlossen; die Pfade nennen Dateien einzeln. Ändert der Architect die Zeilen der Tabelle vor dem ersten Code-Commit, rechnet der Planner `schaetzung` und `marke` neu (`SPEC-128` Nr. 5 c).
+
+```groessenmarke
+pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_entity.go
+pfad: src/adapters/driven/odata/urlparserv2/rang_test.go
+pfad: src/adapters/driven/odata/urlparserv2/query_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_menge_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go
+produktcode: 0
+fakes: 0
+basis: 38cbface
+schaetzung: 720
+marke: 1000
+```
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): nur vor dem Code über der Schnittgrenze nach `SPEC-128` Nr. 1; nicht erwartet.
+- `in-progress` → `open` (blockiert): ein neuer Fänger zeigt eine Abweichung des Produktcodes, die kein Slice annimmt.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die DoD ist vollständig, `make gates` ist grün, je Zeile F01 bis F08 ist der Mutant des Gebers und eine Mutation an einem nicht genannten Element rot gesehen (`AGENTS.md` §3.17); die Closure-Notiz mit Lerneintrag liegt vor.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- **Rückgabe an den Architect** (Geber [slice-v2-query](../done/slice-v2-query.md), benannte Spec-Lücke): `SPEC-162` Nr. 6 nennt die Rangfolge der Elementzahl vor der Prüfung der Elemente für `$select` mit dem Wort „vor“, `SPEC-162` Nr. 7 für `$orderby` nur durch die Folge der Sätze; der Code hält die Folge in beiden Optionen. F05 zeigt auf Nr. 7 (`AGENTS.md` §3.16: der Ort trägt die Entscheidung mit seinem Wortlaut) — **Ausgang:** offen; Adresse: Architect (vor dem ersten Code-Commit).
+- Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** offen; Adresse: Planner (Rückgabe, der Implementer behebt sie nicht).
+- Der Fix deckt die genannten Mutanten statt der Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, 86×, verkörpert; `BEO-REPO/ziffern-klasse-ohne-schleife`, 5×, verkörpert; `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`, 44×, verkörpert) — **Ausgang:** offen; Fänger: Tabelle in §3, Schleifen aus dem Wortlaut mit Prüfgrenze.
+- Die Schleifen verlängern die Pakete unter `make test-race` ([SPEC-122](../../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5) — **Ausgang:** offen; der Implementer nennt die Zeit je Paket mit Last des Hosts.
+- `slice-expand-bausteine` nennt im Block das Verzeichnis `src/hexagon/ports/outbound/outboundtest` und `jsoncodecv2`; läuft er zugleich, überschneidet sich F01/F02 mit ihm und sein Block braucht den Eintrag nach `SPEC-128` Nr. 11 — **Ausgang:** offen; Adresse: Planner beim Start eines der beiden.
+- Raster *Operation × Argumentart* (`AGENTS.md` §3.16): gilt nicht — dieser Slice liefert keinen neuen Vertrag; die Randformen stehen in `SPEC-162`, `SPEC-164`, `SPEC-172` und `SPEC-173` — **Ausgang:** entfallen: kein neuer Vertrag.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+*Wird bei der Closure gefüllt.*
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
+
+**Vorgelagert — offene Beobachtungen sichten** (Stand 2026-12-01, beim Start gesichtet; Zähler = Dateien unter `evidence/`): für die Arbeit an den Fängern zusätzlich einschlägig `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (41×; F01, F09), `BEO-REPO/kommentar-nennt-mehr-elemente-als-der-test-prueft` (24×), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×; die Fänger ändern bestehende Tests, keine bisherige Prüfung fällt weg) und `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (6×; Risiko in §6). Einschlägig außerdem `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86×, verkörpert; der Anlass des Slice), `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, verkörpert), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (44×, verkörpert; F01, F09), `BEO-REPO/menge-ohne-ihre-positionen` (31×; Stelle des Elements und des Paares), `BEO-REPO/ziffern-klasse-ohne-schleife` (5×, verkörpert; F07), `BEO-REPO/schaetzformel-ueberschaetzt-den-slice` (38×, verkörpert; Zeilen mit kleinen Schleifen). Kein offener Eintrag erreicht mit diesem Slice 3×.
+
+**Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
+Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
+Hinweis *"alle berührten Sub-Areas GF"*; bei reinem Refactor ohne neue
+Sub-Area-Berührung entfällt **er** — nicht der Abschnitt.
+
+Alle berührten Sub-Areas GF.
