@@ -116,11 +116,23 @@ func (l *lauf) konstrukt(p rahmen, se xml.StartElement) error {
 	ort := ortKind(p, se)
 	l.fund(model.FundKonstrukt, ort, se.Name.Local)
 	l.attributFunde(se, ort)
-	if n, _ := attr(se, "Name"); n != "" && p.art == kSchema && se.Name.Local == "ComplexType" && istEdm(se.Name.Space) {
-		l.d.deklariert[p.ort+"."+n] = true
-	}
+	l.merke(p, se)
 	l.push(rahmen{art: kOpak})
 	return nil
+}
+
+// merke hält aus einem gemeldeten Konstrukt fest, was das Auflösen oder der Bericht braucht: den Namen eines
+// ComplexType unter Schema (Nr. 5) und den eines FunctionImport unter dem Container (Nr. 9). Nur ein Element im
+// Namensraum edm mit nichtleerem `Name` zählt; die Form und die Eindeutigkeit des Namens prüft der Leser nicht.
+func (l *lauf) merke(p rahmen, se xml.StartElement) {
+	n, _ := attr(se, "Name")
+	switch {
+	case n == "" || !istEdm(se.Name.Space):
+	case p.art == kSchema && se.Name.Local == "ComplexType":
+		l.d.deklariert[p.ort+"."+n] = true
+	case p.art == kContainer && se.Name.Local == "FunctionImport":
+		l.d.funktionsimporte = append(l.d.funktionsimporte, n)
+	}
 }
 
 func (l *lauf) erweiterung(p rahmen, se xml.StartElement) error {

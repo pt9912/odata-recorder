@@ -17,7 +17,7 @@ func (l *lauf) loese() (model.ServiceModel, model.ValidierungsBericht, error) {
 			return model.ServiceModel{}, model.ValidierungsBericht{}, err
 		}
 	}
-	return d.modell(), model.ValidierungsBericht{Funde: l.funde()}, nil
+	return d.modell(), model.ValidierungsBericht{Funde: l.funde(), Funktionsimporte: d.funktionsimporte}, nil
 }
 
 func nichtAufloesbar(ort string) error { return fehler(model.UrsacheNichtAufloesbar, ort) }

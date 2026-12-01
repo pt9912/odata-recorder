@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-funktionsimport
+**Fund:** V-1 (Verifikation, MEDIUM): die Zusage „für die Version `4.0` entsteht keine neue Wirkung“ (DoD Punkt 1, `SPEC-174` Nr. 7, Plan N1) hatte im Dienst keinen Fänger; die Fixtures trugen keinen Fund `FunctionImport`, und eine Mutation, die die Namen zusätzlich aus den Funden liest (der im Plan verworfene Weg), blieb grün. Umgesetzt mit `TestFunktionsimportVersionVierBleibt` (`e3bc086c`), ohne zweite Prüfrunde. Beleg: Report `2026-12-01-slice-v2-funktionsimport-verifikation` (V-1) und Plan `slice-v2-funktionsimport` §3.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-funktionsimport
+**Fund:** V-2 (Verifikation, LOW): der Fix zu F-1 führte die Rückwege des V2-Lesers; von den 14 Rückwegen beider Leser blieb der Rückweg „Kontext nach dem Lesen“ des V4-Lesers ohne Fall (Mutation 6 grün). Umgesetzt mit `TestFunktionsimportKontextNachDemLesen` (`e3bc086c`), ohne zweite Prüfrunde. Beleg: Report `2026-12-01-slice-v2-funktionsimport-verifikation` (V-2).

@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md), Position 4.
 
-**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 (ein Funktionsimport ist heute ein Set-Name) · `SPEC-172` (Schreiber) · `SPEC-173`, `SPEC-174` · `SPEC-192`, `SPEC-193` (Transaktion und Zustand) · `SPEC-044` · `LH-FA-07.a`, `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): das Array von Sätzen und der Schlüssel aus `__metadata.uri`.
 
-**Übernimmt** (Geber [`slice-v2-funktionsimport`](../in-progress/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): `upsert` ist ein Funktionsimport, und der Geber weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab. `POST` auf `upsert` wird ausgeführt, ob das `$metadata` ihn als `FunctionImport` deklariert oder nicht; `GET` und `HEAD` auf einen deklarierten `upsert` bleiben abgewiesen, jeder andere Funktionsimport bleibt abgewiesen.
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): `upsert` ist ein Funktionsimport, und der Geber weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab. `POST` auf `upsert` wird ausgeführt, ob das `$metadata` ihn als `FunctionImport` deklariert oder nicht; `GET` und `HEAD` auf einen deklarierten `upsert` bleiben abgewiesen, jeder andere Funktionsimport bleibt abgewiesen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -62,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der URL-Leser liest `upsert`, auch mit der Liste der Sets davor (`E1,E2/upsert`); jeder Parameter ist nach dem Vertrag ausgewertet oder abgewiesen, keiner wird still übergangen (`LH-RB-01`); ein im `$metadata` deklarierter `upsert` wird bei `POST` ebenso ausgeführt und bleibt bei `GET` und `HEAD` abgewiesen, jeder andere Funktionsimport bleibt abgewiesen, je mit Fänger (Sendung aus [`slice-v2-funktionsimport`](../in-progress/slice-v2-funktionsimport.md), `LH-FA-17`).
+- [ ] Der URL-Leser liest `upsert`, auch mit der Liste der Sets davor (`E1,E2/upsert`); jeder Parameter ist nach dem Vertrag ausgewertet oder abgewiesen, keiner wird still übergangen (`LH-RB-01`); ein im `$metadata` deklarierter `upsert` wird bei `POST` ebenso ausgeführt und bleibt bei `GET` und `HEAD` abgewiesen, jeder andere Funktionsimport bleibt abgewiesen, je mit Fänger (Sendung aus [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `LH-FA-17`).
 - [ ] Ausführung und Antwort `d` je Satz nach dem Vertrag; ein gescheiterter Satz lässt seine Entity unverändert, die Wirkung auf die übrigen folgt S3 (nach dem Vorschlag: ohne Parameter bleibt jede Entity des Requests unverändert, mit `strictTransactionIsolate=true` werden die übrigen übernommen), je mit Fänger (`LH-FA-07`, `LH-QA-03`).
 - [ ] Rundlauf V2 am Binary erweitert (anlegen, ändern, ein gescheiterter Satz ohne und mit `strictTransactionIsolate=true`, zurücklesen), Kapitel zu V2 im Handbuch und Kataloge; solange S3 nicht an einer Instanz beobachtet ist, nennt das Kapitel die Regel zum Teilfehler als Annahme.
 - [ ] `make gates` grün.
@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-07`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
-**Leser des geänderten Verhaltens** (der Planner sucht beim Start neu): die Aussagen zum Funktionsimport als Set-Name (`SPEC-170` Nr. 3, `SPEC-174` Nr. 7), die Abweisung der Funktionsimporte aus [`slice-v2-funktionsimport`](../in-progress/slice-v2-funktionsimport.md) und die Tests des URL-Lesers V2 zu unbekannten Namen.
+**Leser des geänderten Verhaltens** (der Planner sucht beim Start neu): die Aussagen zum Funktionsimport als Set-Name (`SPEC-170` Nr. 3, `SPEC-174` Nr. 7), die Abweisung der Funktionsimporte aus [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md) und die Tests des URL-Lesers V2 zu unbekannten Namen.
 
 ## 4. Trigger
 

@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md), Position 2.
 
-**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-QA-05`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-180` (Vertrag von `ODataEingabe`) · `SPEC-181` (Leser der Version `4.0`, Bezugspunkt, unverändert) · `SPEC-170` Nr. 2, 4 · `SPEC-172` (Formen der Werte in V2) · `SPEC-175` Nr. 3 (Satz je Version) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.

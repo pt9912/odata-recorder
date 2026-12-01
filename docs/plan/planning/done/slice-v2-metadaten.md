@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2](../welle-odata-v2.md).
 
-**Bezug:** `LH-FA-17`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/README.md)
 
 **Berührte Spec-Stellen:** `SPEC-170` · `SPEC-171` (darin Nr. 1, 2 c, 5, 6 mit der Grenze der Bindings, 7 und die Strukturregeln der Assoziationen Nr. 10) · `SPEC-172` *Ungeprüft* (Typ `Edm.DateTimeOffset` im V2-Dokument) · `SPEC-178` · `SPEC-179` · `LH-FA-17.a` (versionierter Adapter für V2-Metadaten, keine Vermischung von V2 und V4 in einem Service-Modell) · `LH-RB-01` (nicht Unterstütztes erscheint nie als unterstützt) · `SPEC-002` (OData-Modell) · `SPEC-125` (Vertrag des V4-Metadatenlesers als Vorbild; Nr. 6 a: ein EDMX der Versionen 1 bis 3 ist dort `version`; Nr. 2 und *Ungeprüft*: 100 leere Reads in Folge enden mit `io.ErrNoProgress`) · `SPEC-107` Nr. 14 und 15 (`odata_version` des Service, Metadaten durch den Import) · `ARC-004`, `ARC-011` · `architecture.md` §7 (Erweiterungspunkt OData V2).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -83,7 +83,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/csdlv2/` | neu | Leser und Validierungsbericht (`SPEC-171`); kein eigenes Modell und kein neuer Port ([ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)) |
+| `src/adapters/driven/odata/csdlv2/` | neu | Leser und Validierungsbericht (`SPEC-171`); kein eigenes Modell und kein neuer Port ([ADR-0011](../../adr/README.md)) |
 | `src/adapters/driven/odata/csdlv2/leser_test.go` | neu | Aufruf der Suite mit `csdlv2.New()` und `TestLeserOhneZustand` (J1) |
 | `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_*.go` (sechs Dateien: Vertrag, Lesen, Auflösen, Assoziation, Funde, Modell) | neu | Suite `MetadataCodecV2Vertrag(t, neu)` mit Generator über die Klasse; nutzt die Doubles von `outboundtest`, die V4-Dateien bleiben byte-gleich |
 | `src/hexagon/ports/outbound/outboundtest/testdata/v2_referenz.xml`, `v2_vererbung.xml`, `v2_composite.xml` | neu | Fixtures, gekürzt nach dem Aufbau eines öffentlichen V2-Dokuments (kein Abruf, `harness/README.md` §Safety); Erwartungen als feste Werte im Test |
@@ -93,7 +93,7 @@ Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) und das Raster *Operation �
 
 - Der Leser liest fremde Bytes (ein Format, das dieses Repo nicht schreibt): die Produktcode-Erwartung des Architect ist ein fester Anteil der Schätzung (`SPEC-128`); Dokumente mit Escape-Folgen, BOM oder Rohbytes entstehen aus Bytewerten (`AGENTS.md` §3.18).
 
-**Auftrag an den Architect:** erledigt ([ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md), `Accepted`). Auftrag 1 (Umfang) steht in `SPEC-170`; 2 (Modell) in [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) und `SPEC-171` Nr. 8 (derselbe Typ mit Version `2.0`); 3 (Abbildung) in `SPEC-170` Nr. 4, `SPEC-171` Nr. 5 und 6; 4 (Dokument) in `SPEC-171` Nr. 2 und 3; 5 (Bericht) in `SPEC-171` Nr. 4, 9 und `SPEC-125` Nr. 13; 6 (Ort der Version) in `SPEC-170` Nr. 1 und `SPEC-175` Nr. 1.
+**Auftrag an den Architect:** erledigt ([ADR-0011](../../adr/README.md), `Accepted`). Auftrag 1 (Umfang) steht in `SPEC-170`; 2 (Modell) in [ADR-0011](../../adr/README.md) und `SPEC-171` Nr. 8 (derselbe Typ mit Version `2.0`); 3 (Abbildung) in `SPEC-170` Nr. 4, `SPEC-171` Nr. 5 und 6; 4 (Dokument) in `SPEC-171` Nr. 2 und 3; 5 (Bericht) in `SPEC-171` Nr. 4, 9 und `SPEC-125` Nr. 13; 6 (Ort der Version) in `SPEC-170` Nr. 1 und `SPEC-175` Nr. 1.
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; vom Architect gefüllt, der Implementer trägt die Raten der Mutationen ein):
 
@@ -260,10 +260,10 @@ Die Rate eines Datenrennens zählt der Detektor je Prozess (`AGENTS.md` §3.10):
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) ist `Accepted` und der V2-Umfang steht in der Spezifikation (`SPEC-170`, `SPEC-171`; beides erfüllt). Die Tabelle *Zusage · Fänger* steht in §3 (`AGENTS.md` §3.12).
+**Start** (`next` → `in-progress`): [ADR-0011](../../adr/README.md) ist `Accepted` und der V2-Umfang steht in der Spezifikation (`SPEC-170`, `SPEC-171`; beides erfüllt). Die Tabelle *Zusage · Fänger* steht in §3 (`AGENTS.md` §3.12).
 
 - **Code-Abhängigkeit, mit Grund:** keine auf einen offenen Slice. Der Leser steht hinter dem Port des Metadatenlesers (`MetadataCodec`, `SPEC-125`), den `slice-odata-codec-csdl` in `done/` geliefert hat, und braucht das Modell und das Fehlermodell (`done/`); die ADR ändert den Port nicht, und das Modell ist derselbe Typ. Er ruft weder `MockUseCase` noch Workspace, Interpreter oder URL-Parser. Der Welle-Trigger (`welle-mock` in `done/`) trägt für diesen Slice nichts; er ist Reihenfolge-Vorsicht (Priorisierung nach den Muss-Wellen).
-- **Was der Slice nicht braucht — und warum:** `welle-mock` und M2 (Leser und Bericht arbeiten auf Bytes und Modell; der Rundlauf über Import und Mock gehört `slice-v2-bootstrap`), `slice-v2-payload-lesen`, `slice-v2-payload-schreiben` und die späteren Slices der Welle, `welle-hybrid`, `welle-betrieb`, `welle-admin-api`, `welle-etag`, `welle-expand-batch`. Das heißt: **startbar ohne `welle-mock` und ohne M2, sobald [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) `Accepted` ist.**
+- **Was der Slice nicht braucht — und warum:** `welle-mock` und M2 (Leser und Bericht arbeiten auf Bytes und Modell; der Rundlauf über Import und Mock gehört `slice-v2-bootstrap`), `slice-v2-payload-lesen`, `slice-v2-payload-schreiben` und die späteren Slices der Welle, `welle-hybrid`, `welle-betrieb`, `welle-admin-api`, `welle-etag`, `welle-expand-batch`. Das heißt: **startbar ohne `welle-mock` und ohne M2, sobald [ADR-0011](../../adr/README.md) `Accepted` ist.**
 **Verdikt zur Schnittfrage und Größenmarke** (Architect; die Marke misst der Block unten, Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen):
 
 **Kein Schnitt, keine Hebung des XML-Rahmens, kein vorab benannter Teil.** Ein Slice, Marke 8200.
@@ -280,7 +280,7 @@ Verglichen mit dem Metrik-Maß von `SPEC-128` (Summe aus Einfügungen und Lösch
 **Warum O2 nicht trägt.**
 1. Der Rahmen steckt im V4-Leser nicht als trennbares Stück: `lauf` (`lesen.go`) trägt Strom, Token-Schleife, Grenzen und die Dispatch auf V4-Elemente in einem Zustand. Die Hebung von `strom.go`, der Token-Schleife, `refs`/`hatErsatzRef`, `doppelt` und der Namenshilfen (zusammen rund 330 Zeilen) ändert V4-Dateien; Verschieben zählt in der Metrik doppelt (Löschung plus Einfügung, rund 660 Zeilen) und braucht eine Einhängeschnittstelle (Rückrufe für Start- und End-Element), die es heute nicht gibt.
 2. Der Gewinn im Rest ist klein: 330 Zeilen Produktcode (rund 450 auf der Marke). Die Fänger für die Zusagen des Gerüsts (A1 bis B6, E1, E2, I1 bis I3) bleiben notwendig, denn `SPEC-171` Nr. 1 sagt „gilt wortgleich“ für den V2-Leser, und eine Verdrahtung, die `ctx`, Grenze oder `Close` falsch weiterreicht, fängt nur ein Fall am V2-Leser. Ersparnis höchstens zehn Zeilen der Tabelle (rund 800).
-3. [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) verspricht, dass der V4-Pfad „Byte für Byte der heutige“ bleibt. Die Hebung bricht das ohne Not für ein Kann-Produkt; der Preis eines Regressionsfehlers im Pfad der Abnahme (`LH-FA-06.a`) steht in keinem Verhältnis zu 330 gesparten Zeilen. Die ADR erlaubt die Hebung, verlangt sie nicht.
+3. [ADR-0011](../../adr/README.md) verspricht, dass der V4-Pfad „Byte für Byte der heutige“ bleibt. Die Hebung bricht das ohne Not für ein Kann-Produkt; der Preis eines Regressionsfehlers im Pfad der Abnahme (`LH-FA-06.a`) steht in keinem Verhältnis zu 330 gesparten Zeilen. Die ADR erlaubt die Hebung, verlangt sie nicht.
 4. Zwei Slices heißen zwei Runden Review und Verifikation (`durchstich-vor-haertung`: je einmal) bei gleicher Gesamtgröße; das Produkt (V2-Rundlauf) kommt später, nicht früher. Der Slice liegt ohnehin nicht auf dem kritischen Pfad: `slice-v2-bootstrap` braucht auch `slice-v2-payload-lesen`, `slice-v2-query` und `slice-v2-import-codecs`, die parallel laufen.
 
 **Warum O3 nicht trägt.** Assoziationen teilen mit dem Rest den Baum, die Dispatch-Tabelle der Elemente, die Reihenfolge der Auflösungsschritte (`SPEC-171` Nr. 7 d, e) und die Namensräume der Members (Navigation-Properties zählen zur Summe und zu den Namen eines Typs). Ohne sie wäre die `NavigationProperty` eines V2-Dokuments entweder ein Fund oder ein unaufgelöster Name; beides widerspricht `SPEC-171`, und der Lese-Teil von `slice-v2-payload-lesen` braucht die Navigation-Properties im Modell (`SPEC-172` Nr. 3: `Uebersprungen` mit Grund `navigation` statt `unbekannte_property`). Der Teil ist nicht lieferbar ohne den Rest, also „teilt Mechanismus“ im Sinn von `AGENTS.md` §3.14.
@@ -317,7 +317,7 @@ ersetzt: 8300 | Tabelle gezählt: 57 Zeilen, a = 2, p = 1500; S = 6070 statt der
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): über der Marke, die der Planner nach `SPEC-128` setzt (Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade aus §3, Tests eingeschlossen). Die Zahl der Marke steht im Block der Größenmarke oben.
-- `in-progress` → `open` (blockiert — Carveout?): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) verliert den Status `Accepted`.
+- `in-progress` → `open` (blockiert — Carveout?): [ADR-0011](../../adr/README.md) verliert den Status `Accepted`.
 
 ## 5. Closure-Trigger
 

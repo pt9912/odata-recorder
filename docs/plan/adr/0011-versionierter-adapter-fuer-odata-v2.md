@@ -1,6 +1,6 @@
 # ADR-0011: Versionierter Adapter für OData V2 — versionsneutrale Ports, Implementierungen je Version, ein Satz je Service
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0014](0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Datum:** 2026-11-01
 
@@ -68,3 +68,4 @@ Wenn ein V2-Konstrukt im Umfang ein neues Element des Domain-Modells verlangt (A
 |---|---|---|
 | 2026-11-01 | Proposed | Entwurf des Architect zum Start der Welle für OData V2; die Annahme steht beim Nutzer aus |
 | 2026-11-01 | Accepted | Annahme durch den Nutzer; die offenen Fragen U1 bis U9 sind mit den empfohlenen Optionen entschieden |
+| 2026-12-01 | Superseded | [ADR-0014](0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), Entscheidung des Users |

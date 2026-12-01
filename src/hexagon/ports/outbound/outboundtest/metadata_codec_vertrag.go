@@ -170,8 +170,8 @@ func lies(neu CodecNeu, f fall) (model.ServiceModel, model.ValidierungsBericht, 
 
 func nullwerte(t *testing.T, m model.ServiceModel, b model.ValidierungsBericht) {
 	t.Helper()
-	if m.Version() != "" || len(m.EntityTypes()) != 0 || len(m.EntitySets()) != 0 || b.Funde != nil {
-		t.Errorf("Modell und Bericht sind keine Nullwerte: %q %d %v", m.Version(), len(m.EntityTypes()), b.Funde)
+	if m.Version() != "" || len(m.EntityTypes()) != 0 || len(m.EntitySets()) != 0 || !reflect.ValueOf(b).IsZero() {
+		t.Errorf("Modell und Bericht sind keine Nullwerte: %q %d %+v", m.Version(), len(m.EntityTypes()), b)
 	}
 }
 

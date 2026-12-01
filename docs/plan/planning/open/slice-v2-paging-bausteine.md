@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 3 des Auftrags, Teil 1.
 
-**Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-168` (Folge-Link der Collection) · `SPEC-169` (Version `4.0` unverändert) · `SPEC-172` Nr. 6 · `SPEC-173` Nr. 4 · `SPEC-160` Nr. 8 (Einhängestelle) · `ARC-004`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md) liegt in `done/`, W1 ist beantwortet ([`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) §6) und der Vertrag samt Form des Tokens liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md) und [`slice-metadata-xml-typen`](slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) liegen in `done/`, W1 ist beantwortet ([`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) §6) und der Vertrag samt Form des Tokens liegt auf `main`.
 
 **Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
 

@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2](../welle-odata-v2.md).
 
-**Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/README.md)
 
 **Berührte Spec-Stellen:** `SPEC-173` Nr. 3 und 5 (Literale, Grammatik von `$filter`; Nr. 5 trägt seit 2026-11-05 die Absätze *Der Leser*, *Rangfolge im Ausdruck*, *Weitere Konstrukte, die V2 nicht kennt* und *Literal-Lauf ohne Präfix*) · `SPEC-174` (Kompatibilitätsfehler, Ursachen `filter` und `literal_typ`) · `SPEC-160` Nr. 8 (Einhängestelle `WithFilter`, in `slice-v2-query` geliefert) · `SPEC-164` (V4-Grammatik, die V2 mit Abweichung kopiert; Nr. 1 bis 4 und 7 bis 9 gelten wortgleich, Nr. 6 gilt mit der Zuordnung der Fehler von `SPEC-173` Nr. 5 *Der Leser*) · `SPEC-165` (Query-AST) · `SPEC-170` Nr. 3 · `LH-FA-17.a` (versionierter Adapter, keine Vermischung von V2 und V4) · `LH-FA-17` Negative (nicht unterstützte V2-Eigenschaft: expliziter Kompatibilitätsfehler) · `ARC-001`, `ARC-004`, `ARC-011` · `architecture.md` §7 (Erweiterungspunkt OData V2).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Ausführung des Ausdrucks und Typprüfung gegen das Modell — der Query-Interpreter aus `slice-query-interpreter` (`welle-mock`); der Parser kennt das Modell nicht (`SPEC-171` Nr. 5).
 - Verdrahtung `CodecSatz{URL: urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()))}`, Rundlauf und Handbuch — `slice-v2-bootstrap`, das diesen Slice als Voraussetzung nennt.
 - Methode (`methode` erzeugt der Mock, `SPEC-174` Nr. 3) — `slice-v2-bootstrap`; der Parser hat keine Methode.
-- Änderungen am V4-Parser `urlparser` — [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md): kein V2-Paket importiert ein V4-Paket; die Grammatik ist eine Kopie mit Abweichung (Produktcode rund 400 Zeilen).
+- Änderungen am V4-Parser `urlparser` — [ADR-0011](../../adr/README.md): kein V2-Paket importiert ein V4-Paket; die Grammatik ist eine Kopie mit Abweichung (Produktcode rund 400 Zeilen).
 - Vollständige Kompatibilität zu herstellerspezifischen (SAP-)Erweiterungen — Out-of-Scope von `LH-FA-17`.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -94,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht unten (37 Zeilen, gefüllt vom Architect am 2026-11-05); das Raster *Operation × Argumentart* in §6 (`AGENTS.md` §3.16) steht vor dem ersten Code-Commit (`AGENTS.md` §3.12); die Randformen hat der Architect entschieden, nicht der Implementer; ihm fehlt eine Zelle, hält er an (`AGENTS.md` §3.12).
 
 - Der Leser liest fremde Bytes (den Text des Ausdrucks): die Produktcode-Erwartung des Architect (400) ist ein fester Anteil der Schätzung (`SPEC-128`); Eingaben mit Escape-Folgen oder Rohbytes entstehen aus Bytewerten (`AGENTS.md` §3.18).
-- Das Paket `urlparserv2` importiert kein V4-Paket ([ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)); `TestKeinV4Import` aus `slice-v2-query` deckt die neuen Dateien mit.
+- Das Paket `urlparserv2` importiert kein V4-Paket ([ADR-0011](../../adr/README.md)); `TestKeinV4Import` aus `slice-v2-query` deckt die neuen Dateien mit.
 - Die Tests dieses Slice tragen das Namenspräfix `TestFl…` (`TestLiteralLaenge`, `TestNamen` und weitere Namen liegen schon in `slice-v2-query`).
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; 37 Zeilen: 2 `nebenläufig` (32, 33), 35 `andere`). Mengen aus dem Wortlaut der Zusage mit ihrer Elementzahl; ein Fänger ist eine Schleife oder ein Generator über die Menge, nie eine Auswahl (`AGENTS.md` §3.17). „Nr. 5“ meint `SPEC-173` Nr. 5 mit seinen Absätzen, „164“ die wortgleich geltende Nummer von `SPEC-164`; Eingaben mit Escape-Folge, Rohbytes, U+FEFF, U+00A0 und Steuerzeichen entstehen aus Bytewerten und werden auf Rohbytes gegengelesen (`AGENTS.md` §3.18). Jede Mutation fährt der Implementer vor der Übergabe selbst und trägt Zusage, Mutation und roten Test in den Bericht ein.
@@ -232,7 +232,7 @@ Eine Mutation blieb grün und ist äquivalent: `strings.ToLower` statt `asciiKle
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): `slice-v2-query` liegt in `done/` (Code-Abhängigkeit, unten); [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) ist `Accepted` (erfüllt). Die Berichtigung L6 steht in `SPEC-173` Nr. 5 (seit 2026-11-01, ergänzt 2026-11-05), und die Tabelle *Zusage · Fänger* ist gefüllt (Architect, 2026-11-05; `AGENTS.md` §3.12).
+**Start** (`open` → `next` → `in-progress`): `slice-v2-query` liegt in `done/` (Code-Abhängigkeit, unten); [ADR-0011](../../adr/README.md) ist `Accepted` (erfüllt). Die Berichtigung L6 steht in `SPEC-173` Nr. 5 (seit 2026-11-01, ergänzt 2026-11-05), und die Tabelle *Zusage · Fänger* ist gefüllt (Architect, 2026-11-05; `AGENTS.md` §3.12).
 
 - **Code-Abhängigkeit, mit Grund:** `slice-v2-query` (Literal-Funktion, Lauf, `KompatFehler`, `ODR-E6006`, `FilterLeser` und `WithFilter` liegen dort; B erzeugt ohne sie keinen Fehlerwert und hat keine Einhängestelle), `slice-odata-url-filter` und das Query-AST in `done/` (`SPEC-165`).
 - **Was der Slice nicht braucht — und warum:** `slice-v2-metadaten`, `slice-v2-payload-lesen`, `slice-v2-payload-schreiben` (der Parser kennt das Modell nicht), `welle-mock` ganz (der Test über beide Seiten liegt im Rundlauf von `slice-v2-bootstrap`).
@@ -254,7 +254,7 @@ schnitt-grund: Kein Teil ist ohne geteilten Mechanismus abtrennbar. Der Kern (Ze
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): über der Marke 4600 des Blocks (`SPEC-128`; Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade aus §3, Tests eingeschlossen).
-- `in-progress` → `open` (blockiert — Carveout?): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) verliert den Status `Accepted`, oder `slice-v2-query` verlässt `done/` nicht.
+- `in-progress` → `open` (blockiert — Carveout?): [ADR-0011](../../adr/README.md) verliert den Status `Accepted`, oder `slice-v2-query` verlässt `done/` nicht.
 
 ## 5. Closure-Trigger
 
@@ -339,7 +339,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Stand der Closure Phase 1** (Planner, 2026-11-05, nach dem Merge von `main` im Zweig, Merge-Commit `7d99ed1`; das reine `git mv` nach `done/` folgt als eigener Commit, die Integration in `main` danach). Belege: Review-Report `docs/reviews/2026-11-05-slice-v2-query-filter-review.md` (0 HIGH, 5 MEDIUM, 3 LOW, 2 INFO; Fix-Runde `35c7aa8`), Verifikations-Report `docs/reviews/2026-11-05-slice-v2-query-filter-verifikation.md` auf `35c7aa8` (0 HIGH, 3 MEDIUM, 1 LOW, 2 INFO). Der Verifier fuhr `make gates` (Exit 0), 67 eigene Mutanten und drei Probe-Pakete selbst. Review und Verifikation sind je einmal gelaufen; eine dritte Fix-Runde gibt es nicht (Entscheidung des Users: Durchstich vor Härtung).
 
-**Gegenstand:** geliefert, Teil B. `urlparserv2.NewFilterLeser()` liest die Grammatik von `$filter` des V2-Umfangs (Vergleiche, Verknüpfungen, `not`, Klammern, die Literale von `SPEC-173` Nr. 3) in den Query-AST; ungültig `ODR-E6005`, Operator, Funktion oder Pfad außerhalb `filter`, Literal außerhalb `literal_typ` (`ODR-E6006`), nie eine scheinbar gültige Antwort; `New(WithFilter(NewFilterLeser()))` ordnet die Fehler nach `SPEC-173` Nr. 1 zu. Kein V2-Paket importiert ein V4-Paket (`TestKeinV4Import`, `make a-check`; [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)). Die Verdrahtung in den Composition Root, den Rundlauf und das Handbuch liefert `slice-v2-bootstrap`.
+**Gegenstand:** geliefert, Teil B. `urlparserv2.NewFilterLeser()` liest die Grammatik von `$filter` des V2-Umfangs (Vergleiche, Verknüpfungen, `not`, Klammern, die Literale von `SPEC-173` Nr. 3) in den Query-AST; ungültig `ODR-E6005`, Operator, Funktion oder Pfad außerhalb `filter`, Literal außerhalb `literal_typ` (`ODR-E6006`), nie eine scheinbar gültige Antwort; `New(WithFilter(NewFilterLeser()))` ordnet die Fehler nach `SPEC-173` Nr. 1 zu. Kein V2-Paket importiert ein V4-Paket (`TestKeinV4Import`, `make a-check`; [ADR-0011](../../adr/README.md)). Die Verdrahtung in den Composition Root, den Rundlauf und das Handbuch liefert `slice-v2-bootstrap`.
 
 **Größen:** Messung 2546 von Marke 4600 (Auslastung 0,55; `make groessenmarke`: ok, vom Verifier auf `35c7aa8` gemessen), Schätzung *S* = 3370 nach `SPEC-128`, Ende ÷ *S* = 0,76; die Erwartung des Plans (2100 bis 2600) traf. Produktcode 469 Zeilen statt 400. Die Marke ist nicht verändert; die Closure-Commits ändern in den Pfaden des Blocks nichts. Der Datenpunkt geht an die Neukalibrierung der Faktoren (Rückgabe 2), Register `BEO-REPO/schaetzformel-ueberschaetzt-den-slice` (4×).
 
