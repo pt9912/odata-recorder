@@ -19,7 +19,7 @@
 | 2 | Beispiele schreiben Leerzeichen in `$filter` als `+`; ein echtes `+` als `%2B` (Z. 5782, 37255, 37295, 37550, ab 37712) | Der Leser der Query lässt `+` stehen (`SPEC-162` Nr. 2); die Anfrage wird abgewiesen (400) | offene Entscheidung 45 |
 | 3 | `/` steht im Schlüssel unkodiert (Z. 5786) | Der Pfad wird vor der Dekodierung an rohem `/` zerlegt (`SPEC-161` Nr. 1) | offene Entscheidung 46 |
 | 4 | Operator `like` (ab Z. 6590) | `like` ist kein bekanntes Wort des Filter-Lesers: 400 statt des Kompatibilitätsfehlers 501 (am Code `urlparserv2/filter.go` gelesen; `in`, `add`, `sub`, `mul`, `div`, `mod` sind 501) | offene Entscheidung 47 |
-| 5 | Mit Schlüssel in der URL werden `$filter`, `$top`, `$skip`, `$orderby` ignoriert (ab Z. 6174) | `$filter` an einer einzelnen Entity ist 501 `ODR-E6001` (`SPEC-174` Nr. 8) | offene Entscheidung 48 |
+| 5 | Mit Schlüssel in der URL werden `$filter`, `$top`, `$skip`, `$orderby` ignoriert (ab Z. 6174) | `$filter` an einer einzelnen Entity ist 501 `ODR-E6001` (`SPEC-196` Nr. 1); `$top`, `$skip`, `$orderby` bleiben dort ohne Wirkung | offene Entscheidung 48 |
 | 6 | Ohne `$filter` und ohne Schlüssel liefert `User` nur aktive Benutzer (Status `t`, `T`) (ab Z. 28450) | Der Import wertet eine ungefilterte Aufnahme als vollständig (`LH-FA-11`); eine Anfrage nach inaktiven Benutzern erhielte ein scheinbar vollständiges, leeres Ergebnis | offene Entscheidung 49 |
 | 7 | Ohne Datumsparameter gilt `asOfDate` gleich heute, auch bei `$expand` und `/$count` (Z. 11403, 37199) | Eine Baseline mit Historie liefert im Mock alle Zeitscheiben, der Dienst nur die heutige; eine einfache Aufzeichnung enthält nur die Scheibe des Aufnahmetags und gilt als vollständig | offene Entscheidung 50 |
 

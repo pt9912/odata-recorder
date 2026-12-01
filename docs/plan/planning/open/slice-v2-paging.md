@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md).
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
-- `paging=cursor` und `paging=snapshot` — SAP-Erweiterung; abgewiesen von [`slice-v2-fremdoptionen`](slice-v2-fremdoptionen.md).
+- `paging=cursor` und `paging=snapshot` — SAP-Erweiterung; nach dem Vorschlag abgewiesen von [`slice-v2-fremdoptionen`](slice-v2-fremdoptionen.md). Der Ausschluss steht unter W7 (§6) in Frage und gilt, bis sie beantwortet ist.
 - Blättern innerhalb eingebetteter Collections — Out-of-Scope der Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -118,6 +118,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **W4, Seitengröße:** woher sie kommt (Schlüssel je Dienst oder global, Feld der `SERVICES_FILE`), Name, Grenzen und Vorgabe. **Vorschlag** des Planners: Schlüssel je Dienst, Vorgabe aus (kein Blättern), keine vom Client gewählte Größe — **Ausgang:** offen; Architect, eine eingeschaltete Vorgabe fragt er beim User an.
+- **W4, Änderung des Vorschlags** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): Vorgabe und Maximum des Dienstes sind 1000 mit `__next`, `$top` höchstens 1000, `customPageSize` ändert die Seite. Der Vorschlag „Vorgabe aus“ weicht davon ab: ein Client sähe am Mock keinen Folge-Link, wo der Dienst einen liefert. Zur Wahl stehen (a) Vorgabe aus, wie vorgeschlagen, mit dem Wert 1000 als Rat im Handbuch, (b) Vorgabe 1000 für Version `2.0` ohne Konfiguration, eine Änderung des Verhaltens vorhandener Aufbauten — **Ausgang:** offen; der User, Architect.
+- **W7, `paging=cursor` und `paging=snapshot`:** der Hersteller empfiehlt sie Integrationen; mit der Abweisung erreichte ein Connector, der dem folgt, `__next` nie. Zur Wahl stehen (a) abweisen, wie vorgeschlagen, (b) beide Werte annehmen und wie das eigene Blättern behandeln, ohne die Zusagen einer Momentaufnahme oder eines Cursors, mit der Folge im Handbuch. Der Planner neigt zu (b), sofern die Seitengröße gesetzt ist. Zum Vertrag gehören dann: `__next` trägt ein undurchsichtiges `$skiptoken` und die übrigen Optionen, `snapshot` verträgt sich nicht mit `$top` und `$skip`, `cursor` nicht mit `$orderby`, Kopfzeile `X-SF-Paging` — **Ausgang:** offen; der User, Architect.
 - Eine Reihenfolge ohne `$orderby`, die zwischen zwei Seiten wechselt, verlöre oder verdoppelte Entities — **Ausgang:** offen.
 - Eine Änderung des Bestands zwischen zwei Seiten (Reset, Restore) — **Ausgang:** offen.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
