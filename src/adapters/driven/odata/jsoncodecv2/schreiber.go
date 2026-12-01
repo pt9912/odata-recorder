@@ -87,12 +87,14 @@ func (*Schreiber) SchreibeFehler(ctx context.Context, dst io.Writer, f model.Feh
 	return ausgeben(ctx, dst, b.b, jsonDarstellung())
 }
 
-// Adresse liefert `<Wurzel>/<Set>(<Schlüssel>)` (SPEC-172 Nr. 6 h).
+// Adresse liefert `<Wurzel>/<Set>(<Schlüssel>)`, den Schlüssel in der Literalform der V2-URL nach den Keys des Typs des Sets
+// (SPEC-172 Nr. 6 h).
 func (*Schreiber) Adresse(m model.ServiceModel, wurzel, entitySet, schluessel string) (string, error) {
-	if _, err := setTyp(m, entitySet); err != nil {
+	t, err := setTyp(m, entitySet)
+	if err != nil {
 		return "", err
 	}
-	return adresse(wurzel, entitySet, schluessel)
+	return adresse(t, wurzel, entitySet, schluessel)
 }
 
 // jsonDarstellung ist der Kopf jeder Ausgabe außer der Anzahl (SPEC-172 Nr. 6 g).

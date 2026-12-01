@@ -1128,15 +1128,21 @@ func TestV2FormatJSON(t *testing.T) {
 	}
 }
 
-// TestV2AdresseOhnePraefix: `__metadata.uri` einer Entity mit Schlüssel vom Typ Guid oder DateTime trägt ihn ohne Präfix, den
-// Zeitpunkt mit `Z`; eine Anfrage auf diese Adresse ist 400 ODR-E6005.
-func TestV2AdresseOhnePraefix(t *testing.T) {
+// TestV2AdresseFolgt: `__metadata.uri` einer Entity jedes der sieben Schlüsseltypen trägt den Schlüssel in der Literalform der
+// V2-URL (Guid und DateTime mit Präfix, der Zeitpunkt ohne `Z`); `GET` darauf ist 200 mit demselben Body.
+func TestV2AdresseFolgt(t *testing.T) {
 	w := v2Aufbau(t)
 	frage := w.mock()
 	faelle := []struct{ typ, url, uri string }{
-		{"Guid", "/odata/KGuid(guid'0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d')", "/odata/KGuid(0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d)"},
-		{"DateTime", "/odata/KDateTime(datetime'2020-01-02T03:04:05')", "/odata/KDateTime(2020-01-02T03%3A04%3A05Z)"},
+		{"String", "/odata/KString('a''b')", "/odata/KString('a''b')"},
+		{"Boolean", "/odata/KBoolean(true)", "/odata/KBoolean(true)"},
+		{"Int32", "/odata/KInt32(1)", "/odata/KInt32(1)"},
+		{"Int64", "/odata/KInt64(7L)", "/odata/KInt64(7)"},
+		{"Decimal", "/odata/KDecimal(1.5M)", "/odata/KDecimal(1.5)"},
+		{"Guid", "/odata/KGuid(guid'0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d')", "/odata/KGuid(guid'0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d')"},
+		{"DateTime", "/odata/KDateTime(datetime'2020-01-02T03:04:05')", "/odata/KDateTime(datetime'2020-01-02T03%3A04%3A05')"},
 	}
+	gefolgt := 0
 	for _, f := range faelle {
 		r := frage("GET", f.url)
 		if r.status != 200 {
@@ -1153,9 +1159,14 @@ func TestV2AdresseOhnePraefix(t *testing.T) {
 			t.Errorf("%s: uri %q, erwartet %q", f.typ, meta.URI, v2Basis+f.uri)
 		}
 		pfad := strings.TrimPrefix(meta.URI, v2Basis)
-		v2Fehlerobjekt(t, f.typ+" GET "+pfad, frage("GET", pfad), 400, "ODR-E6005")
+		if zweite := frage("GET", pfad); zweite.status != 200 || string(zweite.body) != string(r.body) {
+			t.Errorf("%s GET %s: %d %s, erwartet 200 mit %s", f.typ, pfad, zweite.status, zweite.body, r.body)
+			continue
+		}
+		gefolgt++
 	}
-	v2Zaehle(t, "Schlüsseltypen", len(faelle), 2)
+	v2Zaehle(t, "Schlüsseltypen", len(faelle), 7)
+	v2Zaehle(t, "gefolgte Adressen", gefolgt, 7)
 }
 
 // TestV2WeitereFolgen: die Antworten auf weitere Anfragen, die das Handbuch zu V2 nennt.

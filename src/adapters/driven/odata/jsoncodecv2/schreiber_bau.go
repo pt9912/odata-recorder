@@ -120,7 +120,7 @@ func (s *sicht) entity(a *ausgabe, e model.Entity, wurzel, set string) error {
 	if err != nil {
 		return err
 	}
-	adr, err := adresse(wurzel, set, e.Schluessel)
+	adr, err := adresse(ts.typ, wurzel, set, e.Schluessel)
 	if err != nil {
 		return err
 	}
