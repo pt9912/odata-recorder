@@ -8,7 +8,7 @@ Carveout-Dateien.
 
 | ID | Titel | Gate | Auflösungs-Trigger | Letzte Prüfung | Folge-Slice |
 |---|---|---|---|---|---|
-| [CO-040](CO-040-race-gate-rot-in-der-ci.md) | `src/hexagon/model` reißt in der CI die Zeitgrenze je Paket | `make test-race` | grüner Lauf der CI mit dem Stand des Slice, die betroffenen Pakete bei höchstens 450 s | 2026-12-01 | [slice-race-laufzeit-modell](../planning/next/slice-race-laufzeit-modell.md) |
+| [CO-040](CO-040-race-gate-rot-in-der-ci.md) | `src/hexagon/model` reißt in der CI die Zeitgrenze je Paket | `make test-race` | grüner Lauf der CI mit dem Stand des Slice, die betroffenen Pakete bei höchstens 450 s | 2026-12-01 | [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) |
 
 ## Aufgelöste Carveouts
 
