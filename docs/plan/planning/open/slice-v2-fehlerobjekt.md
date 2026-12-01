@@ -42,7 +42,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §1 *Ausdrücklich NICHT* nennt die Fehlerform als offene Frage Nr. 43, sein §6 *Fehlerform* sendet sie an den Slice der Antwort):
 
 1. Die Zusagen der Zeilen B08, B11 und B12 zur Form einer Fehlerantwort am V2-Service und der Teil c der Sendung 4 dort.
-2. Die Prüfung des Fehlerobjekts mit drei Feldern in `tests/integration/v2_rundlauf_test.go` (`v2Fehlerobjekt`) samt jeder Aufrufstelle.
+2. Die Prüfung des Fehlerobjekts mit drei Feldern in `tests/integration/v2_rundlauf_test.go` (`v2Fehlerobjekt`) samt jeder Aufrufstelle, auch derer, die [slice-v2-funktionsimport](slice-v2-funktionsimport.md) anlegt (dessen Antwort am Funktionsimport gehört zur Menge der Fehler).
 3. Der Satz im Kapitel zu V2 des Handbuchs, eine Fehlerantwort trage auch bei Version `2.0` das gemeinsame Objekt.
 4. Die *Stand*-Sätze in `SPEC-006` und `SPEC-170` Nr. 2.
 
@@ -119,7 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen die Tests, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
-**Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md). Beide ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`; sie laufen nicht zugleich in getrennten Zweigen. Der Fix der Adresse geht vor, weil sein Vertrag entschieden ist und diesem Slice die Entscheidung des Architect noch fehlt; der Code beginnt, wenn der Fix in `done/` und gemergt ist. Die Arbeit des Architect darf davor laufen. Ist der Fix blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
+**Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md) und [slice-v2-funktionsimport](slice-v2-funktionsimport.md), in dieser Folge. Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und `spec/spezifikation.md`, der Funktionsimport und dieser Slice auch `src/hexagon/services/mock/`; sie laufen nicht zugleich in getrennten Zweigen. Die beiden gehen vor, weil sie je ein nicht erfülltes Verhalten schließen und diesem Slice die Entscheidung des Architect noch fehlt; der Code beginnt, wenn beide in `done/` und gemergt sind. Die Arbeit des Architect darf davor laufen. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 
 **Vor dem ersten Code-Commit:** der Vertrag samt Raster und Tabelle (Architect, `AGENTS.md` §3.12, §3.15, §3.16), dann die Größenmarke (Planner, `SPEC-128` Nr. 1). Die Marke fehlt bis dahin mit Absicht.
 
