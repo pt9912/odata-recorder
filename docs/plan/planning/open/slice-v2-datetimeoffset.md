@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 1 des Auftrags.
 
-**Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 8 · `SPEC-172` Nr. 4 bis 6 und *Ungeprüft* · `SPEC-173` Nr. 3, 5 · `SPEC-174` · `SPEC-165`, `SPEC-166` (nur gelesen) · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
@@ -121,7 +121,7 @@ dasteht.
 
 - **W3, Form des Typs** (vor dem Code): (a) welche JSON-Form gelesen und welche geschrieben wird (`/Date(ms)/`, `/Date(ms+0060)/` mit Versatz in Minuten, ISO 8601); (b) ob der Mock den Versatz der Quelle behält oder wie bei Version `4.0` in UTC normiert; (c) ob `datetimeoffset'…'` gegen eine Property aus `Edm.DateTime` und `datetime'…'` gegen eine aus `Edm.DateTimeOffset` verglichen oder abgewiesen wird — **Ausgang:** offen; Architect.
 - **W3, Formen aus dem Handbuch** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): (a) der Versatz in `/Date(ms±hhmm)/` ist dort widersprüchlich (Minuten gegen Beispiele `+0800` und `-0480`), er braucht eine Aufzeichnung, bevor gelesen oder gerechnet wird; (b) in der URL `datetimeoffset'…Z'` oder ein Versatz ohne Doppelpunkt, ohne Zone UTC; (c) der Dienst vergleicht Werte dieses Typs auch mit `datetime'…'`, ein Abweisen träfe Beispiele des Herstellers; (d) Server mit UTC-Umstellung erwarten das Literal ohne Präfix, das heute am Typ scheitert; (e) `Edm.DateTime` meint dort die Zeit des Servers, `SPEC-170` Nr. 4 liest UTC — **Ausgang:** offen; Architect, die Beobachtung zu (a) und (d) beim User.
-- **W1, Modell:** das Modell trägt für `Edm.DateTime` heute den Namen `Edm.DateTimeOffset` (`SPEC-170` Nr. 4); der Schreiber muss die zwei V2-Typen unterscheiden. Die Frage zur Annahme von [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) steht in [`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) §6 — **Ausgang:** offen; Architect.
+- **W1, Modell:** das Modell trägt für `Edm.DateTime` heute den Namen `Edm.DateTimeOffset` (`SPEC-170` Nr. 4); der Schreiber muss die zwei V2-Typen unterscheiden. Die Frage zur Annahme von [ADR-0011](../../adr/README.md) steht in [`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) §6 und ist mit [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) entschieden (`Accepted`, User 2026-12-01); offen bleibt die Prüfung des Elements gegen deren Bedingungen (a) bis (d) vor dem Code — **Ausgang:** offen; Architect.
 - Der Versatz an `Edm.DateTime` ist heute `wert` (`SPEC-172` *Ungeprüft* a); die Entscheidung zum neuen Typ ändert das nicht still — **Ausgang:** offen.
 - Eine Folge im Betrieb steht im Vertrag und fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster *Operation × Argumentart* samt Zusatztabelle schreibt der Architect vor dem ersten Code-Commit; Operationen: Metadaten lesen, Antwort lesen, schreiben, URL-Literal lesen, vergleichen; Argumentarten: `null`, redigiert, fehlend, Grenzen des Bereichs, Versatz fehlend oder ungültig, falscher JSON-Typ, Wiederholung und Abbruch — **Ausgang:** offen; Architect.

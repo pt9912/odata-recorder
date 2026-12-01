@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 5 des Auftrags, Teil 2.
 
-**Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-FA-11`, `LH-FA-12`, `LH-QA-02`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-FA-11`, `LH-FA-12`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
 **Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-175` Nr. 3 · `SPEC-265` Nr. 1 (die Version `2.0` antwortet dort mit `501`) · `SPEC-264`, `SPEC-266` (als Aufrufer) · `LH-FA-16.a`, `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.

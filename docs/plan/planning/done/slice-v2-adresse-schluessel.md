@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2](../welle-odata-v2.md).
 
-**Bezug:** `LH-FA-17`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/README.md)
 
 **Berührte Spec-Stellen:** `SPEC-172` Nr. 5 (Literalform von `Entity.Schluessel`, unverändert), Nr. 6 a und h (Adresse), Nr. 7 und *Ungeprüft* · `SPEC-173` Nr. 3 (Literale der URL, unverändert) · `SPEC-168` (Fehler der Schreib-Schnittstelle) · `LH-FA-17.a` (keine Vermischung von V2 und V4).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie

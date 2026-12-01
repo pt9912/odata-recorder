@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2](../welle-odata-v2.md).
 
-**Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0011](../../adr/README.md)
 
 **Berührte Spec-Stellen:** `SPEC-172` Nr. 3 (Kreis in `BaseType`) · `SPEC-173` Nr. 1, 4, 5, 6 · `SPEC-162` Nr. 6 und 7 (Nr. 7: Wortlaut ergänzt, Architect) · `SPEC-164` Nr. 3, 4 b, 4 c (Absätze 1 und 7), 4 d, *Ungeprüft*
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | F08 | `INF`, `-INF`, `NaN` gelten genau so (`SPEC-173` Nr. 5 a bis d, `SPEC-164` Nr. 4 b, 4 c) | `TestFlInfNanSchreibweise`: die 16 ASCII-Schreibweisen von `inf` und `nan` mal ohne Vorzeichen (`INF`, `NaN`: `literal_typ`, sonst Name), `-` (allein `-INF`: `literal_typ`, sonst `filter`), `+` (immer `literal`) | `-iNf` als `-INF` gelesen | andere |
 | F09 | Schlüsselwörter ohne Beachtung der ASCII-Schreibweise, ohne Kompatibilitätsfaltung (`SPEC-164` Nr. 3, *Ungeprüft*: Unicode-Normalisierung): akzeptiertes Negativ | benannt, kein Fänger: die Menge ist unbeschränkt (Vollbreite, Ligaturen, hochgestellt); Folge: ein faltender Leser läse ein Vollbreite-Wort als Operator statt `wert`; Maß: geführt sind 4 Zeichen mit einfachem Klein-, Groß- oder Faltungsbild in ASCII (`TestFlSchreibweiseNichtASCII`), 0 mit Kompatibilitätsfaltung | Vollbreite als ASCII gefaltet bleibt grün | andere |
 
-**Entscheidungs-Bezug** (Architect, 2026-12-01, vor dem Code): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) gilt, kein Folge-Entscheid; der Slice ändert weder Schnitt noch Abhängigkeit der Adapter. Neun Zeilen, alle `andere` (die Goroutine in `v2N1Kreis` ist ein Wächter gegen Hängen, keine Zusage über Nebenläufigkeit). Die Folge in `SPEC-162` Nr. 6 und 7 entspricht dem Code beider URL-Leser: in `$orderby` zuerst `(` (V2: auch `/`), dann die Zahl, dann die Elemente; in `$select` zuerst die Zahl, dann die Elemente.
+**Entscheidungs-Bezug** (Architect, 2026-12-01, vor dem Code): [ADR-0011](../../adr/README.md) gilt, kein Folge-Entscheid; der Slice ändert weder Schnitt noch Abhängigkeit der Adapter. Neun Zeilen, alle `andere` (die Goroutine in `v2N1Kreis` ist ein Wächter gegen Hängen, keine Zusage über Nebenläufigkeit). Die Folge in `SPEC-162` Nr. 6 und 7 entspricht dem Code beider URL-Leser: in `$orderby` zuerst `(` (V2: auch `/`), dann die Zahl, dann die Elemente; in `$select` zuerst die Zahl, dann die Elemente.
 
 **Akzeptiertes Negativ** (Architect): dieselbe Folge im Leser von V4 (`urlparser`) bekommt in diesem Slice keinen Fänger gegen die `wert`-Formen (nicht per Mutation geprüft). Grund: §1 schließt die Fänger der V4-Leser aus, kein Befund nennt die Stelle. Folge: eine Umstellung dort kann unbemerkt bleiben; der Client sähe `wert` statt `zu_viele`, beides `400` mit `ODR-E6005`.
 

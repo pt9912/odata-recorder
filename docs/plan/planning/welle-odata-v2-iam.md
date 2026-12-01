@@ -98,7 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
   | Nr. | Frage in Kürze | Adresse | Ort |
   |---|---|---|---|
-  | W1 | Trägt die Annahme 1 von [ADR-0011](../adr/0011-versionierter-adapter-fuer-odata-v2.md) noch, wenn V2 neue Elemente des Modells braucht, oder braucht es eine neue ADR? | Architect | [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) §6 |
+  | W1 | Trägt die Annahme 1 von [ADR-0011](../adr/README.md) noch, wenn V2 neue Elemente des Modells braucht, oder braucht es eine neue ADR? | entschieden: [ADR-0014](../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) `Accepted` (User, 2026-12-01) | [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) §6 |
   | W2 | Welche Funktionen von `$filter`? | User | ebenda |
   | W3 | Form von `Edm.DateTimeOffset` in JSON und URL, Verbleib des Versatzes | Architect | [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md) §6 |
   | W4 | Woher die Seitengröße, wie heißt der Schlüssel, was ist die Vorgabe? | Architect, Vorgabe an den User | [`slice-v2-paging`](open/slice-v2-paging.md) §6 |
