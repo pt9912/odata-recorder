@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-rundlauf
+**Fund:** Risiko weiter offen: der Rundlauf V2 ist ein Test mit Prozessen und vergrößert die Suite, die `make test` und die Gegenproben mitfahren. Gemessen sind rund 11 s für seine Tests ohne Detektor (Plan §3) und im Lauf mit Detektor 107,7 s für `tests/integration` und 326,0 s für `src/bootstrap` (Verifikation, Host unter Last); ein Riss einer Frist ist nicht beobachtet, `make gegenproben` ist im Slice nicht gefahren. Beleg: Plan §3 und §6; `docs/reviews/2026-12-01-slice-v2-rundlauf-verifikation.md`.

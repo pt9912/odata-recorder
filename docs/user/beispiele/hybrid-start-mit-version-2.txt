@@ -1,0 +1,6 @@
+$ docker run --rm -e MODE=hybrid -e SERVICE_ODATA_VERSION=2.0 odata-recorder:build /out/odata-recorder start
+--- Standardausgabe
+--- Fehlerausgabe
+ODR-E2001 MODE: Modus hybrid für Version 2.0 nicht unterstützt
+--- Ausgangswert
+1

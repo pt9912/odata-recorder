@@ -37,16 +37,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Entscheidung** (Nr. 51 der [offenen Entscheidungen](../offene-entscheidungen.md), 2026-12-01): beheben, nicht als Grenze führen. Getroffen hat sie der Orchestrator nach seiner Empfehlung in Anwendung der Genehmigung des Users („deine Empfehlungen sind genehmigt“) und dem User gemeldet.
 
-**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt der Zweig von [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) als *Stand* von `SPEC-174` Nr. 7): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze und der Handbuch-Satz liegen im Zweig des Gebers und kommen mit dessen Merge nach `main`.
+**Befund** (am Code und an der Spezifikation gelesen; die Antwort `404` `ODR-E6008` führt `SPEC-174` Nr. 7 als *Stand*, geliefert mit [slice-v2-rundlauf](../done/slice-v2-rundlauf.md)): ein Aufruf eines Funktionsimports mit `GET` oder `HEAD` ist `404` mit `ODR-E6008` und kein Kompatibilitätsfehler. Der V2-Leser meldet `FunctionImport` als Fund `konstrukt`, das Modell führt keine Namen dafür, und der Mock-Dienst verwirft den Validierungsbericht. Am Binary hat der Fall keinen Fänger: der Referenzdienst V2 führt keinen Funktionsimport. Die *Stand*-Sätze stehen in der Spezifikation, der Handbuch-Satz im Kapitel zu V2.
 
-**Übernimmt** (Geber [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §6 *Funktionsimport gegen `LH-FA-17` Negative* nennt die Umsetzung als eigenen Slice):
+**Übernimmt** (Geber [slice-v2-rundlauf](../done/slice-v2-rundlauf.md), `AGENTS.md` §3.13; sein §6 *Funktionsimport gegen `LH-FA-17` Negative* nennt die Umsetzung als eigenen Slice):
 
 1. Der Kompatibilitätsfehler für den Funktionsimport in `csdlv2`, Modell und Mock-Dienst; auf welchem Weg die Namen den Dienst erreichen, entscheidet der Architect (§6).
 2. Das akzeptierte Negativ *Funktionsimport eines V2-Dienstes im Mock* seiner Zusatztabelle: der Referenzdienst V2 führt künftig einen Funktionsimport, und der Rundlauf belegt die Antwort.
 3. In der Spezifikation: der *Stand* in `SPEC-174` Nr. 7, der Funktionsimport in der Aufzählung unter *Begriff* („Keinen Kompatibilitätsfehler ergeben …“) und die „Ausnahme vom `501`“ in `LH-RB-01.a` entfallen.
 4. Der Handbuch-Satz, ein Funktionsimport sei `ODR-E6008` (`404`).
 
-**Nachzug beim Merge** (Integrationsschritt): die Zeile in §6 von `slice-v2-rundlauf` steht dort mit Ausgang *offen*; er erhält den Ausgang *entschieden* (Nr. 51) mit diesem Slice.
+**Herkunft in §6 des Gebers:** die Zeilen zum Funktionsimport in §6 von [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) tragen den Ausgang *eingetreten* mit diesem Slice (Nr. 51).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -119,7 +119,7 @@ Die Tabelle *Zusage · Fänger* (`AGENTS.md` §3.15) steht hier vor dem ersten C
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
+**Start** (`open` → `next` → `in-progress`): [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) liegt in `done/` und ist nach `main` gemergt (damit liegen der Referenzdienst V2, der Rundlauf, das Kapitel zu V2 und die *Stand*-Sätze auf `main`).
 
 **Reihenfolge:** nach [slice-v2-adresse-schluessel](slice-v2-adresse-schluessel.md), vor [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md). Alle drei ändern `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 und `spec/spezifikation.md`, und dieser Slice und das Fehlerobjekt beide `src/hexagon/services/mock/`; nicht zwei zugleich in getrennten Zweigen. Der Code beginnt, wenn der Vorgänger in `done/` und gemergt ist; die Arbeit des Architect darf davor laufen. Der Fix der Adresse geht vor, weil sein Vertrag entschieden ist; dieser folgt vor dem Fehlerobjekt, weil er ein nicht erfülltes Kriterium schließt und das Fehlerobjekt seinen Fall dann in seiner Menge hat. Ist ein Vorgänger blockiert, tauscht der Planner die Reihenfolge im Drift-Log der [Roadmap](../in-progress/roadmap.md).
 

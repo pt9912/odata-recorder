@@ -48,7 +48,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Änderung am Produktcode — die Verifikationen fanden keine Abweichung; macht ein neuer Fänger eine sichtbar, hält der Implementer an (§6, Rückgabe an den Planner).
-- Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) (dort §1, Sendungen).
+- Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) (dort §1, Sendungen).
 - Eine Änderung der Spezifikation über den Wortlaut von `SPEC-162` Nr. 7 hinaus — den hat der Architect vor dem ersten Code-Commit in diesem Zweig ergänzt (§6, Rückgabe); der Implementer ändert keine Spezifikation.
 - Fänger der Leser von V4 (`urlparser`) und die übrigen benannten Prüfgrenzen der V2-Leser (Minus-Läufe, Namen, Generator der Ausdrücke) — Bestand: sie stehen als akzeptierte Negative mit Prüfgrenze bei den Gebern, keine Verifikation nennt sie als Lücke gegen die Klasse.
 - Die Fragen an den User zur Verkörperung ab 3× aus den V2-Slices — Lese-Schritt der Closure von [welle-odata-v2](../welle-odata-v2.md).
@@ -173,13 +173,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next` → `in-progress`): die Geber liegen in `done/` ([slice-v2-payload-lesen](../done/slice-v2-payload-lesen.md), [slice-v2-query](../done/slice-v2-query.md), [slice-v2-query-filter](../done/slice-v2-query-filter.md); beim Anlegen erfüllt). Vor dem ersten Code-Commit hat der Architect die Rückgabe zu `SPEC-162` Nr. 7 beantwortet und die Tabelle in §3 bestätigt (`AGENTS.md` §3.12).
 
-- Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
+- Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
 - Parallelbetrieb: eigener Worktree; auf der Sperre für schwere Läufe warten oder fahren höchstens zwei Linien zugleich (Nr. 1).
 
 **Beim Start geprüft** (Planner, 2026-12-01, `main` `38cbface`, auf den Auftrag des Users zur Welle):
 
 - Erfüllt: die drei Geber liegen in `done/` (geprüft an den Dateien); die in §3 genannten Testfunktionen und `v2N1Kreis` stehen an den Pfaden des Blocks.
-- In `in-progress/` liegen `slice-handbuch-telemetrie` (Kettenslice) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), je in eigenem Worktree; dieser Slice ist der dritte Worktree (`/Development/odata-recorder-wt-v2f`, Obergrenze drei). Kein Block eines dieser Pläne nennt einen Pfad dieses Blocks.
+- In `in-progress/` liegen `slice-handbuch-telemetrie` (Kettenslice) und [slice-v2-rundlauf](../done/slice-v2-rundlauf.md), je in eigenem Worktree; dieser Slice ist der dritte Worktree (`/Development/odata-recorder-wt-v2f`, Obergrenze drei). Kein Block eines dieser Pläne nennt einen Pfad dieses Blocks.
 - Der Architect hat die Rückgabe zu `SPEC-162` Nr. 7 beantwortet und die Tabelle in §3 bestätigt (§3, §6; im Zweig des Slice, Übergangsregeln Nr. 3).
 
 **Größenmarke** (`SPEC-128` Nr. 1; gesetzt vom Planner beim Start, 2026-12-01): die Tabelle in §3 trägt 9 Zeilen (F01 bis F09), *a* = 0, *b* = 9 (F09 ist das akzeptierte Negativ und zählt als `andere`, `SPEC-128` Nr. 3 e), *f* = 0, *p* = 0: *S* = 720, *M* = 1000; die Schnittfrage stellt sich nicht. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat` von der Basis bis zum letzten Commit des Slice über die Pfade des Blocks, Tests eingeschlossen; die Pfade nennen Dateien einzeln. Ändert der Architect die Zeilen der Tabelle vor dem ersten Code-Commit, rechnet der Planner `schaetzung` und `marke` neu (`SPEC-128` Nr. 5 c).
