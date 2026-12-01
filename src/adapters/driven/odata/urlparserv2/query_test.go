@@ -394,21 +394,35 @@ func TestRangElementzahl(t *testing.T) {
 	}
 }
 
-// selectFormen sind die Formen eines Elements von `$select` mit der Ursache `wert`: leer, doppelt (doppelt ist der Name eines
-// anderen Elements), Leerraum davor und dahinter, `(`, ein Name über 128 Zeichen.
+// selectFormen sind die Formen eines einzelnen Elements von `$select` mit der Ursache `wert` (SPEC-162 Nr. 6): leer, doppelt
+// (doppelt ist der Name eines anderen Elements), Leerraum davor, dahinter und darin, `(` als Klammerpaar, am Ende und darin, ein
+// Name über 128 Zeichen und drei Elemente, die weder `*` noch Name noch Pfad sind (`**`, `1a`, `a.b`). `/` gehört nicht dazu: ein
+// Element mit `/` ist ein Pfad (SPEC-173 Nr. 4). Die doppelten Elemente an zwei Stellen: selectPaare.
 func selectFormen(doppelt string) []string {
-	return []string{"", doppelt, "%20Id", "Id%20", "(x)", strings.Repeat("a", 129)}
+	return []string{"", doppelt, "%20Id", "Id%20", "I%20d", "(x)", "x(", "I(d", strings.Repeat("a", 129), "**", "1a", "a.b"}
 }
 
-// orderByFormen sind die Formen eines Elements von `$orderby` mit der Ursache `wert`: leer, doppelt, Leerraum (führend,
-// nachgestellt, zwei vor `desc`), ein Name über 128 Zeichen, eine falsche Richtung, eine Richtung zweimal. `(` und `/` gehören
-// nicht dazu: sie gehen in `$orderby` der Zahl der Elemente voran.
+// selectPaare sind die doppelten Elemente von `$select` (SPEC-162 Nr. 6): `*` zweimal und derselbe Name zweimal.
+func selectPaare() [][2]string { return [][2]string{{"*", "*"}, {"D", "D"}} }
+
+// orderByFormen sind die Formen eines einzelnen Elements von `$orderby` mit der Ursache `wert` (SPEC-162 Nr. 7): leer, doppelt,
+// Leerraum (führend, nachgestellt, zwei vor `asc` und vor `desc`, hinter `desc`), ein Name über 128 Zeichen, eine falsche
+// Richtung, ein Wort hinter dem Namen, das keine Richtung ist, eine Richtung zweimal und drei Elemente, die weder Name noch Pfad
+// sind (`*`, `1a`, `a.b`). `(` und `/` gehören nicht dazu: sie gehen in `$orderby` der Zahl der Elemente voran.
 func orderByFormen(doppelt string) []string {
-	return []string{"", doppelt, "%20A", "A%20", "A%20%20desc", strings.Repeat("a", 129), "A%20up", "A%20asc%20desc"}
+	return []string{"", doppelt, "%20A", "A%20", "A%20%20asc", "A%20%20desc", "A%20desc%20", strings.Repeat("a", 129), "A%20up",
+		"A%20mul%202", "A%20asc%20desc", "A%20desc%20desc", "*", "1a", "a.b"}
 }
 
-// elementFormenGegenZahl führt jede Form an jeder Stelle: mit einem Element über der Grenze ist das Urteil `zu_viele`, an der
-// Grenze `wert`. Menge 3598 = `$select` 6 Formen × (257 + 256 Stellen) + `$orderby` 8 Formen × (33 + 32 Stellen).
+// orderByPaare sind die doppelten Namen von `$orderby`, gleich welche Richtung (SPEC-162 Nr. 7).
+func orderByPaare() [][2]string {
+	return [][2]string{{"D", "D"}, {"D", "D%20asc"}, {"D", "D%20desc"}, {"D%20desc", "D"}, {"D%20asc", "D%20desc"}}
+}
+
+// elementFormenGegenZahl führt jede einzelne Form an jeder Stelle und jedes Paar an jeder Stelle mit den Abständen 1, 2 und der
+// halben Zahl der Elemente (im Ring): mit einem Element über der Grenze ist das Urteil `zu_viele`, an der Grenze `wert`.
+// Menge 11184 = `$select` (12 Formen + 2 Paare × 3 Abstände) × (257 + 256 Stellen) = 9234, `$orderby` (15 Formen + 5 Paare × 3
+// Abstände) × (33 + 32 Stellen) = 1950. Prüfgrenze: die drei Abstände und höchstens zwei geänderte Elemente.
 func elementFormenGegenZahl(t *testing.T) {
 	t.Helper()
 	p := urlparserv2.New()
@@ -416,26 +430,38 @@ func elementFormenGegenZahl(t *testing.T) {
 		name              string
 		grenze            int
 		formen            func(string) []string
+		paare             [][2]string
 		sollUeber, sollAn int
 	}{
-		{name: "$select", grenze: 256, formen: selectFormen, sollUeber: 6 * 257, sollAn: 6 * 256},
-		{name: "$orderby", grenze: 32, formen: orderByFormen, sollUeber: 8 * 33, sollAn: 8 * 32},
+		{name: "$select", grenze: 256, formen: selectFormen, paare: selectPaare(), sollUeber: 18 * 257, sollAn: 18 * 256},
+		{name: "$orderby", grenze: 32, formen: orderByFormen, paare: orderByPaare(), sollUeber: 30 * 33, sollAn: 30 * 32},
 	} {
 		ueber, an := 0, 0
 		for _, zahl := range []int{o.grenze + 1, o.grenze} {
 			namen := namenListe(zahl)
+			want := ung(model.URLWert, "query/1")
+			zaehler := &an
+			if zahl > o.grenze {
+				want = ung(model.URLZuViele, "query/1")
+				zaehler = &ueber
+			}
+			fall := func(k []string) {
+				t.Helper()
+				pruefe(t, p, "/S", o.name+"="+strings.Join(k, ","), want)
+				*zaehler++
+			}
 			for i := range namen {
 				for _, form := range o.formen(namen[(i+1)%zahl]) {
 					k := slices.Clone(namen)
 					k[i] = form
-					want := ung(model.URLWert, "query/1")
-					if zahl > o.grenze {
-						want = ung(model.URLZuViele, "query/1")
-						ueber++
-					} else {
-						an++
+					fall(k)
+				}
+				for _, paar := range o.paare {
+					for _, abstand := range []int{1, 2, zahl / 2} {
+						k := slices.Clone(namen)
+						k[i], k[(i+abstand)%zahl] = paar[0], paar[1]
+						fall(k)
 					}
-					pruefe(t, p, "/S", o.name+"="+strings.Join(k, ","), want)
 				}
 				if t.Failed() {
 					return
