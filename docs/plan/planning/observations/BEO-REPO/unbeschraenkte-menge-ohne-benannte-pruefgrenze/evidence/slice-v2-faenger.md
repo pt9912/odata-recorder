@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-faenger
+**Fund:** Die Zeile F06 sagte „jeder Wortlauf vor `(` außer `not`“ zu, eine unbeschränkte Menge; Plan und Test nannten dafür weder Prüfgrenze noch Grund und Folge, die Mutation „kein Aufruf, wenn der Lauf mit `_1` beginnt“ blieb im ganzen Paket grün (Review F-3). In der Fix-Runde mit Länge 4, Alphabet, Grund und Folge im Plan behoben. Beleg: `docs/reviews/2026-12-01-slice-v2-faenger-review.md` (F-3).

@@ -71,18 +71,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Kreis in `BaseType` (`LH-FA-17`, Sendung 1): Zeilen F01 und F02 in `v2N1Kreis`, die Mutanten des Gebers rot.
-- [ ] Die Rangfolgen des URL-Lesers (`LH-QA-05`, Sendungen 2 und 3): Zeilen F03 bis F05, Zählprüfung ohne Einzelverstöße als Paare, die Mutanten des Gebers rot.
-- [ ] Der Filter-Leser (`LH-QA-05`, Sendungen 4 bis 7): Zeilen F06 bis F08, die Mutanten des Gebers rot; F09 als akzeptiertes Negativ mit Prüfgrenze.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Der Kreis in `BaseType` (`LH-FA-17`, Sendung 1): Zeilen F01 und F02 in `v2N1Kreis`, die Mutanten des Gebers rot.
+- [x] Die Rangfolgen des URL-Lesers (`LH-QA-05`, Sendungen 2 und 3): Zeilen F03 bis F05, Zählprüfung ohne Einzelverstöße als Paare, die Mutanten des Gebers rot.
+- [x] Der Filter-Leser (`LH-QA-05`, Sendungen 4 bis 7): Zeilen F06 bis F08, die Mutanten des Gebers rot (zur einen äquivalenten Mutante: §6); F09 als akzeptiertes Negativ mit Prüfgrenze.
+- [x] `make gates` grün: Lauf des Verifiers auf `073188f8`, die Stufen `test` und `race` frisch mit `--no-cache-filter` nachgefahren (`2026-12-01-slice-v2-faenger-verifikation`).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: kein Verhalten eines öffentlichen Vertrags berührt; allein der Wortlaut von `SPEC-162` Nr. 7 (Architect, vor dem Code), der Rest sind Tests.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Doku-Update: kein Verhalten eines öffentlichen Vertrags berührt; allein der Wortlaut von `SPEC-162` Nr. 7 (Architect, vor dem Code), der Rest sind Tests.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -99,6 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/urlparserv2/query_test.go` | update | `TestRangElementzahl` (F04, F05) |
 | `src/adapters/driven/odata/urlparserv2/fl_menge_test.go` | update | `TestFlAufrufWortlaeufe`, `TestFlV4FormPositionen`, `TestFlInfNanSchreibweise` (F06 bis F08) |
 | `src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go` | nicht geändert | `TestFlAufruf`; F06 liegt in `fl_menge_test.go` |
+| `spec/spezifikation.md` | update (Architect, vor dem Code; nicht im Block) | Wortlaut von `SPEC-162` Nr. 7 und Zeile der Historie (§6, Rückgabe) |
 
 **Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Vorschlag des Planners aus dem Wortlaut der Geber, vom Architect vor dem ersten Code-Commit bestätigt und in den Mengen berichtigt; der Implementer trägt Mutationen und Raten darunter ein):
 
@@ -218,13 +219,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Rückgabe an den Architect** (Geber [slice-v2-query](../done/slice-v2-query.md), benannte Spec-Lücke): `SPEC-162` Nr. 6 nennt die Rangfolge der Elementzahl vor der Prüfung der Elemente für `$select` mit dem Wort „vor“, `SPEC-162` Nr. 7 für `$orderby` nur durch die Folge der Sätze; der Code hält die Folge in beiden Optionen. F05 zeigt auf Nr. 7 (`AGENTS.md` §3.16: der Ort trägt die Entscheidung mit seinem Wortlaut) — **Ausgang:** entfallen: der Architect hat Nr. 7 um „vor der Prüfung der Elemente, wie in Nr. 6“ ergänzt; der Code hält die Folge, Verhalten unverändert.
-- Die Zeile *Rückgabe an den Architect* in [welle-odata-v2](../welle-odata-v2.md) §5 führt die Spec-Lücke noch als offen; der Architect ändert sie nicht in diesem Zweig, weil `slice-v2-rundlauf` dieselben Zeilen ändert — **Ausgang:** offen; Adresse: Planner (auf `main`, spätestens bei der Closure des Slice).
-- Der Block nennt zusätzlich `odata_codec_v2_vertrag.go` (Modell `Y` für F01 und F02; Architect); Zeilenzahl und Klassen der Tabelle sind unverändert, `schaetzung` und `marke` bleiben — **Ausgang:** offen; Adresse: Planner (Kenntnisnahme beim Handoff).
-- Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** offen; Adresse: Planner (Rückgabe, der Implementer behebt sie nicht). Stand Handoff: keine Abweichung, alle neuen Fänger sind am unveränderten Code grün.
-- Einer der Mutanten des Gebers zu F08 ist äquivalent (`-iNf` allein im Fall `-INF` von `laufLiteral`, §3): §5 verlangt den Mutanten des Gebers rot, dieser Ort kann es nicht sein; rot sind der erste Ort des Gebers und eine Mutation, die `-iNf` vor dem Literal-Lauf als `-INF` liest — **Ausgang:** offen; Adresse: Planner (Kenntnisnahme bei der Closure).
-- Der Fix deckt die genannten Mutanten statt der Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, 86×, verkörpert; `BEO-REPO/ziffern-klasse-ohne-schleife`, 5×, verkörpert; `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`, 44×, verkörpert) — **Ausgang:** offen; Fänger: Tabelle in §3, Schleifen aus dem Wortlaut mit Prüfgrenze. Das Review hat das Risiko an F07, F04 und F06 getroffen (`2026-12-01-slice-v2-faenger-review`, F-1 bis F-3); die Fix-Runde führt Alphabet, Formen des Wortlauts und Prüfgrenzen (§3); Adresse: Planner (Ausgang bei der Closure).
-- Die Schleifen verlängern die Pakete unter `make test-race` ([SPEC-122](../../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5) — **Ausgang:** offen; der Implementer nennt die Zeit je Paket mit Last des Hosts (§3, *Prüfgrenzen*).
-- `slice-expand-bausteine` nennt im Block das Verzeichnis `src/hexagon/ports/outbound/outboundtest` und `jsoncodecv2`; läuft er zugleich, überschneidet sich F01/F02 mit ihm und sein Block braucht den Eintrag nach `SPEC-128` Nr. 11 — **Ausgang:** offen; Adresse: Planner beim Start eines der beiden.
+- Die Zeile *Rückgabe an den Architect* in [welle-odata-v2](../welle-odata-v2.md) §5 führt die Spec-Lücke noch als offen; der Architect ändert sie nicht in diesem Zweig, weil `slice-v2-rundlauf` dieselben Zeilen ändert — **Ausgang:** entfallen: die Closure hat die Zeile auf den entschiedenen Stand gesetzt.
+- Der Block nennt zusätzlich `odata_codec_v2_vertrag.go` (Modell `Y` für F01 und F02; Architect); Zeilenzahl und Klassen der Tabelle sind unverändert, `schaetzung` und `marke` bleiben — **Ausgang:** entfallen: der Planner nimmt es zur Kenntnis; die Messung zählt die Datei mit (§7, *Größen*).
+- Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** entfallen: keine Abweichung; alle neuen Fänger sind am unveränderten Produktcode grün, die Verifikation bestätigt den Produktcode als unverändert.
+- Einer der Mutanten des Gebers zu F08 ist äquivalent (`-iNf` allein im Fall `-INF` von `laufLiteral`, §3): §5 verlangt den Mutanten des Gebers rot, dieser Ort kann es nicht sein; rot sind der erste Ort des Gebers und eine Mutation, die `-iNf` vor dem Literal-Lauf als `-INF` liest — **Ausgang:** eingetreten: das Review hat die Äquivalenz bestätigt, die Verifikation führt sie als einzige Ausnahme vom Trigger in §5; der Planner nimmt sie an, ein Fänger ist nicht möglich, keine Folgearbeit (Register: §7).
+- Der Fix deckt die genannten Mutanten statt der Klasse (`BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse`, 86×, verkörpert; `BEO-REPO/ziffern-klasse-ohne-schleife`, 5×, verkörpert; `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze`, 44×, verkörpert); Fänger: Tabelle in §3, Schleifen aus dem Wortlaut mit Prüfgrenze — **Ausgang:** eingetreten: das Review traf es an F07, F04 und F06 (`2026-12-01-slice-v2-faenger-review`, F-1 bis F-3); in der Fix-Runde behoben, die Verifikation hat die drei Befunde gegen die Klasse als geschlossen geprüft; was jenseits der Prüfgrenzen liegt, ist akzeptiertes Negativ (§3); keine Folgearbeit (Register: §7).
+- Die Schleifen verlängern die Pakete unter `make test-race` ([SPEC-122](../../../../harness/vertraege/SPEC-122-test-race.md) Nr. 5) — **Ausgang:** entfallen: im frischen Lauf der Verifikation `jsoncodecv2` 58,7 s und `urlparserv2` 6,4 s (alle Pakete zugleich, fremde Last), weit unter der Schwelle von 450 s.
+- `slice-expand-bausteine` nennt im Block das Verzeichnis `src/hexagon/ports/outbound/outboundtest` und `jsoncodecv2`; läuft er zugleich, überschneidet sich F01/F02 mit ihm und sein Block braucht den Eintrag nach `SPEC-128` Nr. 11 — **Ausgang:** entfallen: [slice-expand-bausteine](../open/slice-expand-bausteine.md) lag während dieses Slice in `open/`, beide liefen nicht zugleich.
 - Raster *Operation × Argumentart* (`AGENTS.md` §3.16): gilt nicht — dieser Slice liefert keinen neuen Vertrag; die Randformen stehen in `SPEC-162`, `SPEC-164`, `SPEC-172` und `SPEC-173` — **Ausgang:** entfallen: kein neuer Vertrag.
 
 ## 7. Closure-Notiz
@@ -241,7 +242,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Stand der Closure** (Planner, 2026-12-01, im Zweig `slice-v2-faenger`; `git merge main` bei `71add0e7` brachte nichts Neues). Belege: Review-Report `2026-12-01-slice-v2-faenger-review` (0 HIGH, 3 MEDIUM, 0 LOW, 0 INFO; Fix-Runde `8af7476b`), Verifikations-Report `2026-12-01-slice-v2-faenger-verifikation` (konform; 0 HIGH, MEDIUM und LOW, 3 INFO). Die Verifikation fuhr `make gates` (Exit 0), `test` und `race` frisch, die 34 Mutanten der Geber (alle rot) und 22 eigene (20 rot; die zwei grünen: eine jenseits der Prüfgrenze von F04, eine äquivalent). Nicht gefahren: `make gegenproben`; es ist Closure-Trigger der [Welle](../welle-odata-v2.md), nicht dieses Slice.
+
+**Gegenstand:** geliefert. Die sieben Sendungen aus §1 sind angenommen: F01 bis F08 tragen Fänger in der Suite, F09 steht als akzeptiertes Negativ. Der Produktcode ist unverändert; keine Abweichung vom Vertrag. Dazu allein der Wortlaut von `SPEC-162` Nr. 7 (Architect, vor dem Code).
+
+**Hinweise der Verifikation:** V-1 (Dateitabelle §3 ohne die Spezifikation) mit dieser Closure nachgetragen. V-2 (Rückgabe zu `SPEC-162` Nr. 7 in [welle-odata-v2](../welle-odata-v2.md) §5 noch offen) dort nachgezogen. V-3 (Häkchen, §7, Ausgänge in §6) mit dieser Closure erfüllt.
+
+**Größen:** Messung 467 von Marke 1000 (Auslastung 0,47), Schätzung *S* = 720 nach `SPEC-128`, Ende ÷ *S* = 0,65. Marke nicht verändert.
+
+**Was nicht gedeckt ist:** die Prüfgrenzen in §3 je mit Grund und Folge im Betrieb, F09 (Kompatibilitätsfaltung) und die Folge der Elementzahl im Leser von V4 (akzeptiertes Negativ des Architect, §3). Die äquivalente Mutante aus §6 hat keinen Fänger.
+
+**Risiko-Ausgänge (§6):** je Zeile im Plan selbst. Eingetreten sind zwei (äquivalente Mutante des Gebers; Fix deckt die Mutanten statt der Klasse), beide ohne Folgearbeit; die übrigen sind entfallen. Weiter offen ist keines.
+
+**Steering-Loop-Einträge:**
+
+- Lerneintrag, neuer Sensor (Tests in `make test`, keine Regel, kein `liegt in`): `v2N1Kreis` führt den Kreis in `BaseType` als Schleife über Ringlänge, Anhang und Abstand; `TestSchluesselLiteralPaar` und `TestRangElementzahl` führen Teilezahl, Stellenpaare und Formen gegen die Zahl; `TestFlAufrufWortlaeufe`, `TestFlV4FormPositionen` und `TestFlInfNanSchreibweise` führen Alphabete mit Orakel aus dem Wortlaut.
+- Lerneintrag, gezählt: Auch ein Slice, dessen Gegenstand der Nachzug von Klassen-Fängern ist, mit Tabelle aus dem Wortlaut und Mutation je Zeile, führte an F07, F04 und F06 wieder Vertreter oder keine Prüfgrenze. Die Mutationen je Zeile (Mutant des Gebers und ein ungenanntes Element) zeigten es nicht, erst das Review mit Mutationen je Achse; die Fix-Runde mit Achsen und Elementzahl je Achse (§3) hielt in der Verifikation. Die Regeln stehen (`AGENTS.md` §3.15, §3.17); keine neue Regel mit diesem Slice.
+- Lerneintrag, gezählt: Ein Closure-Trigger „der Mutant des Gebers ist rot“ ist für eine Mutante hinter einem früheren Wächter nicht erfüllbar (§6). Evidenz zu `BEO-REPO/aequivalente-mutation-hinter-doppeltem-waechter`, damit 3×.
+- Lerneintrag, Spec-Lücke geschlossen: die von [slice-v2-query](../done/slice-v2-query.md) benannte Lücke zu `SPEC-162` Nr. 7 (Elementzahl vor der Prüfung der Elemente auch für `$orderby`) ist mit dem Wortlaut des Architect geschlossen.
+
+**Register:** je eine Datei `evidence/slice-v2-faenger.md` zu `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (Review F-1), `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (F-2), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (F-3), `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (V-1), `BEO-REPO/aequivalente-mutation-hinter-doppeltem-waechter` und `BEO-REPO/schaetzformel-ueberschaetzt-den-slice`; keine neue Beobachtung. `BEO-REPO/aequivalente-mutation-hinter-doppeltem-waechter` erreicht mit diesem Beleg die Schwelle (3×) ohne zugewiesenen Ausgang; Adresse: Lese-Schritt der nächsten Welle-Closure (die Frage der Verkörperung geht dort an den User). Die übrigen fünf sind verkörpert.
+
+**Drei Paarungen:** Anker (kein Feld `liegt in`, nichts verkörpert) · Folge-Slice (kein neuer Folge-Slice genannt) · Register (jede in §7 genannte Kennung `BEO-REPO/<slug>` existiert als Verzeichnis mit nicht leerem `evidence/`) — die nächste Welle-Closure prüft die Paarungen erneut.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

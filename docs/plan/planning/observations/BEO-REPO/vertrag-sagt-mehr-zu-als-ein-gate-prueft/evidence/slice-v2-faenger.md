@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-faenger
+**Fund:** Der Fänger der Elementzahl führte das doppelte Element in `$select` nur als doppelten Namen, nicht als doppeltes `*`, das der Vertrag nennt und der Code in einem eigenen Zweig behandelt; die Mutation „zweites `*` vor der Zählung“ blieb im ganzen Paket grün (Review F-2). In der Fix-Runde behoben. Beleg: `docs/reviews/2026-12-01-slice-v2-faenger-review.md` (F-2).
