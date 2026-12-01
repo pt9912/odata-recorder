@@ -509,18 +509,19 @@ func (c *coverage) List(ctx context.Context, baselineID string) ([]model.Coverag
 	return nil, c.p.beginn(ctx, "Coverage.List", baselineID)
 }
 
-// metacodec ist der Fake von MetadataCodec: ParseMetadata liefert das Modell (der Nullwert, wenn keines gesetzt ist) und
-// hält Strom und Grenze im Protokoll fest.
+// metacodec ist der Fake von MetadataCodec: ParseMetadata liefert Modell und Bericht (jeweils der Nullwert, wenn nicht
+// gesetzt) und hält Strom und Grenze im Protokoll fest.
 type metacodec struct {
-	p      *prot
-	modell model.ServiceModel
+	p       *prot
+	modell  model.ServiceModel
+	bericht model.ValidierungsBericht
 }
 
 func (m *metacodec) ParseMetadata(ctx context.Context, src io.Reader, grenze int64) (model.ServiceModel, model.ValidierungsBericht, error) {
 	if err := m.p.beginn(ctx, "MetadatenCodec.ParseMetadata", src, grenze); err != nil {
 		return model.ServiceModel{}, model.ValidierungsBericht{}, err
 	}
-	return m.modell, model.ValidierungsBericht{}, nil
+	return m.modell, m.bericht, nil
 }
 
 // urlcodec ist der Fake von URLCodec: f bildet (Pfad, Query) auf das Ergebnis ab; ParseURL hat keinen ctx.

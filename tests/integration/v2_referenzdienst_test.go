@@ -20,7 +20,8 @@ import (
 // (TestV2OrakelOhneCode). Datenrouten liefert er als JSON, wenn `Accept` `application/json` nennt oder die Query `$format=json`
 // trägt, sonst als Atom; `$metadata` ist immer das Dokument.
 
-// v2Metadaten ist das Dokument von `$metadata`: EDMX 1.0 mit CSDL 2008/09.
+// v2Metadaten ist das Dokument von `$metadata`: EDMX 1.0 mit CSDL 2008/09, im Container neben den Sets ein Funktionsimport
+// `TopProducts` mit `m:HttpMethod`.
 const v2Metadaten = `<?xml version="1.0" encoding="utf-8"?>
 <edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx">
   <edmx:DataServices m:DataServiceVersion="2.0" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
@@ -54,6 +55,9 @@ const v2Metadaten = `<?xml version="1.0" encoding="utf-8"?>
         <EntitySet Name="KDecimal" EntityType="Ref.KDecimal"/>
         <EntitySet Name="KGuid" EntityType="Ref.KGuid"/>
         <EntitySet Name="KDateTime" EntityType="Ref.KDateTime"/>
+        <FunctionImport Name="TopProducts" ReturnType="Collection(Ref.Product)" EntitySet="Products" m:HttpMethod="GET">
+          <Parameter Name="anzahl" Type="Edm.Int32" Mode="In"/>
+        </FunctionImport>
       </EntityContainer>
     </Schema>
   </edmx:DataServices>

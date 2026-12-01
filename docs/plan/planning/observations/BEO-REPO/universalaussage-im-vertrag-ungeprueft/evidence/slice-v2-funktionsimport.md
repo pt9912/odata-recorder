@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-funktionsimport
+**Fund:** F-1 (Review, MEDIUM): `SPEC-171` Nr. 9 sagt „bei jedem Fehler sind Modell und Bericht Nullwerte“ zu; die Vertragshilfe prüfte am Bericht allein `Funde`, ein Fehlerweg mit gefülltem `Funktionsimporte` blieb grün (M2). Geschlossen durch die Prüfung jedes Feldes in der Vertragshilfe und `TestFunktionsimportBeiFehler` (`c0e1fca8`). Beleg: Report `2026-12-01-slice-v2-funktionsimport-review` (F-1) und Plan `slice-v2-funktionsimport` §3.

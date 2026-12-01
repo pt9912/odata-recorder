@@ -80,7 +80,7 @@ func (m *Mocker) schreibe(ctx context.Context, a inbound.Anfrage, d Dienst, wsID
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
-	modell, err := m.ladeModell(ctx, d, s)
+	modell, _, err := m.ladeModell(ctx, d, s)
 	if err != nil {
 		return inbound.Antwort{}, err
 	}

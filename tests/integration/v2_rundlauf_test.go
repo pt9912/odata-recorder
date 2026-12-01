@@ -1223,9 +1223,47 @@ func TestV2WeitereFolgen(t *testing.T) {
 	}
 }
 
-// TestV2UnbekanntesSet: ein Name, den das Dokument nicht als Entity-Set führt, ist ODR-E6008.
+// TestV2UnbekanntesSet: ein Name, den das Dokument weder als Entity-Set noch als Funktionsimport führt, ist ODR-E6008.
 func TestV2UnbekanntesSet(t *testing.T) {
 	w := v2Aufbau(t)
 	frage := w.mock()
-	v2Fehlerobjekt(t, "unbekanntes Set", frage("GET", "/odata/TopProducts"), 404, "ODR-E6008", "TopProducts")
+	v2Fehlerobjekt(t, "unbekanntes Set", frage("GET", "/odata/BestProducts"), 404, "ODR-E6008", "BestProducts")
+}
+
+// TestV2Funktionsimport: GET und HEAD auf den Funktionsimport `TopProducts` des Referenzdienstes sind in jeder Form der
+// Ressource und mit eigenem Parameter und `$top` 501 ODR-E6001; `TopProducts()` und ein Literal außerhalb des Umfangs sind
+// ODR-E6006, eine nicht lesbare Schlüsselform ODR-E6005, ein Name in anderer Schreibweise ODR-E6008, und der Zustand des
+// Workspace bleibt (SPEC-174 Nr. 4, 7).
+func TestV2Funktionsimport(t *testing.T) {
+	w := v2Aufbau(t)
+	vorher := w.ausgang()
+	h, c := w.start("mock")
+	frage := w.anfrageAn(c)
+	n := 0
+	pruefe := func(pfad string, status int, code string) {
+		n++
+		get, head := frage("GET", pfad), frage("HEAD", pfad)
+		v2Fehlerobjekt(t, "GET "+pfad, get, status, code, "TopProducts", "topproducts")
+		if head.status != status || len(head.body) != 0 ||
+			!reflect.DeepEqual(v2Vergleich(get, "Content-Length"), v2Vergleich(head, "Content-Length")) {
+			t.Errorf("HEAD %s: %d %v %q, GET %d %v", pfad, head.status, head.header, head.body, get.status, get.header)
+		}
+	}
+	for _, form := range []string{"/odata/TopProducts", "/odata/TopProducts(1)", "/odata/TopProducts/$count"} {
+		for _, query := range []string{"", "?anzahl=1", "?$top=1"} {
+			pruefe(form+query, 501, "ODR-E6001")
+		}
+	}
+	v2Zaehle(t, "Formen × Querys", n, 3*3)
+	pruefe("/odata/TopProducts()", 501, "ODR-E6006")
+	pruefe("/odata/TopProducts(1.5f)", 501, "ODR-E6006")
+	pruefe("/odata/TopProducts(abc)", 400, "ODR-E6005")
+	pruefe("/odata/topproducts", 404, "ODR-E6008")
+	v2Zaehle(t, "Pfade", n, 3*3+4)
+	if err := h.Herunterfahren(context.Background()); err != nil {
+		t.Fatalf("Herunterfahren: %v", err)
+	}
+	if nachher := w.stand(); !reflect.DeepEqual(nachher, vorher) {
+		t.Errorf("Zustand geändert: %+v statt %+v", nachher, vorher)
+	}
 }

@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-funktionsimport
+**Fund:** F-2 (Review, LOW): das Handbuch sagte für einen Funktionsimport „auch in der Form `/<Name>(…)`“ `501` `ODR-E6001` zu; am Binary behalten `/Top(abc)` (`400` `ODR-E6005`) und `/Top(1.5f)` (`501` `ODR-E6006`) den Code des URL-Lesers. In der Fix-Runde nennt der Satz die Formen einzeln (`c0e1fca8`), die Probe der Verifikation trägt ihn. Beleg: Reports `2026-12-01-slice-v2-funktionsimport-review`, `2026-12-01-slice-v2-funktionsimport-verifikation`.

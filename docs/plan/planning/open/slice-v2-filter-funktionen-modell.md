@@ -11,9 +11,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 2 des Auftrags, Teil 1.
 
-**Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-FA-08`, `LH-QA-02`, `LH-RB-01`, `LH-FA-14`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (löst [ADR-0011](../../adr/README.md) ab)
 
-**Berührte Spec-Stellen:** `SPEC-165` (Knoten) · `SPEC-166` · `SPEC-167` (Typprüfung) · `SPEC-191` (Auswertung) · `SPEC-170` Nr. 3 (Menge der Funktionen) · `ARC-001`.
+**Berührte Spec-Stellen:** `SPEC-165` Nr. 1, 4, 5 (Knoten, Menge der Funktionen, `FilterNamen`) · `SPEC-167` Nr. 2, 3 e, 4 d, 7 (Typprüfung) · `SPEC-191` Nr. 2 b, 2 d, *Ungeprüft* (Auswertung) · `SPEC-196` Nr. 4 e (Mock: Namen im Argument) · `SPEC-170` Einleitung (Satz zum Modell) · `ARC-001`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -78,24 +78,66 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model` (`filter_ast.go`, `filter_typ.go`, `abfrage_filter.go`) | update | Knoten, Typprüfung, Auswertung |
-| Tests des Pakets | neu / update | Happy, Boundary, Negative nach `LH-FA-17` |
+| `src/hexagon/model` (`filter_ast.go`, `filter_typ.go`, `abfrage_filter.go`, `abfrage.go`, neu `filter_funktion.go`) | update / neu | Knoten, `FilterNamen`, Typprüfung, Auswertung |
+| `src/hexagon/services/mock/deuten.go` | update | `redigiertFrei` ruft `model.FilterNamen`, der eigene Gang `filterNamen` entfällt (`SPEC-196` Nr. 4 e); ohne Leser, der den Knoten liefert, ändert sich keine Antwort |
+| Tests: `filter_ast_test.go`, `filter_typ_test.go`, `abfrage_filter_test.go`, neu `filter_funktion_test.go` unter `src/hexagon/model`; neu `filter_namen_test.go` unter `src/hexagon/services/mock` | neu / update | Zeilen F1 bis F16 |
 
-**Leser:** jede Fallunterscheidung über `model.FilterAusdruck` (am Stand der Anlage in `filter_typ.go` und `abfrage_filter.go`; der Planner sucht beim Start neu).
+**Leser:** jede Fallunterscheidung über `model.FilterAusdruck`. Gesucht vom Architect am 2026-12-01 auf `main` `e48f8583` (`grep` nach `FilterVergleich`, `FilterNicht`, `FilterVerknuepfung`, `FilterNull` unter `src/`, ohne Tests): `model/filter_typ.go` (Typprüfung), `model/abfrage_filter.go` (`filterNamen`, `filterWert`), `model/filter_ast.go`, `services/mock/deuten.go` (`filterNamen` für `redigiertFrei`; vorher nicht genannt) und die zwei Leser `urlparser/filter.go`, `urlparserv2/filter.go` (bauen Knoten, gehen nicht über den Baum; dieser Slice ändert sie nicht). Der Planner sucht beim Start neu.
+
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01). Alle Fänger bauen den Baum von Hand (kein Leser liefert den Knoten, §1); Generatoren und Orakel ohne Code des Modells.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| F1 | Die zwei Typen erfüllen `FilterAusdruck` als Wert, zwei unabhängig gebaute gleiche Bäume sind `reflect.DeepEqual`, eine Kopie teilt nichts (`SPEC-165` Nr. 1, 2, 4) | `filter_ast_test.go`, Schleife über die acht Knotentypen; Kopie eines Baums mit Funktion, Änderung an der Kopie, Original unverändert | Argumente als Slice `[]FilterAusdruck` | andere |
+| F2 | `FilterNamen` liefert jeden Namen an jeder Stelle in der Folge des Textes mit Wiederholung (`SPEC-165` Nr. 5) | `filter_ast_test.go`, Generator über die Kindstellen der acht Typen (Links, Rechts, Operand, Argument, Erstes, Zweites) bis Tiefe 3, Orakel eigene Liste; Name zweimal | Argument von `FilterFunktion1` ausgelassen; `Zweites` ausgelassen; Folge `Zweites` vor `Erstes`; Doppelte entfernt | andere |
+| F3 | Interpreter: ein Name allein im Argument einer Funktion, den eine Entity nicht kennt, ist `nicht_beobachtet` (`SPEC-191` Nr. 2 b) | `abfrage_filter_test.go`, Schleife über die sechs Funktionen und jede Argumentstelle | der Interpreter sammelt ohne `FilterNamen` | andere |
+| F4 | Mock: ein Wert der Art `redigiert` in einer Property, die allein im Argument einer Funktion steht, ergibt `ODR-E9001` vor der Auswertung (`SPEC-196` Nr. 4 e) | `services/mock/filter_namen_test.go`, Optionen von Hand mit `FilterFunktion1` und `FilterFunktion2`, je Argumentstelle | `deuten.go` behält den eigenen Gang ohne Funktion | andere |
+| F5 | Klasse jedes Arguments: Text und `null` gelten, Wahrheit, Zahl, Guid, Datum, Zeitpunkt sind `typ_unvertraeglich` (`SPEC-167` Nr. 3 e, 4 d) | `filter_typ_test.go`, Schleife sechs Funktionen × Argumentstelle × sieben Klassen (als Literal und als Property) | `Zweites` nicht geprüft; `null` abgewiesen; Zahl als Text angenommen | andere |
+| F6 | Typ des Knotens im Elternknoten: `FilterFunktion1` ist Text (Vergleich mit Text gilt, mit Zahl `typ_unvertraeglich`, als Wurzel und unter `not`, `and`, `or` `nicht_boolesch`), `FilterFunktion2` ist Wahrheit (Wurzel, `not`, `and`, `or`, `eq true`, `eq null` gelten, `eq 'a'` `typ_unvertraeglich`) (`SPEC-167` Nr. 2, 3 e) | ebenda, Schleife Knotentyp × Stelle im Elternknoten | `FilterFunktion2` als Text; `FilterFunktion1` als Wahrheit | andere |
+| F7 | Folge: Teilbaum und Klasse von `Erstes` vor `Zweites`, erster Verstoß entscheidet, `beobachtet` danach nicht mehr gerufen (`SPEC-167` Nr. 3, 3 e) | ebenda, Zusatztabelle unten: je Paar von Verstößen in `Erstes` und `Zweites` beide Reihenfolgen; Fake von `beobachtet` zählt die Aufrufe | beide Teilbäume vor der Klasse; `Zweites` zuerst | andere |
+| F8 | Im Argument: nicht unterstützter Typ, Navigation, offener Typ `typ_nicht_unterstuetzt`, nicht beobachtet `nicht_beobachtet`, unbekannt `eigenschaft_unbekannt` (`SPEC-167` Nr. 3 a, 3 e) | ebenda, Schleife Argumentstelle × fünf Fälle | Property im Argument ohne die Regel von Nr. 3 a | andere |
+| F9 | Programmfehler: `Name` außerhalb der sechs, `Name` am anderen Typ (sechs Paare), Argument `nil` je Stelle sind `ErrUngueltig`, in `PruefeFilter` und in der Auswertung (`SPEC-167` Nr. 7, `SPEC-190` Nr. 3 g) | ebenda und `filter_funktion_test.go`, Schleife über die Paare und Stellen | `Name` nicht gegen den Typ geprüft; `nil` als `null` gelesen | andere |
+| F10 | `tolower`, `toupper`: einfache Fallabbildung je Codepunkt, Zahl der Codepunkte gleich (`SPEC-191` Nr. 2 d) | `filter_funktion_test.go`, Schleife über U+0000 bis U+FFFF ohne Surrogate, Orakel `unicode.ToLower`/`ToUpper` je Codepunkt, Wert mit dem Codepunkt vorn, in der Mitte, hinten | nur ASCII `A` bis `Z`; `strings.ToUpperSpecial` mit Locale | andere |
+| F11 | `trim`: `White_Space` am Anfang und am Ende entfernt, im Inneren nichts, U+200B und U+FEFF bleiben, nur Leerraum ergibt den leeren Text (`SPEC-191` Nr. 2 d) | ebenda, Schleife über U+0000 bis U+FFFF an Anfang, Ende und Mitte, Orakel `unicode.IsSpace` | nur U+0020; nur links; auch innen | andere |
+| F12 | `substringof`, `startswith`, `endswith`: bytegleich, Schreibweise zählt, Folge der Argumente, der leere Text (`SPEC-191` Nr. 2 d) | ebenda, Tabelle der Paare: gleich, Präfix, Suffix, Mitte, fehlt, leer in beiden Stellen, nur Schreibweise verschieden, Zeichen jenseits von ASCII; je Paar beide Argumentfolgen | Argumente vertauscht; `strings.EqualFold`; leerer Text falsch | andere |
+| F13 | `null` in einem Argument: `FilterFunktion1` `null`, `FilterFunktion2` unbekannt; Wurzel, `not`, `eq false` lassen nicht durch, `ne true` lässt durch (`SPEC-191` Nr. 2 d) | ebenda, Schleife sechs Funktionen × Argumentstelle × Quelle des `null` (Property, `FilterNull`, innere Funktion) × fünf Einbettungen | `null` als leerer Text; unbekannt als falsch | andere |
+| F14 | Verschachtelung und Ergebnis als Operand: `substringof('a',tolower(Name)) eq true`, `tolower(tolower(Name))`, `tolower(A) eq toupper(B)`; jedes Argument ausgewertet, auch nach `null` (`SPEC-191` Nr. 2 c, 2 d) | ebenda, Fälle je Form; ein Argument mit `redigiert` nach einem `null` ergibt `ErrUngueltig` | Auswertung endet am ersten `null` | andere |
+| F15 | Gleichzeitige Aufrufe der Auswertung und von `FilterNamen` beeinflussen sich nicht; kein Zustand des Pakets (`SPEC-190` Nr. 6, `SPEC-166` Nr. 8) | `filter_funktion_test.go`, 8 Goroutinen auf demselben Baum und denselben Entities unter `make test-race`, je Prozess `-test.count=1` | Cache der Fallabbildung in einer Map des Pakets | nebenläufig |
+| F16 | Keine Antwort des Binary ändert sich; der Leser der Version `4.0` liefert für jeden Aufruf weiter `filter` (`SPEC-165` Nr. 4, `SPEC-170`) | die bestehenden Tests der Leser, des Interpreters und von `tests/integration` laufen unverändert | keine (Bestand) | andere |
+| N1 | Akzeptiertes Negativ: die Regeln des fremden Dienstes (Schreibweise, Leerraum von `trim`, Locale und Sonderfälle der Fallabbildung) sind nicht gemessen. Grund und Folge: `SPEC-191` *Ungeprüft*. Maß: 3 von 3 Annahmen ungemessen; das Handbuch nennt sie mit [`slice-v2-filter-funktionen`](slice-v2-filter-funktionen.md) | keiner | keine | andere |
+| N2 | Akzeptiertes Negativ: ein Text, der kein gültiges UTF-8 ist, in einer Funktion. Grund: die Leser liefern gültiges UTF-8. Maß: jede ungültige Bytefolge, 0 Fälle geprüft (`SPEC-191` *Ungeprüft*) | keiner | keine | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): W1 und W2 (§6) sind beantwortet und der Vertrag liegt auf `main`. Der Slice darf vor dem Trigger der Welle starten ([Welle](../welle-odata-v2-iam.md) §2): er ändert allein `src/hexagon/model`.
+**Start** (`next` → `in-progress`): W1 und W2 (§6) sind beantwortet und der Vertrag liegt auf `main`; für W1 heißt das: [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) ist `Accepted` (erfüllt, Entscheidung des Users 2026-12-01). Der Vertrag liegt auf `main` (Architect, 2026-12-01). Der Slice darf vor dem Trigger der Welle starten ([Welle](../welle-odata-v2-iam.md) §2): er ändert `src/hexagon/model` und den Gang über den Baum in `src/hexagon/services/mock/deuten.go` (§3), keinen V2-Adapter, kein Handbuch und keine Antwort des Binary.
 
 **Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+
+**Größenmarke** (Teil des Architect):
+
+```groessenmarke
+pfad: src/hexagon/model/filter_ast.go
+pfad: src/hexagon/model/filter_ast_test.go
+pfad: src/hexagon/model/filter_typ.go
+pfad: src/hexagon/model/filter_typ_test.go
+pfad: src/hexagon/model/abfrage.go
+pfad: src/hexagon/model/abfrage_filter.go
+pfad: src/hexagon/model/abfrage_filter_test.go
+pfad: src/hexagon/model/filter_funktion.go
+pfad: src/hexagon/model/filter_funktion_test.go
+pfad: src/hexagon/services/mock/deuten.go
+pfad: src/hexagon/services/mock/filter_namen_test.go
+produktcode: 220
+fakes: 0
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Formel stellt beim Start die Schnittfrage; dann schneidet der Planner vor dem Code je Funktion oder zwischen Typprüfung und Auswertung.
-- `in-progress` → `open` (blockiert): die Antwort zu W1 verlangt eine neue ADR, die nicht vorliegt.
+- `in-progress` → `open` (blockiert): [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) ist nicht `Accepted`, oder eine Randform hat keinen Ort.
 
 ## 5. Closure-Trigger
 
@@ -112,11 +154,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **W1, Annahme der ADR zum versionierten Adapter** (vor dem ersten Code-Commit der Welle): [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) nimmt an, dass sich der V2-Umfang auf die vorhandenen Begriffe des Modells abbilden lässt, und sagt: kippt das, weil ein V2-Konstrukt ein neues Modellelement braucht, kippt die Entscheidung gegen die verworfene Option D. Die Welle braucht neue Elemente: Funktionsknoten (hier), die Unterscheidung der zwei Zeittypen ([`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md)), den Folge-Link ([`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md)). Trägt die Annahme (versionsneutrale Elemente im gemeinsamen Modell) oder braucht es eine neue ADR? — **Ausgang:** offen; Architect. Die Antwort steht in der Spezifikation oder in der ADR, nicht in diesem Plan.
-- **W2, Menge der Funktionen:** der Auftrag nennt „substringof, startswith u. a.“. **Vorschlag** des Planners: `substringof`, `startswith`, `endswith`, `tolower`, `toupper`; jede andere Funktion bleibt `ODR-E6006` — **Ausgang:** offen; der User.
-- **W2, Änderung des Vorschlags** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): der Hersteller nennt als Zeichenketten-Funktionen `endswith`, `startswith`, `substringof`, `tolower`, `toupper` und `trim`; der Vorschlag nimmt `trim` zusätzlich auf. Die Verschachtelung `substringof(…,tolower(…)) eq true` ist dort üblich und gehört ins Raster. Offene Zusatzfragen, nicht Teil des Vorschlags: der Operator `in` (der Hersteller nutzt ihn auch für den Benutzerstatus) und Pfade wie `manager/userId` im Ausdruck; beide sind heute außerhalb des Umfangs — **Ausgang:** offen; der User, in derselben Frage wie W2.
-- Verhalten je Funktion (Groß- und Kleinschreibung, `null` als Argument, Reihenfolge der Argumente von `substringof`, Wahrheitswert mit und ohne `eq true`, `tolower` jenseits von ASCII) — **Ausgang:** offen; Architect, im Raster.
-- Randformen (`AGENTS.md` §3.12, §3.16): das Raster *Operation × Argumentart* schreibt der Architect vor dem ersten Code-Commit; Operationen: Knoten prüfen, auswerten, je Funktion; Argumentarten: fehlend, zu viele, falscher Typ, `null`, nicht beobachtete oder redigierte Property, Verschachtelung, Wiederholung — **Ausgang:** offen; Architect.
+- **W1, Annahme der ADR zum versionierten Adapter** (vor dem ersten Code-Commit der Welle): [ADR-0011](../../adr/README.md) nimmt an, dass sich der V2-Umfang auf die vorhandenen Begriffe des Modells abbilden lässt, und sagt: kippt das, weil ein V2-Konstrukt ein neues Modellelement braucht, kippt die Entscheidung gegen die verworfene Option D. Die Welle braucht neue Elemente: Funktionsknoten (hier), die Unterscheidung der zwei Zeittypen ([`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md)), den Folge-Link ([`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md)). Trägt die Annahme (versionsneutrale Elemente im gemeinsamen Modell) oder braucht es eine neue ADR? **Antwort des Architect (2026-12-01):** die angenommene ADR trägt nicht; ihr Re-Evaluierungs-Trigger (Annahme 1) ist eingetreten, und ihr Satz „Die Ports und das Domain-Modell bleiben, wie sie sind“ schließt die Knoten aus. Eine Nachbesserung der angenommenen ADR gibt es nicht: die Folge-ADR [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (löst die vorige ab) entscheidet G mit versionsneutraler Erweiterung unter vier Bedingungen; sie gilt für alle drei Elemente der Welle, die zwei übrigen prüft der Architect vor dem Code ihres Slice gegen die Bedingungen. Der Vertrag (`SPEC-165` Nr. 4, 5, `SPEC-167`, `SPEC-191` Nr. 2 d, `SPEC-170` Einleitung) liegt unter ihr, *Stand:* nicht geliefert — **Ausgang:** beantwortet, Entscheidung des Users 2026-12-01: die Folge-ADR ist `Accepted`, die vorige `Superseded`.
+- **W2, Menge der Funktionen:** der Auftrag nennt „substringof, startswith u. a.“. **Vorschlag** des Planners: `substringof`, `startswith`, `endswith`, `tolower`, `toupper`; jede andere Funktion bleibt `ODR-E6006` — **Ausgang:** beantwortet als gekennzeichnete Annahme (Architect, 2026-12-01, nach der Freigabe der Empfehlungen durch den User): die Menge des geänderten Vorschlags darunter, mit `trim`; sie steht in `SPEC-165` Nr. 4. Widerspricht der User, ändert der Architect die Menge vor dem ersten Code-Commit.
+- **W2, Änderung des Vorschlags** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): der Hersteller nennt als Zeichenketten-Funktionen `endswith`, `startswith`, `substringof`, `tolower`, `toupper` und `trim`; der Vorschlag nimmt `trim` zusätzlich auf. Die Verschachtelung `substringof(…,tolower(…)) eq true` ist dort üblich und gehört ins Raster. Offene Zusatzfragen, nicht Teil des Vorschlags: der Operator `in` (der Hersteller nutzt ihn auch für den Benutzerstatus) und Pfade wie `manager/userId` im Ausdruck; beide sind heute außerhalb des Umfangs — **Ausgang:** beantwortet als gekennzeichnete Annahme (Architect, 2026-12-01): die sechs Funktionen; `in` und Pfade bleiben außerhalb (`ODR-E6006`, `SPEC-173` Nr. 5), weil sie neue Knoten ohne Auftrag wären; die Verschachtelung steht in F14 und im Raster.
+- Verhalten je Funktion (Groß- und Kleinschreibung, `null` als Argument, Reihenfolge der Argumente von `substringof`, Wahrheitswert mit und ohne `eq true`, `tolower` jenseits von ASCII) — **Ausgang:** entschieden in `SPEC-165` Nr. 4 (Folge der Argumente), `SPEC-167` Nr. 3 e (`eq true`) und `SPEC-191` Nr. 2 d (Schreibweise, `null`, Fallabbildung, Leerraum, je mit Entscheidung); was der fremde Dienst tut, ist N1.
+- **Startausnahme der Welle** (`welle-odata-v2-iam` §2: „ändert allein `src/hexagon/model`“): der Slice ändert auch `src/hexagon/services/mock/deuten.go` (§3; ohne Wirkung am Binary, solange kein Leser den Knoten liefert). Die Ausnahme trägt in der Sache; ihr Wortlaut ist zu eng — **Ausgang:** beantwortet, Planner 2026-12-01: §2 der Welle nennt `deuten.go`; die Ausnahme gilt auch gegenüber [`slice-metadata-xml-typen`](slice-metadata-xml-typen.md) im Trigger der Welle.
+- **Gemeinsame Dateien beim Start:** [slice-race-laufzeit-modell](../in-progress/slice-race-laufzeit-modell.md) ändert Tests unter `src/hexagon/model` (am 2026-12-01 ohne gemeinsame Datei mit §3), [slice-v2-funktionsimport](../done/slice-v2-funktionsimport.md) ändert `src/hexagon/services/mock/` (ohne `deuten.go`). Zusatz des Planners (2026-12-01): F10 und F11 laufen über U+0000 bis U+FFFF im Paket `src/hexagon/model`, dessen Laufzeit unter dem Detektor in der CI über der Grenze liegt ([CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md)); ein Start vor dem Merge von `slice-race-laufzeit-modell` verschiebt dessen Messung und Projektion. Empfehlung: Start nach dessen Merge, sonst misst der Implementer die Zeit seiner neuen Tests unter dem Detektor und nennt sie im Plan — **Ausgang:** offen; Planner beim Start.
+- Randformen (`AGENTS.md` §3.12, §3.16): das Raster *Operation × Argumentart* schreibt der Architect vor dem ersten Code-Commit; Operationen: Knoten prüfen, auswerten, je Funktion; Argumentarten: fehlend, zu viele, falscher Typ, `null`, nicht beobachtete oder redigierte Property, Verschachtelung, Wiederholung — **Ausgang:** entschieden (Raster unten, Architect, 2026-12-01).
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Abbruch gilt in keiner Zeile: reine Funktionen ohne `ctx` und ohne Wartestelle (`SPEC-166` Nr. 7, `SPEC-190`).
+
+| Operation | fehlendes Argument (`nil`) | zu wenige, zu viele Argumente | falsche Klasse | `null` | nicht beobachtete, nicht unterstützte, redigierte Property | Verschachtelung | unbekannter Name | Wiederholung |
+|---|---|---|---|---|---|---|---|---|
+| Namen sammeln (`FilterNamen`) | Stelle ohne Namen, kein Fehler (`SPEC-165` Nr. 5) | gilt nicht: die Zahl ist der Typ (`SPEC-165` Nr. 4) | gilt nicht: sammelt ohne Typ | kein Name (`FilterNull`) | Name wird geliefert, die Prüfung macht der Aufrufer (`SPEC-191` Nr. 2 b, `SPEC-196` Nr. 4 e) | jede Tiefe (`SPEC-165` Nr. 5) | gilt nicht: der Name der Funktion ist keine Property | gleiche Liste (`SPEC-165` Nr. 2, 5) |
+| Typprüfung `FilterFunktion1` | `ErrUngueltig` (`SPEC-167` Nr. 7) | gilt nicht: Typ; ein Name des anderen Typs `ErrUngueltig` (Nr. 7) | `typ_unvertraeglich` (Nr. 3 e) | gilt (Nr. 4 d) | Nr. 3 a an jeder Stelle (Nr. 3 e) | Typ der inneren Funktion (Nr. 3 e) | `ErrUngueltig` (Nr. 7) | `SPEC-167` Nr. 8 |
+| Typprüfung `FilterFunktion2` | wie oben, je Stelle | wie oben | `typ_unvertraeglich`, `Erstes` vor `Zweites` (Nr. 3 e) | gilt (Nr. 4 d) | wie oben | wie oben | wie oben | wie oben |
+| Auswertung `tolower`, `toupper` | `ErrUngueltig` (`SPEC-190` Nr. 3 g) | gilt nicht: Typ | `ErrUngueltig`, nach der Typprüfung unerreichbar (`SPEC-191` Nr. 2 d) | `null` (Nr. 2 d) | `nicht_beobachtet` vorher (Nr. 2 b); `redigiert` `ErrUngueltig` (Nr. 2 d) | Ergebnis geht als `string` ein (Nr. 2 d) | gilt nicht: geprüft | `SPEC-190` Nr. 6 |
+| Auswertung `trim` | wie oben | wie oben | wie oben | `null` | wie oben | wie oben | wie oben | wie oben |
+| Auswertung `substringof`, `startswith`, `endswith` | wie oben | wie oben | wie oben | unbekannt (Nr. 2 d) | wie oben | Ergebnis geht als Wahrheit ein (Nr. 2 d) | wie oben | wie oben |
+
+| Zusatz | Entscheidung | Fänger |
+|---|---|---|
+| `Erstes` falsche Klasse, `Zweites` unbekannte Property | `typ_unvertraeglich` (`SPEC-167` Nr. 3 e) | F7 |
+| `Erstes` unbekannte Property, `Zweites` falsche Klasse | `eigenschaft_unbekannt` (Nr. 3, erster Verstoß) | F7 |
+| `Erstes` nicht beobachtet, `Zweites` nicht unterstützt | `nicht_beobachtet` (`422`) vor `typ_nicht_unterstuetzt` (`501`): Lesefolge vor Klasse (Nr. 3) | F7 |
+| Argument falsche Klasse, `FilterFunktion1` als Wurzel | `typ_unvertraeglich` vor `nicht_boolesch` (Kinder vor der Regel des Knotens, Nr. 3) | F6, F7 |
+| Version `4.0` | kein Leser liefert den Knoten (`SPEC-165` Nr. 4) | F16 |
+| gleichzeitige Aufrufe | ohne Zustand (`SPEC-190` Nr. 6) | F15 |
 
 ## 7. Closure-Notiz
 
