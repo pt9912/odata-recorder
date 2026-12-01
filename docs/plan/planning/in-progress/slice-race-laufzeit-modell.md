@@ -81,9 +81,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model/rueckgabetest/` | neu (Hilfspaket) | Orakel der Grammatik (`orakelZeilen`, `preferOrakel`, `preferOrakelZeile`, die Ausdrücke) und `erschoepfend`, `folgenParallel`, `summeHoch`, einmal, nicht kopiert (Teil A) |
-| zwei Testverzeichnisse unter `src/hexagon/model/` (Namen ohne Endung `test`) | neu | die drei Mengen von `TestLiesRueckgabeErschoepfend` als eigene Testfunktionen, auf beide verteilt (`SPEC-122` Nr. 11 j) |
-| `src/hexagon/model/rueckgabe_test.go` | update | die übrigen Tests bleiben im Paket und nutzen das Hilfspaket (Teil A) |
+| `src/hexagon/model/rueckgabetest/` | neu (Hilfspaket) | Orakel der Grammatik (`OrakelZeilen`, `PreferOrakel`, `preferOrakelZeile`, die vier Ausdrücke), `AlsRunen`, `Erschoepfend`, `folgenParallel`, `SummeHoch`, einmal, nicht kopiert (Teil A) |
+| `src/hexagon/model/rueckgabezeichen/`, `src/hexagon/model/rueckgabesymbole/` | neu | die drei Mengen von `TestLiesRueckgabeErschoepfend` als eigene Testfunktionen: die Zeichenmenge allein in `rueckgabezeichen`, die Symbolmenge und die Strukturmenge in `rueckgabesymbole` (`SPEC-122` Nr. 11 j) |
+| `src/hexagon/model/rueckgabe_test.go`, `src/hexagon/model/vorbedingung_test.go` | update | die übrigen Tests bleiben im Paket und nutzen das Hilfspaket; `AlsRunen` steht dort, weil auch `vorbedingung_test.go` es ruft (Teil A) |
 | `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_vertrag.go` (`zeileV2A4`) | update, zuletzt und in eigenem Commit | die großen Dokumente laufen auf denselben Arbeitern wie die kleinen (Teil B, `csdlv2`) |
 | `src/adapters/driving/admin/`: eine Dateigruppe ohne Namen aus `export_test.go` (Kandidat `imports_*`, `workspaces_*`) in ein Verzeichnis darunter, Hilfen in `admin/admintest/` | move, zuletzt und in eigenem Commit | Teil B (§4), `SPEC-122` Nr. 11 |
 | der Test zum Importverbot in `src/bootstrap/` | update | die zwei Hilfspakete aus `SPEC-122` Nr. 11 d; `rueckgabetest` mit Teil A, `admintest` mit Teil B |
@@ -121,6 +121,27 @@ Weniger Fälle unter dem Detektor sind **nicht** nötig und in diesem Slice nich
 | Z3 | jede erschöpfende Menge führt ohne Detektor dieselben Fälle | die Zählungen in den Tests | eine kürzere Länge: Zählung rot | andere |
 | Z4 | ein geänderter oder umgezogener Fänger fängt dasselbe | je Fänger eine Mutation am Produktcode, rot gesehen, in `make test` und unter dem Detektor | je Menge eine Verletzung, die allein in ihr liegt | andere |
 | Z5 | der Detektor sieht weiter den Produktcode, den der Test vorher nebenläufig rief | Vergleich, welche Funktion unter dem Detektor aus mehreren Goroutinen läuft | der Aufruf läuft nach dem Umbau nur noch aus einer Goroutine: allein Review | andere |
+
+**Umsetzung Teil A** (Implementer, 2026-12-01; Host mit 20 Kernen, Last 4 bis 12 vor und nach den Läufen; jeder Lauf mit `--memory=4g --memory-swap=4g --cpus=4`, ohne Netz und ohne Mount, unter der Sperre des Hosts gegen andere schwere Läufe):
+
+- *Aufteilung:* `TestLiesRueckgabeErschoepfend` entfällt; an seine Stelle treten `TestLiesRueckgabeErschoepfendZeichen` (Zeichenmenge, 8 Symbole, Länge 0 bis 7, 2.396.745 Folgen, 8 Goroutinen), `TestLiesRueckgabeErschoepfendSymbole` (11 Symbole, Länge 0 bis 6, 1.948.717 Folgen, 11 Goroutinen) und `TestLiesRueckgabeErschoepfendStruktur` (8 Symbole, Länge 0 bis 7, 2.396.745 Folgen, 8 Goroutinen). Elemente, Orakel, Zählung (`n != want || want != …` je Menge), Prüfung der Ergebnisse (`Erschoepfend`: höchstens zehn Meldungen, Zählung der Ergebnisse) und Goroutinen (je erstes Symbol eine) stehen unverändert.
+- *Verteilung:* die Zeichenmenge ist die teuerste (unter dem Detektor, `go test -json`, drei Pakete zugleich: 99,4 s gegen 53,9 s und 53,1 s); sie steht allein, die anderen zwei zusammen, so dass beide Verzeichnisse etwa gleich lang laufen.
+- *Rümpfe:* `folgenParallel`, `summeHoch`, `erschoepfend`, `orakelZeilen`, `preferOrakel`, `preferOrakelZeile`, `alsRunen` und die vier Ausdrücke sind mit dem Stand vor dem Umzug Zeile für Zeile verglichen (nach Rückübersetzung der exportierten Namen und der Konstanten von `model`): kein Unterschied.
+- *Namen* (`SPEC-122` Nr. 11 h; `go test -count=1 -json ./...` ohne Detektor, vorher auf `3d69de7a`, nachher auf dem Stand des Teils): vorher 11755 Zeilen (11738 `pass`, 17 `skip`), nachher 11757 (11740 `pass`, 17 `skip`); der Unterschied ist genau: `TestLiesRueckgabeErschoepfend` entfällt, die drei Namen oben kommen hinzu, alles andere ist gleich, kein neues `SKIP`.
+- *Importverbot* (`SPEC-122` Nr. 11 d): `rueckgabetest` steht in der Liste der Hilfspakete des Tests in `src/bootstrap`, mit Pflicht-Treffer (`rueckgabe_test.go` importiert es), zwei Zielen (das Paket und eines darunter), zwei Orten ohne Fund, zwei weiteren Orten mit Fund und zwei Nachbarn (Menge der Formen 13 × 8 × 24 = 2496 statt 1936).
+
+| Zusage | Mutation am Produktcode oder am Test | roter Test (aus dem benannten Grund) | ohne Detektor | unter dem Detektor |
+|---|---|---|---|---|
+| Z4, Symbolmenge | `return=representation;` liefert Keine (nur mit dem Wort `representation`, das die anderen zwei Mengen nicht bilden) | `TestLiesRueckgabeErschoepfendSymbole`, Meldung `…,return=representation;: 0, Orakel 2`; die anderen zwei grün | 1 von 1 | 1 von 1 |
+| Z4, Zeichenmenge | die Zeile aus 22 Zeichen mit `a` an den Stellen 0 und 6 und `,` an Stelle 7 liefert Keine (sieben Zeichen vor `,return=minimal`; die Symbolmenge bildet sie nicht) | `TestLiesRueckgabeErschoepfendZeichen`; die anderen zwei grün | 1 von 1 | 1 von 1 |
+| Z4, Strukturmenge | `return=minimal;;;;` liefert Keine (sieben Symbole, die Symbolmenge hat höchstens sechs) | `TestLiesRueckgabeErschoepfendStruktur`; die anderen zwei grün | 1 von 1 | 1 von 1 |
+| Z3 | je Menge eine Länge weniger im Aufruf | alle drei an der Zählung (`299593`, `177156`, `299593` statt der drei Zahlen oben) | 3 von 3 | — |
+| Z5 | `LiesRueckgabe` erhöht eine Zählvariable des Pakets | jede Menge für sich in einem Prozess: `WARNING: DATA RACE`, Test rot | — | 3 von 3 (je Menge ein Prozess) |
+| Z2 | das Verzeichnis `rueckgabezeichen` beim Umzug ausgelassen | `go test -list Erschoepfend`: zwei Namen statt drei | 1 von 1 | — |
+| Importverbot | `rueckgabetest` aus der Liste der Hilfspakete genommen | `TestKeinProduktcodeImportiertHilfspaket` (Pflicht-Treffer fehlt) und `TestHilfspaketSucheFormen` (Fund fehlt) | 1 von 1 | — |
+| Importverbot | eine Produktdatei unter `src/hexagon/services/` importiert `rueckgabetest` | `TestKeinProduktcodeImportiertHilfspaket` (`… importiert src/hexagon/model/rueckgabetest`) | 1 von 1 | — |
+
+Raten: je Mutation ein Lauf (`-count=1`, ein Prozess je Test beim Detektor); die Mengen sind erschöpfend und ohne Zufall, ein Datenrennen zählt der Detektor je Prozess (`SPEC-122` Nr. 8). Messender: Implementer.
 
 **Größenmarke:** kein Block. Die Fänger dieses Slice sind überwiegend Messläufe, Ausgaben eines Gates und Listenvergleiche (Geltungsgrenze, `SPEC-128` Nr. 2); ein Umzug von Testdateien zählte zudem seine Zeilen als Änderung. Gemessen wird nach dem Code nicht nach der Formel.
 

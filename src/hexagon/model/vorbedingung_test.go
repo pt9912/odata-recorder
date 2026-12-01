@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
+	"github.com/pt9912/odata-recorder/src/hexagon/model/rueckgabetest"
 )
 
 // Das Orakel der Grammatik (SPEC-283 Nr. 3) ist ein regulärer Ausdruck über dem Wert, in dem jedes Byte als eine Rune gleichen Werts
@@ -20,15 +21,6 @@ var (
 	tagFinder   = regexp.MustCompile(`"[\x21\x23-\x7e\x{80}-\x{ff}]*"`)
 )
 
-// alsRunen bildet jedes Byte auf eine Rune gleichen Werts ab.
-func alsRunen(s string) string {
-	r := make([]rune, len(s))
-	for i := 0; i < len(s); i++ {
-		r[i] = rune(s[i])
-	}
-	return string(r)
-}
-
 // befund ist, was das Orakel über die Zeilen eines Headers sagt.
 type befund struct {
 	gesetzt, lesbar, stern bool
@@ -40,7 +32,7 @@ func orakel(zeilen []string) befund {
 	if len(zeilen) == 0 {
 		return befund{}
 	}
-	s := alsRunen(strings.Join(zeilen, ","))
+	s := rueckgabetest.AlsRunen(strings.Join(zeilen, ","))
 	b := befund{gesetzt: true}
 	switch {
 	case sternMuster.MatchString(s):

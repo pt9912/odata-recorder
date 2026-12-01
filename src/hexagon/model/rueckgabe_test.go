@@ -3,16 +3,14 @@ package model_test
 import (
 	"fmt"
 	"math"
-	"regexp"
 	"slices"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 	"unicode"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
+	"github.com/pt9912/odata-recorder/src/hexagon/model/rueckgabetest"
 )
 
 // Die Bytes ab 0x80 entstehen aus Bytewerten, nie aus einer Escape-Folge im Quelltext (AGENTS.md §3.18).
@@ -292,7 +290,7 @@ func bs(k int) string { return strings.Repeat(`\`, k) }
 
 // TestLiesRueckgabeBackslashFremd (Z6b, SPEC-285 Nr. 2): ein Backslash im Paar eines fremden Elements schützt das folgende Zeichen; eine Folge von k Backslashes vor
 // dem Schlusszeichen schützt es bei ungeradem k und lässt es bei geradem k schließen: Stelle des Paares (Wert, Rest, Rest eines anderen Elements, Name) 4 × Inhalt vor
-// der Folge 3 × k 0 bis 7 × Zeichen hinter der Folge (`"`, `,`, `a`, Ende der Zeile) 4 = 384 Fälle; das Orakel ist die Parität von k und der Orakel-Leser aus Z9.
+// der Folge 3 × k 0 bis 7 × Zeichen hinter der Folge (`"`, `,`, `a`, Ende der Zeile) 4 = 384 Fälle; das Orakel ist die Parität von k und der Orakel-Leser aus Z9 (rueckgabetest).
 // Der Backslash außerhalb eines Paares und an den übrigen Stellen der Grammatik steht in TestLiesRueckgabeBackslashStellen.
 func TestLiesRueckgabeBackslashFremd(t *testing.T) {
 	n := 0
@@ -325,7 +323,7 @@ func TestLiesRueckgabeBackslashFremd(t *testing.T) {
 					if got := model.LiesRueckgabe([]string{zeile}); got != soll {
 						t.Errorf("%q: %d, erwartet %d (k=%d)", zeile, got, soll, k)
 					}
-					if orakel := preferOrakel(zeile); orakel != soll {
+					if orakel := rueckgabetest.PreferOrakel(zeile); orakel != soll {
 						t.Errorf("%q: Orakel %d, erwartet %d", zeile, orakel, soll)
 					}
 				}
@@ -381,7 +379,8 @@ func backslashLagen() []func(f string) []string {
 // TestLiesRueckgabeBackslashStellen (Z6c, SPEC-285 Nr. 1 bis 3): ein Backslash an den Stellen aus backslashStellen (die Positionsklassen dort, von Hand gewählt, kein
 // Anspruch auf jede Stelle): 71 Stellen × 6 Lagen (Element vor, nach, in der Mitte, über eine Zeilengrenze, vor `return=representation`, allein) × Folgenlänge 0 bis 7 ×
 // Zeichen hinter der Folge (`"`, `,`, `;`, `=`, `a`, Leerzeichen, Ende der Stelle) 7 = 23856 Zeilen; je Zeile gleich dem Orakel aus Z9, das keinen Code mit dem Leser
-// teilt. Die Menge ist der Gegenstand der Lage und der Folge; die Zeichen vor der Folge und der Kontext eines Paares führt TestLiesRueckgabeErschoepfend. Ungeprüft
+// teilt. Die Menge ist der Gegenstand der Lage und der Folge; die Zeichen vor der Folge und der Kontext eines Paares führen die erschöpfenden Mengen in
+// rueckgabezeichen und rueckgabesymbole. Ungeprüft
 // bleibt hier: ein Zeichen hinter der Folge außer den sieben, mehr als ein Element zwischen Stelle und `return`.
 func TestLiesRueckgabeBackslashStellen(t *testing.T) {
 	stellen := backslashStellen()
@@ -397,7 +396,7 @@ func TestLiesRueckgabeBackslashStellen(t *testing.T) {
 				for _, c := range []string{`"`, `,`, `;`, `=`, `a`, ` `, ``} {
 					zeilen := lage(strings.ReplaceAll(st, "@", bs(k)+c))
 					vorher := slices.Clone(zeilen)
-					soll := orakelZeilen(zeilen)
+					soll := rueckgabetest.OrakelZeilen(zeilen)
 					got := model.LiesRueckgabe(zeilen)
 					n++
 					ergebnisse[got]++
@@ -419,114 +418,6 @@ func TestLiesRueckgabeBackslashStellen(t *testing.T) {
 			t.Errorf("kein Fall mit dem Ergebnis %d: die Menge trennt die Ergebnisse nicht", r)
 		}
 	}
-}
-
-// folgenParallel ruft f mit jeder Folge der Länge 0 bis n über den Symbolen (die Folge als Text, ihre Symbole aneinandergehängt), je erstes Symbol in einer
-// Goroutine, und liefert die Zahl der Folgen; f ist nebenläufig aufrufbar.
-func folgenParallel(symbole []string, n int, f func(s string)) int64 {
-	var gezaehlt atomic.Int64
-	f("")
-	gezaehlt.Add(1)
-	var wg sync.WaitGroup
-	for _, erstes := range symbole {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			var c int64
-			var rek func(buf []byte, tiefe int)
-			rek = func(buf []byte, tiefe int) {
-				f(string(buf))
-				c++
-				if tiefe == n {
-					return
-				}
-				for _, s := range symbole {
-					rek(append(buf, s...), tiefe+1)
-				}
-			}
-			rek([]byte(erstes), 1)
-			gezaehlt.Add(c)
-		}()
-	}
-	wg.Wait()
-	return gezaehlt.Load()
-}
-
-// summeHoch ist 1 + k + k² + … + kⁿ, die Zahl der Folgen der Länge 0 bis n über k Symbolen.
-func summeHoch(k, n int) int64 {
-	var s, p int64 = 0, 1
-	for i := 0; i <= n; i++ {
-		s += p
-		p *= int64(k)
-	}
-	return s
-}
-
-// erschoepfend vergleicht die Funktion mit dem Orakel für jede Folge von rahmen(s), s aus folgenParallel; meldet höchstens zehn Abweichungen und zählt die Ergebnisse.
-func erschoepfend(t *testing.T, symbole []string, n int, rahmen func(s string) []string) (int64, [3]int64) {
-	t.Helper()
-	var fehler atomic.Int64
-	var ergebnisse [3]atomic.Int64
-	gezaehlt := folgenParallel(symbole, n, func(s string) {
-		zeilen := rahmen(s)
-		got := model.LiesRueckgabe(zeilen)
-		soll := orakelZeilen(zeilen)
-		ergebnisse[soll].Add(1)
-		if got != soll && fehler.Add(1) <= 10 {
-			t.Errorf("%q: %d, Orakel %d", zeilen, got, soll)
-		}
-	})
-	return gezaehlt, [3]int64{ergebnisse[0].Load(), ergebnisse[1].Load(), ergebnisse[2].Load()}
-}
-
-// TestLiesRueckgabeErschoepfend (Z6d, SPEC-285 Nr. 1 bis 3): drei erschöpfende Mengen, je Zeile gleich dem Orakel aus Z9, das keinen Code mit dem Leser teilt.
-// Die Symbolmenge: jede Folge von 0 bis 6 Symbolen über {Backslash, `"`, `,`, `;`, `=`, Leerzeichen, Tabulator, `a`, `return`, `minimal`, `representation`}
-// als eine Zeile, 1.948.717 Zeilen. Die Zeichenmenge: jede Folge von 0 bis 7 Zeichen über {Backslash, `"`, `,`, `;`, `=`, Leerzeichen, Tabulator, `a`} vor
-// `,return=minimal`, 2.396.745 Zeilen. Die Strukturmenge: jede Folge von 0 bis 7 Symbolen über {Backslash, `"`, `,`, `;`, `=`, Leerzeichen, `return`, `minimal`}
-// als eine Zeile, 2.396.745 Zeilen; sie lässt Tabulator, `a` und `representation` weg, weil der Leser sie wie Leerzeichen, ein Tokenzeichen und `minimal`
-// behandelt (die Symbolmenge führt sie). Die Mengen führen jede Lage des Backslash zu den Zeichen davor und dahinter und zu den Paaren (am Elementanfang, hinter `;`,
-// hinter einem Paar, späteres Paar) bis zu ihrer Länge; die Zählung steht im Test.
-// Ungeprüft bleibt, was länger ist: mehr als sechs, sieben und sieben Symbole; dazu mehr als eine Zeile, ein anderer Buchstabe als `a` und in der Zeichenmenge ein
-// Element `return` vor dem festen.
-func TestLiesRueckgabeErschoepfend(t *testing.T) {
-	symbole := []string{`\`, `"`, ",", ";", "=", " ", "\t", "a", "return", "minimal", "representation"}
-	n, erg := erschoepfend(t, symbole, 6, func(s string) []string { return []string{s} })
-	if want := summeHoch(len(symbole), 6); n != want || want != 1948717 {
-		t.Errorf("Menge der Symbolfolgen %d, erwartet %d", n, want)
-	}
-	for r, c := range erg {
-		if c == 0 {
-			t.Errorf("Symbolmenge: kein Fall mit dem Ergebnis %d", r)
-		}
-	}
-	zeichen := []string{`\`, `"`, ",", ";", "=", " ", "\t", "a"}
-	n, erg = erschoepfend(t, zeichen, 7, func(s string) []string { return []string{s + ",return=minimal"} })
-	if want := summeHoch(len(zeichen), 7); n != want || want != 2396745 {
-		t.Errorf("Menge der Zeichenfolgen %d, erwartet %d", n, want)
-	}
-	if erg[keine] == 0 || erg[minimal] == 0 {
-		t.Errorf("Zeichenmenge: Ergebnisse %v trennen Keine und Minimal nicht", erg)
-	}
-	struktur := []string{`\`, `"`, ",", ";", "=", " ", "return", "minimal"}
-	n, erg = erschoepfend(t, struktur, 7, func(s string) []string { return []string{s} })
-	if want := summeHoch(len(struktur), 7); n != want || want != 2396745 {
-		t.Errorf("Menge der Strukturfolgen %d, erwartet %d", n, want)
-	}
-	for r, c := range erg[:2] {
-		if c == 0 {
-			t.Errorf("Strukturmenge: kein Fall mit dem Ergebnis %d", r)
-		}
-	}
-}
-
-// orakelZeilen ist das Orakel über mehrere Kopfzeilen: die erste Zeile mit einem lesbaren Element `return` entscheidet; eine Zeile reicht nie in die nächste.
-func orakelZeilen(zeilen []string) model.Rueckgabe {
-	for _, z := range zeilen {
-		if r, entschieden := preferOrakelZeile(z); entschieden {
-			return r
-		}
-	}
-	return keine
 }
 
 // TestLiesRueckgabeRest (Z7, SPEC-285 Nr. 2): `Rest` hinter dem ersten `;` hat keine Wirkung, auch ein Komma darin außerhalb eines Paares beginnt nur
@@ -604,46 +495,6 @@ func TestLiesRueckgabeUnlesbar(t *testing.T) {
 	}
 }
 
-// Das Orakel der Grammatik (SPEC-285 Nr. 2, 3) ist ein regulärer Ausdruck je Schritt über der Zeile, in der jedes Byte eine Rune gleichen Werts ist; es
-// teilt keinen Code mit dem Leser des Modells.
-var (
-	preferElement   = regexp.MustCompile(`(?s)((?:[^",]|"(?:\\.|[^"\\])*(?:"|\\?$))*)(?:,|$)`)
-	preferReturn    = regexp.MustCompile(`(?s)^(?i:return)(?:[ \t]|=|;|$)`)
-	preferWert      = regexp.MustCompile("(?s)^(?i:return)[ \t]*=[ \t]*(?:([-!#$%&'*+.^_`|~0-9A-Za-z]+)|\"((?:\\\\.|[^\"\\\\])*)\")[ \t]*(?:;|$)")
-	preferBackslash = regexp.MustCompile(`(?s)\\(.)`)
-)
-
-func preferOrakel(zeile string) model.Rueckgabe {
-	r, _ := preferOrakelZeile(zeile)
-	return r
-}
-
-// preferOrakelZeile ist die Wahl einer Zeile und die Aussage, ob ein lesbares Element `return` darin stand.
-func preferOrakelZeile(zeile string) (model.Rueckgabe, bool) {
-	for _, m := range preferElement.FindAllStringSubmatch(alsRunen(zeile), -1) {
-		e := strings.TrimLeft(m[1], " \t")
-		if !preferReturn.MatchString(e) {
-			continue
-		}
-		w := preferWert.FindStringSubmatch(e)
-		if w == nil {
-			return keine, true
-		}
-		wort := w[1]
-		if w[2] != "" {
-			wort = preferBackslash.ReplaceAllString(w[2], "$1")
-		}
-		switch {
-		case strings.EqualFold(wort, "minimal"):
-			return minimal, true
-		case strings.EqualFold(wort, "representation"):
-			return entity, true
-		}
-		return keine, true
-	}
-	return keine, false
-}
-
 // TestLiesRueckgabeFolgen (Z9, SPEC-285 Nr. 1): die Funktion ändert die Eingabe nie, löst keine Panik aus und liefert für jede Folge der Länge 0 bis 6 über
 // dem Alphabet {return, =, ;, ", Backslash, ',', Leerzeichen, Tabulator, minimal, x, 0xA0} in einer Zeile dasselbe wie in drei Zeilen mit zwei fremden
 // ("z" und ""); bis Länge 5 über dem Alphabet mit `representation` dasselbe wie das Orakel.
@@ -678,7 +529,7 @@ func TestLiesRueckgabeFolgen(t *testing.T) {
 	jedeFolge(len(orakelAlphabet), 5, func(f []int) {
 		s := baue(orakelAlphabet, f)
 		verglichen++
-		if got, soll := model.LiesRueckgabe([]string{s}), preferOrakel(s); got != soll {
+		if got, soll := model.LiesRueckgabe([]string{s}), rueckgabetest.PreferOrakel(s); got != soll {
 			t.Fatalf("%q: %d, Orakel %d", s, got, soll)
 		}
 	})
@@ -785,7 +636,7 @@ func TestLiesRueckgabeBackslashWort(t *testing.T) {
 				if got != soll {
 					t.Errorf("%s %q: %d, erwartet %d", z.name, zeile, got, soll)
 				}
-				if orakel := preferOrakel(zeile); got != orakel {
+				if orakel := rueckgabetest.PreferOrakel(zeile); got != orakel {
 					t.Errorf("%s %q: %d, Orakel %d", z.name, zeile, got, orakel)
 				}
 			}
