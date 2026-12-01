@@ -15,7 +15,8 @@ import (
 	"testing/fstest"
 )
 
-// Der Importpfad der Modulwurzel und die fünf Hilfspakete der Tests, als Verzeichnis unter src/.
+// Der Importpfad der Modulwurzel und die sechs Hilfspakete der Tests, als Verzeichnis unter src/ (SPEC-122 Nr. 11 d);
+// das Paket admintest besteht nicht, der Vertrag nennt es.
 const (
 	importModul    = "github.com/pt9912/odata-recorder/"
 	hilfsAufbau    = "bootstrap/bootstraptest"
@@ -23,6 +24,7 @@ const (
 	hilfsTLS       = "hexagon/ports/support/tlstest"
 	hilfsOutbound  = "hexagon/ports/outbound/outboundtest"
 	hilfsRueckgabe = "hexagon/model/rueckgabetest"
+	hilfsAdmin     = "adapters/driving/admin/admintest"
 )
 
 // verboteneImporte liest den Baum unter wurzel (dem Verzeichnis src). dateien führt jede Datei *.go, gleich welche
@@ -80,7 +82,7 @@ func imBaum(pfad, verzeichnis string) bool {
 
 // imHilfspaket: der Pfad unter src/ ist ein Hilfspaket oder liegt darunter.
 func imHilfspaket(pfad string) bool {
-	return slices.ContainsFunc([]string{hilfsAufbau, hilfsFixture, hilfsTLS, hilfsOutbound, hilfsRueckgabe}, func(paket string) bool {
+	return slices.ContainsFunc([]string{hilfsAufbau, hilfsFixture, hilfsTLS, hilfsOutbound, hilfsRueckgabe, hilfsAdmin}, func(paket string) bool {
 		return imBaum(pfad, paket)
 	})
 }
@@ -111,7 +113,7 @@ func produktFunde(dateien map[string][]string, links []string) []string {
 
 // TestKeinProduktcodeImportiertHilfspaket: keine Produktdatei unter src/ importiert ein Hilfspaket oder ein Paket in
 // tests/, und unter src/ liegt kein symbolischer Link (SPEC-122 Nr. 11 d). Die Pflichtlisten halten fest, dass die
-// Suche Produktdateien je Schicht liest und vorhandene Importe der fünf Hilfspakete sieht.
+// Suche Produktdateien je Schicht liest und vorhandene Importe der fünf bestehenden Hilfspakete sieht.
 func TestKeinProduktcodeImportiertHilfspaket(t *testing.T) {
 	dateien, links, err := verboteneImporte(os.DirFS(".."))
 	if err != nil {
@@ -162,7 +164,7 @@ func (g gesperrt) ReadDir(name string) ([]fs.DirEntry, error) {
 	return g.MapFS.ReadDir(name)
 }
 
-// TestHilfspaketSucheFormen hält verboteneImporte und produktFunde gegen erzeugte Bäume: je Ziel (die fünf Hilfspakete,
+// TestHilfspaketSucheFormen hält verboteneImporte und produktFunde gegen erzeugte Bäume: je Ziel (die sechs Hilfspakete,
 // je eines darunter, drei Pfade in tests/), Importform und Ort einer Produktdatei ein Fund; je Name, Ort und Ziel eines
 // symbolischen Links ein Fund; kein Fund für Importe in Testdateien und in den Hilfspaketen und keiner für einen
 // Nachbarn der Pfade. Eine nicht lesbare oder nicht zu parsende Datei ist ein Fehler.
@@ -174,6 +176,7 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 		"src/hexagon/ports/support/tlstest", "src/hexagon/ports/support/tlstest/tief",
 		"src/hexagon/ports/outbound/outboundtest", "src/hexagon/ports/outbound/outboundtest/tief",
 		"src/hexagon/model/rueckgabetest", "src/hexagon/model/rueckgabetest/tief",
+		"src/adapters/driving/admin/admintest", "src/adapters/driving/admin/admintest/tief",
 		"tests", "tests/e2e", "tests/e2e/fixture",
 	}
 	formen := []func(p string) string{
@@ -245,7 +248,7 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 	}
 	slices.Sort(erwartet)
 	funde := produktFunde(dateien, links)
-	if n := len(ziele) * len(formen) * len(orte); n != 2496 || len(erwartet) != n || len(dateien) != len(baum) {
+	if n := len(ziele) * len(formen) * len(orte); n != 2880 || len(erwartet) != n || len(dateien) != len(baum) {
 		t.Errorf("Menge: %d Fälle, %d erwartet, %d von %d Dateien gelesen", n, len(erwartet), len(dateien), len(baum))
 	}
 	for _, fund := range erwartet {
