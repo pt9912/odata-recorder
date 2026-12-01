@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des Verhaltens** (`grep` nach `HTTP/1.0`, `ProtoMinor`, `ProtoAtLeast` unter `tests/`, `src/`, `tools/`, `harness/`, `docs/user/`; Planner, `main` `cf860a2c`): kein Test und kein Vertrag führt eine Nachricht unter 1.1 am HTTP-Eingang oder am Upstream-Client. Die Treffer im Paket `batchcodec` betreffen Teile eines `$batch`, nicht die Verbindung; `src/adapters/driven/httpupstream/client.go` setzt allein die Version der gesendeten Anfrage.
 
-**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, 2026-12-01): [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändern das Handbuch, [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und [slice-v2-faenger](../in-progress/slice-v2-faenger.md) die Spezifikation; keine gemeinsame Quell- oder Testdatei mit den Kandidaten oben. Beim Start erneut prüfen.
+**Überschneidung mit laufenden Zweigen** (`git diff --name-only main...<Zweig>`, 2026-12-01): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) ändern das Handbuch, [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und [slice-v2-faenger](../in-progress/slice-v2-faenger.md) die Spezifikation; keine gemeinsame Quell- oder Testdatei mit den Kandidaten oben. Beim Start erneut prüfen.
 
 **Zusage · Fänger** (Architect; Testnamen setzt der Implementer, die Datei je Paket ist `protokollversion_test.go`). *Mengen* (`AGENTS.md` §3.17): Versionen {0.0, 0.9, 1.0} gegen {1.1, 1.2, 2.0}; Richtungen {Anfrage, Antwort} je unter und ab 1.1; Formen der Antwort unter 1.1 aus den Zeilen 1 bis 3.
 
@@ -141,7 +141,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. Beim Schnitt (2026-12-01) sind alle drei belegt ([slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md), [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), [slice-v2-faenger](../in-progress/slice-v2-faenger.md)); der Slice nimmt den Platz, den der nächste Merge frei macht.
+**Start** (`next` → `in-progress`): ein Worktree-Platz ist frei. Beim Schnitt (2026-12-01) sind alle drei belegt ([slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md), [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), [slice-v2-faenger](../in-progress/slice-v2-faenger.md)); der Slice nimmt den Platz, den der nächste Merge frei macht.
 
 **Priorität:** vor jedem noch nicht gestarteten Slice der V2-Wellen. Der Slice liegt vor `Accepted` des Lastenhefts in `done/` (Release-Bedingung, [Roadmap](../in-progress/roadmap.md) Zeile M7), weil `LH-QA-04` und `LH-FA-14` für diese Form sonst nicht erfüllt sind. Er ändert die Gate-Kette nicht. Der Architect kann seinen Teil vor dem freien Platz liefern.
 

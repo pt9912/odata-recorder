@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Teil 2 des Schnitts von [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) vor dem Code, Planner, 2026-12-01).
+**Welle:** [welle-benutzerhandbuch](../welle-benutzerhandbuch.md) (Teil 2 des Schnitts von [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) vor dem Code, Planner, 2026-12-01).
 
 **Bezug:** `LH-QA-05` (diagnostischer Kontext der Meldungen), `LH-QA-04` (keine Geheimnisse in regulären Logs), `LH-RB-04` (dokumentierte Schutzmaßnahmen), `LH-RB-01` (Ist-Zustand des Handbuchs), [ADR-0004](../../adr/0004-vertraege-der-harness-werkzeuge-im-ordner-harness.md), [ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Das Kapitel *Logzeilen* des Handbuchs zeigt als gebundenes Beispiel die Zeile des Gesamtspans `odata.gateway.request` zu einer Anfrage, deren Query-Literal, Header-Wert und Body in der Zeile fehlen; dafür erhalten `SPEC-200` und `pruefung handbuch` Anfragen an den Listener im Beispiel-Format und die Maske der Zeit und der Dauer in der JSON-Zeile.
 
-**Übernimmt:** Teil von [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) (Schnitt vor dem Code an der vom Architect am Code bestätigten Naht, Planner, 2026-12-01, `AGENTS.md` §3.13). Gesendet ist:
+**Übernimmt:** Teil von [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) (Schnitt vor dem Code an der vom Architect am Code bestätigten Naht, Planner, 2026-12-01, `AGENTS.md` §3.13). Gesendet ist:
 
 - (a) die Anfragen an den Listener im Beispiel-Format (`SPEC-200` Nr. 6 e, 7 f, 7 g), ursprünglich Sendung von `slice-handbuch-mock` an den Geber;
 - (b) die Masken M2 (`timestamp` der JSON-Zeile) und M3 (`duration_ms` der Span-Zeile), `SPEC-200` Nr. 7 h;
@@ -47,7 +47,7 @@ Gelesen am 2026-12-01: §1 *Ausdrücklich NICHT* und die DoD des Gebers schließ
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Lauf mit Signal, die Maske M1 der Textzeile, der Befund zum Platzhalter in der Ausgabe, H12 bis H14, die Änderung an `TestHandbuchZeitgrenzeUndWarten` und die Beispiele zu den Zeilen des Starts — [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) liefert sie; sie sind die Bedingung dieses Slice (§4), er erweitert Leser, Lauf und Maske und ändert ihr Verhalten nicht.
+- Der Lauf mit Signal, die Maske M1 der Textzeile, der Befund zum Platzhalter in der Ausgabe, H12 bis H14, die Änderung an `TestHandbuchZeitgrenzeUndWarten` und die Beispiele zu den Zeilen des Starts — [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) liefert sie; sie sind die Bedingung dieses Slice (§4), er erweitert Leser, Lauf und Maske und ändert ihr Verhalten nicht.
 - Gebundene Beispiele und Kapiteltext zu `odata.mock.query`, `odata.workspace.mutation` und den Einträgen des Dienstes `workspace` — ohne Kapitel, ohne Folge-Slice (Entscheidung zum Geber, dort §6, 2026-12-01).
 - Spans `odata.record.capture` und `odata.replay.match` und die Einträge der Dienste `record`, `session` und `maintenance` — sie brauchen Upstream, offene Session oder importierte Austausche; das Beispiel-Format kennt keines davon (`SPEC-200` Nr. 14 m).
 - Span und Zähler des Hybrid-Fallbacks — derselbe Grund.
@@ -100,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/vertraege/SPEC-200-handbuch.md` | update | Zeile **Stand** bei der Lieferung; Absatz *Solange die Anfragen nicht geliefert sind* (Nr. 6 e) streichen (§1 f) |
 | `docs/user/benutzerhandbuch.md`, `docs/user/beispiele/` | update, neu | Beispiel *Anfrage* im Kapitel *Logzeilen* (`LH-QA-04`, `LH-RB-04`) |
 
-**Entscheidungen des Architect** (2026-12-01): Sie stehen in [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) §3 (Maske, Anfragen und Ports, Erreichbarkeit, Aussagen ohne Beispiel), die Regeln im Einzelnen in `SPEC-200`. Der Gesamtspan entsteht nach `SPEC-294` Nr. 2 für jede Anfrage, auch die abgewiesene; am gebauten Binary ist das noch nicht gelaufen, den Beleg liefert das Beispiel *Anfrage*.
+**Entscheidungen des Architect** (2026-12-01): Sie stehen in [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) §3 (Maske, Anfragen und Ports, Erreichbarkeit, Aussagen ohne Beispiel), die Regeln im Einzelnen in `SPEC-200`. Der Gesamtspan entsteht nach `SPEC-294` Nr. 2 für jede Anfrage, auch die abgewiesene; am gebauten Binary ist das noch nicht gelaufen, den Beleg liefert das Beispiel *Anfrage*.
 
 **Beispiel des Kapitels** (Dateiname wählt der Implementer):
 
@@ -130,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-handbuch-telemetrie](../in-progress/slice-handbuch-telemetrie.md) liegt in `done/` und ist in `main`, und kein anderer Slice der Gate-Kette liegt in `in-progress/` (Nr. 7 der Übergangsregeln); er startet nie neben Teil 1, weil beide dieselben drei Stellen erweitern (Leser, Lauf, Maske). Beim Start liest der Planner §1 *Ausdrücklich NICHT* und die DoD der Nachbarn neu (`AGENTS.md` §3.13) und setzt `basis` und die Marke; der Architect gleicht Tabelle, Raster und `SPEC-200` gegen den gelieferten Teil 1 ab, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
+**Start** (`next` → `in-progress`): [slice-handbuch-telemetrie](../done/slice-handbuch-telemetrie.md) liegt in `done/` und ist in `main`, und kein anderer Slice der Gate-Kette liegt in `in-progress/` (Nr. 7 der Übergangsregeln); er startet nie neben Teil 1, weil beide dieselben drei Stellen erweitern (Leser, Lauf, Maske). Beim Start liest der Planner §1 *Ausdrücklich NICHT* und die DoD der Nachbarn neu (`AGENTS.md` §3.13) und setzt `basis` und die Marke; der Architect gleicht Tabelle, Raster und `SPEC-200` gegen den gelieferten Teil 1 ab, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
 
 **Gate-Kette (Nr. 7 der Übergangsregeln):** Linie C, Kettenslice (`tools/pruefung`, `tools/gegenproben`, Stempel). In der Reihenfolge der Kette steht er unmittelbar nach Teil 1 (Drift-Log der Roadmap, 2026-12-01).
 
