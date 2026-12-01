@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -85,7 +86,8 @@ func protoImport(ctx context.Context, h *bootstrap.Handle, sitzung string) (inbo
 	})
 }
 
-// protoRoh sendet eine Anfrage mit der Version, den Zeilen weitere und body über TCP und liest die Antwort.
+// protoRoh sendet eine Anfrage mit der Version, den Zeilen weitere und body über TCP und liest die Antwort; nennt weitere
+// kein Connection, steht `Connection: close` in der Anfrage.
 func protoRoh(t *testing.T, adresse, version, methode, pfad, body string, weitere ...string) antwort {
 	t.Helper()
 	c, err := net.Dial("tcp", adresse)
@@ -94,7 +96,10 @@ func protoRoh(t *testing.T, adresse, version, methode, pfad, body string, weiter
 	}
 	defer func() { _ = c.Close() }()
 	_ = c.SetDeadline(time.Now().Add(20 * time.Second))
-	kopf := append([]string{methode + " " + pfad + " HTTP/" + version, "Host: h", "Connection: close"}, weitere...)
+	kopf := append([]string{methode + " " + pfad + " HTTP/" + version, "Host: h"}, weitere...)
+	if !slices.ContainsFunc(weitere, func(z string) bool { return strings.HasPrefix(z, "Connection:") }) {
+		kopf = append(kopf, "Connection: close")
+	}
 	if _, err := io.WriteString(c, strings.Join(kopf, protoCRLF())+protoCRLF()+protoCRLF()+body); err != nil {
 		t.Fatal(err)
 	}
@@ -280,8 +285,8 @@ func protoDienst(t *testing.T) (basis string, gesehen func(pfad string) string) 
 }
 
 // TestProtokollversionAnfrage (SPEC-121 Nr. 5, SPEC-136 Nr. 4 k): der Body einer Anfrage mit HTTP/1.0 steht nicht in
-// DATA_DIR und geht unverändert zum Upstream; sie hat keinen Match-Key (ODR-E5001). Mit HTTP/1.1 wird chunked entrahmt,
-// gespeichert und abgespielt.
+// DATA_DIR, auch mit `Connection: keep-alive`, und geht unverändert zum Upstream; sie hat keinen Match-Key (ODR-E5001). Mit
+// HTTP/1.1 wird chunked entrahmt, gespeichert und abgespielt, auch an einen Client mit HTTP/1.0.
 func TestProtokollversionAnfrage(t *testing.T) {
 	ctx := context.Background()
 	basis, gesehen := protoDienst(t)
@@ -293,6 +298,7 @@ func TestProtokollversionAnfrage(t *testing.T) {
 	// Unter 1.0 mit Länge sind die Rahmen Teil des Bodys; der Rahmen zerteilt den Namen access_token.
 	gerahmt := protoChunk("https://h.example/cb?acces", "s_token=CANARY-PV-ANFRAGE-RAHMEN")
 	klar := `{"note":"CANARY-PV-ANFRAGE-LAENGE"}`
+	offen := `{"note":"CANARY-PV-ANFRAGE-KEEP-ALIVE"}`
 	entrahmt := protoChunk(`{"note":"ENTRAHMT-`, `PV-ANFRAGE"}`)
 	kontrolle := `{"note":"PV-KONTROLLE-LAENGE"}`
 
@@ -305,6 +311,7 @@ func TestProtokollversionAnfrage(t *testing.T) {
 	}{
 		{"1.0", "/odata/Rahmen", gerahmt, gerahmt, mitLaenge(gerahmt, chunked)},
 		{"1.0", "/odata/Laenge", klar, klar, mitLaenge(klar)},
+		{"1.0", "/odata/KeepAlive", offen, offen, mitLaenge(offen, "Connection: keep-alive")},
 		{"1.1", "/odata/Entrahmt", entrahmt, `{"note":"ENTRAHMT-PV-ANFRAGE"}`, append([]string{chunked}, typ...)},
 		{"1.1", "/odata/Kontrolle", kontrolle, kontrolle, mitLaenge(kontrolle)},
 	} {
@@ -315,7 +322,7 @@ func TestProtokollversionAnfrage(t *testing.T) {
 	}
 	sitzung, ws := protoWiedergabe(ctx, t, rec, func() {
 		protoSuche(t, dir, []string{"CANARY-PV-ANFRAGE", "cb?acces" + protoCRLF()},
-			[]string{"/Rahmen", "/Laenge", "ENTRAHMT-PV-ANFRAGE", "PV-KONTROLLE-LAENGE"})
+			[]string{"/Rahmen", "/Laenge", "/KeepAlive", "ENTRAHMT-PV-ANFRAGE", "PV-KONTROLLE-LAENGE"})
 	})
 
 	rep := hochgefahren(ctx, t, konfig(t, "replay", dir, basis+"/odata"))
@@ -329,12 +336,21 @@ func TestProtokollversionAnfrage(t *testing.T) {
 		{"/odata/Laenge", klar, "ODR-E5001", 404},
 		// Ohne Match-Key passt auch dieselbe Anfrage ohne Body nicht.
 		{"/odata/Laenge", "", "ODR-E5001", 404},
+		{"/odata/KeepAlive", offen, "ODR-E5001", 404},
 		{"/odata/Entrahmt", `{"note":"ENTRAHMT-PV-ANFRAGE"}`, "", 200},
 		{"/odata/Kontrolle", kontrolle, "", 200},
 	} {
 		w := protoRoh(t, rep.Adresse(), "1.1", "POST", f.pfad, f.body, append(mitLaenge(f.body), z...)...)
 		if w.status != f.status || odrCode(w.body) != f.code {
 			t.Errorf("replay %s: %d %q, erwartet %d %q", f.pfad, w.status, w.body, f.status, f.code)
+		}
+	}
+	// Eine eigene Replay-Session: ihr Cursor steht am Anfang.
+	alt := []string{z[0], z[1], "X-Recorder-Replay-Session: rep-proto-anfrage-10"}
+	for pfad, body := range map[string]string{"/odata/Entrahmt": `{"note":"ENTRAHMT-PV-ANFRAGE"}`, "/odata/Kontrolle": kontrolle} {
+		w := protoRoh(t, rep.Adresse(), "1.0", "POST", pfad, body, append(mitLaenge(body), alt...)...)
+		if w.status != 200 || string(w.body) != `{"ok":true}` {
+			t.Errorf("replay %s an HTTP/1.0: %d %q", pfad, w.status, w.body)
 		}
 	}
 }

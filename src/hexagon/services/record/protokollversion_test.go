@@ -1,8 +1,12 @@
 package record_test
 
 import (
+	"bytes"
+	"compress/gzip"
+	"compress/zlib"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"reflect"
@@ -28,12 +32,12 @@ func versionLauf(t *testing.T, methode, pfad string, status int, header map[stri
 	return durchlauf{u: u, e: u.letzter(), seite: seiteAntwort, weiter: gelesen}
 }
 
-// versionAnfrage führt eine Anfrage mit UnterHTTP11 = unter, header und body der Länge laenge durch den Dienst.
-func versionAnfrage(t *testing.T, header map[string][]string, body string, laenge int64, unter bool) durchlauf {
+// versionAnfrage führt eine Anfrage mit methode, UnterHTTP11 = unter, header und body der Länge laenge durch den Dienst.
+func versionAnfrage(t *testing.T, methode string, header map[string][]string, body string, laenge int64, unter bool) durchlauf {
 	t.Helper()
 	u := neu(t)
 	u.upstream.plane(leer())
-	a := anfrage("POST", "/a/x")
+	a := anfrage(methode, "/a/x")
 	a.Header = maps.Clone(header)
 	a.Body, a.Laenge, a.UnterHTTP11 = strings.NewReader(body), laenge, unter
 	u.rundlauf(a)
@@ -50,6 +54,125 @@ func TestProtokollversion(t *testing.T) {
 	t.Run("Weiterleitung", versionWeiterleitung)
 	t.Run("Protokoll", versionProtokoll)
 	t.Run("Abbruch", versionAbbruch)
+	t.Run("Kopfzeilen", versionKopfzeilenAendernNichts)
+}
+
+// versionVerbindungen sind die Werte von Connection: ohne die Zeile, close, keep-alive in drei Schreibweisen, in einer Liste
+// vorn und hinten, neben close in zwei Zeilen, ein anderes Wort und der leere Wert.
+func versionVerbindungen() [][]string {
+	return [][]string{nil, {"close"}, {"keep-alive"}, {"Keep-Alive"}, {"KEEP-ALIVE"}, {"keep-alive, x-a"}, {"x-a,keep-alive"},
+		{"keep-alive", "close"}, {"x-a"}, {""}}
+}
+
+// versionKette ist eine Kette von Content-Encoding: ihre Glieder und die Werte, wie sie in den Zeilen stehen.
+type versionKette struct{ glieder, werte []string }
+
+// versionKetten sind Ketten, die `Tee` entpackt (SPEC-119 Nr. 6): jede Folge aus einem oder zwei der Namen gzip, deflate und
+// identity, je klein, groß und mit Großbuchstaben und Leerraum am Rand, in einem Wert und bei zwei Gliedern auch in zwei
+// Werten.
+func versionKetten() []versionKette {
+	namen := []string{"gzip", "deflate", "identity"}
+	var folgen [][]string
+	for _, a := range namen {
+		folgen = append(folgen, []string{a})
+		for _, b := range namen {
+			folgen = append(folgen, []string{a, b})
+		}
+	}
+	rand := string([]byte{' ', 0x09})
+	schreibweisen := []func(string) string{
+		func(s string) string { return s },
+		strings.ToUpper,
+		func(s string) string { return rand + strings.ToUpper(s[:1]) + s[1:] + rand },
+	}
+	var ketten []versionKette
+	for _, f := range folgen {
+		for _, schreibe := range schreibweisen {
+			teile := make([]string, len(f))
+			for i, n := range f {
+				teile[i] = schreibe(n)
+			}
+			ketten = append(ketten, versionKette{f, []string{strings.Join(teile, ",")}})
+			if len(f) == 2 {
+				ketten = append(ketten, versionKette{f, teile})
+			}
+		}
+	}
+	return ketten
+}
+
+// versionCodiert packt body mit den Gliedern in ihrer Reihenfolge; identity ändert nichts.
+func versionCodiert(t *testing.T, glieder []string, body string) string {
+	t.Helper()
+	for _, g := range glieder {
+		var (
+			b bytes.Buffer
+			w io.WriteCloser
+		)
+		switch g {
+		case "gzip":
+			w = gzip.NewWriter(&b)
+		case "deflate":
+			w = zlib.NewWriter(&b)
+		default:
+			continue
+		}
+		if _, err := io.WriteString(w, body); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		body = b.String()
+	}
+	return body
+}
+
+// Kein Wert aus versionVerbindungen, keine Kette aus versionKetten und keine leere Werteliste ändert die Regel, in beiden
+// Richtungen: unter 1.1 ist der Body verworfen; dieselbe Nachricht ab 1.1 ist gespeichert, die Kopfzeile allein verwirft
+// also nicht.
+func versionKopfzeilenAendernNichts(t *testing.T) {
+	const json = `{"a":"b"}`
+	type fall struct {
+		header map[string][]string
+		body   string
+	}
+	var faelle []fall
+	mit := func(name string, werte []string, body string) {
+		h := map[string][]string{"Content-Type": {"application/json"}}
+		if werte != nil {
+			h[name] = werte
+		}
+		faelle = append(faelle, fall{h, body})
+	}
+	for _, v := range versionVerbindungen() {
+		mit("Connection", v, json)
+	}
+	for _, k := range versionKetten() {
+		mit("Content-Encoding", k.werte, versionCodiert(t, k.glieder, json))
+	}
+	mit("Content-Encoding", []string{}, json)
+	if len(faelle) != 10+63+1 {
+		t.Fatalf("%d Fälle, erwartet 74", len(faelle))
+	}
+	for _, f := range faelle {
+		name := fmt.Sprintf("%q", f.header)
+		for _, unter := range []bool{false, true} {
+			for _, d := range []durchlauf{
+				versionLauf(t, "GET", "/a/x", 200, f.header, f.body, unter),
+				versionAnfrage(t, "POST", f.header, f.body, int64(len(f.body)), unter),
+			} {
+				if !unter {
+					d.gespeichert(t, name+" ab 1.1", f.body, model.BodyPresent)
+					continue
+				}
+				d.verworfen(t, name+" unter 1.1", f.body)
+				if len(d.u.gruende()) != 1 {
+					t.Errorf("%s %s: Gründe %v", d.seite, name, d.u.gruende())
+				}
+			}
+		}
+	}
 }
 
 // Der Grund encoding steht auch, wenn der Strom in einer Richtung abbricht (SPEC-119 Nr. 9); der Fehler geht unverändert
@@ -146,8 +269,14 @@ func versionOhneAufnahme(t *testing.T) {
 	}
 }
 
-// Ein Body der Anfrage: unter 1.1 verworfen, ohne Match-Key; ab 1.1 gespeichert, mit Match-Key.
+// Ein Body der Anfrage: unter 1.1 verworfen, ohne Match-Key; ab 1.1 gespeichert, mit Match-Key; bei jeder Methode.
 func versionAnfrageMitBody(t *testing.T) {
+	for _, methode := range []string{"GET", "POST", "PUT", "PATCH", "DELETE"} {
+		versionAnfrageMitMethode(t, methode)
+	}
+}
+
+func versionAnfrageMitMethode(t *testing.T, methode string) {
 	const body = `{"a":"b"}`
 	typ := []string{"application/json"}
 	for _, f := range []struct {
@@ -161,19 +290,20 @@ func versionAnfrageMitBody(t *testing.T) {
 		{"Länge unbekannt", body, -1, map[string][]string{"Content-Type": typ}},
 		{"leer, Länge unbekannt", "", -1, map[string][]string{"Content-Type": typ}},
 	} {
-		d := versionAnfrage(t, f.header, f.body, f.laenge, true)
-		d.verworfen(t, f.name, f.body)
+		name := methode + " " + f.name
+		d := versionAnfrage(t, methode, f.header, f.body, f.laenge, true)
+		d.verworfen(t, name, f.body)
 		if d.e.MatchKey != "" || len(d.u.gruende()) != 1 {
-			t.Errorf("%s: Match-Key %q, Gründe %v", f.name, d.e.MatchKey, d.u.gruende())
+			t.Errorf("%s: Match-Key %q, Gründe %v", name, d.e.MatchKey, d.u.gruende())
 		}
 		soll := model.BodyPresent
 		if f.body == "" {
 			soll = model.BodyAbsent
 		}
-		k := versionAnfrage(t, f.header, f.body, f.laenge, false)
-		k.gespeichert(t, f.name+" ab 1.1", f.body, soll)
+		k := versionAnfrage(t, methode, f.header, f.body, f.laenge, false)
+		k.gespeichert(t, name+" ab 1.1", f.body, soll)
 		if k.e.MatchKey == "" {
-			t.Errorf("%s ab 1.1: kein Match-Key", f.name)
+			t.Errorf("%s ab 1.1: kein Match-Key", name)
 		}
 	}
 }

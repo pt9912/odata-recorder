@@ -123,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | 1 | `record`, Antwort `HTTP/1.0` mit `Transfer-Encoding: chunked`, Ende durch Verbindungsende: Body `discarded`, `failed`; unter `DATA_DIR` weder der Canary noch seine Hälfte bei zerteiltem Rahmen | Prozess: roher TCP-Upstream, Suche in allen Dateien, auch nach Entpacken; Kontrolle: dieselbe Antwort als 1.1 ist entrahmt gespeichert, die Suche findet | Regel ohne Wirkung; Feld im Adapter `httpupstream` nicht gesetzt | andere |
-| 2 | Die Version allein entscheidet: `Content-Length` daneben; keine Zeile `Transfer-Encoding` (mit Länge und mit Verbindungsende); `gzip`, `identity`, unbekannt, leer; zwei Zeilen; Kleinschreibung; `Connection: keep-alive`. Akzeptiert: `HTTP/0.0` mit `Transfer-Encoding` außer genau einer Zeile `chunked` (Fehler von `Senden`) hat keinen Test (Grund, Folge, Maß: §6 Zeile 9) | Prozess, Schleife über die Menge | nur ohne `Content-Length`; nur ohne `keep-alive`; Regel zusätzlich an eine Kopfzeile gebunden | andere |
+| 2 | Die Version allein entscheidet: `Content-Length` daneben; keine Zeile `Transfer-Encoding` (mit Länge und mit Verbindungsende); `gzip`, `identity`, unbekannt, leer; zwei Zeilen; Kleinschreibung; die Formen von `Connection` je Richtung; jede Kette von `Content-Encoding`, die ohne die Regel nicht verwirft. Akzeptiert: `HTTP/0.0` mit `Transfer-Encoding` außer genau einer Zeile `chunked` (Fehler von `Senden`) hat keinen Test (Grund, Folge, Maß: §6 Zeile 9). Akzeptiert: ein anderer Kopfzeilen-Name und das Zusammentreffen von `Connection` und `Content-Encoding` haben keinen Fänger (*Prüfgrenze* unten) | Prozess, Schleife über die Menge; Dienst und beide Adapter, Schleifen der *Fix-Runde* unten | nur ohne `Content-Length`; nur ohne `keep-alive`; Regel zusätzlich an eine Kopfzeile gebunden | andere |
 | 3 | Jede Body-Art (JSON, `$value`, `$metadata`, `$count`), Status 500 und ein leerer Body mit `Content-Length: 0`: Antwort `discarded`, Grund `encoding` | Dienst, Schleife über die Menge | allein ein Typ; leerer Body ausgenommen | andere |
 | 4 | `httpupstream`: `UnterHTTP11` wahr bei 0.0, 0.9, 1.0, falsch bei 1.1, 1.2, 2.0; die Version einer Zwischenantwort zählt nicht. Weist die Bibliothek eine dieser Statuszeilen ab, geht die Zeile an den Architect | Adapter, roher TCP-Upstream, Schleife | nur genau 1.0; Feld immer falsch; immer wahr | andere |
 | 5 | `httpodata`: `UnterHTTP11` wahr bei `HTTP/1.0`, falsch bei `HTTP/1.1`; `Body` und `Laenge` unverändert | Adapter, rohe Anfragen | Feld nicht gesetzt; immer wahr | andere |
@@ -135,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 | 11 | `replay`: verworfene Antwort ist `ODR-E5008` (beide Werte von `REPLAY_REDACTED_BODIES`), verworfene Anfrage `ODR-E5001`; Import mit `$metadata` allein aus 1.0 ist `ODR-E6004` | Prozess | Aufnahme als `complete` mit leerem Body | andere |
 | 12 | Protokoll: `capture`, `ODR-E2401`, `grund` `encoding`, `richtung`; mit weiterem Anlass (`Content-Encoding: br`, unbekannter Typ, Name mit Leerzeichen) ein Eintrag; keine Ausgabe nennt einen Wert der Nachricht | Dienst; Suche in der Ausgabe des Prozesses | Grund `typ`; zwei Einträge | andere |
 | 13 | Akzeptiert: Anfrage `HTTP/1.0` mit `Transfer-Encoding` ohne `Content-Length` wird ohne Body aufgezeichnet (`SPEC-136` *Ungeprüft*). Grund: keine Spur der Zeile, kein Byte gespeichert. Folge: der Austausch beschreibt eine Anfrage ohne Body. Maß: 1 von 3 Formen der Rahmung einer Anfrage | — | — | andere |
-| 14 | Akzeptiert: kein eigener Fall für `hybrid`, `replay`, `mock`, Admin und TLS. Grund: keiner dieser Wege liest das Feld oder speichert eine Nachricht des Upstreams (`hybrid` ruft keine Ablage), und das Feld stammt aus der gelesenen Nachricht, die TLS nicht ändert. Folge: ein späterer Weg, der in `hybrid` speichert, braucht die Regel neu. Maß: 4 Modi, davon 1 mit Fänger | Verifikation misst `hybrid` am Binary (§5) | — | andere |
+| 14 | Akzeptiert: kein eigener Fall für `hybrid`, `mock`, Admin und TLS. Grund: keiner dieser Wege liest das Feld oder speichert eine Nachricht des Upstreams (`hybrid` ruft keine Ablage), und das Feld stammt aus der gelesenen Nachricht, die TLS nicht ändert. Folge: ein späterer Weg, der in `hybrid` speichert, braucht die Regel neu. Maß: 4 Modi, davon 2 mit Fänger (`record`; `replay`: ein mit `HTTP/1.1` aufgezeichneter Austausch wird auch an `HTTP/1.0` abgespielt, `TestProtokollversionAnfrage`) | Verifikation misst `hybrid` am Binary (§5) | — | andere |
 
 **Umsetzung** (Implementer, 2026-12-01). Die zwei Adapter setzen `UnterHTTP11` aus `ProtoAtLeast(1, 1)`, `codierungVon` liefert bei gesetztem Wert der Richtung das leere Glied; `hybrid`, `replay`, `mock` und Admin sind unverändert.
 
@@ -163,11 +163,40 @@ Aussagen-Berührung steht hier gar nicht.
 
 *Abweichungen vom Wortlaut der Tabelle*, je mit Grund und Folge:
 
-- Zeile 1, „auch nach Entpacken“: die Suche der Prozess-Tests liest Rohbytes und entpackt keine Datei; die gepackten Bytes des Upstreams sind selbst Marke. Grund: die Ablage schreibt Blobs ungepackt, die Kontrollen finden Klartext. Folge: eine Ablage, die packt, macht die Kontrollen rot, nicht still grün. Die Probe am Binary entpackt `gzip`.
+- Zeile 1, „auch nach Entpacken“: die Suche der Prozess-Tests liest Rohbytes und entpackt keine Datei; die gepackten Bytes des Upstreams sind selbst Marke. Grund: die Ablage schreibt Blobs ungepackt, die Kontrollen finden Klartext. Folge: eine Ablage, die packt, macht die Body-Kontrollen von `TestProtokollversionAntwort` und `TestProtokollversionAnfrage` rot, nicht still grün; die Kontrollen von `TestProtokollversionAusgabe` sind Header-Werte und fingen das nicht. Die Probe am Binary entpackt `gzip`.
 - Raster, *Wiederholung* (zweite Nachricht auf derselben Verbindung): kein eigener Fall. Grund: beide Adapter lesen die Version aus der Nachricht selbst und halten keinen Zustand. Folge: ein Zustand je Verbindung bräuchte den Fall.
 - Zeile 14 bleibt: `hybrid` hat keinen Fall und ist vom Implementer auch am Binary nicht gemessen.
 
 *Probe am gebauten Binary* (`record`, eigener roher TCP-Upstream und -Client, `go build -trimpath` im Container ohne Netz, nicht über `make build`; ein Lauf je Stand): am Stand `69f15963` stehen unter `DATA_DIR` die Marken von `chunked` bis Verbindungsende und mit Länge, JSON mit und ohne Länge, `0.9`, `0.0`, `$metadata`, `$count` und einer Anfrage mit `Content-Length`; mit der Regel steht keine davon dort. Die Kontrollen ab 1.1 sind an beiden Ständen gespeichert. Antworten an den Client und Bodies am Upstream sind an beiden Ständen byte-gleich. Das Protokoll führt vorher 2 Einträge (`syntax`, `utf8`), nachher 11 mit `encoding` (9 Antworten, 2 Anfragen).
+
+**Fix-Runde nach Review** (Implementer, 2026-12-01, `2026-12-01-slice-redaction-http10-review`). Kein Produktcode geändert; die neuen Tests sind am unveränderten Code grün.
+
+*Mengen* (je als Schleife mit Zählprüfung; Orakel ist allein die Version, bei Ketten dazu dieselbe Nachricht ab 1.1, die gespeichert sein muss):
+
+| Menge | Elemente | Achsen und Fänger |
+|---|---|---|
+| Formen von `Connection` (F-1) | 10: ohne Zeile, `close`, `keep-alive` in drei Schreibweisen, Liste mit `keep-alive` vorn und hinten, `keep-alive` neben `close` in zwei Zeilen, anderes Wort, leer | beide Richtungen je unter und ab 1.1: `TestProtokollversion/Kopfzeilen`; Adapter: `TestProtokollversionDerAntwortMitKopfzeilen` (Versionen 0.0, 0.9, 1.0, 1.1), `TestProtokollversionDerAnfrageMitKopfzeilen` (1.0, 1.1); Prozess: `TestProtokollversionAnfrage` (`keep-alive` × Anfrage), `TestProtokollversionAntwort` (besteht) |
+| Ketten von `Content-Encoding`, die `Tee` entpackt, `SPEC-119` Nr. 6 (F-2) | Dienst: 63 (12 Folgen aus 1 oder 2 von `gzip`, `deflate`, `identity` in 3 Schreibweisen, bei 2 Gliedern in einem und in zwei Werten), dazu die leere Werteliste; Body je Kette gepackt. Adapter: 24 Zeilensätze (12 Folgen in einer Zeile, 9 Paare in zwei Zeilen, 3 Namen groß) | wie oben; die Adapter-Fälle packen den Body nicht, weil der Adapter ihn nicht entpackt |
+| Methode (F-5) | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `TestProtokollversion/Anfrage`, `TestProtokollversionDerAnfrageMitKopfzeilen` |
+| Status am Upstream-Client (F-5) | 200, 201, 404, 500 je Version | `TestProtokollversionDerAntwortMitKopfzeilen` |
+
+*Zahl der Fälle, im Test gezählt:* Dienst 74 Kopfzeilen-Sätze, je auf zwei Seiten der Grenze und in zwei Richtungen (296); Upstream-Client 4 Versionen × 37 (148); Daten-Listener 2 Versionen × 38 (76), je an zwei Bindungen.
+
+*Zusage · Mutation · roter Test* (`tools/harness/mutationslauf.sh`, Image `odata-recorder:test`, ein Prozess je Mutation, Klasse `andere`, Nullprobe grün, 20 von 20 rot; Messender: Implementer, Host mit Last 3,7 bis 3,9 bei 4 CPU im Container; „nicht genannt“: ein Element, das der Report nicht nennt):
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| F-1, Anfrage × `Connection` | Wert nur bei geschlossener Verbindung (R1) | `TestProtokollversionDerAnfrageMitKopfzeilen`, `TestProtokollversionAnfrage` |
+| F-1, nicht genannt | Daten-Listener: aus bei `x-a,keep-alive`; Upstream-Client: nur bei geschlossener Verbindung; Dienst: aus bei jeder Zeile `Connection` und allein bei `x-a,keep-alive` | `…DerAnfrageMitKopfzeilen`, `…DerAntwortMitKopfzeilen`, `TestProtokollversion` |
+| F-2, `gzip` (R2, R3) | Dienst: `gzip` hebt die Regel auf; Upstream-Client: nur ohne `Content-Encoding` | `TestProtokollversion`, `…DerAntwortMitKopfzeilen` |
+| F-2, nicht genannt | Dienst: aus bei `DEFLATE,IDENTITY`, bei leerer Werteliste, allein in der Anfrage bei zwei Werten, allein in der Antwort bei jedem Wert; Upstream-Client: aus bei zwei Zeilen; Daten-Listener: nur ohne `Content-Encoding` | `TestProtokollversion`, `…DerAntwortMitKopfzeilen`, `…DerAnfrageMitKopfzeilen` |
+| F-5 (R4, R5) und nicht genannt | Dienst: allein `POST`; nicht bei `DELETE`. Daten-Listener: nicht bei `PATCH`. Upstream-Client: allein 200; nicht bei 404 | dieselben drei Tests |
+| F-4, Replay liest die Version nicht | `replay` weist eine Anfrage unter 1.1 ab | `TestProtokollversionAnfrage` |
+
+*Prüfgrenze* (akzeptiertes Negativ): geführt sind `Connection` und `Content-Encoding` je allein, dazu `Content-Length` und `Transfer-Encoding` aus den früheren Fällen. Ungefangen sind jeder andere Name einer Kopfzeile und das Zusammentreffen von `Connection` und `Content-Encoding`. Grund: die Namen sind unbeschränkt, und der Wert entsteht in beiden Adaptern allein aus `ProtoAtLeast`. Folge: eine spätere Bedingung an einem anderen Namen hebt die Regel auf, ohne dass ein Test rot wird.
+
+*Handbuch* (F-4, F-7): die Folge für `HTTP/1.0` am Daten-Listener ist auf das Aufzeichnen eingeschränkt; der Absatz nennt das zusätzliche `400 Bad Request`. Gemessen am gestarteten Dienst über TCP im Container ohne Netz (Wegwerf-Test, ein Lauf, `record` und `replay`): `HTTP/1.0` mit `Transfer-Encoding: chunked` ohne `Content-Length`, mit `Connection: keep-alive` und Rahmen dahinter, ergibt nach der Antwort `400 Bad Request` und das Schließen; ohne Rahmen bleibt die Verbindung offen; ohne `Connection` schließt der Dienst nach der Antwort. Kein Test hält diesen Satz; er beschreibt Verhalten der Standardbibliothek (`SPEC-136` *Ungeprüft*).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -265,7 +294,7 @@ dasteht.
 |---|---|---|
 | `record` | *P* | §3 Zeilen 1 bis 12 |
 | `hybrid` | speichert keine Nachricht des Upstreams; ein Replay-Fallback auf einen verworfenen Austausch ist wie `replay` (*P*, `SPEC-284`) | §3 Zeile 14 (akzeptiertes Negativ) |
-| `replay` | liest `UnterHTTP11` nicht; verworfene Austausche nach *P*, *Folge im Betrieb* | §3 Zeile 11 |
+| `replay` | liest `UnterHTTP11` nicht; verworfene Austausche nach *P*, *Folge im Betrieb* | §3 Zeilen 11 und 14 |
 | `mock` | verworfene Austausche gelangen nicht in den Import (`SPEC-127`); was ein Client in `mock` schreibt, wird nicht redigiert (*P*, `LH-FA-14.a`) | §3 Zeile 11 (Import) |
 | Admin-Listener | zeichnet nichts auf (*P*) | §3 Zeile 14 |
 
@@ -274,7 +303,7 @@ dasteht.
 | Paar | Ort | Fänger |
 |---|---|---|
 | Version unter 1.1 und Name mit Leerzeichen am Ende | *P*, *K* | §3 Zeile 12 |
-| Version unter 1.1 und `Content-Encoding` | *P*, `SPEC-119` Nr. 9 | §3 Zeile 12 |
+| Version unter 1.1 und `Content-Encoding` | *P*, `SPEC-119` Nr. 9 | §3 Zeile 12 (verwerfende Kette `br`); §3 *Fix-Runde* (jede Kette, die ohne die Regel nicht verwirft) |
 | Version unter 1.1 und unbekannter Typ | *P*, `SPEC-119` Nr. 9 | §3 Zeile 12 |
 | Anfrage und Antwort beide unter 1.1 | *P* (jede Richtung für sich) | §3 Zeile 9 |
 
