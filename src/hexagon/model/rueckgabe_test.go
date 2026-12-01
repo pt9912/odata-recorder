@@ -710,27 +710,30 @@ func besteZeit(k int, f func()) time.Duration {
 
 // TestLiesRueckgabeZeit (Z9a, SPEC-285 Nr. 1): die Zeit wächst nicht schneller als linear mit der Länge der Zeilen; die 20 Stellen des langen Laufs aus zeitFormen mit 2000
 // und mit 64000 Wiederholungen. Bei linearem Wachstum wächst die Zeit um das 32-fache, bei quadratischem um das 1024-fache;
-// die Grenze liegt beim 128-fachen der besten Zeit der kleinen Länge, und der Lauf mit der großen Länge zählt als bestanden, sobald einer von fünf Versuchen darunter liegt.
-// Der Fänger misst Zeit: unter Last des Hosts kann er ohne Fehler im Code rot werden, und er fängt nur die Stellen der Liste mit je einem Baustein; die Raten stehen im Plan (§3).
+// die Grenze liegt beim 128-fachen der besten Zeit der kleinen Länge. Beide Längen werden abwechselnd gemessen, in bis zu zeitRunden Runden (eine große Messung, dann fünf
+// kleine), und beide Zeiten sind je das Minimum über alle Messungen; der Lauf gilt als bestanden, sobald das Minimum der großen Länge unter der Grenze liegt, und ist rot,
+// wenn es nach der letzten Runde darüber liegt. Ein Leser, der quadratisch liest, liegt in jeder Messung über der Grenze.
+// Der Fänger misst Wandzeit und fängt nur die Stellen der Liste mit je einem Baustein; die Raten unter der Last der erschöpfenden Mengen stehen im Plan (§3, Z6).
 func TestLiesRueckgabeZeit(t *testing.T) {
-	const klein, gross = 2000, 64000
+	const klein, gross, zeitRunden = 2000, 64000, 16
 	n := 0
 	for _, f := range zeitFormen() {
 		n++
 		zk, zg := f.bau(klein), f.bau(gross)
 		var wahl model.Rueckgabe // hält das Ergebnis, damit der Aufruf nicht entfällt
 		t1 := max(besteZeit(20, func() { wahl = model.LiesRueckgabe(zk) }), time.Microsecond)
-		grenze := 128 * t1
-		ok, letzte := false, time.Duration(0)
-		for versuch := 0; versuch < 5 && !ok; versuch++ {
-			letzte = besteZeit(1, func() { wahl = model.LiesRueckgabe(zg) })
-			ok = letzte <= grenze
+		tg := time.Duration(math.MaxInt64)
+		ok := false
+		for runde := 0; runde < zeitRunden && !ok; runde++ {
+			tg = min(tg, besteZeit(1, func() { wahl = model.LiesRueckgabe(zg) }))
+			t1 = min(t1, max(besteZeit(5, func() { wahl = model.LiesRueckgabe(zk) }), time.Microsecond))
+			ok = tg <= 128*t1
 		}
 		if wahl < keine || wahl > entity {
 			t.Errorf("%s: Wahl %d außerhalb der drei Werte", f.name, wahl)
 		}
 		if !ok {
-			t.Errorf("%s: %v für %d Wiederholungen, %v für %d; Grenze das 128-fache", f.name, letzte, gross, t1, klein)
+			t.Errorf("%s: %v für %d Wiederholungen, %v für %d; Grenze das 128-fache", f.name, tg, gross, t1, klein)
 		}
 	}
 	if n != 20 {
