@@ -35,6 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): das Array von Sätzen und der Schlüssel aus `__metadata.uri`.
 
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](slice-v2-funktionsimport.md), `AGENTS.md` §3.13): `upsert` ist ein Funktionsimport, und der Geber weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab. `POST` auf `upsert` wird ausgeführt, ob das `$metadata` ihn als `FunctionImport` deklariert oder nicht; `GET` und `HEAD` auf einen deklarierten `upsert` bleiben abgewiesen, jeder andere Funktionsimport bleibt abgewiesen.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `purgeType` außer der Vorgabe `incremental`, Zeitscheiben-Logik — Out-of-Scope der Welle (S2); der Slice weist den Parameter ab.
@@ -60,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der URL-Leser liest `upsert`, auch mit der Liste der Sets davor (`E1,E2/upsert`); jeder Parameter ist nach dem Vertrag ausgewertet oder abgewiesen, keiner wird still übergangen (`LH-RB-01`).
+- [ ] Der URL-Leser liest `upsert`, auch mit der Liste der Sets davor (`E1,E2/upsert`); jeder Parameter ist nach dem Vertrag ausgewertet oder abgewiesen, keiner wird still übergangen (`LH-RB-01`); ein im `$metadata` deklarierter `upsert` wird bei `POST` ebenso ausgeführt und bleibt bei `GET` und `HEAD` abgewiesen, jeder andere Funktionsimport bleibt abgewiesen, je mit Fänger (Sendung aus [`slice-v2-funktionsimport`](slice-v2-funktionsimport.md), `LH-FA-17`).
 - [ ] Ausführung und Antwort `d` je Satz nach dem Vertrag; ein gescheiterter Satz lässt seine Entity unverändert, die Wirkung auf die übrigen folgt S3 (nach dem Vorschlag: ohne Parameter bleibt jede Entity des Requests unverändert, mit `strictTransactionIsolate=true` werden die übrigen übernommen), je mit Fänger (`LH-FA-07`, `LH-QA-03`).
 - [ ] Rundlauf V2 am Binary erweitert (anlegen, ändern, ein gescheiterter Satz ohne und mit `strictTransactionIsolate=true`, zurücklesen), Kapitel zu V2 im Handbuch und Kataloge; solange S3 nicht an einer Instanz beobachtet ist, nennt das Kapitel die Regel zum Teilfehler als Annahme.
 - [ ] `make gates` grün.
@@ -86,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-07`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
-**Leser des geänderten Verhaltens** (der Planner sucht beim Start neu): die Aussagen zum Funktionsimport als Set-Name (`SPEC-170` Nr. 3, `SPEC-174` Nr. 7) und die Tests des URL-Lesers V2 zu unbekannten Namen.
+**Leser des geänderten Verhaltens** (der Planner sucht beim Start neu): die Aussagen zum Funktionsimport als Set-Name (`SPEC-170` Nr. 3, `SPEC-174` Nr. 7), die Abweisung der Funktionsimporte aus [`slice-v2-funktionsimport`](slice-v2-funktionsimport.md) und die Tests des URL-Lesers V2 zu unbekannten Namen.
 
 ## 4. Trigger
 
@@ -123,6 +125,8 @@ dasteht.
 - Form der Antwort: die Beispiele des Herstellers führen die Position einmal als Zeichenkette, einmal als Zahl, und ein Eintrag fehlt der Code; der Status der Antwort als Ganzes bei gescheiterten Sätzen ist dort nicht genannt (an den gelesenen Abschnitten) — **Ausgang:** offen; Architect, eine Form, Bestätigung an einer Aufzeichnung.
 - Ein Upsert auf einen fehlenden Eintrag bei unvollständiger Baseline legt an, auch wenn der Dienst die Entity führt; auf eine unvollständige Entity ändert er nicht (`SPEC-193` Nr. 2) — **Ausgang:** offen; Architect.
 - Alles oder nichts braucht eine Transaktion über alle Sätze, die Isolation eine je Satz; die Zählung der Revision und der Entity-Versionen folgt daraus (`SPEC-192` Nr. 6, 8) — **Ausgang:** offen; Architect.
+- **S12, `&&NO_OVERWRITE&&`** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): der Wert lässt beim Dienst ein Feld unverändert; der Plan führte ihn nicht, der Mock speicherte ihn als Zeichenkette. **Vorschlag** des Planners: bis zur Antwort abweisen — **Ausgang:** offen; der User.
+- **Formen aus derselben Quelle:** je Satz `INSERTED` mit `201`, `UPDATED` mit `204`, `UPSERTED` mit `200`; der Schlüssel erscheint auch zusammengesetzt in Pfadform; eine Grenze von 1000 Sätzen je Upsert. Der Plan führt Status und Grenze noch nicht — **Ausgang:** offen; Architect, im Vertrag.
 - Der Mock wertet `Accept` nicht aus; ein Client mit Atom-Antwort erhält JSON — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: URL lesen, Body lesen, je Satz ausführen, antworten; Argumentarten: leeres Array, Satz ohne `__metadata`, unbekanntes Set, Schlüssel gegen `uri`, derselbe Schlüssel zweimal, Menge über der Grenze, Abbruch mitten im Array, anderes Verb als `POST`, `strictTransactionIsolate` fehlend, leer, doppelt, unbekannter Wert oder andere Schreibweise, gescheiterter Satz an erster, mittlerer und letzter Stelle — **Ausgang:** offen; Architect.
 

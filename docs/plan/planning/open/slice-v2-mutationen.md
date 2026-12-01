@@ -35,13 +35,15 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Verdrahten des Lesers der Client-Bodies, der Satz `2.0` liest nicht mehr nur, Handbuch. Die Pflichten, die der Vertrag des Lesers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](slice-v2-funktionsimport.md), `AGENTS.md` §3.13): liest der Satz `2.0` nicht mehr nur, erreichen `POST`, `MERGE`, `PUT` und `DELETE` auf den Namen eines Funktionsimports die Suche des Sets (`SPEC-192` Nr. 4). Er ergibt den Kompatibilitätsfehler wie beim Lesen nach `SPEC-174`, nicht `ODR-E6008`, ohne Änderung (`LH-FA-17` Negative). Das gilt auch für `upsert`, bis [`slice-v2-upsert`](slice-v2-upsert.md) ihn ausführt.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Upsert — [`slice-v2-upsert`](slice-v2-upsert.md).
 - Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
 - Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](slice-v2-schreib-replay.md).
 - Regeln des fremden Dienstes (berechnete Felder, Vorgabewerte, Zeitscheiben, Annotationen `sap:`), `$batch`, ETags für Version `2.0`, Modus `hybrid` — Out-of-Scope der Welle.
-- Fehlerobjekt in der V2-Form — eigener, bedingter Slice (§4 der Welle).
+- Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](slice-v2-fehlerobjekt.md) in [welle-odata-v2](../welle-odata-v2.md), vor dem Trigger dieser Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -61,7 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Mock führt die vier Operationen mit den Antworten nach S4 aus: `MERGE` ändert allein die genannten Properties, `PUT` ersetzt nach `SPEC-193` Nr. 3, nach `DELETE` ist die Entity nicht gefunden; jede gescheiterte Operation lässt Zustand und Revision unverändert (`LH-FA-07`).
+- [ ] Der Mock führt die vier Operationen mit den Antworten nach S4 aus: `MERGE` ändert allein die genannten Properties, `PUT` ersetzt nach `SPEC-193` Nr. 3, nach `DELETE` ist die Entity nicht gefunden; jede gescheiterte Operation lässt Zustand und Revision unverändert (`LH-FA-07`); eine der vier Operationen auf den Namen eines Funktionsimports ergibt den Kompatibilitätsfehler, je Operation mit Fänger (Sendung aus [`slice-v2-funktionsimport`](slice-v2-funktionsimport.md), `LH-FA-17`).
 - [ ] Rundlauf V2 am Binary: Import, Workspace, schreiben, zurücklesen, Reset; ein Dienst der Version `4.0` verhält sich wie vorher (`LH-FA-17.a`).
 - [ ] Kapitel zu V2 im Handbuch und Kataloge: Operationen, Statuscodes, was der Mock nicht prüft, Teiländerung an einer unvollständigen Entity (`ODR-E6003`), geschriebene Kennwörter liegen unverändert im Entity-State und in Snapshots.
 - [ ] `make gates` grün.
@@ -120,6 +122,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **S4, Statuscodes:** nach dem Handbuch von SAP Insert `201`, `MERGE` `200` ohne Body, `PUT` `204`, `DELETE` `200` ohne Body; der Mock der Version `4.0` antwortet `204` (`LH-FA-07.b`). **Vorschlag** des Planners: die Codes von SAP für Version `2.0`, an einer Aufzeichnung bestätigt, nicht konfigurierbar — **Ausgang:** offen; der User.
+- **S4, Ausnahme** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): für ein Ersetzen per `PUT` an Objekten des MDF nennt der Hersteller `200` ohne Body statt `204`; ob die Entitäten des Users darunter fallen, zeigt eine Aufzeichnung — **Ausgang:** offen; der User, mit S4.
+- **S11, Parameter an Schreibzugriffen** (gleiche Quelle): `processInactiveEmployees`, `replaceMatrixManager`, `workflowConfirmed`, `suppressUpdateOfIdenticalData` blieben an `POST`, `MERGE` und `PUT` ohne Wirkung und ohne Fehler (`LH-RB-01`). **Vorschlag** des Planners: abweisen, wie beim Upsert — **Ausgang:** offen; der User, Architect.
+- Nach derselben Quelle ist ein Benutzer nicht hart löschbar, nur inaktiv zu setzen; der Mock löschte ihn. **Vorschlag** des Planners: nicht nachbilden (`LH-FA-07` Out-of-Scope), die Folge ins Handbuch — **Ausgang:** offen; Planner beim Start.
 - **S5, Annotationen:** `sap:creatable`, `sap:updatable`, `sap:deletable`, `sap:required` am Set und an der Property. **Vorschlag:** nicht durchsetzen; Folge im Betrieb: der Mock nimmt einen Schreibzugriff an, den der Dienst abweist — **Ausgang:** offen; der User.
 - **S8, Token:** holt ein Connector vor dem Schreiben `X-CSRF-Token: Fetch`, scheitert er heute am fehlenden Header der Antwort (nicht gemessen). **Vorschlag:** nur auf Bedarf ein festes Token ohne Prüfung — **Ausgang:** offen; der User.
 - **S10, Ort der Version:** die Dienste verzweigen nie nach der Version (`SPEC-175` Nr. 3); Methode, Tunnel und Statuscode unterscheiden sich je Version; `SPEC-192` führt vier Methoden, die Telemetrie nennt die Methode des Requests (ein getunneltes `MERGE` erschiene als `post`). Ob eine ADR nötig ist ([ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)), entscheidet der Architect — **Ausgang:** offen; Architect.
