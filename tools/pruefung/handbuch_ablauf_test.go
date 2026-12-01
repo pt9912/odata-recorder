@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -546,7 +547,8 @@ func TestHandbuchAblaufMaskeForm(t *testing.T) {
 			t.Errorf("Zeile %q maskiert: %q", z, got)
 		}
 	}
-	// Je Zeile höchstens einmal, jede Zeile für sich, auch die ohne Zeilenende.
+	// Je Zeile höchstens einmal, jede Zeile für sich. Grenze: die letzte Zeile ohne Zeilenende ist
+	// maskiert, wie das Programm es hält; SPEC-200 Nr. 7 h nennt diese Zeile nicht.
 	zeit := "2026-12-01T10:11:12.123Z"
 	in := "time=" + zeit + " time=" + zeit + " x\nfoo\ntime=" + zeit + " y\ntime=" + zeit + " z"
 	want := "time=<ZEIT> time=" + zeit + " x\nfoo\ntime=<ZEIT> y\ntime=<ZEIT> z"
@@ -651,8 +653,199 @@ func TestHandbuchAblaufMaskeNurHier(t *testing.T) {
 	}
 }
 
-// SPEC-200 Nr. 7 f: die Dateien laufen nacheinander, nie zugleich; zwei Dateien mit demselben Port
-// sind beide grün.
+// maskeSeitenZelle ist eine Zelle von TestHandbuchAblaufMaskeSeiten: der Strom, ob die Datei den
+// Abschnitt `--- Ablauf` trägt, und die Zeile, die die Datei in diesem Strom erwartet.
+type maskeSeitenZelle struct {
+	strom   string
+	ablauf  bool
+	erwarte string
+}
+
+// Zeile 11: die Maske ersetzt allein in der Ausgabe des Binary, allein in der Fehlerausgabe und allein
+// mit `--- Ablauf`; die erwartete Zeile der Datei bleibt, wie sie steht (SPEC-200 Nr. 7 h). Menge: beide
+// Ströme mal mit und ohne Abschnitt mal Platzhalter, dieselbe Zeit und eine andere Zeit in der Datei
+// (12 Zellen). Das Ersatz-Binary schreibt in jeder Zelle zeitStart in den Strom. Orakel von Hand.
+func TestHandbuchAblaufMaskeSeiten(t *testing.T) {
+	andereZeit := "time=2020-01-02T03:04:05.678Z" + strings.TrimPrefix(zeitDatei, "time=<ZEIT>")
+	var zellen []maskeSeitenZelle
+	for _, strom := range []string{"Standardausgabe", "Fehlerausgabe"} {
+		for _, ablauf := range []bool{true, false} {
+			for _, e := range []string{zeitDatei, zeitStart, andereZeit} {
+				zellen = append(zellen, maskeSeitenZelle{strom, ablauf, e})
+			}
+		}
+	}
+	if len(zellen) != 12 {
+		t.Fatalf("%d Zellen, erwartet 12", len(zellen))
+	}
+	gruen := 0
+	for _, z := range zellen {
+		maskiert := z.ablauf && z.strom == "Fehlerausgabe"
+		ist := zeitStart
+		if maskiert {
+			ist = zeitDatei
+		}
+		std, errZeilen, koerper := []string(nil), []string(nil), ""
+		if z.strom == "Standardausgabe" {
+			std = []string{z.erwarte}
+			koerper = "echo '" + zeitStart + "'\n"
+			if z.ablauf {
+				errZeilen, koerper = []string{zeitDatei}, koerper+zeile(zeitStart)
+			}
+		} else {
+			errZeilen, koerper = []string{z.erwarte}, zeile(zeitStart)
+		}
+		datei := bspDatei(praef, std, errZeilen, "0\n")
+		if z.ablauf {
+			datei = strings.Replace(datei, praef+"\n", praef+"\n"+ablaufKopf+"\n"+sigTerm+"\n", 1)
+			koerper += "warte\n"
+		}
+		m, g, _ := ablaufUmfeld(t, datei, koerper+"exit 0")
+		code, _, errText := m.lauf()
+		if len(g.signale) != 0 != z.ablauf {
+			t.Errorf("%+v: Signale %v", z, g.signale)
+		}
+		if z.erwarte == ist {
+			gruen++
+			if code != exitOK {
+				t.Errorf("%+v: Exit %d %q, erwartet grün", z, code, errText)
+			}
+			continue
+		}
+		soll := []string{"k.txt: " + z.strom + " weicht ab (erwartet " + strconv.Quote(z.erwarte+"\n") + ", erhalten " + strconv.Quote(ist+"\n") + ")"}
+		if code != exitBefund || !slices.Equal(zeilenDer(errText), soll) {
+			t.Errorf("%+v: Exit %d %q, erwartet %q", z, code, errText, soll)
+		}
+	}
+	if gruen != 4 {
+		t.Fatalf("%d grüne Zellen, erwartet 4", gruen)
+	}
+}
+
+// aufrufSkript hält je Lauf außer `version` in lauf.<n> neben dem Skript fest, womit es gestartet ist:
+// die Umgebung des Kernels (/proc/<PID>/environ), die Argumente, das Arbeitsverzeichnis, dessen
+// Einträge und die Standardeingabe. Danach legt es eine Datei im Arbeitsverzeichnis ab, schreibt eine
+// Zeile auf jeden Strom und endet 0,2 s später mit 0; TERM und INT beenden es nicht vorher.
+const aufrufSkript = `#!/bin/sh
+d=${0%/*}
+if [ "$*" = version ]; then echo "odata-recorder dev"; exit 0; fi
+trap : TERM INT
+n=0; while ! mkdir "$d/lauf.$n" 2>/dev/null; do n=$((n+1)); done
+r=$d/lauf.$n
+cat /proc/$$/environ > "$r/env"
+for a in "$@"; do printf '%s\n' "$a"; done > "$r/args"
+pwd -P > "$r/cwd"
+ls -A . > "$r/eintraege"
+cat > "$r/stdin"
+: > spur
+echo aus
+printf '%s\n' '` + zeitStart + `' >&2
+sleep 0.2
+exit 0
+`
+
+// aufrufInhalt ist das, was eine Beispiel-Datei dem Binary mitgibt: Paare der Umgebung und Argumente.
+type aufrufInhalt struct{ paare, args []string }
+
+// zeilenText sind die Zeilen eines Textes ohne den letzten Zeilenumbruch, nil für den leeren Text.
+func zeilenText(s, ende string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(strings.TrimSuffix(s, ende), ende)
+}
+
+// Je Aufrufstelle eines Beispiels (mit und ohne `--- Ablauf`) erreichen das Binary genau die Argumente
+// und die Paare der Datei, in ihrer Reihenfolge, keine Variable des Prozesses der Prüfung, ein eigenes
+// leeres Arbeitsverzeichnis unter dem der Prüfung und eine leere Standardeingabe; die Ströme bleiben
+// getrennt (SPEC-200 Nr. 7 a, b, f). Menge: 0, 1 und 3 Paare mit 0, 1 und 7 Argumenten, je zwei Dateien
+// in einem Lauf der Prüfung mit jeder Folge der zwei Aufrufstellen (24 Läufe). Orakel von Hand.
+func TestHandbuchAufrufStellen(t *testing.T) {
+	t.Setenv("PRUEFUNG_PROBE", "durchgereicht")
+	t.Setenv("HOME", "/prozess")
+	inhalte := []aufrufInhalt{
+		{},
+		{[]string{"MODE=mock"}, []string{"start"}},
+		{[]string{"ZETA=a=b", "HOME=/datei", "ALPHA=http://x.example:80/y"}, []string{"start", "-e", "A=1", "--x", "start", "a.b_c-d", "Z"}},
+	}
+	laeufe := 0
+	for i := range inhalte {
+		for _, folge := range [][2]bool{{false, false}, {false, true}, {true, false}, {true, true}} {
+			zwei := [2]aufrufInhalt{inhalte[i], inhalte[(i+1)%len(inhalte)]}
+			var dateien [2]string
+			for j, in := range zwei {
+				kopf := kopfzeileMit(in.paare, in.args)
+				dateien[j] = bspDatei(kopf, []string{"aus"}, []string{zeitStart}, "0\n")
+				if folge[j] {
+					dateien[j] = strings.Replace(bspDatei(kopf, []string{"aus"}, []string{zeitDatei}, "0\n"),
+						kopf+"\n", kopf+"\n"+ablaufKopf+"\n"+sigTerm+"\n", 1)
+				}
+			}
+			m := bspUmfeld(t, "k.txt", dateien[0], okAntworten())
+			m.schreibe("docs/user/beispiele/l.txt", dateien[1])
+			m.handbuch(rumpf(binde("beispiele/k.txt") + zaunVon(dateien[0]) + "\n" + binde("beispiele/l.txt") + zaunVon(dateien[1])))
+			dir := t.TempDir()
+			m.e.bin = filepath.Join(dir, "odata-recorder")
+			if err := os.WriteFile(m.e.bin, []byte(aufrufSkript), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if code, _, errText := m.lauf(); code != exitOK {
+				t.Fatalf("Inhalt %d, Folge %v: Exit %d %q", i, folge, code, errText)
+			}
+			var verzeichnisse []string
+			for j, in := range zwei {
+				laeufe++
+				fall := fmt.Sprintf("Inhalt %d, Folge %v, Datei %d", i, folge, j)
+				lies := func(n string) string { return liesOder(t, filepath.Join(dir, "lauf."+strconv.Itoa(j), n)) }
+				if got := zeilenText(lies("env"), "\x00"); !slices.Equal(got, in.paare) {
+					t.Errorf("%s: Umgebung %q, erwartet %q", fall, got, in.paare)
+				}
+				if got := zeilenText(lies("args"), "\n"); !slices.Equal(got, in.args) {
+					t.Errorf("%s: Argumente %q, erwartet %q", fall, got, in.args)
+				}
+				cwd := strings.TrimSuffix(lies("cwd"), "\n")
+				verzeichnisse = append(verzeichnisse, cwd)
+				if !strings.HasPrefix(filepath.Base(cwd), "lauf-") || !strings.HasPrefix(filepath.Base(filepath.Dir(cwd)), "pruefung-handbuch-") {
+					t.Errorf("%s: Arbeitsverzeichnis %q", fall, cwd)
+				}
+				if got := lies("eintraege") + lies("stdin"); got != "" {
+					t.Errorf("%s: Verzeichnis oder Standardeingabe nicht leer: %q", fall, got)
+				}
+			}
+			if verzeichnisse[0] == verzeichnisse[1] {
+				t.Errorf("Inhalt %d, Folge %v: dasselbe Verzeichnis %q", i, folge, verzeichnisse[0])
+			}
+			if _, err := os.Stat(filepath.Join(dir, "lauf.2")); !os.IsNotExist(err) {
+				t.Errorf("Inhalt %d, Folge %v: mehr als zwei Läufe (%v)", i, folge, err)
+			}
+		}
+	}
+	if laeufe != 24 {
+		t.Fatalf("%d Läufe, erwartet 24", laeufe)
+	}
+}
+
+// Je Aufrufstelle ist ein Strom, den ein Kindprozess über das Ende des Binary hinaus offen hält, weder
+// Befund noch Eingabefehler; Ausgabe und Ausgangswert des Binary gelten (SPEC-200 Nr. 7 e). Menge: beide
+// Aufrufstellen mal die Ausgangswerte 0 und 3.
+func TestHandbuchAufrufStellenOffenerStrom(t *testing.T) {
+	for _, ex := range []string{"0", "3"} {
+		koerper := "sleep 2 &\n" + zeile(zeitStart) + "exit " + ex
+		for name, datei := range map[string]string{
+			"ohne Ablauf": bspDatei(praef, nil, []string{zeitStart}, ex+"\n"),
+			"mit Ablauf":  ablaufDatei(sigTerm, []string{zeitDatei}, ex),
+		} {
+			m, _, _ := ablaufUmfeld(t, datei, koerper)
+			if code, _, errText := m.lauf(); code != exitOK {
+				t.Errorf("%s, Ausgangswert %s: Exit %d %q", name, ex, code, errText)
+			}
+		}
+	}
+}
+
+// SPEC-200 Nr. 7 f: die Dateien laufen nacheinander, nie zugleich: von zwei Dateien mit Ablauf beginnt
+// der zweite Lauf, nachdem der erste geendet hat, und beide sind grün. Grenze: das Ersatz-Binary öffnet
+// keinen Port.
 func TestHandbuchAblaufNacheinander(t *testing.T) {
 	koerper := `if mkdir "$d/laeuft" 2>/dev/null; then :; else echo x >> "$d/gleichzeitig"; fi
 ` + zeile(zeitStart) + "warte\nsleep 0.3\nrmdir \"$d/laeuft\" 2>/dev/null\necho x >> \"$d/laeufe\"\nexit 0"

@@ -643,7 +643,7 @@ Das zweite Beispiel startet den Dienst im Modus `hybrid` mit dem Upstream-Fallba
 
 Datei: [beispiele/logzeilen-warnung-upstream.txt](beispiele/logzeilen-warnung-upstream.txt)
 ```
-$ docker run --rm -e MODE=hybrid -e HYBRID_FALLBACK=enabled -e UPSTREAM_URL=http://upstream.example -e FALLBACK_ALLOW_HOSTS=upstream.example -e UPSTREAM_TLS_INSECURE_SKIP_VERIFY=true odata-recorder:build /out/odata-recorder start
+$ docker run --rm -e MODE=hybrid -e HYBRID_FALLBACK=enabled -e UPSTREAM_URL=https://upstream.example -e FALLBACK_ALLOW_HOSTS=upstream.example -e UPSTREAM_TLS_INSECURE_SKIP_VERIFY=true odata-recorder:build /out/odata-recorder start
 --- Ablauf
 signal SIGTERM
 --- Standardausgabe
