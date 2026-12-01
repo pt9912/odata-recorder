@@ -7,10 +7,10 @@ import (
 	"strings"
 )
 
-// Die Fälle H1 bis H10 von `pruefung handbuch` (SPEC-200, Gegenprobe) legen je ein Wegwerfverzeichnis
+// Die Fälle H1 bis H11 von `pruefung handbuch` (SPEC-200, Gegenprobe) legen je ein Wegwerfverzeichnis
 // mit Handbuch, Beispiel-Datei, Makefile, Dockerfile und einem Ersatz-Binary an. Das Ersatz-Binary
 // ist ein Skript, das jeden Start in log/binary.log zählt, auf `version` mit der Version dev und sonst
-// mit seiner Ausgabe antwortet.
+// mit seiner Ausgabe antwortet (in H11: den Werten seiner Umgebung).
 
 const (
 	hbHandbuch = "docs/user/benutzerhandbuch.md"
@@ -117,7 +117,22 @@ func hbMit(f Fall, want ...string) Fall {
 	return f
 }
 
-// handbuchFaelle sind die Fälle H1 bis H10 (SPEC-102, Fälle 121 bis 130).
+// hbUmgebungDatei ist die Beispiel-Datei mit zwei Paaren der Umgebung und ihrer Ausgabe.
+const hbUmgebungDatei = "$ docker run --rm -e ERSATZ_A=eins -e ERSATZ_B=zwei odata-recorder:build /out/odata-recorder\n" +
+	"--- Standardausgabe\neins zwei\n--- Fehlerausgabe\n--- Ausgangswert\n0\n"
+
+// hbUmgebungErsatz ist ein Ersatz-Binary, das ohne Argument die Werte beider Variablen ausschreibt.
+const hbUmgebungErsatz = "#!/bin/sh\nd=${0%/*}/..\necho AUFRUF >> \"$d/" + hbLog + "\"\ncase \"$*\" in\n" +
+	"version) echo 'odata-recorder dev';;\n'') echo \"$ERSATZ_A $ERSATZ_B\";;\nesac\n"
+
+// hbUmgebung ist Fall H11: das Beispiel trägt eine Umgebung, und das Ersatz-Binary sieht sie.
+func hbUmgebung() Fall {
+	f := hbBauen("h11-umgebung", 0, 2, hbDatei(hbUmgebungDatei))
+	f.Neu[hbBinary] = hbUmgebungErsatz
+	return f
+}
+
+// handbuchFaelle sind die Fälle H1 bis H11 (SPEC-102, Fälle 121 bis 130 und 237).
 func handbuchFaelle() []Fall {
 	return []Fall{
 		hbMit(hbBauen("h1-sauber", 0, 2), "1>pruefung handbuch: ok", "!Planung"),
@@ -133,5 +148,6 @@ func handbuchFaelle() []Fall {
 		hbMit(hbBauen("h9-binary-fehlt", 2, -1, hbBinaryPfad("bin/gibt-es-nicht")), "Binary fehlt", "!Planung"),
 		hbMit(hbBauen("h10-zitat", 0, 2, hbDatei(hbBeispielDatei("geplant")), hbAntwort("geplant")),
 			"1>pruefung handbuch: ok", "!Planung"),
+		hbMit(hbUmgebung(), "1>pruefung handbuch: ok", "!weicht ab"),
 	}
 }

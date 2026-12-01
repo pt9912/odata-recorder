@@ -486,7 +486,7 @@ func TestHandbuchKopfzeileTrenner(t *testing.T) {
 	n := 0
 	for _, sep := range leerraum19() {
 		for _, z := range []string{aufrufPraefix + sep + "arg", aufrufPraefix + " a" + sep + "b"} {
-			if args, grund := kopfzeile(z); grund == "" {
+			if _, args, grund := kopfzeile(z); grund == "" {
 				t.Fatalf("%q ist gültig (Argumente %q)", z, args)
 			}
 			n++
@@ -495,10 +495,10 @@ func TestHandbuchKopfzeileTrenner(t *testing.T) {
 	if n != 38 {
 		t.Fatalf("%d Elemente, erwartet 38", n)
 	}
-	if args, grund := kopfzeile(aufrufPraefix + " a b"); grund != "" || strings.Join(args, "|") != "a|b" {
+	if _, args, grund := kopfzeile(aufrufPraefix + " a b"); grund != "" || strings.Join(args, "|") != "a|b" {
 		t.Fatalf("Gutfall: Argumente %q, Grund %q", args, grund)
 	}
-	if args, grund := kopfzeile(aufrufPraefix); grund != "" || len(args) != 0 {
+	if _, args, grund := kopfzeile(aufrufPraefix); grund != "" || len(args) != 0 {
 		t.Fatalf("Präfix allein: Argumente %q, Grund %q", args, grund)
 	}
 }

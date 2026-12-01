@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** F-8 (Review, LOW): die falsche Aussage zu `null` und Wahrheitswerten unter einem geschwärzten JSON-Namen stand an drei Stellen (`SPEC-044` *Handbuch* Nr. 6, `LH-FA-14.a` *Redaction und Import*, Plan §1); §6 des Plans führte nur eine, und der Implementer hatte die Beobachtung gemeldet, ohne die übrigen nachzuziehen. Berichtigt in `1fc19e55`. Beleg: Report `2026-12-01-slice-handbuch-mock-review`; Plan §6.

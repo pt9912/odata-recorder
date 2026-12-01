@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** Schätzung *S* 1260 (15 Zeilen der Klasse `andere`, Produktcode 60, kein Fake; die Tabelle ergibt nach der Fix-Runde 1420), Marke 1800, Messung 531 (`make groessenmarke`: ok); Ende ÷ *S* 0,42, Auslastung 0,30. Die Zeilen sind Schleifen über Bytewerte auf demselben Aufbau. Beleg: Plan §4 (Größenmarke) und §7; Report `2026-12-01-slice-handbuch-mock-verifikation`.

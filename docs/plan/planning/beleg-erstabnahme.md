@@ -169,5 +169,5 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 **Nicht Teil der Erstabnahme, aber offen**
 
 - `LH-FA-15`, `LH-FA-16` (Soll) und `LH-FA-17` (Kann) gehören nicht dazu; ihre Wellen laufen teils noch.
-- Das Handbuch hat noch keine Kapitel zum Modus `mock` und zu den Logzeilen, der Durchlauf eines Lesers ohne Vorwissen steht aus (`welle-benutzerhandbuch`), und es beschreibt nicht, welche Vorgänge `audit.jsonl` festhält; keine Bedingung von M7.
+- Das Handbuch hat noch kein Kapitel zu den Logzeilen, der Durchlauf eines Lesers ohne Vorwissen steht aus (`welle-benutzerhandbuch`), und es beschreibt nicht, welche Vorgänge `audit.jsonl` festhält; keine Bedingung von M7.
 - Weitere Fragen ohne Bezug zum Lastenheft stehen in den [Offenen Entscheidungen](offene-entscheidungen.md), Punkte an den Architect in der [Ergebnisnotiz von welle-admin-api](done/welle-admin-api-results.md).

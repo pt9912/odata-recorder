@@ -91,7 +91,8 @@ func pruefeDokument(u Umgebung, bin, wurzel, arbeit string, zeilen []string) ([]
 	bindungen, b5 := pruefeZaeune(&d, wurzel)
 	befunde = append(befunde, b5...)
 	befunde = append(befunde, verwaiste(wurzel, bindungen)...)
-	vl, err := fahre(bin, []string{"version"}, arbeit, u.Zeitgrenze)
+	// Der Lauf von version hat die leere Umgebung, auch wenn Beispiel-Dateien Paare tragen (SPEC-200 Nr. 7 b).
+	vl, err := fahre(bin, nil, []string{"version"}, arbeit, u.Zeitgrenze)
 	if err != nil {
 		return nil, []string{eingabeText(err)}
 	}

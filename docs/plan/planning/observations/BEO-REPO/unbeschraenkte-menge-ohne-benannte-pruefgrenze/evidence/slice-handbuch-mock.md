@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-mock
+**Fund:** F-3 (Review, MEDIUM): die Länge des Namens eines Paars der Umgebung war unbeschränkt, die Tests führten nur kurze Namen, der Plan nannte keine Prüfgrenze; eine Grenze bei 32 Zeichen blieb grün und hätte einen Schlüssel des Produkts abgewiesen. Der Fix nannte Grenzen für Name, Wert und Zahl der Paare, nicht für die Länge der ganzen Kopfzeile (V-7); jetzt in §3 Nr. 17 als akzeptiertes Negativ. Beleg: Reports `2026-12-01-slice-handbuch-mock-review` und `-verifikation`.
