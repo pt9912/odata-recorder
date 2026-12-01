@@ -23,7 +23,7 @@ import (
 )
 
 // Nachrichten mit einer Protokollversion unter 1.1 am gestarteten Dienst (SPEC-121 Nr. 5, SPEC-120 Nr. 5, SPEC-136 Nr. 4 k,
-// LH-QA-04, LH-FA-14). Upstream und Client schreiben rohe Bytes über TCP.
+// LH-QA-04, LH-FA-14). Die Nachricht unter 1.1 schreibt die jeweilige Gegenstelle als rohe Bytes über TCP.
 
 // protoCRLF ist das Zeilenende aus seinen Bytes.
 func protoCRLF() string { return string([]byte{0x0d, 0x0a}) }
@@ -47,14 +47,19 @@ func protoAntwort(version, typ, body string, mitLaenge bool, weitere ...string) 
 	return strings.Join(kopf, protoCRLF()) + protoCRLF() + protoCRLF() + body
 }
 
-// protoWiedergabe beendet die erste Session von rec, prüft mit abgelegt den Bestand, importiert die Session, legt einen
-// Workspace an, fährt rec herunter und liefert den Namen der Session und des Workspace. Der Bestand steht vor dem Import:
-// so nennt ein fehlender oder ein verbotener Eintrag den Grund auch dann, wenn der Import scheitert.
+// protoWiedergabe beendet die erste Session von rec, die wegen der verworfenen Bodies `incomplete` ist, prüft mit abgelegt
+// den Bestand, importiert die Session, legt einen Workspace an, fährt rec herunter und liefert den Namen der Session und des
+// Workspace. Der Bestand steht vor dem Import: so nennt ein fehlender oder ein verbotener Eintrag den Grund auch dann, wenn
+// der Import scheitert.
 func protoWiedergabe(ctx context.Context, t *testing.T, rec *bootstrap.Handle, abgelegt func()) (sitzung, workspace string) {
 	t.Helper()
 	sitzung = ersteSitzung(ctx, t, rec)
-	if _, err := rec.Sessions().Beenden(ctx, sitzung); err != nil {
+	s, err := rec.Sessions().Beenden(ctx, sitzung)
+	if err != nil {
 		t.Fatalf("Beenden: %v", err)
+	}
+	if s.Status != model.SessionIncomplete {
+		t.Errorf("Beenden: Status %s, erwartet incomplete", s.Status)
 	}
 	abgelegt()
 	erg, err := protoImport(ctx, rec, sitzung)
