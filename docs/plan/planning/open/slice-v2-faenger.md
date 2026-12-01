@@ -18,7 +18,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig `slice-v2-faenger`).
 
 **Autor:** pt9912 (Planner; angelegt auf den Auftrag des Users zur Welle). **Datum:** 2026-12-01.
 
@@ -123,7 +123,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Keine Code-Abhängigkeit zu [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md) und `slice-handbuch-telemetrie`: die Pfade überschneiden sich nicht. Kein Kettenslice (Nr. 7 der Übergangsregeln): kein Pfad von `Makefile`, `harness/mk/`, `Dockerfile`, `harness/README.md`, `tools/gegenproben/`.
 - Parallelbetrieb: eigener Worktree; auf der Sperre für schwere Läufe warten oder fahren höchstens zwei Linien zugleich (Nr. 1).
 
-**Größenmarke** (`SPEC-128` Nr. 1): `basis`, `schaetzung` und `marke` setzt der Planner beim Start. Aus der Tabelle in §3 (9 Zeilen, keine nebenläufig, kein Fake, kein Produktcode) ergäben sich *S* = 720 und *M* = 1000. Die Pfade nennen Dateien einzeln.
+**Beim Start geprüft** (Planner, 2026-12-01, `main` `38cbface`, auf den Auftrag des Users zur Welle):
+
+- Erfüllt: die drei Geber liegen in `done/` (geprüft an den Dateien); die in §3 genannten Testfunktionen und `v2N1Kreis` stehen an den Pfaden des Blocks.
+- In `in-progress/` liegen `slice-handbuch-telemetrie` (Kettenslice) und [slice-v2-rundlauf](../in-progress/slice-v2-rundlauf.md), je in eigenem Worktree; dieser Slice ist der dritte Worktree (`/Development/odata-recorder-wt-v2f`, Obergrenze drei). Kein Block eines dieser Pläne nennt einen Pfad dieses Blocks.
+- Offen vor dem ersten Code-Commit: der Architect beantwortet die Rückgabe zu `SPEC-162` Nr. 7 und bestätigt die Tabelle in §3. Er arbeitet im Zweig des Slice (Übergangsregeln Nr. 3). Bis dahin beginnt kein Code.
+
+**Größenmarke** (`SPEC-128` Nr. 1; gesetzt vom Planner beim Start, 2026-12-01): die Tabelle in §3 trägt 9 Zeilen (F01 bis F09), *a* = 0, *b* = 9 (F09 ist das akzeptierte Negativ und zählt als `andere`, `SPEC-128` Nr. 3 e), *f* = 0, *p* = 0: *S* = 720, *M* = 1000; die Schnittfrage stellt sich nicht. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat` von der Basis bis zum letzten Commit des Slice über die Pfade des Blocks, Tests eingeschlossen; die Pfade nennen Dateien einzeln. Ändert der Architect die Zeilen der Tabelle vor dem ersten Code-Commit, rechnet der Planner `schaetzung` und `marke` neu (`SPEC-128` Nr. 5 c).
 
 ```groessenmarke
 pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_entity.go
@@ -133,6 +139,9 @@ pfad: src/adapters/driven/odata/urlparserv2/fl_menge_test.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go
 produktcode: 0
 fakes: 0
+basis: 38cbface
+schaetzung: 720
+marke: 1000
 ```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -194,7 +203,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten** (Stand 2026-12-01; Zähler = Dateien unter `evidence/`): einschlägig `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86×, verkörpert; der Anlass des Slice), `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, verkörpert), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (44×, verkörpert; F01, F09), `BEO-REPO/menge-ohne-ihre-positionen` (31×; Stelle des Elements und des Paares), `BEO-REPO/ziffern-klasse-ohne-schleife` (5×, verkörpert; F07), `BEO-REPO/schaetzformel-ueberschaetzt-den-slice` (38×, verkörpert; Zeilen mit kleinen Schleifen). Kein offener Eintrag erreicht mit diesem Slice 3×.
+**Vorgelagert — offene Beobachtungen sichten** (Stand 2026-12-01, beim Start gesichtet; Zähler = Dateien unter `evidence/`): für die Arbeit an den Fängern zusätzlich einschlägig `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng` (41×; F01, F09), `BEO-REPO/kommentar-nennt-mehr-elemente-als-der-test-prueft` (24×), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×), `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×; die Fänger ändern bestehende Tests, keine bisherige Prüfung fällt weg) und `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (6×; Risiko in §6). Einschlägig außerdem `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (86×, verkörpert; der Anlass des Slice), `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (99×, verkörpert), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (44×, verkörpert; F01, F09), `BEO-REPO/menge-ohne-ihre-positionen` (31×; Stelle des Elements und des Paares), `BEO-REPO/ziffern-klasse-ohne-schleife` (5×, verkörpert; F07), `BEO-REPO/schaetzformel-ueberschaetzt-den-slice` (38×, verkörpert; Zeilen mit kleinen Schleifen). Kein offener Eintrag erreicht mit diesem Slice 3×.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
