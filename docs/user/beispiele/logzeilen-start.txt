@@ -1,0 +1,8 @@
+$ docker run --rm -e MODE=mock odata-recorder:build /out/odata-recorder start
+--- Ablauf
+signal SIGTERM
+--- Standardausgabe
+--- Fehlerausgabe
+time=<ZEIT> level=INFO msg="start: bereit" mode=mock listen=127.0.0.1:8080
+--- Ausgangswert
+0

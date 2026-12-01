@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// Die Fälle H1 bis H11 von `pruefung handbuch` (SPEC-200, Gegenprobe) legen je ein Wegwerfverzeichnis
+// Die Fälle H1 bis H14 von `pruefung handbuch` (SPEC-200, Gegenprobe) legen je ein Wegwerfverzeichnis
 // mit Handbuch, Beispiel-Datei, Makefile, Dockerfile und einem Ersatz-Binary an. Das Ersatz-Binary
 // ist ein Skript, das jeden Start in log/binary.log zählt, auf `version` mit der Version dev und sonst
-// mit seiner Ausgabe antwortet (in H11: den Werten seiner Umgebung).
+// mit seiner Ausgabe antwortet (in H11: den Werten seiner Umgebung; in H12 bis H14: einer Textzeile
+// und dem Warten auf SIGTERM).
 
 const (
 	hbHandbuch = "docs/user/benutzerhandbuch.md"
@@ -132,7 +133,28 @@ func hbUmgebung() Fall {
 	return f
 }
 
-// handbuchFaelle sind die Fälle H1 bis H11 (SPEC-102, Fälle 121 bis 130 und 237).
+// hbAblaufDatei ist die Beispiel-Datei eines Dauerlaufs, den SIGTERM beendet, mit der Textzeile des
+// Starts unter der Maske der Zeit.
+const hbAblaufDatei = "$ docker run --rm odata-recorder:build /out/odata-recorder\n" +
+	"--- Ablauf\nsignal SIGTERM\n--- Standardausgabe\n--- Fehlerausgabe\ntime=<ZEIT> level=INFO msg=ersatz\n--- Ausgangswert\n0\n"
+
+// hbAblaufErsatz ist ein Ersatz-Binary, das ohne Argument die Zeile start auf die Fehlerausgabe
+// schreibt, höchstens 10 s auf SIGTERM wartet und dann mit 0 endet, ohne das Signal mit 9.
+func hbAblaufErsatz(start string) string {
+	return "#!/bin/sh\nd=${0%/*}/..\necho AUFRUF >> \"$d/" + hbLog + "\"\n" +
+		"if [ \"$*\" = version ]; then echo 'odata-recorder dev'; exit 0; fi\n" +
+		"trap 'exit 0' TERM\nprintf '%s\\n' '" + start + "' >&2\n" +
+		"n=0\nwhile [ $n -lt 100 ]; do sleep 0.1; n=$((n+1)); done\nexit 9\n"
+}
+
+// hbAblauf sind die Fälle H12 bis H14: der Lauf mit Signal und die Maske der Zeit.
+func hbAblauf(name string, exit int, start string) Fall {
+	f := hbBauen(name, exit, 2, hbDatei(hbAblaufDatei))
+	f.Neu[hbBinary] = hbAblaufErsatz(start)
+	return f
+}
+
+// handbuchFaelle sind die Fälle H1 bis H14 (SPEC-102, Fälle 121 bis 130 und 237 bis 240).
 func handbuchFaelle() []Fall {
 	return []Fall{
 		hbMit(hbBauen("h1-sauber", 0, 2), "1>pruefung handbuch: ok", "!Planung"),
@@ -149,5 +171,11 @@ func handbuchFaelle() []Fall {
 		hbMit(hbBauen("h10-zitat", 0, 2, hbDatei(hbBeispielDatei("geplant")), hbAntwort("geplant")),
 			"1>pruefung handbuch: ok", "!Planung"),
 		hbMit(hbUmgebung(), "1>pruefung handbuch: ok", "!weicht ab"),
+		hbMit(hbAblauf("h12-signal", 0, "time=2026-12-01T10:11:12.123Z level=INFO msg=ersatz"),
+			"1>pruefung handbuch: ok", "!weicht ab"),
+		hbMit(hbAblauf("h13-stufe-weicht-ab", 1, "time=2026-12-01T10:11:12.123Z level=WARN msg=ersatz"),
+			"aufruf.txt: Fehlerausgabe weicht ab"),
+		hbMit(hbAblauf("h14-zeitform", 1, "time=2026-12-01T10:11:12Z level=INFO msg=ersatz"),
+			"aufruf.txt: Fehlerausgabe weicht ab"),
 	}
 }

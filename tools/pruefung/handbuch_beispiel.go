@@ -20,11 +20,12 @@ import (
 )
 
 // ergebnis ist der Lauf des Binary: beide Ströme getrennt, der Ausgangswert, ob ein Signal den
-// Prozess beendete, und ob die Zeitgrenze ihn beendete (SPEC-200 Nr. 7).
+// Prozess beendete, ob die Zeitgrenze ihn beendete und, bei einem Lauf mit Ablauf, ob die Zeilen
+// des Starts fehlten (SPEC-200 Nr. 7).
 type ergebnis struct {
-	stdout, stderr string
-	code           int
-	signal, zeit   bool
+	stdout, stderr         string
+	code                   int
+	signal, zeit, unbereit bool
 }
 
 // arbeitFehler ist der Fehler, das leere Verzeichnis eines Laufs anzulegen (SPEC-200 Nr. 2 c).
@@ -51,12 +52,32 @@ func eingabeText(err error) string {
 // mit leerer Standardeingabe. Der Fehler ist gesetzt, wenn der Prozess nicht gestartet werden konnte
 // oder das Verzeichnis des Laufs nicht anzulegen war (arbeitFehler; SPEC-200 Nr. 7 a, b).
 func fahre(bin string, env, args []string, arbeit string, grenze time.Duration) (ergebnis, error) {
+	p, err := neuerProzess(bin, env, args, arbeit, grenze)
+	if err != nil {
+		return ergebnis{}, err
+	}
+	defer p.cancel()
+	var out, errb bytes.Buffer
+	p.cmd.Stdout, p.cmd.Stderr = &out, &errb
+	err = p.cmd.Run()
+	return p.werte(err, out.String(), errb.String())
+}
+
+// prozess ist ein noch nicht gestarteter Lauf des Binary mit seiner Zeitgrenze; cancel gehört dem
+// Aufrufer und läuft nach dem Ende.
+type prozess struct {
+	cmd     *exec.Cmd
+	cancel  context.CancelFunc
+	gekillt *atomic.Bool
+}
+
+// neuerProzess richtet den Lauf wie fahre ein; der Aufrufer setzt die Ströme und startet.
+func neuerProzess(bin string, env, args []string, arbeit string, grenze time.Duration) (prozess, error) {
 	dir, err := os.MkdirTemp(arbeit, "lauf-")
 	if err != nil {
-		return ergebnis{}, &arbeitFehler{err}
+		return prozess{}, &arbeitFehler{err}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), grenze)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	// Eine nil-Umgebung wäre die des eigenen Prozesses, darum immer eine Liste.
@@ -65,7 +86,7 @@ func fahre(bin string, env, args []string, arbeit string, grenze time.Duration) 
 	// Die Zeitgrenze gilt dem Binary, nicht dem Warten auf die Ströme (SPEC-200 Nr. 7 c, 7 e): sie
 	// ist überschritten, wenn das Binary beim Ablauf noch lebte und beendet wurde; Cancel läuft
 	// nur dann, und nur dann ist gekillt gesetzt.
-	var gekillt atomic.Bool
+	gekillt := &atomic.Bool{}
 	cmd.Cancel = func() error {
 		err := cmd.Process.Kill()
 		if err == nil {
@@ -73,11 +94,14 @@ func fahre(bin string, env, args []string, arbeit string, grenze time.Duration) 
 		}
 		return err
 	}
-	var out, errb bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errb
-	err = cmd.Run()
-	r := ergebnis{stdout: out.String(), stderr: errb.String()}
-	if gekillt.Load() {
+	return prozess{cmd: cmd, cancel: cancel, gekillt: gekillt}, nil
+}
+
+// werte ordnet das Ende des Laufs ein: err ist der Fehler von Run oder Wait, stdout und stderr die
+// erfassten Ströme.
+func (p prozess) werte(err error, stdout, stderr string) (ergebnis, error) {
+	r := ergebnis{stdout: stdout, stderr: stderr}
+	if p.gekillt.Load() {
 		r.zeit = true
 		return r, nil
 	}
@@ -102,9 +126,11 @@ func regexpName() *regexp.Regexp {
 	return regexp.MustCompile(`^` + beispielName + `$`)
 }
 
-// beispiel ist der Inhalt einer Beispiel-Datei (SPEC-200 Nr. 6).
+// beispiel ist der Inhalt einer Beispiel-Datei (SPEC-200 Nr. 6); signal ist 0 ohne Abschnitt
+// `--- Ablauf`, sonst das Signal, das den Lauf beendet (Nr. 6 e).
 type beispiel struct {
 	env, args      []string
+	signal         syscall.Signal
 	stdout, stderr string
 	code           int
 }
@@ -140,11 +166,18 @@ func leseBeispiel(b []byte) (beispiel, string) {
 	if bsp.env, bsp.args, grund = kopfzeile(zeilen[0]); grund != "" {
 		return beispiel{}, grund
 	}
-	abschnitte, grund := schneide(zeilen[1:])
+	var rest []string
+	if bsp.signal, rest, grund = leseAblauf(zeilen[1:]); grund != "" {
+		return beispiel{}, grund
+	}
+	abschnitte, grund := schneide(rest)
 	if grund != "" {
 		return beispiel{}, grund
 	}
 	bsp.stdout, bsp.stderr = text(abschnitte[0]), text(abschnitte[1])
+	if bsp.signal != 0 && zeitZeilen(bsp.stderr) == 0 {
+		return beispiel{}, "Ablauf: Fehlerausgabe beginnt nicht mit " + zeitFeld
+	}
 	if bsp.code, grund = ausgangswert(abschnitte[2]); grund != "" {
 		return beispiel{}, grund
 	}
@@ -314,7 +347,7 @@ func pruefeBeispiele(u Umgebung, bin, wurzel, arbeit string, bindungen []string)
 			bf = append(bf, befund{nr: nrBeispiel, name: name, text: fmt.Sprintf("%s: Beispiel-Datei ungültig: %s", name, grund)})
 			continue
 		}
-		l, err := fahre(bin, bsp.env, bsp.args, arbeit, u.Zeitgrenze)
+		l, err := laufe(u, bin, bsp, arbeit)
 		if err != nil {
 			return nil, []string{eingabeText(err)}
 		}
@@ -323,20 +356,40 @@ func pruefeBeispiele(u Umgebung, bin, wurzel, arbeit string, bindungen []string)
 	return bf, nil
 }
 
-// vergleiche hält beide Ströme und den Ausgangswert je für sich gegen die Datei (SPEC-200 Nr. 7 c, d).
+// laufe fährt das Beispiel einmal; die Dateien laufen nacheinander (SPEC-200 Nr. 7 a, f).
+func laufe(u Umgebung, bin string, bsp beispiel, arbeit string) (ergebnis, error) {
+	if bsp.signal != 0 {
+		return fahreAblauf(u, bin, bsp, arbeit)
+	}
+	return fahre(bin, bsp.env, bsp.args, arbeit, u.Zeitgrenze)
+}
+
+// vergleiche hält beide Ströme und den Ausgangswert je für sich gegen die Datei (SPEC-200 Nr. 7 c, d, f);
+// bei einem Lauf mit Ablauf gilt für die Fehlerausgabe die Maske (Nr. 7 h).
 func vergleiche(name string, bsp beispiel, l ergebnis) []befund {
+	befundVon := func(text string) befund { return befund{nr: nrLauf, name: name, text: name + ": " + text} }
 	if l.zeit {
-		return []befund{{nr: nrLauf, name: name, text: name + ": Zeitgrenze überschritten"}}
+		return []befund{befundVon("Zeitgrenze überschritten")}
+	}
+	if l.unbereit {
+		return []befund{befundVon(fmt.Sprintf("Ablauf gescheitert: Bereitschaft (Fehlerausgabe %s)", kuerze(strconv.Quote(l.stderr))))}
 	}
 	var bf []befund
 	abw := func(was, soll, ist string) {
-		bf = append(bf, befund{nr: nrLauf, name: name, text: fmt.Sprintf("%s: %s weicht ab (erwartet %s, erhalten %s)", name, was, kuerze(soll), kuerze(ist))})
+		bf = append(bf, befundVon(fmt.Sprintf("%s weicht ab (erwartet %s, erhalten %s)", was, kuerze(soll), kuerze(ist))))
 	}
 	if l.stdout != bsp.stdout {
 		abw("Standardausgabe", strconv.Quote(bsp.stdout), strconv.Quote(l.stdout))
 	}
-	if l.stderr != bsp.stderr {
-		abw("Fehlerausgabe", strconv.Quote(bsp.stderr), strconv.Quote(l.stderr))
+	ist := l.stderr
+	if bsp.signal != 0 {
+		ist = maskiere(ist)
+	}
+	switch {
+	case bsp.signal != 0 && traegtPlatzhalter(l.stderr):
+		bf = append(bf, befundVon("Fehlerausgabe trägt einen Platzhalter"))
+	case ist != bsp.stderr:
+		abw("Fehlerausgabe", strconv.Quote(bsp.stderr), strconv.Quote(ist))
 	}
 	if l.signal {
 		abw("Ausgangswert", strconv.Itoa(bsp.code), "Signal")

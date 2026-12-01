@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-telemetrie
+**Fund:** Die Fix-Runde zu F-2 deckte an der neuen Aufrufstelle Argumente, Umgebung, Verzeichnis, Standardeingabe und offene Ströme; die Zeitgrenze derselben Stelle blieb ohne Fänger (V-1, MEDIUM). Dazu fehlten dem Generator der Maske die Dezimalziffern außerhalb von ASCII (V-3) und den Teilen der Bereitschaft die Änderung am `=` (V-4), je LOW. In `b27a6e54` als Mengen nachgeliefert, ohne zweite Prüfrunde. Beleg: Report `2026-12-01-slice-handbuch-telemetrie-verifikation`.

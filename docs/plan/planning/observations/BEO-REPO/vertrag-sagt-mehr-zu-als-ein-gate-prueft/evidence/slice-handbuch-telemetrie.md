@@ -1,0 +1,2 @@
+**Vorgang:** slice-handbuch-telemetrie
+**Fund:** F-2 und F-3 (Review, MEDIUM) und V-1 (Verifikation, MEDIUM): An der zweiten Aufrufstelle des Binary (Lauf mit Signal) hatten Argumente, Umgebung und Zeitgrenze der Zusage aus `SPEC-200` keinen Fänger, und die Beschränkung der Maske auf die Ausgabe des Binary fing nichts (falsches Grün möglich). Das Verhalten war richtig. Fänger nachgeliefert. Beleg: Reports `2026-12-01-slice-handbuch-telemetrie-review` und `-verifikation`; Plan §3.
