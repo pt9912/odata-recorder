@@ -947,6 +947,36 @@ func TestV2FormatJSON(t *testing.T) {
 	}
 }
 
+// TestV2AdresseOhnePraefix: `__metadata.uri` einer Entity mit Schlüssel vom Typ Guid oder DateTime trägt ihn ohne Präfix, den
+// Zeitpunkt mit `Z`; eine Anfrage auf diese Adresse ist 400 ODR-E6005.
+func TestV2AdresseOhnePraefix(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	faelle := []struct{ typ, url, uri string }{
+		{"Guid", "/odata/KGuid(guid'0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d')", "/odata/KGuid(0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d)"},
+		{"DateTime", "/odata/KDateTime(datetime'2020-01-02T03:04:05')", "/odata/KDateTime(2020-01-02T03%3A04%3A05Z)"},
+	}
+	for _, f := range faelle {
+		r := frage("GET", f.url)
+		if r.status != 200 {
+			t.Errorf("%s %s: %d %s", f.typ, f.url, r.status, r.body)
+			continue
+		}
+		var meta struct {
+			URI string `json:"uri"`
+		}
+		if err := json.Unmarshal(v2ProduktAus(t, r.body, -1)["__metadata"], &meta); err != nil {
+			t.Fatalf("%s: __metadata: %v", f.typ, err)
+		}
+		if meta.URI != v2Basis+f.uri {
+			t.Errorf("%s: uri %q, erwartet %q", f.typ, meta.URI, v2Basis+f.uri)
+		}
+		pfad := strings.TrimPrefix(meta.URI, v2Basis)
+		v2Fehlerobjekt(t, f.typ+" GET "+pfad, frage("GET", pfad), 400, "ODR-E6005")
+	}
+	v2Zaehle(t, "Schlüsseltypen", len(faelle), 2)
+}
+
 // TestV2WeitereFolgen: die Antworten auf weitere Anfragen, die das Handbuch zu V2 nennt.
 func TestV2WeitereFolgen(t *testing.T) {
 	w := v2Aufbau(t)
