@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-QA-03`, `LH-FA-07`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
-**Berührte Spec-Stellen:** `LH-FA-16.a` (atomare Changesets, Executor- und Serializer-Contract-Test für `$batch`) · `LH-FA-07.a` (Zustand bleibt bei Fehler unverändert) · `LH-FA-09.a` (Isolation je Workspace) · `SPEC-108` Nr. 1 (`WithWorkspaceTransaction`) · `SPEC-049` (Lastenheft §5: `$batch` nicht im ersten Abnahmeumfang) · `SPEC-022` (`ODR-E6001`) · `SPEC-006` · `ARC-002`, `ARC-003`, `ARC-005` · `architecture.md` §7 (Erweiterungspunkte).
+**Berührte Spec-Stellen:** `LH-FA-16.a` (atomare Changesets, Executor- und Serializer-Contract-Test für `$batch`) · `LH-FA-07.a` (Zustand bleibt bei Fehler unverändert) · `LH-FA-09.a` (Isolation je Workspace) · `SPEC-108` Nr. 1 (`WithWorkspaceTransaction`) · `SPEC-049` (Lastenheft §5: `$batch` nicht im ersten Abnahmeumfang) · `SPEC-022` (`ODR-E6001`) · `SPEC-006` · `SPEC-200` Nr. 1 und 6 d, `SPEC-044` Absatz *Handbuch* (Form des Handbuchs) · `ARC-002`, `ARC-003`, `ARC-005` · `architecture.md` §7 (Erweiterungspunkte).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -75,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Handbuch-Kapitel im selben Slice nachgezogen (Ist-Zustand, belegt durch ein Beispiel als Datei gegen das gebaute Binary); das Kataloge-Gate ist grün.
+- [ ] Handbuch-Kapitel im selben Slice nachgezogen (Ist-Zustand). Es steht als Prosa und Tabelle unter der Ausnahme von `SPEC-200` Nr. 1, soweit die Beispiel-Datei das Verhalten nicht ausdrückt (Nr. 6 d); was sie ausdrückt, steht als gebundenes Beispiel. Die Anforderung an das Handbuch schreibt der Architect vor dem Code in die Spezifikation und benennt dort die Sätze als ungeprüft. Die Tabelle *unterstützt · nicht unterstützt* des Kapitels `Modus mock` nennt `$batch` nach dem Stand dieses Slice (`SPEC-044` Absatz *Handbuch*; Sendung von [slice-handbuch-mock](../in-progress/slice-handbuch-mock.md)). `make handbuch-check` und das Kataloge-Gate sind grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -134,7 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `welle-mock` liegt in `done/` (Trigger der Welle), `slice-batch-parser` und `slice-batch-validator` liegen in `done/`. Die Spezifikation trägt den Vertrag samt Randformen, bevor der erste Code-Commit entsteht (`AGENTS.md` §3.12).
 
 - **Code-Abhängigkeit, mit Grund:** `slice-batch-parser` (die gelesene Struktur ist die Eingabe), `slice-batch-validator` (`PruefeBatch` vor der ersten Ausführung, `Verweis`), `slice-mock-schreiben` (Schreibpfad und `WithWorkspaceTransaction`, deren Schritte der Changeset in einer Transaktion zusammenfasst), `slice-mock-lesen` (Lese-Requests im Batch), `slice-odata-url-pfad` und `slice-odata-json-eingabe` (Ziele und Bodies der Einzelrequests), `slice-odata-json-schreiben` (Bodies der Einzelergebnisse), `slice-http-adapter` (Route und Strom der Antwort). Keiner davon außer den Teilen aus `done/` (Transaktion im SQLite-Adapter, Modell) liegt heute vor: der Slice ist **nicht** vor `welle-mock` startbar.
-- **Binary und Handbuch:** die Route erreicht das Binary im Modus `mock` mit `slice-bootstrap-m3`; Beispiel und Kataloge-Gate wie in `slice-etag-versionen`.
+- **Binary und Handbuch:** die Route erreicht das Binary im Modus `mock` mit `slice-bootstrap-m3`; Kataloge-Gate wie in `slice-etag-versionen`. Dazu liegt [slice-handbuch-mock](../in-progress/slice-handbuch-mock.md) in `done/` (Kapitel `Modus mock` mit der Tabelle des Teilumfangs, DoD).
 - **Was der Slice nicht braucht:** `slice-expand-parser` und `slice-expand-ausfuehrung` (ein Lese-Request mit `$expand` im Batch läuft über den Lesepfad und ist ein Fall des Rasters, keine Abhängigkeit), `welle-etag` (Berührung ohne Kante, siehe §1), `welle-hybrid`, `welle-odata-v2`, `welle-betrieb`, `welle-admin-api`.
 - **Größenmarke:** noch nicht gesetzt. Der Planner setzt sie vor dem ersten Code-Commit mit `make groessenmarke` nach `SPEC-128`; die Faktoren stehen allein dort, die Produktcode-Erwartung des Architect (Zeile `produktcode` im Block) ist ein fester Anteil; der Slice liest keine fremden Bytes und schreibt das Antwortformat.
 
@@ -164,6 +164,7 @@ dasteht.
 - Ein Abbruch des Kontexts mitten im Changeset darf keinen Teilzustand hinterlassen — **Ausgang:** offen; Fänger an jeder Position (Schleife), der Kontext des Aufrufs erreicht jeden Aufruf der Kette (`AGENTS.md` §3.15).
 - Fakes der Ports halten jedes Argument fest und zählen jede Operation, auch die, die der Dienst nie rufen darf (`BEO-REPO/hilfe-ersetzt-argument-verdeckt-eigenschaften`, 2×) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): Das Raster entsteht vor dem ersten Code-Commit; jede Zelle nennt ihren Ort in der Spezifikation oder „gilt nicht“ mit Grund, und eine Zelle ohne Ort geht an den Architect — **Ausgang:** offen.
+- Form des Belegs im Handbuch (Sendung von [slice-handbuch-mock](../in-progress/slice-handbuch-mock.md) §6): ein gebundenes Beispiel zum Verhalten des Mock drückt die Beispiel-Datei nicht aus (`SPEC-200` Nr. 6 d) — **Ausgang:** entschieden (Planner, 2026-12-01, nach der Empfehlung des Architect): Prosa und Tabelle unter der Ausnahme (DoD); Gate und Vertrag bleiben. Folge: ein falscher Satz dazu bleibt grün, ihn lesen Review und Probelauf.
 
 **Raster *Operation × Argumentart*** (Zellen füllt der Architect; Stand: alle `(Vertrag, offen)`):
 
