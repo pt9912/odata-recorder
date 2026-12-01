@@ -48,7 +48,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Soll, Frist je Fall, *Begrenzung*, Fälle und Erwartungen — [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) lässt sie stehen; eine Änderung wäre eine neue ADR.
 - Die Fälle beschleunigen oder die Stufe aufteilen — in [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) als Option D verworfen.
-- Die Tags der übrigen Gate-Stufen und ein Präfix je Arbeitsbaum — die Entscheidung nennt allein die Stufe `gegenproben`; die Tags gehören [slice-worktree-parallel](slice-worktree-parallel.md).
+- Die Tags der übrigen Gate-Stufen und ein Präfix je Arbeitsbaum — die Entscheidung nennt allein die Stufe `gegenproben`; die Tags gehören [slice-worktree-parallel](../open/slice-worktree-parallel.md).
 - Die Eingaben der Prüfsumme (`tools/harness/gegenproben-eingabe.sh`) und der versionierte Stempel — ein anderer Vorgang; der Zweig committet keinen Stempel ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 2).
 - Die Messungen ohne Export und die Zählung des Re-Evaluierungs-Triggers — sie gehören dem Integrationsschritt ([Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 5).
 - Das alte lokale Image `odata-recorder:gegenproben` löschen — Bestand je Host, in [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) als Folge genannt.
@@ -83,7 +83,7 @@ Ohne Zählung:
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update im Integrationsschritt (Planner, im selben Zug wie der Merge): `:gegenproben` verlässt die Tag-Liste der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); [slice-worktree-parallel](slice-worktree-parallel.md) §1 und §3 nennen den Tag und die Stufe `gegenproben` als Träger eines Tags nicht mehr; Roadmap und Register nachgezogen.
+- [ ] Doku-Update im Integrationsschritt (Planner, im selben Zug wie der Merge): `:gegenproben` verlässt die Tag-Liste der [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln); [slice-worktree-parallel](../open/slice-worktree-parallel.md) §1 und §3 nennen den Tag und die Stufe `gegenproben` als Träger eines Tags nicht mehr; Roadmap und Register nachgezogen.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -100,9 +100,9 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `harness/vertraege/SPEC-102-gegenproben.md` | update, **vor** der Änderung am Ziel in eigenem Commit | Einzelregel und Nachzug (DoD, Punkt 3; `AGENTS.md` §3.12); der Wortlaut folgt der *Entscheidung* von [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) und entscheidet nichts darüber hinaus |
 | `harness/mk/gegenproben.mk` | update | der Aufruf von `docker build` (DoD, Punkt 1) |
-| `docs/plan/planning/README.md`, [slice-worktree-parallel](slice-worktree-parallel.md), Roadmap, Register | update, Integrationsschritt | Tag-Liste und Plan-Sätze (DoD, ohne Zählung) |
+| `docs/plan/planning/README.md`, [slice-worktree-parallel](../open/slice-worktree-parallel.md), Roadmap, Register | update, Integrationsschritt | Tag-Liste und Plan-Sätze (DoD, ohne Zählung) |
 
-Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30, am 2026-12-01 wiederholt): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags. Die Sätze von `SPEC-102` zum „Image der Stufe `gegenproben`“ als Basis-Image der Fälle bleiben wahr und sind kein Gegenstand; die datierten Messwerte mit Export bleiben, wie sie sind.
+Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30, am 2026-12-01 wiederholt): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](../open/slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags. Die Sätze von `SPEC-102` zum „Image der Stufe `gegenproben`“ als Basis-Image der Fälle bleiben wahr und sind kein Gegenstand; die datierten Messwerte mit Export bleiben, wie sie sind.
 
 **Vor dem Code braucht es keinen eigenen Lauf des Architect** (Setzung des Planners, 2026-12-01): die Entscheidung steht in [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), samt der Probe zum Verhalten bei rotem Schritt, Aufruf und Einzelregel sind oben benannt, jede Zelle des Rasters in §6 hat ihren Ort. Der Implementer schreibt `SPEC-102` als ersten eigenen Commit und hält an, wenn er dafür etwas entscheiden müsste, das weder die ADR noch dieser Plan trägt (`AGENTS.md` §3.12); dann geht die Frage an den Architect. Der Reviewer hält den Wortlaut gegen die *Entscheidung* und die *Konsequenzen* der ADR.
 
