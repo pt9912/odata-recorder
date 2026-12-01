@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-061` (Vorgabe von `MATCH_VARY_HEADERS`) · `LH-FA-05.a` (Vorgabe, Spezifikation) · `SPEC-116` Nr. 5 (Vary-Header im Match-Key, Header zum Überschreiben der Methode), Nr. 8 · `SPEC-110` Nr. 1, 6 (eigene Liste, `none`) · `SPEC-120` Nr. 3, `SPEC-121` Nr. 4 (Header zum Upstream) · `SPEC-117`, `SPEC-118`, `LH-FA-14.a` (Redaction und Abspielen) · `SPEC-284` Nr. 8 c (nur gelesen).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-schreib-replay).
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -60,7 +60,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Upstream erhält `x-http-method` und seine Schreibweisen unverändert; am Binary belegt (Test), auch bei einem `POST` an eine Entity mit leerem Body.
 - [ ] Ein Test am Binary zeichnet Insert, getunneltes `MERGE`, `PUT`, `DELETE` und Upsert auf und spielt sie ohne Upstream ab, jede mit ihrer Antwort; nach dem Vertrag zu S9 (`SPEC-116` Nr. 5) unterscheidet das Abspielen zwei Anfragen, die sich nur in diesem Header unterscheiden (getunneltes `MERGE` und getunneltes `PUT`, beide `POST` mit gleicher Adresse und gleichem Body) (`LH-FA-04`, `LH-QA-02`); was mit vorhandenen Aufzeichnungen und eigenen Listen gilt, hat einen Test.
-- [ ] Handbuch zum Aufzeichnen und Abspielen von Schreibzugriffen: welche Bodies geschwärzt werden, dass eine Antwort mit geschwärztem Body nur mit `REPLAY_REDACTED_BODIES` abgespielt wird, dass `$batch` nicht abspielbar ist, wie die Vary-Liste den Header nennt; ein Test belegt die Schwärzung eines Kennworts in Insert und Upsert.
+- [ ] Handbuch zum Aufzeichnen und Abspielen von Schreibzugriffen: welche Bodies geschwärzt werden, dass eine Antwort mit geschwärztem Body nur mit `REPLAY_REDACTED_BODIES` abgespielt wird, dass `$batch` nicht abspielbar ist, wie die Vary-Liste den Header nennt, und die Folge aus `SPEC-116` Nr. 5 (eine ältere Aufzeichnung einer getunnelten Anfrage findet unter der neuen Vorgabe nicht; eine eigene Liste ohne die drei Namen unterscheidet getunnelte Anfragen nicht); ein Test belegt die Schwärzung eines Kennworts in Insert und Upsert.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -87,6 +87,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu nach `MATCH_VARY_HEADERS` und `If-Match, Prefer`): `src/bootstrap/konfig_werte.go`, `konfig_test.go`, `admin_inspektion_test.go` (nennen die Vorgabe), die Konfigurationstabelle des Handbuchs. Gesucht vom Architect am 2026-12-01 auf `main` `e48f8583` nach `If-Match", "Prefer` und `If-Match, Prefer`: dieselben Stellen; `src/bootstrap/abnahme/if_match_ende_zu_ende_test.go` und `tests/integration/m4_test.go` nennen `If-Match` als Header einer Anfrage, nicht die Vorgabe.
 
+**Neu gesucht beim Start** (Planner, 2026-12-01, `main` `cd943c8d`, unter `src/`, `tests/`, `tools/`, `harness/vertraege/` und `docs/user/` nach `MATCH_VARY_HEADERS`, `If-Match, Prefer`, `"Accept", "OData-Version", "Content-Type"` und den drei Namen ohne Rücksicht auf die Schreibweise; gelesen, nicht ausgeführt). Die Vorgabe als Wert nennen allein `src/bootstrap/konfig_werte.go` (Zeile 227), `admin_inspektion_test.go` (Zeile 25, Diagnose ohne Angabe) und die Konfigurationstabelle des Handbuchs (Zeile 110); `konfig_test.go` prüft eigene Listen und `none`, nicht die Vorgabe, die Zeile R1 kommt dort neu hinzu. Den Schlüssel ohne die Vorgabe nennen: `src/bootstrap/wurzel_admin.go` (gibt die Liste aus, Fänger über `admin_inspektion_test.go`), `src/bootstrap/m4_konfig_test.go` und `m4_konfig_klassen_test.go` (eigene Listen), `src/hexagon/services/inspection/`, `src/hexagon/model/schluessel.go` (Kodierung, unverändert), `tools/katalog/schl_test.go` und `tools/pruefung/handbuch_umgebung_test.go` (Name des Schlüssels); das Handbuch nennt ihn in den Zeilen 195, 208, 287, 320 und 849 ohne Wert, die Sätze bleiben wahr. Die drei Namen tragen unter `src/` und `tests/` nur `src/hexagon/services/hybrid/upstream.go` mit seinen Tests (Fallback zum Upstream, `SPEC-284` Nr. 8 c, unverändert; die Tests bilden keinen Key aus der Vorgabe) und `src/adapters/driving/admin/sessions_beenden_test.go` (Header an einer Anfrage an den Admin-Listener, kein Match-Key); kein Test unter `tests/` sendet einen der drei, R3 hält deshalb jeden bestehenden Key. Kein weiterer Leser.
+
 **Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-01). Die Menge der Header ist die von `SPEC-116` Nr. 5: `X-HTTP-Method`, `X-HTTP-Method-Override`, `X-Method-Override`; jeder Fänger läuft als Schleife über alle drei.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
@@ -107,9 +109,17 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): S9 (§6) ist beantwortet und der Vertrag liegt auf `main`. Der Trigger der Welle ist nicht nötig (Ausnahme je Slice, §2 der Welle).
+**Start** (`next` → `in-progress`): S9 (§6) ist beantwortet und der Vertrag liegt auf `main`. Der Trigger der Welle ist nicht nötig (Ausnahme je Slice, §2 der Welle). **Eingetreten:** Vertrag, Raster und Tabelle auf `main` seit `79147b82`. Worktree `/Development/odata-recorder-wt-v2rep`, Zweig `slice-v2-schreib-replay` von `main`.
 
-**Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+**Startausnahme bestätigt** (Planner, 2026-12-01): Der Trigger der Welle ist nicht eingetreten ([welle-odata-v2](../welle-odata-v2.md) liegt nicht in `done/`). Die Ausnahme aus §2 der Welle trägt, geprüft an §3: keine Datei des V2-Adapters (`urlparserv2`, `jsoncodecv2`, `csdlv2`), des Mock-Dienstes oder der Fehlerantwort; Produktcode allein die Vorgabe in `src/bootstrap/konfig_werte.go`. Aufzeichnen und Abspielen verzweigen nicht nach der Version (`SPEC-170` Nr. 6), der Bestand der Vorgänger-Welle fehlt dem Slice nicht.
+
+**Gemeinsame Dateien mit den laufenden Zweigen** (beim Start geprüft, 2026-12-01; der Zweig nur gelesen):
+
+- [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) (Zweig `slice-v2-fehlerobjekt`, Stand `e631ede9`, noch ohne Code; Dateien nach §3 und Block seines Plans): kein Pfad des Blocks gemeinsam (dort unter `src/bootstrap/` `fehlerform.go`, `fehlerform_test.go`, `lebenszyklus.go`, unter `tests/integration/` `v2_rundlauf_test.go`, `v2_mehrere_test.go`). Gemeinsam sind `docs/user/benutzerhandbuch.md` (dort der Satz zur Fehlerantwort im Kapitel zu V2, hier die Konfigurationstabelle und das Kapitel zum Aufzeichnen und Abspielen) und `spec/spezifikation.md` (dort `SPEC-006`, `SPEC-136` Nr. 8, `SPEC-170` Nr. 2, `SPEC-172`, hier die *Stand*-Sätze in `SPEC-116` Nr. 5, `SPEC-061` und bei `LH-FA-05.a`), je an verschiedenen Stellen; dazu die Pakete `bootstrap_test` und `tests/integration`, in denen beide neue Hilfen anlegen können. Neue Hilfen dieses Slice in den zwei Paketen tragen ein eigenes Präfix (`schreib…`, `vary…`), damit der Merge nicht an gleichen Namen bricht. Kein Grund, die Zweige nacheinander zu führen.
+- [slice-race-laufzeit-modell](slice-race-laufzeit-modell.md) (Zweig `slice-race-laufzeit-modell`, Stand `b9cd586b`, `git diff main...slice-race-laufzeit-modell`): keine Datei mit dem Block oder mit §3 gemeinsam (dort unter `src/bootstrap/` allein `hilfspaket_import_test.go`; ein neuer Test hier, der ein Hilfspaket importiert, ist dort nicht als Pflicht-Treffer geführt und bricht ihn nicht).
+- Kein weiterer Slice liegt in `in-progress/`; die übrigen, die `src/bootstrap/` oder `tests/integration/` ändern, liegen in `open/`.
+
+**Marke:** gesetzt beim Start (unten).
 
 **Größenmarke** (Teil des Architect):
 
@@ -121,7 +131,12 @@ pfad: src/bootstrap/vary_methode_test.go
 pfad: tests/integration/schreib_replay_test.go
 produktcode: 5
 fakes: 1
+basis: cd943c8d
+schaetzung: 1005
+marke: 1400
 ```
+
+Marke beim Start gesetzt (Planner, 2026-12-01, `AGENTS.md` §3.14, `SPEC-128` Nr. 1): 10 Zeilen `andere` (R1 bis R9, N1), keine `nebenläufig`, `produktcode` 5, `fakes` 1 ergeben *S* = 1005 und *M* = 1400; keine Schnittfrage. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat cd943c8d..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Die Basis ist der Stand von `main` vor dem Start-Commit; der Start-Commit ändert nur `docs/plan/`, die Pfade des Blocks sind an der Basis und am Abzweig des Zweiges gleich. Nimmt der Zweig `main` mit [slice-v2-fehlerobjekt](slice-v2-fehlerobjekt.md) auf, zählt die Messung keine Zeile von dort (kein gemeinsamer Pfad).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -145,12 +160,13 @@ dasteht.
 
 - **S9, Match-Key:** `x-http-method` steht nicht in der Vorgabe von `MATCH_VARY_HEADERS`; zwei getunnelte Anfragen mit gleicher Adresse und gleichem Body haben denselben Key, und das Abspielen kann die falsche Antwort geben (an `SPEC-116` Nr. 5 gelesen, nicht gemessen). **Vorschlag** des Planners: den Header (und seine Schreibweisen `X-HTTP-Method-Override`, `X-Method-Override`) in die Vorgabe aufnehmen; nur Anfragen, die ihn tragen, ändern ihren Key, ältere Aufzeichnungen solcher Anfragen finden dann nicht mehr; wer eine eigene Liste setzt, nennt ihn selbst. Heute geht dasselbe ohne Code, indem die Liste die fünf Vorgaben und `X-HTTP-Method` nennt — **Ausgang:** entschieden (Architect, 2026-12-01; der User wird mit dem Bericht informiert): die drei Header gehen in die Vorgabe, mit Entscheidung und Folge in `SPEC-116` Nr. 5, Vorgabe in `SPEC-061` und `LH-FA-05.a`, *Stand:* nicht geliefert. Keine neue Version des Aufzeichnungsformats und keine ADR: die Kodierung des Keys (`SPEC-116` Nr. 1 bis 6) bleibt, geändert ist die Vorgabe einer Regel, die der Betreiber schon setzen konnte; die Rückführung nach `open/` (§4) tritt deshalb nicht ein. Vorhandene Aufzeichnungen werden nicht umgerechnet (R8), die Rückführung nach `next/` tritt nicht ein.
 - **S10, soweit dieser Slice ihn braucht:** nicht. Aufzeichnen und Abspielen verzweigen nicht nach der Version (`SPEC-170` Nr. 6), und `If-Match` steht schon in der Vorgabe; Methode und Status je Version und `If-Match` am Mock der Version `2.0` gehören [slice-v2-mutationen](../open/slice-v2-mutationen.md) — **Ausgang:** entfallen für diesen Slice.
-- **Startausnahme der Welle** (`welle-odata-v2-schreiben` §2): sie trägt; der Slice ändert weder den V2-Adapter noch den Mock noch eine Fehlerantwort. Gemeinsam mit [slice-v2-funktionsimport](../done/slice-v2-funktionsimport.md) wäre `tests/integration/v2_referenzdienst_test.go`; §3 meidet ihn mit einem eigenen Upstream-Fake. Das Handbuch ändern auch [slice-v2-fehlerobjekt](../in-progress/slice-v2-fehlerobjekt.md) und der Funktionsimport (Kapitel zu V2, hier Kapitel zum Aufzeichnen und Tabelle der Konfiguration) — **Ausgang:** offen; Planner beim Start (Kollision prüfen).
+- **Startausnahme der Welle** (`welle-odata-v2-schreiben` §2): sie trägt; der Slice ändert weder den V2-Adapter noch den Mock noch eine Fehlerantwort. Gemeinsam mit [slice-v2-funktionsimport](../done/slice-v2-funktionsimport.md) wäre `tests/integration/v2_referenzdienst_test.go`; §3 meidet ihn mit einem eigenen Upstream-Fake. Das Handbuch ändern auch [slice-v2-fehlerobjekt](../in-progress/slice-v2-fehlerobjekt.md) und der Funktionsimport (Kapitel zu V2, hier Kapitel zum Aufzeichnen und Tabelle der Konfiguration) — **Ausgang:** entschieden (Planner beim Start, 2026-12-01, §4 *Startausnahme bestätigt* und *Gemeinsame Dateien*): die Ausnahme trägt; der Funktionsimport ist in `main` gemergt, mit dem Fehlerobjekt teilt der Slice keinen Pfad des Blocks, Handbuch und Spezifikation ändern beide an verschiedenen Stellen.
+- **Parallel zum Fehlerobjekt** (§4, *Gemeinsame Dateien*): Handbuch, Spezifikation und die Pakete `bootstrap_test` und `tests/integration` treffen sich erst beim Merge; die Summe beider Zweige belegt erst `make gates` nach dem zweiten Merge (`make handbuch-check`, `make katalog-check` über das gemeinsame Handbuch) — **Ausgang:** offen; Adresse: Planner (Integration).
 - Dass `record` den Header weiterreicht, ist am Code gelesen (`src/hexagon/services/record`, `src/adapters/driven/httpupstream` filtern ihn nicht), nicht am Binary gemessen — **Ausgang:** offen; Fänger R6.
 - Eine Antwort auf Insert nennt beim fremden Dienst das Kennwort wieder (Beispiel im Handbuch von SAP); sie wird geschwärzt und ist ohne `REPLAY_REDACTED_BODIES` nicht abspielbar; zwei Anfragen, die sich nur im Kennwort unterscheiden, haben denselben Key (`SPEC-116` Nr. 8) — **Ausgang:** offen.
 - Der Connector sendet Atom/XML oder `$batch`: der Body wird nicht gespeichert, der Austausch ist nicht abspielbar (S1, S7) — **Ausgang:** offen.
 - `X-CSRF-Token` wird in der Vorgabe geschwärzt; beim Abspielen erhält der Client den Marker als Token. Ob ein Connector das annimmt, ist nicht gemessen (S8) — **Ausgang:** offen.
-- Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
+- Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`, 8× beim Start, Schwelle erreicht, Ausgang beim Lese-Schritt der nächsten Welle-Closure): hier die Folge aus `SPEC-116` Nr. 5 für vorhandene Aufzeichnungen getunnelter Anfragen (`ODR-E5001` unter der neuen Vorgabe, R8) und für eigene Listen ohne die drei Namen; der Handbuch-Punkt der DoD nennt beides — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: aufzeichnen, abspielen, konfigurieren; Argumentarten: Header fehlend, leer, doppelt, andere Schreibweise des Namens und des Werts (`merge`), unbekannter Wert, Header an einem `GET`; eigene Liste, `none` — **Ausgang:** entschieden (Raster unten, Architect, 2026-12-01).
 
 **Raster** (`AGENTS.md` §3.16; Architect, 2026-12-01). Spalten je Header der Menge; Abbruch gilt in keiner Zeile außer der Weiterleitung: der Key ist eine reine Funktion ohne `ctx` (`SPEC-116`).
@@ -202,7 +218,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×), `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×), `BEO-REPO/auswahl-statt-menge-der-konfiguration` (1×) für die Vorgabe der Liste. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Start gesichtet (2026-12-01, `main` `cd943c8d`; Zähler: die Dateien unter `evidence/`). Offen und einschlägig: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (8×, Schwelle erreicht, Ausgang bei der nächsten Welle-Closure) als Risiko in §6 und im Handbuch-Punkt der DoD; `BEO-REPO/handbuch-satz-breiter-als-das-verhalten` (2×) für das neue Kapitel (die Folge gilt für getunnelte Anfragen, nicht für jede Aufzeichnung); `BEO-REPO/auswahl-statt-menge-der-konfiguration` (1×) für die Vorgabe der Liste (R1 bis R5 laufen als Schleife über die drei Namen und die acht der Vorgabe). `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) trifft den Slice nicht: S9 hat der Architect entschieden, keine Antwort des Owners steht unter dem Vertrag. `BEO-REPO/zustand-unveraendert-nach-fehler-ohne-ruecklesen`, das die Welle nennt, gilt dem Mock und nicht diesem Slice. Verkörpert und hier zu beachten: `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` (71×) für die *Stand*-Sätze in Spezifikation und Handbuch, `BEO-REPO/ausgabeformat-wechsel-zieht-tests-ausserhalb-des-blocks-mit` (5×) für die Leser in §3, `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` (89×) und `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×) für die Schleifen über die drei Namen. Kein offener Eintrag erreicht durch diesen Start 3× oder verlangt einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
