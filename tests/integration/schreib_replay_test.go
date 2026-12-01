@@ -341,11 +341,24 @@ func TestSchreibRundlauf(t *testing.T) {
 	}
 }
 
-// TestSchreibAeltereAufzeichnung fängt R8 (SPEC-116 Nr. 5, Folge): aufgezeichnet mit den fünf Namen ohne die drei. Abgespielt
-// unter der Vorgabe finden Insert und DELETE ohne die drei; jede Anfrage mit einem der drei ist ODR-E5001: je Name die Werte
-// `MERGE`, `merge`, leer, `FOO`, zwei Wertzeilen in Kleinschreibung des Namens und `DELETE` an `GET` (18). Mit den fünf Namen als
-// eigener Liste findet in einer neuen Replay-Session jede.
+// TestSchreibAeltereAufzeichnung fängt R8 (SPEC-116 Nr. 5, Folge): aufgezeichnet mit den fünf Namen ohne die drei, abgespielt
+// zuerst unter der Vorgabe, dann mit den fünf Namen (schreibListenLauf).
 func TestSchreibAeltereAufzeichnung(t *testing.T) {
+	schreibListenLauf(t, []string{"MATCH_VARY_HEADERS=" + schreibFuenf}, nil)
+}
+
+// TestSchreibGemischterBestand fängt R8, gemischter Bestand (SPEC-116 Nr. 5, Folge im Betrieb): aufgezeichnet unter der Vorgabe,
+// abgespielt zuerst mit den fünf Namen, dann unter der Vorgabe (schreibListenLauf). Der Key des Austauschs bleibt der der Aufnahme.
+func TestSchreibGemischterBestand(t *testing.T) {
+	schreibListenLauf(t, nil, []string{"MATCH_VARY_HEADERS=" + schreibFuenf})
+}
+
+// schreibListenLauf zeichnet mit den Zeilen eigen auf und spielt zweimal ab, je in eigener Replay-Session und eigenem Prozess:
+// mit den Zeilen fremd finden Insert und DELETE ohne die drei, jede Anfrage mit einem der drei ist ODR-E5001 (je Name die Werte
+// `MERGE`, `merge`, leer, `FOO`, zwei Wertzeilen in Kleinschreibung des Namens und `DELETE` an `GET`, 18 Fälle); mit den Zeilen
+// eigen, der Liste der Aufnahme, findet jede Anfrage ihren Austausch.
+func schreibListenLauf(t *testing.T, eigen, fremd []string) {
+	t.Helper()
 	ctx := context.Background()
 	u := neuerSchreibUpstream(t)
 	ohne := []schreibFall{
@@ -368,25 +381,25 @@ func TestSchreibAeltereAufzeichnung(t *testing.T) {
 		t.Fatalf("%d Fälle mit den drei, erwartet 18", len(mit))
 	}
 	faelle := slices.Concat(ohne, mit)
-	dir, rec, aufgenommen := schreibAufnahme(ctx, t, u, faelle, "MATCH_VARY_HEADERS="+schreibFuenf)
+	dir, rec, aufgenommen := schreibAufnahme(ctx, t, u, faelle, eigen...)
 	sitzung, ws := schreibAbschluss(ctx, t, rec)
 	u.srv.Close()
 
-	rep, spiele := schreibAbspieler(ctx, t, dir, u.srv.URL+"/odata", sitzung, ws, "schreib-vorgabe")
+	rep, spiele := schreibAbspieler(ctx, t, dir, u.srv.URL+"/odata", sitzung, ws, "schreib-fremd", fremd...)
 	for i, f := range faelle {
 		if i < len(ohne) {
-			schreibGleich(t, "Vorgabe, "+f.name, aufgenommen[i], spiele(f))
+			schreibGleich(t, fmt.Sprintf("Liste %q, %s", fremd, f.name), aufgenommen[i], spiele(f))
 			continue
 		}
-		schreibNichtGefunden(t, "Vorgabe, "+f.name, spiele(f))
+		schreibNichtGefunden(t, fmt.Sprintf("Liste %q, %s", fremd, f.name), spiele(f))
 	}
 	if err := rep.Herunterfahren(ctx); err != nil {
 		t.Fatalf("Herunterfahren(replay): %v", err)
 	}
 
-	rep, spiele = schreibAbspieler(ctx, t, dir, u.srv.URL+"/odata", sitzung, ws, "schreib-fuenf", "MATCH_VARY_HEADERS="+schreibFuenf)
+	rep, spiele = schreibAbspieler(ctx, t, dir, u.srv.URL+"/odata", sitzung, ws, "schreib-eigen", eigen...)
 	for i, f := range faelle {
-		schreibGleich(t, "fünf Namen, "+f.name, aufgenommen[i], spiele(f))
+		schreibGleich(t, fmt.Sprintf("Liste %q, %s", eigen, f.name), aufgenommen[i], spiele(f))
 	}
 	if err := rep.Herunterfahren(ctx); err != nil {
 		t.Fatalf("Herunterfahren(replay): %v", err)
