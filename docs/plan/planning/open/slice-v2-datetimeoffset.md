@@ -33,6 +33,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` ist unterstützt: der Import übernimmt den Zeitpunkt, der Mock gibt ihn in der V2-Form aus, und das Literal `datetimeoffset'…'` wirkt im Schlüssel und in `$filter`. Heute ist der Typ außerhalb des Umfangs (`SPEC-170` Nr. 3).
 
+**Übernimmt** (Geber [`slice-v2-adresse-schluessel`](slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Typen außerhalb (`Edm.Time`, `Edm.Double` und die anderen der Menge) — nicht im Auftrag.
@@ -118,6 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **W3, Form des Typs** (vor dem Code): (a) welche JSON-Form gelesen und welche geschrieben wird (`/Date(ms)/`, `/Date(ms+0060)/` mit Versatz in Minuten, ISO 8601); (b) ob der Mock den Versatz der Quelle behält oder wie bei Version `4.0` in UTC normiert; (c) ob `datetimeoffset'…'` gegen eine Property aus `Edm.DateTime` und `datetime'…'` gegen eine aus `Edm.DateTimeOffset` verglichen oder abgewiesen wird — **Ausgang:** offen; Architect.
+- **W3, Formen aus dem Handbuch** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): (a) der Versatz in `/Date(ms±hhmm)/` ist dort widersprüchlich (Minuten gegen Beispiele `+0800` und `-0480`), er braucht eine Aufzeichnung, bevor gelesen oder gerechnet wird; (b) in der URL `datetimeoffset'…Z'` oder ein Versatz ohne Doppelpunkt, ohne Zone UTC; (c) der Dienst vergleicht Werte dieses Typs auch mit `datetime'…'`, ein Abweisen träfe Beispiele des Herstellers; (d) Server mit UTC-Umstellung erwarten das Literal ohne Präfix, das heute am Typ scheitert; (e) `Edm.DateTime` meint dort die Zeit des Servers, `SPEC-170` Nr. 4 liest UTC — **Ausgang:** offen; Architect, die Beobachtung zu (a) und (d) beim User.
 - **W1, Modell:** das Modell trägt für `Edm.DateTime` heute den Namen `Edm.DateTimeOffset` (`SPEC-170` Nr. 4); der Schreiber muss die zwei V2-Typen unterscheiden. Die Frage zur Annahme von [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md) steht in [`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) §6 — **Ausgang:** offen; Architect.
 - Der Versatz an `Edm.DateTime` ist heute `wert` (`SPEC-172` *Ungeprüft* a); die Entscheidung zum neuen Typ ändert das nicht still — **Ausgang:** offen.
 - Eine Folge im Betrieb steht im Vertrag und fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.

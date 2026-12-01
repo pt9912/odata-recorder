@@ -117,7 +117,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Ausführung für Version `4.0` legt für `2.0` ein `501` fest (`SPEC-265` Nr. 1); die Änderung braucht den Architect und die dortigen Tests — **Ausgang:** offen; Architect.
-- `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster.
+- `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster. Zum `$select` mit Navigationspfad: W8 in [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6.
+- **W9, Aufnahmerezept:** eine Vollständigkeit belegt allein eine Kette, die mit einer ungefilterten Abfrage beginnt (`SPEC-127` Nr. 8 i und 12). Eine Anfrage mit `paging`, `customPageSize`, `fromDate`, `asOfDate`, auch mit `sap-client`, beginnt keine, eine mit `$inlinecount` wird übersprungen (`SPEC-175` Nr. 4 c). Wer wie ein üblicher Connector aufnimmt, erhält so keine vollständige Baseline (aus der Spezifikation und `2026-12-01-sap-handbuch-odata-v2-abgleich` gelesen, nicht gemessen). **Vorschlag** des Planners: das Kapitel zu V2 trägt ein Aufnahmerezept, das der Rundlauf der Welle belegt; eine Änderung der Regel des Imports wäre ein eigener Slice — **Ausgang:** offen; Architect, Planner beim Start.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
 
