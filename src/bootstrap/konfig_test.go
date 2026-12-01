@@ -127,7 +127,8 @@ func TestKonfigDefaults(t *testing.T) {
 		AdminListen: "127.0.0.1:8081", AdminTokenFile: filepath.Join(k.DataDir, "admin.token"),
 		Dienste:        []bootstrap.Dienst{{ID: "default", Root: "/", UpstreamURL: "https://example.test/odata", Version: "4.0"}},
 		ReplayStrategy: "sequential", ReplayAssignment: "explicit", ReplayRedactedBodies: false,
-		MatchVaryHeaders:     []string{"Accept", "Content-Type", "If-Match", "Odata-Version", "Prefer"},
+		MatchVaryHeaders: []string{"Accept", "Content-Type", "If-Match", "Odata-Version", "Prefer", "X-Http-Method", "X-Http-Method-Override",
+			"X-Method-Override"},
 		MatchInvalidEncoding: "literal", MatchBodyMode: "bytes",
 		RedactHeaders: []string{"Authorization", "Cookie", "Proxy-Authorization", "Set-Cookie", "X-Api-Key", "X-Auth-Token", "X-Csrf-Token"},
 		RedactQueryParams: []string{"access_token", "api_key", "apikey", "client_secret", "code", "key", "passwd", "password", "refresh_token", "secret",
@@ -242,6 +243,25 @@ func TestKonfigHeaderSchreibweise(t *testing.T) {
 			if h != http.CanonicalHeaderKey(h) {
 				t.Errorf("Default %q nicht kanonisch", h)
 			}
+		}
+	}
+}
+
+// TestKonfigVaryVorgabe: ohne MATCH_VARY_HEADERS, mit leerem Wert und mit Leerraum ist die Menge genau die acht Namen der Vorgabe,
+// darunter die drei Header zum Überschreiben der Methode (SPEC-061, SPEC-110 Nr. 1, SPEC-116 Nr. 5). Die Schleife läuft über die
+// acht Namen und zählt die Menge.
+func TestKonfigVaryVorgabe(t *testing.T) {
+	acht := []string{"Accept", "OData-Version", "Content-Type", "If-Match", "Prefer", "X-HTTP-Method", "X-HTTP-Method-Override",
+		"X-Method-Override"}
+	for _, env := range [][]string{basis(t), append(basis(t), "MATCH_VARY_HEADERS="), append(basis(t), "MATCH_VARY_HEADERS= \t")} {
+		k := erwarteGueltig(t, env...)
+		for _, n := range acht {
+			if !slices.Contains(k.MatchVaryHeaders, http.CanonicalHeaderKey(n)) {
+				t.Errorf("%q: %s fehlt in der Vorgabe %v", env[len(env)-1], n, k.MatchVaryHeaders)
+			}
+		}
+		if len(k.MatchVaryHeaders) != len(acht) {
+			t.Errorf("%q: Vorgabe hat %d Namen, erwartet %d: %v", env[len(env)-1], len(k.MatchVaryHeaders), len(acht), k.MatchVaryHeaders)
 		}
 	}
 }

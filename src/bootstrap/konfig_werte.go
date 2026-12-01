@@ -223,8 +223,10 @@ func headerMenge(eintraege []string) []string {
 	return menge(out)
 }
 
+// liesMengen: die Vorgabe von MATCH_VARY_HEADERS nennt die drei Header zum Überschreiben der Methode (SPEC-061, SPEC-116 Nr. 5).
 func (p *pruefer) liesMengen(k *Konfiguration) {
-	k.MatchVaryHeaders = p.ersetzendeHeaderListe("MATCH_VARY_HEADERS", []string{"Accept", "OData-Version", "Content-Type", "If-Match", "Prefer"})
+	k.MatchVaryHeaders = p.ersetzendeHeaderListe("MATCH_VARY_HEADERS", []string{"Accept", "OData-Version", "Content-Type", "If-Match", "Prefer",
+		"X-HTTP-Method", "X-HTTP-Method-Override", "X-Method-Override"})
 	k.VolatileHeaders = p.ersetzendeHeaderListe("VOLATILE_HEADERS", []string{"Date", "Server", "Via", "Age", "X-Request-Id", "X-Correlation-Id", "Traceparent"})
 	k.RedactHeaders = headerMenge(append(p.ergaenzendeListe("REDACT_HEADERS", istHeaderToken),
 		"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-API-Key", "X-Auth-Token", "X-CSRF-Token"))

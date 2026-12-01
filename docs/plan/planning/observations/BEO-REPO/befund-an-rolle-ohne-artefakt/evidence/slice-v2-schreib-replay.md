@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-replay
+**Fund:** F-2 (Review, MEDIUM): zwei Abweichungen vom Plan (Handle aus `bootstrap.Build` statt gebautes Binary für R6 bis R9, Suche der Integrationstests statt Adapter `sqlite` für R9) standen allein als Absatz in §3; §6 trug keine Zeile mit Ausgang *offen* und Adresse, die DoD nannte weiter das Binary. Der Architect entschied die Lockerung danach in §6. Beleg: Report `2026-12-01-slice-v2-schreib-replay-review` (F-2), Plan `slice-v2-schreib-replay` §6.
