@@ -538,7 +538,9 @@ Der Mock antwortet in JSON in der Hülle `d`, mit den Kopfzeilen `Content-Type: 
 
 Jede Entity trägt `__metadata` mit `uri` und `type` und danach die Eigenschaften in der Reihenfolge des Dokuments. Unterstützt sind `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Guid` und `Edm.DateTime`. `Edm.Int64` und `Edm.Decimal` stehen als Text, ein Zeitpunkt als `\/Date(<ms>)\/`, `<ms>` die Millisekunden seit dem 1. Januar 1970. Ein Wert von `Edm.DateTime` hat keine Zeitzone; der Mock liest und schreibt ihn als UTC. Eigenschaften anderer Typen, etwa `Edm.Double`, liefert der Mock nicht aus.
 
-Ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` steht in der URL mit seinem Präfix, `guid'…'` oder `datetime'…'`. Hinter einem Schlüssel vom Typ `Edm.Int64` darf `L` stehen, hinter `Edm.Decimal` `M`, auch klein.
+Ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` steht in der URL mit seinem Präfix, `guid'…'` oder `datetime'…'`, der Zeitpunkt ohne Zone und ohne `Z`. Hinter einem Schlüssel vom Typ `Edm.Int64` darf `L` stehen, hinter `Edm.Decimal` `M`, auch klein.
+
+In `__metadata.uri` steht ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` ohne Präfix, ein Zeitpunkt mit `Z`. Eine Anfrage auf diese Adresse ist `400` mit `ODR-E6005`: Bilde die URL eines solchen Schlüssels selbst in der Schreibweise oben.
 
 Für eine Abfrage auf eine Collection oder `/$count` gelten die Abdeckung und `STRICT_COVERAGE` wie im Abschnitt `Lesen und Abdeckung`. `ETAG_ENABLED` hat für einen Service der Version `2.0` keine Wirkung.
 
@@ -553,7 +555,7 @@ Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/ato
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;` | `$expand`, `$skiptoken`, `$callback`, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
 | `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften und Literale | Rechen-Operatoren, Funktionen wie `substringof`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
 
-Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument nicht als Entity-Set führt, auch der eines Funktionsimports, ist `ODR-E6008` (404).
+Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument nicht als Entity-Set führt, auch der eines Funktionsimports, ist `ODR-E6008` (404).
 
 ### Fehlerantworten
 
