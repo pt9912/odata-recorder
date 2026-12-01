@@ -1,0 +1,160 @@
+# Slice slice-v2-expand-bausteine: Beziehungen aus V2-Metadaten, eingebettete Entities schreiben, `$expand` lesen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 5 des Auftrags, Teil 1.
+
+**Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-RB-01`, [ADR-0011](../../adr/0011-versionierter-adapter-fuer-odata-v2.md)
+
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 3 · `SPEC-171` Nr. 4, 6 (heute ist `ReferentialConstraint` ein Fund) · `SPEC-172` Nr. 6 (Schreiber) · `SPEC-173` Nr. 4 · `SPEC-262` · `SPEC-264` Nr. 2 · `SPEC-266` Nr. 5 (die Version `2.0` lehnt Erweiterungen heute ab) · `ARC-011`.
+Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
+
+**Verantwortlich:** —
+
+**Autor:** pt9912. **Datum:** 2026-12-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Metadaten der Version `2.0` liefern die Angaben, aus denen `model.Beziehungen` die Verknüpfung bestimmt, der Schreiber gibt eingebettete Entities in der V2-Form aus, und der URL-Leser liest `$expand` hinter einer Einhängestelle; am Binary bleibt `$expand` für V2 `ODR-E6006`.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Ausführen im Mock, Handbuch, Rundlauf — [`slice-v2-expand`](slice-v2-expand.md) (dessen §1 nimmt sie an).
+- `model.Beziehungen`, `model.Erweiterung` und die Fassung für Version `4.0` — [`slice-expand-bausteine`](slice-expand-bausteine.md), den dieser Slice in `done/` voraussetzt.
+- Mehr als eine Ebene (`A/B`), `__deferred` für nicht erweiterte Navigationen, Lesen eingebetteter Entities beim Import — Out-of-Scope der Welle.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Metadaten V2: Referenzbedingungen der Assoziation und die Gegenrichtung als Angaben des Modells; `model.Beziehungen` bestimmt daraus die Verknüpfung, eine nicht beschriebene Navigation nicht (`LH-RB-01`).
+- [ ] Schreiber V2: Collection, Einzel-Entity und leere Navigation eingebettet nach dem Vertrag (`LH-FA-16` Boundary).
+- [ ] URL-Leser V2: `$expand` mit der Einhängestelle nach dem Vertrag, ohne sie wie heute.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `src/adapters/driven/odata/csdlv2` | update | Referenzbedingungen lesen |
+| `src/adapters/driven/odata/jsoncodecv2` | update | eingebettete Entities schreiben |
+| `src/adapters/driven/odata/urlparserv2` | update | `$expand` hinter der Einhängestelle |
+| Tests der Pakete und `outboundtest` | neu / update | Happy, Boundary, Negative nach `LH-FA-16` |
+
+**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `ReferentialConstraint` und `$expand`; der Planner sucht beim Start neu): unter `outboundtest` die Dateien `metadata_codec_v2_funde.go` und `metadata_codec_v2_lesen.go`; unter `urlparserv2` die Dateien `query_test.go`, `orakel_test.go`, `helfer_test.go`, `rang_test.go`, `einhaengung_test.go`, `nebenlaeufig_test.go`, `argumente_test.go`, `kompat_test.go`; die Schreiber-Tests unter `jsoncodecv2`; `src/bootstrap/expand_wurzel_test.go`.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [welle-odata-v2](../welle-odata-v2.md) und `slice-expand-bausteine` liegen in `done/`, W1 und W6 (§6) sind beantwortet und der Vertrag liegt auf `main`.
+
+**Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Vorab benannter Teil (`AGENTS.md` §3.14): der URL-Leser (Liefer-Punkt 3, allein `urlparserv2`), zuletzt in eigenem Commit; er teilt mit Metadaten und Schreiber keinen Code.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist vor dem benannten Teil überschritten.
+- `in-progress` → `open` (blockiert): die Antwort zu W6 verlangt eine andere Datenbasis.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, und die Closure-Notiz mit Lerneintrag liegt in §7.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- **W6, Datenbasis:** `$expand` verknüpft allein nach den Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1; für Version `4.0` vom User am 2026-11-28 angenommen, [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6). Ob die `$metadata` der IAM-Dienste des Users für V2 `ReferentialConstraint` führen, ist nicht geprüft; ohne sie antwortet `$expand` mit `501`. **Vorschlag** des Planners: dieselbe Datenbasis, die Grenze im Handbuch; der User prüft an einem `$metadata` seines Dienstes — **Ausgang:** offen; der User.
+- `SPEC-171` Nr. 4 führt `ReferentialConstraint` als Fund `konstrukt`; der Fund entfällt für die gelesene Form und bleibt für jede andere — **Ausgang:** offen; Architect.
+- Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Bedingung lesen, Entity eingebettet schreiben, `$expand` lesen; Argumentarten: fehlende Rolle oder Property, ungleiche Zahl der Properties, Richtung 1 zu n und n zu 1, leere Navigation, Pfad mit `/`, doppelt — **Ausgang:** offen; Architect.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+*Wird bei der Closure gefüllt.*
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (1×) für die zwei Schreiber, `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) für W6. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+
+**Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
+Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
+Hinweis *"alle berührten Sub-Areas GF"*; bei reinem Refactor ohne neue
+Sub-Area-Berührung entfällt **er** — nicht der Abschnitt.
+
+Alle berührten Sub-Areas GF.
