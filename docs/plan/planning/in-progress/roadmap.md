@@ -37,7 +37,7 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
 | [welle-odata-v2-iam](../welle-odata-v2-iam.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-filter-funktionen-modell](../open/slice-v2-filter-funktionen-modell.md) darf davor starten (Zusatz je Slice in §2 der Welle) | `Edm.DateTimeOffset`, `$filter`-Funktionen, serverseitiges Blättern, Abweisen von Optionen ohne `$`, `$expand` für V2 | L |
-| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../next/slice-v2-schreib-replay.md) darf davor starten (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
+| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../in-progress/slice-v2-schreib-replay.md) darf davor starten (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
 
 ## Meilensteine
 
