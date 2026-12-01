@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-QA-06` (Reproduzierbarkeit der Prüfläufe), `LH-RB-03` (Docker-basierte CI), [ADR-0007](../../adr/0007-race-detektor-im-gate.md) (Race-Detektor als Gate; der Re-Evaluierungs-Trigger „ein Paket erreicht die 10 Minuten ohne Rennen“ ist eingetreten, §6), [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md), Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
 
-**Berührte Spec-Stellen:** `SPEC-122` Nr. 5 (Zeitgrenze und Marke bleiben) und Nr. 11 (Aufteilung; Nr. 11 d nur, wenn ein Hilfspaket dazukommt) · `SPEC-122` Nr. 5 *Nicht mit einer höheren Grenze* nur, wenn Hebel 3 aus §3 nötig wird (§6) · die Zusagen der Tests, die umziehen oder sich ändern, bleiben unverändert.
+**Berührte Spec-Stellen:** `SPEC-122` Nr. 5 (Zeitgrenze, Marke und *Nicht mit einer höheren Grenze* bleiben unverändert) und Nr. 11 (Aufteilung; Nr. 11 d um die Hilfspakete `model/rueckgabetest` und `admin/admintest`, neu Nr. 11 j *Teilen eines Tests*; beides vom Architect vor dem Code) · die Zusagen der Tests, die umziehen oder sich ändern, bleiben unverändert.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig `slice-race-laufzeit-modell`).
@@ -63,7 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Teil A, `src/hexagon/model`** (`LH-QA-06`): in drei Läufen der Form von `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, ohne Netz, leerer Bau-Cache, alle Pakete in einem Aufruf) liegt jedes Paket mit Tests des heutigen `model` unter 450 s; §3 nennt je Lauf die Zeiten, die Last vor und nach dem Lauf und den Messenden, dazu die Zeit je Test unter dem Detektor vor und nach der Änderung und die Projektion auf den roten Lauf (§3, *Messung*).
 - [ ] **Teil B, `csdlv2` und `driving/admin`** (`LH-QA-06`): dasselbe für jedes Paket mit ihren heutigen Tests, mit Projektion.
-- [ ] **Die Fänger fangen unverändert:** Namen und Ergebnisse aller Tests und Untertests sind vorher und nachher gleich (`SPEC-122` Nr. 11 h), jede Menge führt ohne Detektor (`make test`) dieselben Fälle, und je geändertem oder umgezogenem Fänger ist eine Mutation rot gesehen. Läuft eine Menge unter dem Detektor kürzer (§3, Hebel 3), stehen Länge und Zahl je Bau-Variante fest im Test und sind gegen eine kürzere Länge rot gesehen.
+- [ ] **Die Fänger fangen unverändert:** Namen und Ergebnisse aller Tests und Untertests sind vorher und nachher gleich (`SPEC-122` Nr. 11 h; einzige Ausnahme die Teilung nach Nr. 11 j), jede Menge führt mit und ohne Detektor (`make test-race`, `make test`) dieselben Fälle wie vorher, und je geändertem oder umgezogenem Fänger ist eine Mutation rot gesehen. Keine Menge läuft durch diesen Slice unter dem Detektor kürzer.
 - [ ] `make gates` grün; `test` und `test-race` liefen frisch, der Report nennt die Stufen aus dem Cache.
 - [ ] Review und Verifikation, Reports unter `docs/reviews/` (kein Self-Review).
 - [ ] Doku-Update, falls ein Vertrag nach der Änderung zu viel oder zu wenig sagt (`SPEC-122`, Pfade umgezogener Tests).
@@ -81,27 +81,43 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model/rueckgabe_test.go`, ggf. `vorbedingung_test.go` (`alsRunen`) | update oder move | der längste bekannte Test des Pakets (Teil A) |
-| weitere `*_test.go` in `src/hexagon/model/`, nach der Messung | update oder move | Teil A |
-| Verzeichnisse unter den drei Paketen, ggf. ein Hilfspaket | neu | Aufteilung nach `SPEC-122` Nr. 11 |
-| `*_test.go` in `src/adapters/driven/odata/csdlv2/` und `src/adapters/driving/admin/` | update oder move, zuletzt und in eigenem Commit | Teil B (§4) |
-| `harness/vertraege/SPEC-122-test-race.md`, bei Nr. 11 d dazu der Test zum Importverbot in `src/bootstrap/` | update (Architect vor dem Code), nur falls ein Hilfspaket dazukommt oder Hebel 3 nötig wird | §6 |
+| `src/hexagon/model/rueckgabetest/` | neu (Hilfspaket) | Orakel der Grammatik (`orakelZeilen`, `preferOrakel`, `preferOrakelZeile`, die Ausdrücke) und `erschoepfend`, `folgenParallel`, `summeHoch`, einmal, nicht kopiert (Teil A) |
+| zwei Testverzeichnisse unter `src/hexagon/model/` (Namen ohne Endung `test`) | neu | die drei Mengen von `TestLiesRueckgabeErschoepfend` als eigene Testfunktionen, auf beide verteilt (`SPEC-122` Nr. 11 j) |
+| `src/hexagon/model/rueckgabe_test.go` | update | die übrigen Tests bleiben im Paket und nutzen das Hilfspaket (Teil A) |
+| `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_vertrag.go` (`zeileV2A4`) | update, zuletzt und in eigenem Commit | die großen Dokumente laufen auf denselben Arbeitern wie die kleinen (Teil B, `csdlv2`) |
+| `src/adapters/driving/admin/`: eine Dateigruppe ohne Namen aus `export_test.go` (Kandidat `imports_*`, `workspaces_*`) in ein Verzeichnis darunter, Hilfen in `admin/admintest/` | move, zuletzt und in eigenem Commit | Teil B (§4), `SPEC-122` Nr. 11 |
+| der Test zum Importverbot in `src/bootstrap/` | update | die zwei Hilfspakete aus `SPEC-122` Nr. 11 d; `rueckgabetest` mit Teil A, `admintest` mit Teil B |
+| `harness/vertraege/SPEC-122-test-race.md` | update (Architect, vor dem Code) | Nr. 11 d und Nr. 11 j |
 | Produktcode, `Dockerfile`, `harness/mk/`, `tools/` | **unverändert** | §1; eine nötige Änderung dort ist eine Rückgabe an den Planner (Übergangsregeln Nr. 7) |
 
 **Messung (vor dem ersten Umbau).** Je Test der drei Pakete die Zeit unter dem Detektor (`go test -race -count=1 -trimpath -buildvcs=false -json`, 4 CPUs, 4 GiB, ohne Netz) und je Paket die Zeit in der Form von `SPEC-217` Nr. 5 c, dazu die Liste der Namen nach `SPEC-122` Nr. 11 h; Last vor und nach jedem Lauf, Messender. Die lokale Messform bildet den Runner nicht ab (bei [slice-race-laufzeit](../done/welle-betrieb/slice-race-laufzeit.md) lag `src/bootstrap` lokal bei 377,6 bis 402,1 s und auf dem Runner bei 157,8 s); ein lokaler Wert unter 450 s belegt allein deshalb nichts über den roten Lauf. Deshalb die **Projektion**: *k* = die höchste der Zahlen „Zeit im roten Lauf ÷ lokale Zeit vorher“ von `csdlv2`, `driving/admin` und `driven/telemetry`; je Paket aus Teil A und B steht *k* × lokale Zeit nachher im Plan. Die Projektion ist eine Schätzung aus verschiedenen Ständen und Maschinen und kein Beleg; liegt sie bei 450 s oder darüber, geht das vor dem Handoff mit den Zahlen an den Planner (§6).
 
-**Hebel, in dieser Reihenfolge** (der nächste erst, wenn die Messung zeigt, dass die vorigen nicht reichen):
+**Messung des Architect** (2026-12-01, Stand vor jedem Umbau; `golang:1.27.1-trixie`, 4 CPUs, 4 GiB, ohne Netz; je **ein** Lauf, jedes Paket allein, also **nicht** die Form von `SPEC-217` Nr. 5 c; Last des Hosts mit 20 Kernen zwischen 6,4 und 3,2; Größenordnung, kein Beleg im Sinn von `AGENTS.md` §3.10):
 
-1. Den Testaufbau billiger machen, ohne Fälle, Orakel oder Aussagen zu ändern. Vermutung, nicht gemessen: `TestLiesRueckgabeErschoepfend` zählt je Zeile über gemeinsame atomare Zähler aus mehreren Goroutinen, was der Detektor teuer macht; die Messung entscheidet.
-2. Aufteilen in eigene Testpakete (`SPEC-122` Nr. 11): kein Fall entfällt, jedes Paket bekommt seine eigene Grenze. Gelesen, nicht gebaut: `rueckgabe_test.go` ist ein externer Test und nutzt aus anderen Dateien des Pakets `alsRunen` (`vorbedingung_test.go`); `export_test.go` braucht er nicht. Die Summe der Rechenzeit sinkt dadurch nicht, die Pakete laufen weiter zugleich.
-3. Weniger Fälle **unter dem Detektor**, allein mit der Begründung, die die Generator-Tests der URL-Regel tragen (`urlpruefung_detektor_test.go`): die geprüfte Funktion ist rein, ohne gemeinsamen Zustand, und die volle Menge führt `make test` ohne Detektor; Länge und Zahl stehen je Bau-Variante fest. `SPEC-122` Nr. 5 sagt heute „ohne dass ein Test, ein Fall oder eine Wiederholung entfällt“: Hebel 3 beginnt erst, wenn der Architect den Vertrag davor geändert hat (§6). Was über diese Begründung hinausginge, ist eine Frage an den User.
+| Paket | Zeit | davon |
+|---|---|---|
+| `model` (337 Tests) | 173,5 s | `TestLiesRueckgabeErschoepfend` 78,9 s; `TestTextSpeicher` 16,6 s; `TestRedigiereBodyURLSpeicher` 12,6 s; `TestBodySpeicher` 11,8 s |
+| `csdlv2` | 121,9 s | allein `TestVertrag` (120,8 s): darin A4 68,6 s, D10 15,8 s, D9 12,6 s |
+| `driving/admin` (358 Tests) | 105,8 s | kein Test ab 10 s; 23 zwischen 1 und 10 s mit zusammen 83 s |
+
+- Wo die Zeit in `TestLiesRueckgabeErschoepfend` liegt (Längen verkürzt auf 5, 6, 6): ganz 9,6 s; ohne Orakel 0,29 s; ohne Leser 8,1 s; ohne den gemeinsamen Zähler 8,0 s; allein der Erzeuger 0,07 s. Die Kosten sind das Orakel (reguläre Ausdrücke unter dem Detektor), nicht die atomaren Zähler.
+- Eine Abkürzung ohne Änderung am Orakel (`alsRunen` ohne Umkopieren bei ASCII), zwei Läufe je Seite: 8,9 und 8,2 s gegen 8,2 und 7,9 s, in der Streuung. Kein Hebel.
+- `zeileV2A4` mit den großen Dokumenten auf denselben Arbeitern wie die kleinen, in einer Wegwerfkopie: A4 70,5 s auf 31,9 s bei gleicher Rechenzeit (92 und 98 s), grün. Auf einem ausgelasteten Runner ist der Unterschied vermutlich kleiner.
+
+**Hebel (vom Architect entschieden, alle ohne Verlust eines Falls):**
+
+1. **Teil A:** `TestLiesRueckgabeErschoepfend` an seinen drei Mengen in drei Testfunktionen teilen (`SPEC-122` Nr. 11 j) und auf zwei Testverzeichnisse verteilen; Orakel und Hilfen in `model/rueckgabetest`. Alle anderen Tests bleiben in `model`. Der Aufruf von `LiesRueckgabe` läuft weiter aus mehreren Goroutinen (Z5). Die ganze Datei umzuziehen reicht nicht verlässlich: der eine Test lief im roten Lauf über 343 s, ohne zu enden. Erwartung, kein Beleg: je neues Paket etwa 25 bis 55 s lokal allein, `model` etwa 95 s.
+2. **Teil B, `csdlv2`:** `zeileV2A4` parallelisieren wie gemessen; keine Teilung. Reicht es nicht, dieselbe Behandlung für D10 und D9. Die Suite ist ein Test; sie wird nicht geteilt, ohne dass die Zahlen es verlangen.
+3. **Teil B, `driving/admin`:** aufteilen nach `SPEC-122` Nr. 11 (viele kleine, serielle Tests; ein Teil des Pakets in ein Verzeichnis darunter reicht, gebraucht werden gegenüber dem roten Lauf rund 5 %, mit Abstand mehr). Gelesen, nicht gebaut: `imports_*_test.go` und `workspaces_*_test.go` nennen keine Funktion und keinen Typ aus `export_test.go`; die zwei Methoden darin prüft der Implementer.
+
+Weniger Fälle unter dem Detektor sind **nicht** nötig und in diesem Slice nicht freigegeben. Reicht ein Paket mit diesen Wegen und weiterem Aufteilen nach Nr. 11 nicht, greift die Rückführung aus §4.
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; „Nr.“ der Zusagen meint `SPEC-122`; vom Implementer fortgeführt):
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | Z1 | jedes Paket mit Tests der drei Pakete liegt in der lokalen Messform unter 450 s | drei Läufe; Beleg im Plan | kein Gate (`SPEC-122` Nr. 9, benanntes Negativ) | andere |
-| Z2 | Namen und Ergebnisse aller Tests und Untertests unverändert | Vergleich der Listen | eine Datei beim Umzug ausgelassen: Liste weicht ab | andere |
+| Z2 | Namen und Ergebnisse aller Tests und Untertests unverändert, bis auf die Teilung nach Nr. 11 j (ein Name wird drei) | Vergleich der Listen | eine Datei beim Umzug ausgelassen: Liste weicht ab | andere |
 | Z3 | jede erschöpfende Menge führt ohne Detektor dieselben Fälle | die Zählungen in den Tests | eine kürzere Länge: Zählung rot | andere |
 | Z4 | ein geänderter oder umgezogener Fänger fängt dasselbe | je Fänger eine Mutation am Produktcode, rot gesehen, in `make test` und unter dem Detektor | je Menge eine Verletzung, die allein in ihr liegt | andere |
 | Z5 | der Detektor sieht weiter den Produktcode, den der Test vorher nebenläufig rief | Vergleich, welche Funktion unter dem Detektor aus mehreren Goroutinen läuft | der Aufruf läuft nach dem Umbau nur noch aus einer Goroutine: allein Review | andere |
@@ -122,7 +138,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): allein über den vorab benannten Schnitt.
-- `in-progress` → `open` (blockiert): ein Paket erreicht die Marke mit den Hebeln 1 bis 3 nicht, oder Hebel 3 wird gebraucht und der Architect oder der User gibt ihn nicht frei. Dann geht die Frage mit den Zahlen an den User; die Zeitgrenze bleibt, CO-040 bleibt aktiv.
+- `in-progress` → `open` (blockiert): ein Paket erreicht die Marke mit den Hebeln aus §3 und weiterem Aufteilen nach `SPEC-122` Nr. 11 nicht. Dann geht die Frage mit den Zahlen an den User (weniger Fälle unter dem Detektor ist eine Lockerung und braucht eine Folge-ADR); die Zeitgrenze bleibt, CO-040 bleibt aktiv.
 
 ## 5. Closure-Trigger
 
@@ -141,17 +157,18 @@ dasteht.
 
 **Offene Punkte vor dem Code** (`AGENTS.md` §3.13):
 
-- Der Re-Evaluierungs-Trigger von [ADR-0007](../../adr/0007-race-detektor-im-gate.md) ist eingetreten (ein Paket erreicht 10 Minuten ohne Rennen). Bleibt die Entscheidung, oder braucht es eine neue ADR? — **Ausgang:** offen; Adresse Architect.
-- Hebel 3 widerspricht dem Wortlaut von `SPEC-122` Nr. 5 (*Nicht mit einer höheren Grenze*), obwohl die URL-Generator-Tests seit [slice-redaction-header-query](../done/slice-redaction-header-query.md) unter dem Detektor kürzer laufen und dort neu so entstanden; [slice-race-laufzeit](../done/welle-betrieb/slice-race-laufzeit.md) §1 hat eine kleinere Menge als Lockerung ausgeschlossen. Der Architect entscheidet vor dem Code, ob und wie der Vertrag die Ausnahme führt (reine Funktion ohne gemeinsamen Zustand, volle Menge in `make test`, Zahl je Bau-Variante fest) und ob das eine ADR braucht (`AGENTS.md` §3.6) — **Ausgang:** offen; Adresse Architect, bei einer Lockerung darüber hinaus der User.
-- Randformen eines neuen Vertrags (§3.12, §3.16): gilt nicht, der Slice liefert keinen neuen Vertrag; ändert der Architect `SPEC-122`, prüft er das — **Ausgang:** offen; Adresse Architect.
+- Der Re-Evaluierungs-Trigger von [ADR-0007](../../adr/0007-race-detektor-im-gate.md) ist eingetreten (ein Paket erreicht 10 Minuten ohne Rennen). Bleibt die Entscheidung, oder braucht es eine neue ADR? — **Ausgang:** entschieden (Architect, 2026-12-01): die Entscheidung gilt, keine Folge-ADR. Ihre zwei Annahmen stehen (der Detektor findet Rennen ohne falschen Wert, das Image ist gepinnt und baut ohne Netz); gerissen ist die Zeit eines Pakets, und dafür trägt `SPEC-122` Nr. 5 den Weg (schneller oder aufteilen), der nach §3 reicht. Neu zu bewerten ist sie, wenn ein Paket nur mit einem Verlust von Fällen, einer höheren Grenze oder einer Ausnahme unter 10 Minuten käme. Die angenommene ADR bleibt unberührt.
+- Hebel 3 (weniger Fälle unter dem Detektor) widerspricht dem Wortlaut von `SPEC-122` Nr. 5 (*Nicht mit einer höheren Grenze*) — **Ausgang:** entfallen (Architect, 2026-12-01): nicht nötig (§3), Nr. 5 bleibt unverändert, keine Frage an den User. Mengen, die schon heute unter dem Detektor kürzer laufen (Generatoren der URL-Regel, Zweiteilungen von A4 und weitere Proben in `outboundtest`), sind kein Präzedenzfall für diesen Slice; akzeptiertes Negativ: sie bleiben, wie sie sind, denn sie ändert dieser Slice nicht, die volle Menge fährt `make test`, und ein Rückbau verlängerte die knappen Pakete.
+- Randformen (§3.12, §3.16): kein neuer Vertrag. Für das Teilen eines Tests ist entschieden: Elemente, Orakel, Zählung, Prüfungen und Goroutinen je Menge bleiben, die Namen stehen im Beleg (`SPEC-122` Nr. 11 j); eine Menge selbst wird nicht geteilt, dafür gibt es keinen Ort. Ein Hilfspaket, das nicht gebraucht wird (`admintest`), darf im Vertrag und im Test stehen, ohne zu bestehen; braucht es ein drittes, geht das an den Architect — **Ausgang:** entschieden (Architect, 2026-12-01).
 
 **Risiken:**
 
 - Der Runner ist langsamer und wechselnder als die lokale Messform; der Slice kann lokal erfüllt sein und der Lauf dort wieder über 450 s oder rot liegen. — **Ausgang:** offen; Auflösung über [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md).
 - Bis zum Merge kann jeder weitere Push auf einer langsamen Maschine am selben Test rot werden, unabhängig von seinem Inhalt. — **Ausgang:** offen; [CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md).
-- `make test` hat dieselbe Grenze je Paket und nennt keine Zeit je Paket; die Stufe brauchte im roten Lauf 633,4 s über alle Pakete. Wie nah `model` dort an 600 s liegt, ist nicht gemessen. Der Implementer nennt die lokale Zeit je Paket ohne Detektor mit; Hebel 1 und 2 wirken auch dort, Hebel 3 nicht. — **Ausgang:** offen.
+- `make test` hat dieselbe Grenze je Paket und nennt keine Zeit je Paket; die Stufe brauchte im roten Lauf 633,4 s über alle Pakete. Wie nah `model` dort an 600 s liegt, ist nicht gemessen. Der Implementer nennt die lokale Zeit je Paket ohne Detektor mit; die Hebel aus §3 wirken auch dort. — **Ausgang:** offen.
+- Die Parallelisierung in `zeileV2A4` verschiebt Zeit nur, wenn Kerne frei sind: unter vier Paketen auf vier Kernen kann der Gewinn deutlich unter dem lokal gesehenen liegen, und mehrere große Dokumente zugleich brauchen mehr Speicher (Speicherwächter der Suite). Die Messung in der Form von `SPEC-217` Nr. 5 c entscheidet; sonst Aufteilen. — **Ausgang:** offen.
 - Ein Umbau oder Umzug lockert still einen Fänger (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). — **Ausgang:** offen; DoD Punkt 3.
-- Die laufenden Zweige von `welle-odata-v2` ändern Testdateien in `csdlv2` (`slice-v2-funktionsimport`); ein Umzug dort kollidiert beim Merge. Der Zweig nimmt `main` vor dem Handoff auf und teilt neue Tests mit auf. — **Ausgang:** offen.
+- Die laufenden Zweige von `welle-odata-v2` ändern Testdateien, die dieser Slice berührt (`slice-v2-funktionsimport`; `csdlv2` und seine Suite in `outboundtest`, `driving/admin`); eine Änderung an derselben Stelle kollidiert beim Merge. Der Zweig nimmt `main` vor dem Handoff auf und teilt neue Tests mit auf. — **Ausgang:** offen.
 - Wächst die Zeit wieder mit jedem Slice, reicht der gewonnene Abstand nur begrenzt; kein Gate wird bei 450 s rot (`SPEC-122` Nr. 9). — **Ausgang:** offen; Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
 
 ## 7. Closure-Notiz
