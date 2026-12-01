@@ -458,6 +458,8 @@ type plan struct {
 	status     int
 	header     map[string][]string
 	body       *fakeBody
+	// unterHTTP11 ist der Wert UnterHTTP11 der Antwort.
+	unterHTTP11 bool
 }
 
 func antwort(status int, header map[string][]string, b *fakeBody) *plan {
@@ -543,7 +545,7 @@ func (u *fakeUpstream) antworte(ctx context.Context, p *plan) (outbound.Upstream
 		return outbound.UpstreamAntwort{}, p.fehler
 	}
 	p.body.done, p.body.cerr = ctx.Done(), ctx.Err
-	return outbound.UpstreamAntwort{Status: p.status, Header: p.header, Body: p.body}, nil
+	return outbound.UpstreamAntwort{Status: p.status, Header: p.header, Body: p.body, UnterHTTP11: p.unterHTTP11}, nil
 }
 
 func (u *fakeUpstream) plane(p ...*plan) {

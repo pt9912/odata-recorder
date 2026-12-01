@@ -73,7 +73,7 @@ func (x *austausch) leite(ctx, actx context.Context) (inbound.Antwort, error) {
 		x.res, err = x.r.k.Pipeline.Tee(ctx, ant.Body, capture.Eingang{
 			Richtung:        capture.Response,
 			ContentType:     werteVon(ant.Header, "content-type"),
-			ContentEncoding: codierungVon(ant.Header),
+			ContentEncoding: codierungVon(ant.Header, ant.UnterHTTP11),
 			Metadata:        x.e.Path == "/$metadata",
 			Zaehlung:        zaehlung,
 			Wert:            wert,
@@ -99,7 +99,7 @@ func (x *austausch) nimmRequestAuf(ctx context.Context) (io.Reader, int64, error
 	auf, err := x.r.k.Pipeline.Tee(ctx, a.Body, capture.Eingang{
 		Richtung:        capture.Request,
 		ContentType:     werteVon(a.Header, "content-type"),
-		ContentEncoding: codierungVon(a.Header),
+		ContentEncoding: codierungVon(a.Header, a.UnterHTTP11),
 		Pfad:            x.e.Path,
 	})
 	if err != nil {

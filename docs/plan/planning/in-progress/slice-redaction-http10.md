@@ -77,8 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Liefer-Punkte:
 
-- [ ] **Redaction** (`LH-FA-14`, `LH-QA-04`): Nach `SPEC-121` Nr. 5 speichert `record` den Body keiner Richtung unter einer Version unter 1.1; weitergeleitet wird unverändert; je Zeile der Tabelle in §3 mit Mutation ein Test mit gesehener Mutation, die Mengen nach `AGENTS.md` §3.17.
-- [ ] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Das Handbuch nennt das Verhalten und die Folgen im Betrieb (a) bis (d) aus `SPEC-121` Nr. 5, auch im Zusammenhang mit dem Absatz `Gepackt ohne Kopfzeile`; die `*Stand:*`-Sätze (`SPEC-120` Nr. 5, `SPEC-121` Kopf und Nr. 5, `SPEC-136` Nr. 4 k) und die Änderungs-Tabelle der Spezifikation sind nachgezogen.
+- [x] **Redaction** (`LH-FA-14`, `LH-QA-04`): Nach `SPEC-121` Nr. 5 speichert `record` den Body keiner Richtung unter einer Version unter 1.1; weitergeleitet wird unverändert; je Zeile der Tabelle in §3 mit Mutation ein Test mit gesehener Mutation, die Mengen nach `AGENTS.md` §3.17.
+- [x] **Handbuch und Stand** (`LH-RB-04`), `make handbuch-check` grün: Das Handbuch nennt das Verhalten und die Folgen im Betrieb (a) bis (d) aus `SPEC-121` Nr. 5, auch im Zusammenhang mit dem Absatz `Gepackt ohne Kopfzeile`; die `*Stand:*`-Sätze (`SPEC-120` Nr. 5, `SPEC-121` Kopf und Nr. 5, `SPEC-136` Nr. 4 k) und die Änderungs-Tabelle der Spezifikation sind nachgezogen.
 
 Ohne Zählung:
 
@@ -110,6 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/ports/inbound/record.go`, `src/adapters/driving/httpodata/anfrage.go` | update | `Anfrage.UnterHTTP11`, im Adapter `!r.ProtoAtLeast(1, 1)` (`SPEC-136` Nr. 4 k) |
 | `src/hexagon/services/record/header.go`, `ende.go` | update | `codierungVon` liefert bei gesetztem Feld der Richtung das leere Glied wie für die Namen mit Leerzeichen am Ende; kein neuer Grund, kein neuer Code (`SPEC-121` Nr. 5) |
 | `protokollversion_test.go` in `httpupstream`, `httpodata`, `services/record` und `tests/integration/` | neu | Fänger der Tabelle; der rohe Upstream `rohUpstream` besteht, neu ist ein roher TCP-Client am Daten-Listener |
+| `src/hexagon/services/record/helfer_test.go` | update | der Fake von `UpstreamClient` setzt `UnterHTTP11` je Plan |
 | `docs/user/benutzerhandbuch.md` | update | DoD, Punkt 2 |
 | `spec/spezifikation.md` | update | Vertrag (Architect, geliefert), *Stand* (Implementer) |
 
@@ -136,6 +137,37 @@ Aussagen-Berührung steht hier gar nicht.
 | 13 | Akzeptiert: Anfrage `HTTP/1.0` mit `Transfer-Encoding` ohne `Content-Length` wird ohne Body aufgezeichnet (`SPEC-136` *Ungeprüft*). Grund: keine Spur der Zeile, kein Byte gespeichert. Folge: der Austausch beschreibt eine Anfrage ohne Body. Maß: 1 von 3 Formen der Rahmung einer Anfrage | — | — | andere |
 | 14 | Akzeptiert: kein eigener Fall für `hybrid`, `replay`, `mock`, Admin und TLS. Grund: keiner dieser Wege liest das Feld oder speichert eine Nachricht des Upstreams (`hybrid` ruft keine Ablage), und das Feld stammt aus der gelesenen Nachricht, die TLS nicht ändert. Folge: ein späterer Weg, der in `hybrid` speichert, braucht die Regel neu. Maß: 4 Modi, davon 1 mit Fänger | Verifikation misst `hybrid` am Binary (§5) | — | andere |
 
+**Umsetzung** (Implementer, 2026-12-01). Die zwei Adapter setzen `UnterHTTP11` aus `ProtoAtLeast(1, 1)`, `codierungVon` liefert bei gesetztem Wert der Richtung das leere Glied; `hybrid`, `replay`, `mock` und Admin sind unverändert.
+
+*Statuszeilen am Upstream-Client* (Zeile 4; Probe im Container ohne Netz, Go 1.27.1, ein Lauf, vor dem Code): `httpupstream` liest `HTTP/0.0`, `0.9`, `1.0`, `1.1`, `1.2`, `2.0`, `3.0` und `9.9` mit `Content-Length`, bis zum Verbindungsende, mit `chunked` und nach einer Zwischenantwort `HTTP/1.0`; keine dieser Statuszeilen weist die Bibliothek ab, die Zeile geht nicht an den Architect. Mit `Transfer-Encoding: gzip` endet `Senden` ab 1.1 und bei `0.0` mit `ErrUpstreamNichtErreichbar` (§6, Zeile 9). Am Daten-Listener: `0.0`, `0.9` und `2.0` sind 505, `1.0` und `1.2` erreichen den Handler.
+
+*Zusage · Mutation · roter Test* (je Mutation eine Ersetzung in einer Kopie des Baums, ein Lauf, Klasse `andere`, keine Zusage zur Nebenläufigkeit; Messender: Implementer, Host mit Last um 4 bei 4 CPU je Container; jede Mutation rot, die Fehlerzeile nennt den Grund):
+
+| Zeile | Zusage | Mutation | Roter Test |
+|---|---|---|---|
+| 1 | Antwort 1.0 mit `chunked` nicht unter `DATA_DIR` | Regel ohne Wirkung; Feld in `httpupstream` fehlt; Dienst gibt für die Antwort `false` | `TestProtokollversionAntwort` (Canary und Hälfte stehen im Blob), `TestProtokollversion` |
+| 2 | Die Version allein entscheidet | nur ohne `Content-Length`; nur ohne `Connection`; an eine Zeile `Transfer-Encoding` gebunden | `TestProtokollversionAntwort` (je die Marke der Form im Blob) |
+| 3 | Jede Body-Art, Status 500, leerer Body | allein `$value`; leerer Body mit `Content-Length: 0` ausgenommen; Status ab 400 ausgenommen | `TestProtokollversion` |
+| 4 | Wert am Upstream-Client | nur genau 1.0; immer falsch; immer wahr; allein `ProtoMinor < 1`; allein `ProtoMajor < 1` | `TestProtokollversionDerAntwort` |
+| 5 | Wert am Daten-Listener, `Body` und `Laenge` | Feld fehlt; immer wahr; Grenze 1.2; `Body` nur ab 1.1 | `TestProtokollversionDerAnfrage` |
+| 6 | Ab 1.1 entrahmt und gespeichert | Regel ohne Bedingung | `TestProtokollversionAntwort`, `TestProtokollversionAnfrage` (die Kontrollen fehlen unter `DATA_DIR`) |
+| 7 | Ohne Aufnahme nichts verworfen | Antwort unter 1.1 stets aufgenommen; Anfrage mit Länge 0 unter 1.1 aufgenommen | `TestProtokollversion` |
+| 8 | Anfrage 1.0 | Regel allein auf der Antwort; Feld in `httpodata` fehlt | `TestProtokollversionAnfrage`, `TestProtokollversion` |
+| 9 | Richtungen unabhängig | Wert der Anfrage für beide; Antwort verodert mit der Anfrage | `TestProtokollversion` |
+| 10 | Unverändert weitergeleitet | Antwort gekürzt; Anfrage gekürzt; Header der Antwort entfernt | `TestProtokollversion`, `TestProtokollversionAntwort` (nur die gekürzte Antwort) |
+| 11 | `E5008`, `E5001`, `E6004` | verworfene Antwort als `absent` und `complete`; ebenso die Anfrage; Feld in `httpupstream` fehlt | `TestProtokollversionAntwort`, `TestProtokollversionAnfrage`, `TestProtokollversionImport` |
+| 12 | Ein Eintrag mit `encoding`, kein Wert in der Ausgabe | Regel über den Typ (Grund `typ`); zwei Einträge; Header in die Ausgabe; Eintrag der Anfrage fehlt | `TestProtokollversion`, `TestProtokollversionAusgabe` |
+| Raster, Abbruch | `encoding` auch beim Abbruch | Regel je Richtung ohne Wirkung (Grund dann `abbruch`) | `TestProtokollversion/Abbruch` |
+
+*Mengen* (`AGENTS.md` §3.17): `TestProtokollversionDerAntwort` 6 Versionen, je mit und ohne Zwischenantwort der anderen Seite (12 Fälle, gezählt); `TestProtokollversionDerAnfrage` 3 Versionen mal 5 Formen der Rahmung (15 Fälle, gezählt), je an zwei Bindungen; `TestProtokollversionAntwort` 14 Antworten unter 1.1 (gezählt); 4 Kombinationen der Richtungen (gezählt).
+
+*Abweichungen vom Wortlaut der Tabelle*, je mit Grund und Folge:
+
+- Zeile 1, „auch nach Entpacken“: die Suche der Prozess-Tests liest Rohbytes und entpackt keine Datei; die gepackten Bytes des Upstreams sind selbst Marke. Grund: die Ablage schreibt Blobs ungepackt, die Kontrollen finden Klartext. Folge: eine Ablage, die packt, macht die Kontrollen rot, nicht still grün. Die Probe am Binary entpackt `gzip`.
+- Raster, *Wiederholung* (zweite Nachricht auf derselben Verbindung): kein eigener Fall. Grund: beide Adapter lesen die Version aus der Nachricht selbst und halten keinen Zustand. Folge: ein Zustand je Verbindung bräuchte den Fall.
+- Zeile 14 bleibt: `hybrid` hat keinen Fall und ist vom Implementer auch am Binary nicht gemessen.
+
+*Probe am gebauten Binary* (`record`, eigener roher TCP-Upstream und -Client, `go build -trimpath` im Container ohne Netz, nicht über `make build`; ein Lauf je Stand): am Stand `69f15963` stehen unter `DATA_DIR` die Marken von `chunked` bis Verbindungsende und mit Länge, JSON mit und ohne Länge, `0.9`, `0.0`, `$metadata`, `$count` und einer Anfrage mit `Content-Length`; mit der Regel steht keine davon dort. Die Kontrollen ab 1.1 sind an beiden Ständen gespeichert. Antworten an den Client und Bodies am Upstream sind an beiden Ständen byte-gleich. Das Protokoll führt vorher 2 Einträge (`syntax`, `utf8`), nachher 11 mit `encoding` (9 Antworten, 2 Anfragen).
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -158,6 +190,7 @@ pfad: src/adapters/driven/httpupstream/protokollversion_test.go
 pfad: src/adapters/driving/httpodata/protokollversion_test.go
 pfad: src/hexagon/services/record/protokollversion_test.go
 pfad: tests/integration/protokollversion_test.go
+pfad: src/hexagon/services/record/helfer_test.go
 produktcode: 40
 fakes: 1
 basis: 71add0e7
@@ -200,6 +233,8 @@ dasteht.
 6. **Wortlaut zu V1-2** (§1, *Sendungen*). **Ausgang:** entschieden: `SPEC-115` Nr. 2 sagt jetzt, dass die Form am Binary allein mit Leerzeichen entsteht und ein Tabulator `ODR-E4001` mit 502 ergibt; kein Code.
 7. **Lasttest `abnahme` nach diesem Slice?** Die Bedingung von M7 nennt einen Lauf nach der Härtung; er ist am 2026-12-01 gefahren, vor diesem Befund. Vorschlag des Planners: ein neuer Lauf, wenn der Diff Code im Weg von `replay` oder `mock` ändert (etwa den HTTP-Eingang), sonst keiner. **Ausgang:** entschieden (Orchestrator, 2026-12-01): ja, der Lasttest `abnahme` wird nach diesem Slice neu gefahren, nach dem Merge und vor `Accepted`; er ist eine Bedingung von M7 ([Roadmap](roadmap.md)), keine der DoD dieses Slice. Hinweis des Architect, bei der Entscheidung vorliegend: im Weg von `replay` und `mock` ändert der Diff allein eine Zuweisung in `anfrageAus` (ein Vergleich je Anfrage); ein neuer Lauf trägt dafür nach seiner Einschätzung nichts, gemessen ist das nicht.
 8. **Folge im Betrieb an den User.** Die Regel verwirft auch protokollgerechte `HTTP/1.0`-Nachrichten: (a) ein `HTTP/1.0`-Upstream liefert keine wiedergebbaren Bodies, kein `$metadata` für den Import; (b) ein Client oder Reverse-Proxy mit `HTTP/1.0` (etwa nginx ohne `proxy_http_version 1.1`, je nach Version) bekommt für Anfragen mit Body keinen wiedergebbaren Austausch. Wie häufig, ist nicht gemessen. Die Alternative ist Weg (c) aus Zeile 1. Der Vertrag steht nach der Vorgabe fail-closed. **Ausgang:** so umsetzen. **Herkunft:** Die Folge ist dem User am 2026-12-01 mit der Empfehlung „so umsetzen“ gemeldet; umgesetzt wird nach seiner allgemeinen Genehmigung („deine Empfehlungen sind genehmigt“). Eine eigene Antwort des Users zu diesem Punkt liegt nicht vor; widerspricht er, ändert der Architect den Vertrag und der Planner den Slice ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 52).
+
+9. **`HTTP/0.0` mit anderem `Transfer-Encoding`** (Implementer, Messung vor dem Code). Eine Antwort `HTTP/0.0` mit `Transfer-Encoding: gzip` ist für den Upstream-Client ein Fehler (`ErrUpstreamNichtErreichbar`), wie ab 1.1; die Bibliothek behandelt `0.0` bei der Rahmung wie 1.1. Das Raster nennt diese Zelle *P* („die Version allein entscheidet“) und für den Fehler allein `HTTP/1.1`; `SPEC-121` Nr. 5, *Reichweite*, nennt für `0.0` allein `chunked`. Kein Body wird gespeichert, kein Code hängt daran; gemessen ist allein `gzip`. **Ausgang:** offen, an den Architect (Wortlaut von Raster und *Reichweite*).
 
 **Raster der Randformen** (`AGENTS.md` §3.16; Operation × Argumentart). *P* ist `SPEC-121` Nr. 5, *Protokollversion unter 1.1*; *K* ist `SPEC-115` Nr. 2, *Kopfzeilen zum Lesen des Bodys*. `hybrid` hat keine eigene Spalte mehr: sein Upstream-Fallback speichert nichts (*P*, letzter Satz des ersten Absatzes).
 
