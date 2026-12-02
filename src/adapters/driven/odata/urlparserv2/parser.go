@@ -38,9 +38,16 @@ func WithFilter(l FilterLeser) Option {
 	return func(p *Parser) { p.filter = l }
 }
 
+// WithPlusLeerzeichen setzt die Lesart von `+` im Wert einer Option (SPEC-173 Nr. 8): true ist Leerzeichen, false wörtlich; die
+// letzte Option gilt, ohne Option ist die Lesart wörtlich.
+func WithPlusLeerzeichen(an bool) Option {
+	return func(p *Parser) { p.plusLeerzeichen = an }
+}
+
 // Parser setzt outbound.URLCodec um. Nach New hat er keinen veränderlichen Zustand (SPEC-160 Nr. 7).
 type Parser struct {
-	filter FilterLeser
+	filter          FilterLeser
+	plusLeerzeichen bool
 }
 
 // New bildet einen Parser; ohne WithFilter ist `$filter` die Kompatibilitätsursache `filter`.

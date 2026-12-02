@@ -89,7 +89,7 @@ func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen) error {
 		case idx == optKeine && !sonstigerName(name):
 			return fehler(model.URLOptionName, ort)
 		}
-		wert, ok := dekodiere(seg.Wert)
+		wert, ok := dekodiere(l.p.plusWert(seg.Wert))
 		if !ok {
 			return fehler(model.URLKodierung, ort)
 		}
@@ -103,6 +103,15 @@ func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen) error {
 		}
 	}
 	return nil
+}
+
+// plusWert ist der rohe Wert einer Option nach der Lesart von `+` (SPEC-173 Nr. 8 a): mit Leerzeichen ist jedes `+` U+0020, vor
+// der Dekodierung von `%XX`, so dass ein `%2B` `+` bleibt; wörtlich bleibt der Wert. Name und Pfad gehen nicht hindurch (Nr. 8 b).
+func (p *Parser) plusWert(roh string) string {
+	if !p.plusLeerzeichen {
+		return roh
+	}
+	return strings.ReplaceAll(roh, "+", " ")
 }
 
 // leseOption liest den Wert einer behandelten Option (SPEC-162 Nr. 4 bis 8 mit SPEC-173 Nr. 4).

@@ -19,12 +19,15 @@ const ExitKonfiguration = 1
 
 // Dienst ist ein konfigurierter Service (LH-FA-04.c). UpstreamURL ist leer, wenn keine gesetzt ist. Version ist die OData-Version
 // des Services, 4.0 oder 2.0 (LH-FA-17.a); die geladene Konfiguration trägt den wirksamen Wert, nie einen leeren (SPEC-110 Nr. 17 a),
-// und Build liest in einer von Hand gebauten Konfiguration eine leere Version als 4.0 (SPEC-139 Nr. 2).
+// und Build liest in einer von Hand gebauten Konfiguration eine leere Version als 4.0 (SPEC-139 Nr. 2). QueryPlus ist die Lesart von
+// `+` in der Query, space oder literal: die geladene Konfiguration trägt an 2.0 den wirksamen Wert, an 4.0 den leeren (SPEC-110 Nr. 18
+// c), und Build liest ein leeres QueryPlus an 2.0 als space (SPEC-139 Nr. 2).
 type Dienst struct {
 	ID          string
 	Root        string
 	UpstreamURL string
 	Version     string
+	QueryPlus   string
 }
 
 // Konfiguration trägt die typisierten Werte der Startkonfiguration (SPEC-110); die Services

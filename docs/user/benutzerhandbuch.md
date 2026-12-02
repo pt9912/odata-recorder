@@ -103,7 +103,8 @@ Dieser Abschnitt führt die Einstellungen, die der Dienst aus den Umgebungsvaria
 | `SERVICE_ROOT_PATH` | Pfad, unter dem der einzige Service Anfragen annimmt: `/` oder Segmente wie `/a/b` ohne abschließenden Schrägstrich. Ohne Angabe gilt `/`. |
 | `UPSTREAM_URL` | URL des Upstreams, absolut mit `http` oder `https`, ohne Zugangsdaten, Query und Fragment. Der Modus `record` verlangt sie, ebenso der Modus `hybrid` bei `HYBRID_FALLBACK=enabled`; im Modus `hybrid` ist sie das Ziel des Upstream-Fallbacks. |
 | `SERVICE_ODATA_VERSION` | OData-Version des einzigen Services: `4.0` oder `2.0`, genau in dieser Schreibweise. Ohne Angabe gilt `4.0`. Der Modus `hybrid` startet nicht mit einem Service der Version `2.0`. |
-| `SERVICES_FILE` | Pfad einer JSON-Datei, die mehrere Services beschreibt, ein Objekt je Service mit den Feldern `id`, `service_root`, `upstream_url` und `odata_version`; `odata_version` ist wie `SERVICE_ODATA_VERSION` `4.0` oder `2.0`, ohne Angabe gilt `4.0`. Zugleich gesetzte `SERVICE_ID`, `SERVICE_ROOT_PATH`, `UPSTREAM_URL` oder `SERVICE_ODATA_VERSION` verhindern den Start. |
+| `SERVICE_QUERY_PLUS` | Wie der Modus `mock` ein `+` im Wert einer Option der Abfrage an einem Service der Version `2.0` liest: `space` als Leerzeichen oder `literal` als `+`, genau in dieser Schreibweise. Ohne Angabe gilt `space` (Abschnitt `Pluszeichen in der Abfrage`). An einem Service der Version `4.0`, auch ohne Angabe der Version, verhindert ein gesetzter Wert den Start. |
+| `SERVICES_FILE` | Pfad einer JSON-Datei, die mehrere Services beschreibt, ein Objekt je Service mit den Feldern `id`, `service_root`, `upstream_url`, `odata_version` und `query_plus`; `odata_version` ist wie `SERVICE_ODATA_VERSION` `4.0` oder `2.0`, ohne Angabe gilt `4.0`; `query_plus` ist wie `SERVICE_QUERY_PLUS` `space` oder `literal` und nur an einem Service der Version `2.0` erlaubt. Zugleich gesetzte `SERVICE_ID`, `SERVICE_ROOT_PATH`, `UPSTREAM_URL`, `SERVICE_ODATA_VERSION` oder `SERVICE_QUERY_PLUS` verhindern den Start. |
 | `REPLAY_STRATEGY` | Strategie, mit der das Abspielen wiederholte gleiche Anfragen beantwortet: `sequential`, `strict`, `first` oder `last`. Eine Replay-Session behält die Strategie, mit der sie unter `sequential` oder `strict` begann (Abschnitt `Aufzeichnen und Wiedergeben`). Ohne Angabe gilt `sequential`. |
 | `REPLAY_ASSIGNMENT` | Wie eine Anfrage einem Workspace und einem Replay zugeordnet wird: `explicit` oder `ordered`. Beide Werte verlangen im Modus `replay` die drei Header der Zuordnung (Abschnitt `Aufzeichnen und Wiedergeben`). Ohne Angabe gilt `explicit`. |
 | `REPLAY_REDACTED_BODIES` | Wahrheitswert `true` oder `false`: ob das Abspielen auch Austausche liefert, deren Antwort-Body geschwärzt ist. Ohne Angabe gilt `false`. |
@@ -579,6 +580,14 @@ Ein Schlüssel vom Typ `Edm.Guid` oder `Edm.DateTime` steht in der URL mit seine
 Für eine Abfrage auf eine Collection oder `/$count` gelten die Abdeckung und `STRICT_COVERAGE` wie im Abschnitt `Lesen und Abdeckung`. `ETAG_ENABLED` hat für einen Service der Version `2.0` keine Wirkung.
 
 Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/atom+xml` verlangt, erhält JSON. Die Kopfzeilen `DataServiceVersion`, `MaxDataServiceVersion`, `MinDataServiceVersion` und `OData-Version` der Anfrage ändern an der Antwort nichts.
+
+### Pluszeichen in der Abfrage
+
+Der Mock liest ein `+` im Wert einer Option der Abfrage eines Service der Version `2.0` als Leerzeichen, so wie die Beispiele des Herstellers die Abfrage schreiben: `$filter=Name+eq+'Bolt'` gleicht `$filter=Name%20eq%20'Bolt'`, `$orderby=Id+desc` gleicht `$orderby=Id%20desc`. Das gilt für die Optionen der Tabelle im Abschnitt `Umfang im Modus mock` und für Parameter ohne `$`. Mit `SERVICE_QUERY_PLUS=literal`, oder in `SERVICES_FILE` je Service `"query_plus":"literal"`, bleibt ein `+` ein `+`, und `$orderby=Id+desc` ist `400` mit `ODR-E6005`; `space` ist die Vorgabe. Services nebeneinander lesen je nach ihrer eigenen Einstellung.
+
+In beiden Lesarten bleiben gleich: `%2B` und `%2b`, die immer `+` sind, ein `+` im Pfad und im Schlüssel (`/Products('a+b')`), der Name einer Option und die Modi `record` und `replay`, die die Abfrage nicht lesen. Ein Service der Version `4.0` liest ein `+` immer als `+`.
+
+Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohne diese Einstellung liest im Modus `mock` ein `+` im Wert einer Option als Leerzeichen. Ein Client, der `+` wörtlich meint, schreibt `%2B`, oder der Service setzt `literal`. Das trifft auch ein Vorzeichen und einen Exponenten in `$filter`: Mit der Vorgabe ist `Id eq +5` die Zahl `5`, und `1e+3` ist `400` mit `ODR-E6005`; mit `%2B` an der Stelle des `+` antwortet der Mock wie mit `literal`.
 
 ### Umfang im Modus mock
 
