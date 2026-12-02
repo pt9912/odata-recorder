@@ -1,1 +1,1 @@
-**Stand:** offen; ein Beleg. Eine Branch-Protection gibt es nicht (User, 2026-11-29); ein roter Lauf sperrt damit weiter nichts. Adresse: Planner (Lesen des Laufs nach jedem Push auf `main`, Übergangsregeln Nr. 5). Zähler: die Dateien unter `evidence/`.
+**Stand:** offen; zwei Belege. Eine Branch-Protection gibt es nicht (User, 2026-11-29); ein roter Lauf sperrt damit weiter nichts. Adresse: Planner (Lesen des Laufs nach jedem Push auf `main`, Übergangsregeln Nr. 5). Zähler: die Dateien unter `evidence/`.

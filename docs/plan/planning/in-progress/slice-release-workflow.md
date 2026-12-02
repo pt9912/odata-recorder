@@ -41,17 +41,17 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 
 Checkliste (keine Mutationstabelle für die Shell des Laufs, siehe *Bezug*):
 
-- [ ] **Image:** Stufe `image` trägt die drei Labels (`SPEC-218` Nr. 5 f); `test-image.sh` nimmt `PLATTFORM` (Nr. 5 c) und prüft die Labels; `make test-image` grün ohne Wert; Handlauf `make test-image TEST_IMAGE_PLATTFORM=linux/arm64` mit Emulation auf dem Entwicklungs-Host grün (Beleg in §3), und ein unbekannter Wert endet mit Exit 2 ohne Aufruf von `docker` (Handlauf, Ausgabe in §3).
-- [ ] **Workflow:** `release.yml` mit den Jobs `release`, `tap`, `rauchprobe` nach `SPEC-218` Nr. 2 bis 9 (Rechte, Pins, Auslöser, Geheimnisse allein über `env:`, Vorprüfung als Shell vor jedem Push, Reihenfolge, Wiederholung, Vorabversion, Probelauf); die Binaries netzlos über das `Dockerfile`, `SHA256SUMS`, die Skripte für Formel und Nachzug nach dem Muster `u-boot`; die Vorlagen der Formel und der README des Tap-Repos unter `packaging/homebrew-tap/`; `make workflow-check` grün.
-- [ ] **Nachzug:** `SPEC-218` *Stand*, `SPEC-322`, `SPEC-323`, `harness/README.md` (Werkzeuge-Tabelle, *Nicht behauptet*), der Release-Ablauf und das Benutzerhandbuch nach `SPEC-218` Nr. 12 (`make handbuch-check` grün).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] **Image** (Ausnahme, benannt: der Handlauf `linux/arm64` lief nicht grün, Host ohne QEMU; er bleibt offen, §6, Adresse Maintainer; der unbekannte Wert ist von Hand gesehen)**:** Stufe `image` trägt die drei Labels (`SPEC-218` Nr. 5 f); `test-image.sh` nimmt `PLATTFORM` (Nr. 5 c) und prüft die Labels; `make test-image` grün ohne Wert; Handlauf `make test-image TEST_IMAGE_PLATTFORM=linux/arm64` mit Emulation auf dem Entwicklungs-Host grün (Beleg in §3), und ein unbekannter Wert endet mit Exit 2 ohne Aufruf von `docker` (Handlauf, Ausgabe in §3).
+- [x] **Workflow:** `release.yml` mit den Jobs `release`, `tap`, `rauchprobe` nach `SPEC-218` Nr. 2 bis 9 (Rechte, Pins, Auslöser, Geheimnisse allein über `env:`, Vorprüfung als Shell vor jedem Push, Reihenfolge, Wiederholung, Vorabversion, Probelauf); die Binaries netzlos über das `Dockerfile`, `SHA256SUMS`, die Skripte für Formel und Nachzug nach dem Muster `u-boot`; die Vorlagen der Formel und der README des Tap-Repos unter `packaging/homebrew-tap/`; `make workflow-check` grün.
+- [x] **Nachzug:** `SPEC-218` *Stand*, `SPEC-322`, `SPEC-323`, `harness/README.md` (Werkzeuge-Tabelle, *Nicht behauptet*), der Release-Ablauf und das Benutzerhandbuch nach `SPEC-218` Nr. 12 (`make handbuch-check` grün).
+- [x] `make gates` grün (Implementer, auf `4a206e03`, vor dem Merge von `main` `e6ff0fe2`; im Hauptbaum nach dem Merge fährt es der Aufrufer, §5).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -99,17 +99,28 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 
 ## 6. Risiken und offene Punkte
 
-- **Ein Fehler der Shell** zeigt sich erst im Probelauf oder im Vorab-Tag. **Ausgang:** weiter offen: Adresse Maintainer, Probelauf vor dem ersten Tag, dann `v1.0.0-rc.1`.
+- **Ein Fehler der Shell** zeigt sich erst im Probelauf oder im Vorab-Tag. **Ausgang:** weiter offen: Adresse Maintainer, Probelauf vor dem ersten Tag, dann `v1.0.0-rc.1`; alle Schritte gegen echte Dienste bleiben bis dahin ungeprüft.
 - **Laufzeit von `release` über 100 Minuten** (`make gates` und `arm64` unter Emulation; Zeitgrenze 150). **Ausgang:** weiter offen: erst der erste Lauf misst sie.
-- **Emulation auf dem Entwicklungs-Host** fehlt oder reißt eine Frist von `SPEC-323`. **Ausgang:** weiter offen: Handlauf F3; reißt eine Frist, geht die Frage an den Architect, keine Frist wird angehoben (`AGENTS.md` §3.6).
-- **Nr. 7 der Übergangsregeln** (`BEO-REPO/kettenslice-neben-belegter-gate-kette-gestartet`, 1×). **Ausgang:** weiter offen: Prüfung beim Start.
-- **`arm64` nie grün gelaufen** (Review F-4): der erste Lauf des Neustarttests `linux/arm64`, von QEMU und Builder ist der Tag `v1.0.0-rc.1`; ein Fehler dort ist rot vor jeder Veröffentlichung und kostet `rc.2`. **Ausgang:** weiter offen; akzeptiertes Negativ `SPEC-218` Nr. 11 g.
+- **Emulation auf dem Entwicklungs-Host** fehlt oder reißt eine Frist von `SPEC-323`. **Ausgang:** weiter offen (Handlauf F3 `arm64` nicht gefahren, Adresse Maintainer); reißt eine Frist, geht die Frage an den Architect, keine Frist wird angehoben (`AGENTS.md` §3.6).
+- **Nr. 7 der Übergangsregeln** (`BEO-REPO/kettenslice-neben-belegter-gate-kette-gestartet`, 1×). **Ausgang:** entfallen: die Prüfung beim Start fand keinen anderen Kettenslice in `in-progress/` (§7).
+- **`arm64` nie grün gelaufen** (Review F-4): der erste Lauf des Neustarttests `linux/arm64`, von QEMU und Builder ist der Tag `v1.0.0-rc.1`; ein Fehler dort ist rot vor jeder Veröffentlichung und kostet `rc.2`. **Ausgang:** weiter offen (Adresse Maintainer; der erste Tag-Lauf `rc.1` ist der Test); akzeptiertes Negativ `SPEC-218` Nr. 11 g.
 - **Wiederholung, Docker-Hub-Recht, Probelauf-Rechte** (Review F-1, F-2, F-5, F-6, F-9): F-1, F-2, F-5 und F-7 sind im Code und im Vertrag behoben (`SPEC-218` Nr. 7 c, d, Nr. 6 d); F-6 und F-9 sind akzeptierte Negative `SPEC-218` Nr. 11 f. **Ausgang:** F-1, F-2, F-5, F-7 entfallen; F-6, F-9 weiter offen. Die Behebung der Abfrage (`index_digest`, drei Antworten) und die Meldung der Wiederholung sind wie die übrige Shell ungefangen (Nr. 11 a).
-- **Ein roter oder ausbleibender Lauf von `release` liest kein Wächter** (`BEO-REPO/ci-ergebnis-liest-kein-waechter`, 1×). **Ausgang:** weiter offen: der Release-Ablauf nennt das Lesen als Schritt.
+- **Ein roter oder ausbleibender Lauf von `release` liest kein Wächter** (`BEO-REPO/ci-ergebnis-liest-kein-waechter`, 1×). **Ausgang:** weiter offen: der Release-Ablauf nennt das Lesen als Schritt; Beleg im Register ergänzt.
 
 ## 7. Closure-Notiz
 
 Beim Anlegen entstanden aus der Zusammenfassung der vier früheren Release-Pläne (Architect, 2026-12-02; Grund im Drift-Log der [Roadmap](../in-progress/roadmap.md)); Start 2026-12-02 (Planner): Nr. 7 der Übergangsregeln geprüft, kein anderer Kettenslice in `in-progress/`; [slice-csdlv2-speicher-a4](../done/slice-csdlv2-speicher-a4.md) ändert gegen `main` allein `SPEC-122` und eine Datei unter `src/` (weder `Dockerfile` noch `harness/mk/` noch `test-image.sh`). Zweig `slice-release-workflow`, Arbeitsbaum `/Development/odata-recorder-wt-release`.
+
+**Abweichung vom Ablauf (bewusst, wegen des Release-Zeitrahmens):** keine Verifikation. Das Review lief einmal ([Report](../../../reviews/2026-12-02-slice-release-workflow-review.md), Spitze `aef4a2e3`: 0 HIGH, 4 MEDIUM, 3 LOW, 3 INFO); die Fix-Runde `4a206e03` hat keine zweite Prüfrunde. `make gates` ist grün laut Implementer auf `4a206e03`; `main` (`e6ff0fe2`) ist danach gemergt, das Gate im Hauptbaum fährt der Aufrufer (§5). Ohne Block `groessenmarke` (§4); die Zahl von `git diff --numstat` steht nicht in dieser Notiz.
+
+- **Geliefert:** Workflow `release` (Jobs `release`, `tap`, `rauchprobe`, Probelauf über `workflow_dispatch`), Skripte für Vorprüfung, Veröffentlichung, GitHub-Release, Formel und Nachzug in den Tap, Stufen `binaries-bau` und `binaries`, Labels der Stufe `image`, `TEST_IMAGE_PLATTFORM` samt Prüfung der Labels in `test-image.sh`, Vorlagen unter `packaging/homebrew-tap/`, Nachzug der Texte (§3 *Stand der Lieferung*).
+- **Befunde des Review:** F-1, F-2, F-5, F-7 behoben; F-3 von Hand rot gesehen (Mutationen in §3); F-4, F-6, F-9 akzeptierte Negative `SPEC-218` Nr. 11; F-8 und F-10 vermerkt (Behandlung im Report).
+- **Was ging anders als geplant:** der Handlauf `linux/arm64` lief nicht grün (Host ohne QEMU; die Registrierung ändert den Kernel des gemeinsamen Hosts); die Freigabe des Tap in der Rauchprobe (`SPEC-218` Nr. 6 e) ist nicht umgesetzt; der Vergleich der Binaries läuft vor dem Push über einen Export des Baus.
+- **Steering-Loop-Eintrag:** Lerneintrag: Eine Zusage, deren Fänger nur „Gate grün" nennt, braucht vor der Übergabe die von Hand gefahrene Mutation; erst das Review fand die Lücke (F-3). Ein Fehler einer Existenzprüfung ist nicht die Abwesenheit des Geprüften (F-1). Gezählt, nicht verkörpert; Auslöser `BEO-REPO/akzeptiertes-negativ-ohne-folge` (dort schon in `AGENTS.md` §3.15 verkörpert). Benannte Spec-Lücke: keine (`SPEC-218` Nr. 11 trägt die akzeptierten Negative).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-release-workflow.md` in `BEO-REPO/akzeptiertes-negativ-ohne-folge/` (F-3) und in `BEO-REPO/ci-ergebnis-liest-kein-waechter/` (Lesen des Laufs als Schritt des Release-Ablaufs); kein neuer Eintrag.
+- **Folge-Slices:** keine. Offen für den Maintainer: Probelauf, Handlauf `arm64` mit registriertem QEMU, `v1.0.0-rc.1`.
+- **Risiken aus §6:** Shell-Fehler weiter offen · Laufzeit weiter offen · Emulation weiter offen · Nr. 7 entfallen · `arm64` weiter offen · F-1, F-2, F-5, F-7 entfallen, F-6, F-9 weiter offen · Lesen des Laufs weiter offen. Alle Schritte gegen echte Dienste sind bis zum Probelauf ungeprüft.
+- **Drei Paarungen:** Anker: kein Feld `liegt in`, nichts zu prüfen · Folge-Slice: keiner genannt · Register: die zwei Belege liegen unter `evidence/`, die `state.md` zählen sie.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

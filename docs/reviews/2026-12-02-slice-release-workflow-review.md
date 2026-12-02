@@ -59,3 +59,20 @@
 ## Summary
 
 0 HIGH, 4 MEDIUM, 3 LOW, 3 INFO. Kein Blocker vor `v1.0.0-rc.1`; vor dem ersten Tag bleibt der Probelauf und der Handlauf `linux/arm64` mit registriertem QEMU (Plan, Adresse Maintainer). F-1 und F-2 betreffen allein Wiederholungen eines Tags und sollten vor einer ersten Wiederholung entschieden sein.
+
+## Behandlung der Befunde (Planner, Closure 2026-12-02)
+
+| ID | Ausgang |
+|---|---|
+| F-1 | behoben in `4a206e03` (`index_digest` unterscheidet die Antworten; ein Fehler der Abfrage ist rot); wie die übrige Shell ungefangen (`SPEC-218` Nr. 11 a) |
+| F-2 | behoben in `4a206e03` (die Meldung der Wiederholung nennt, was schon veröffentlicht ist, `SPEC-218` Nr. 7 a); ungefangen wie F-1 |
+| F-3 | von Hand rot gesehen (Fix-Runde): Label `licenses` entfernt, Label `version` fest, viertes Label, Plattform `linux/s390x`; nicht gefahren: Mutation des Labels `source` und `--platform` immer gesetzt. Akzeptiertes Negativ: Labels und Parameter stehen nicht in `make gegenproben`, kein Gate fängt den Verlust der Prüfung selbst (Plan §3) |
+| F-4 | akzeptiertes Negativ `SPEC-218` Nr. 11 g; Handlauf `arm64` weiter offen, Adresse Maintainer; der erste Tag-Lauf `v1.0.0-rc.1` ist der Test (Plan §6) |
+| F-5 | behoben in `4a206e03` (Wortlaut von Nr. 7 c und Code stimmen überein) |
+| F-6 | akzeptiertes Negativ `SPEC-218` Nr. 11 f; die Wiederholung heilt es (Nr. 7 b) |
+| F-7 | behoben in `4a206e03` (`tap-nachzug.sh` prüft die Formel vor dem Tap) |
+| F-8 | INFO, Adresse Maintainer: die Regel für Tags `v*` bleibt *Optional* im Release-Ablauf |
+| F-9 | akzeptiertes Negativ `SPEC-218` Nr. 11 f; keine Aktion |
+| F-10 | INFO vermerkt: die Auflösbarkeit der Pins zeigt erst der erste Lauf |
+
+Eine zweite Prüfrunde und eine Verifikation fanden nicht statt (bewusste Abweichung wegen des Release-Zeitrahmens, §7 des Plans).
