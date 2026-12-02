@@ -325,8 +325,7 @@ func klassifiziereBody(ein BodyEingang) bodyTyp {
 	if len(ein.ContentType) != 1 {
 		return bodyUnbekannt
 	}
-	mt, _, _ := strings.Cut(ein.ContentType[0], ";")
-	mt = asciiKlein(strings.Trim(mt, " \t"))
+	mt := medienTyp(ein.ContentType[0])
 	const anwendung, json = "application/", "+json"
 	switch {
 	case mt == "application/json",
@@ -335,7 +334,7 @@ func klassifiziereBody(ein BodyEingang) bodyTyp {
 			return bodyUnbekannt
 		}
 		return bodyJSON
-	case mt == "application/xml" && ein.Metadata:
+	case ein.Metadata && XMLTyp(ein.ContentType[0]):
 		return bodyEDMX
 	case textTyp(mt) && (ein.Zaehlung || ein.Wert):
 		return bodyText
@@ -345,54 +344,168 @@ func klassifiziereBody(ein BodyEingang) bodyTyp {
 
 func istLeerraum(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
-// edmxPruefer reicht EDMX byte-gleich durch und verlangt `<` als erstes Zeichen nach einem
-// einmaligen BOM am Anfang und Leerraum (SPEC-118 Nr. 3).
+// edmxGrenze ist das letzte Byte des Stroms, das das Entscheidungsbyte sein kann, das BOM
+// mitgezählt (SPEC-118 Nr. 3 c); so viele Bytes hält edmxPruefer höchstens (Nr. 6).
+const edmxGrenze = 16384
+
+// edmxPruefer reicht EDMX byte-gleich durch, wenn die Wurzel `Edmx` oder `<p>:Edmx` heißt
+// (SPEC-118 Nr. 3 a bis d). Vorlauf und Name hält er, bis das Entscheidungsbyte das Urteil
+// bringt; vor ihm geht nichts an die Ausgabe. Nach dem Entscheidungsbyte prüft er nichts mehr.
 type edmxPruefer struct {
-	aus *bodyAusgabe
-	z   edmxZustand
+	aus      *bodyAusgabe
+	z        edmxZustand
+	gehalten []byte
+	name     int // Stelle in gehalten, an der der Name der Wurzel beginnt
 }
 
 type edmxZustand uint8
 
 const (
-	edmxStart edmxZustand = iota
-	edmxBom1
-	edmxBom2
-	edmxVor
-	edmxFrei
+	edmxStart          edmxZustand = iota // erstes Byte des Stroms
+	edmxBom1                              // nach 0xEF als erstem Byte
+	edmxBom2                              // nach 0xEF 0xBB
+	edmxVor                               // zwischen den Bausteinen des Vorlaufs
+	edmxTag                               // nach `<`
+	edmxAusruf                            // nach `<!`
+	edmxAusruf1                           // nach `<!-`
+	edmxKommentar                         // im Kommentar
+	edmxKommentar1                        // im Kommentar nach einem `-`
+	edmxKommentar2                        // im Kommentar nach `--`
+	edmxAnweisung                         // in der Verarbeitungsanweisung
+	edmxAnweisungFrage                    // in der Verarbeitungsanweisung nach `?`
+	edmxName                              // im Namen der Wurzel
+	edmxFrei                              // nach dem Entscheidungsbyte
 )
 
 func (e *edmxPruefer) schreibe(p []byte) *UnsicherFehler {
-	for _, c := range p {
-		if e.z != edmxFrei && !e.vorspann(c) {
+	for i, c := range p {
+		if e.z == edmxFrei {
+			e.aus.block(p[i:])
+			break
+		}
+		if len(e.gehalten) == edmxGrenze {
 			return unsicher(GrundMismatch, nil)
 		}
-		e.aus.byte(c)
-		if f := e.aus.schreibeVoll(); f != nil {
-			return f
+		e.gehalten = append(e.gehalten, c)
+		if !e.schritt(c) {
+			return unsicher(GrundMismatch, nil)
+		}
+		if e.z == edmxFrei {
+			e.aus.block(e.gehalten)
+			e.gehalten = nil
 		}
 	}
-	return nil
+	return e.aus.schreibeVoll()
 }
 
-// vorspann prüft ein Byte vor dem ersten `<`; false ist ein Verstoß.
-func (e *edmxPruefer) vorspann(c byte) bool {
-	switch {
-	case e.z == edmxBom1:
+// schritt führt den Automaten des Vorlaufs und des Namens um ein Byte weiter; false ist ein
+// Verstoß, auch ein ungültiger Name am Entscheidungsbyte.
+func (e *edmxPruefer) schritt(c byte) bool {
+	switch e.z {
+	case edmxStart:
+		if c == 0xEF {
+			e.z = edmxBom1
+			return true
+		}
+		return e.vorlauf(c)
+	case edmxBom1:
 		e.z = edmxBom2
 		return c == 0xBB
-	case e.z == edmxBom2:
+	case edmxBom2:
 		e.z = edmxVor
 		return c == 0xBF
-	case e.z == edmxStart && c == 0xEF:
-		e.z = edmxBom1
+	case edmxVor:
+		return e.vorlauf(c)
+	case edmxTag:
+		switch c {
+		case '?':
+			e.z = edmxAnweisung
+		case '!':
+			e.z = edmxAusruf
+		default:
+			e.z, e.name = edmxName, len(e.gehalten)-1
+			return e.imNamen(c)
+		}
 		return true
-	case c == '<':
-		e.z = edmxFrei
+	case edmxAusruf:
+		e.z = edmxAusruf1
+		return c == '-'
+	case edmxAusruf1:
+		e.z = edmxKommentar
+		return c == '-'
+	case edmxKommentar, edmxKommentar1, edmxKommentar2:
+		e.z = kommentarFolge(e.z, c)
+		return true
+	case edmxAnweisung, edmxAnweisungFrage:
+		e.z = anweisungFolge(e.z, c)
+		return true
+	case edmxName:
+		return e.imNamen(c)
+	}
+	return false
+}
+
+// vorlauf liest ein Byte zwischen den Bausteinen: Leerraum oder `<`; jedes andere ist ein Verstoß.
+func (e *edmxPruefer) vorlauf(c byte) bool {
+	e.z = edmxVor
+	if c == '<' {
+		e.z = edmxTag
 		return true
 	}
-	e.z = edmxVor
 	return istLeerraum(c)
+}
+
+// kommentarFolge endet den Kommentar am ersten `-->` hinter `<!--`.
+func kommentarFolge(z edmxZustand, c byte) edmxZustand {
+	switch {
+	case c == '-' && z == edmxKommentar:
+		return edmxKommentar1
+	case c == '-':
+		return edmxKommentar2
+	case c == '>' && z == edmxKommentar2:
+		return edmxVor
+	}
+	return edmxKommentar
+}
+
+// anweisungFolge endet die Verarbeitungsanweisung am ersten `?>` hinter `<?`.
+func anweisungFolge(z edmxZustand, c byte) edmxZustand {
+	switch {
+	case c == '?':
+		return edmxAnweisungFrage
+	case c == '>' && z == edmxAnweisungFrage:
+		return edmxVor
+	}
+	return edmxAnweisung
+}
+
+// imNamen liest ein Byte des Namens; am Entscheidungsbyte fällt das Urteil über den Namen.
+func (e *edmxPruefer) imNamen(c byte) bool {
+	switch c {
+	case ' ', '\t', '\n', '\r', '/', '>':
+		e.z = edmxFrei
+		return edmxWurzel(e.gehalten[e.name : len(e.gehalten)-1])
+	}
+	return true
+}
+
+// edmxWurzel meldet, ob der Name `Edmx` oder `<p>:Edmx` ist, byte-gleich; <p> besteht aus
+// ASCII-Buchstaben, Ziffern, `_`, `-`, `.` und Bytes ab 0x80 und beginnt nicht mit einer Ziffer,
+// `-` oder `.` (SPEC-118 Nr. 3 b).
+func edmxWurzel(name []byte) bool {
+	p, mitPraefix := strings.CutSuffix(string(name), ":Edmx")
+	if !mitPraefix {
+		return string(name) == "Edmx"
+	}
+	if p == "" || p[0] >= '0' && p[0] <= '9' || p[0] == '-' || p[0] == '.' {
+		return false
+	}
+	for i := 0; i < len(p); i++ {
+		if c := p[i]; !buchstabeOderZiffer(c) && c != '_' && c != '-' && c != '.' && c < 0x80 {
+			return false
+		}
+	}
+	return true
 }
 
 func (e *edmxPruefer) ende() *UnsicherFehler {

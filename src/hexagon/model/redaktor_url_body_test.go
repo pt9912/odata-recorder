@@ -638,7 +638,7 @@ func TestRedigiereBodyURLText(t *testing.T) {
 	red := "http://h/p?token=" + m + "#x;token=" + m
 	geheim := wertEin("Name", "text/plain")
 	geheim.Pfad = "/Users(1)/password/Name/$value"
-	edmx := `<a x="` + url + `"/>`
+	edmx := `<Edmx x="` + url + `"/>`
 	for _, f := range []struct {
 		name, ein, aus string
 		eingang        model.BodyEingang
