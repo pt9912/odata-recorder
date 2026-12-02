@@ -435,7 +435,7 @@ func TestFilterFunktionEigenschaftFehlt(t *testing.T) {
 	typ := abTyp()
 	var baeume []model.FilterAusdruck
 	for _, s := range fnStellen() {
-		baeume = append(baeume, fnWurzel(s, s.baue(prop("Name"), litText())))
+		baeume = append(baeume, s.wurzel(prop("Name"), litText()))
 	}
 	baeume = append(baeume, fn2(model.FunktionSubstringof, litText(), fn1(model.FunktionTolower, fn1(model.FunktionTrim, prop("Name")))))
 	mit := func(luecke int) []model.Entity {

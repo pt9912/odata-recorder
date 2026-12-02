@@ -94,11 +94,13 @@ func fnNamen2() []model.FunktionName {
 	return []model.FunktionName{model.FunktionSubstringof, model.FunktionStartswith, model.FunktionEndswith}
 }
 
-// fnStelle ist eine Argumentstelle einer Funktion; baue setzt x an die Stelle und rest an die andere eines FilterFunktion2.
+// fnStelle ist eine Argumentstelle einer Funktion; baue setzt x an die Stelle und rest an die andere eines FilterFunktion2,
+// wurzel macht daraus eine gültige Wurzel: FilterFunktion1 im Vergleich mit einer Zeichenkette, FilterFunktion2 allein.
 type fnStelle struct {
-	name string
-	zwei bool
-	baue func(x, rest model.FilterAusdruck) model.FilterAusdruck
+	name   string
+	zwei   bool
+	baue   func(x, rest model.FilterAusdruck) model.FilterAusdruck
+	wurzel func(x, rest model.FilterAusdruck) model.FilterAusdruck
 }
 
 // fnStellen sind die neun Argumentstellen der sechs Funktionen: je eine von tolower, toupper, trim, je zwei von substringof,
@@ -106,23 +108,16 @@ type fnStelle struct {
 func fnStellen() []fnStelle {
 	var r []fnStelle
 	for _, n := range fnNamen1() {
-		r = append(r, fnStelle{string(n) + "(x)", false, func(x, _ model.FilterAusdruck) model.FilterAusdruck { return fn1(n, x) }})
+		baue := func(x, _ model.FilterAusdruck) model.FilterAusdruck { return fn1(n, x) }
+		r = append(r, fnStelle{string(n) + "(x)", false, baue,
+			func(x, rest model.FilterAusdruck) model.FilterAusdruck { return vgl("eq", baue(x, rest), litText()) }})
 	}
 	for _, n := range fnNamen2() {
-		r = append(r,
-			fnStelle{string(n) + "(x,_)", true, func(x, rest model.FilterAusdruck) model.FilterAusdruck { return fn2(n, x, rest) }},
-			fnStelle{string(n) + "(_,x)", true, func(x, rest model.FilterAusdruck) model.FilterAusdruck { return fn2(n, rest, x) }})
+		vorn := func(x, rest model.FilterAusdruck) model.FilterAusdruck { return fn2(n, x, rest) }
+		hinten := func(x, rest model.FilterAusdruck) model.FilterAusdruck { return fn2(n, rest, x) }
+		r = append(r, fnStelle{string(n) + "(x,_)", true, vorn, vorn}, fnStelle{string(n) + "(_,x)", true, hinten, hinten})
 	}
 	return r
-}
-
-// fnWurzel macht eine Funktion zu einer gültigen Wurzel: FilterFunktion1 im Vergleich mit einer Zeichenkette, FilterFunktion2
-// allein.
-func fnWurzel(s fnStelle, f model.FilterAusdruck) model.FilterAusdruck {
-	if s.zwei {
-		return f
-	}
-	return vgl("eq", f, litText())
 }
 
 // TestFilterFunktionWert (F1, SPEC-165 Nr. 1, 2, 4): zwei unabhängig gebaute gleiche Bäume mit Funktionen sind DeepEqual, je Paar

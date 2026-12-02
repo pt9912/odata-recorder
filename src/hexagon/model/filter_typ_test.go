@@ -1168,8 +1168,8 @@ func TestFunktionArgumentKlasse(t *testing.T) {
 	n := 0
 	for _, s := range fnStellen() {
 		for _, k := range fnKlassen() {
-			erwarte(t, s.name+" mit "+k.name, typMit(), fnWurzel(s, s.baue(k.x, litText())), alleBeobachtet, k.u)
-			erwarte(t, s.name+" mit "+k.name+", Rest null", typMit(), fnWurzel(s, s.baue(k.x, nul())), alleBeobachtet, k.u)
+			erwarte(t, s.name+" mit "+k.name, typMit(), s.wurzel(k.x, litText()), alleBeobachtet, k.u)
+			erwarte(t, s.name+" mit "+k.name+", Rest null", typMit(), s.wurzel(k.x, nul()), alleBeobachtet, k.u)
 			n++
 		}
 	}
@@ -1246,7 +1246,7 @@ func TestFunktionTypImElternknoten(t *testing.T) {
 				if zwei {
 					u = model.FilterTypUnvertraeglich
 				}
-				erwarte(t, fmt.Sprintf("%#v in %s", f, s.name), typMit(), fnWurzel(s, s.baue(f, litText())), nil, u)
+				erwarte(t, fmt.Sprintf("%#v in %s", f, s.name), typMit(), s.wurzel(f, litText()), nil, u)
 				n++
 			}
 		}
@@ -1346,7 +1346,7 @@ func TestFunktionArgumentEigenschaft(t *testing.T) {
 	n := 0
 	for _, s := range fnStellen() {
 		for _, f := range faelle {
-			erwarte(t, s.name+" "+f.name, f.typ, fnWurzel(s, s.baue(f.x, litText())), f.beob, f.u)
+			erwarte(t, s.name+" "+f.name, f.typ, s.wurzel(f.x, litText()), f.beob, f.u)
 			n++
 		}
 	}

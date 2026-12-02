@@ -137,7 +137,7 @@ func TestFunktionFallabbildung(t *testing.T) {
 	if fehler != 0 || cp != ffBMPMenge || n != ffBMPMenge*6 {
 		t.Errorf("%d Abweichungen, %d Codepunkte, %d Fälle", fehler, cp, n)
 	}
-	// über U+FFFF jeder 64. Codepunkt in der Mitte (darunter U+10400 und U+1E900 mit Abbildung): Prüfgrenze im Plan
+	// über U+FFFF jeder 64. Codepunkt in der Mitte (darunter U+10400 und U+1E900 mit Abbildung); die übrigen sind ungeprüft
 	ueber := 0
 	for r := rune(0x10000); r <= unicode.MaxRune; r += 64 {
 		for _, a := range abb {
