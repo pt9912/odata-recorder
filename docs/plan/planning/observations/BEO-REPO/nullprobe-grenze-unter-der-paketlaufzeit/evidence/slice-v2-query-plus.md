@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-query-plus
+**Fund:** Auch hier fuhr keine Rolle die Mutationen über `tools/harness/mutationslauf.sh`: die Nullprobe fährt das ganze Paket `src/bootstrap` mit `-test.timeout=2m`, und das Paket braucht länger (Plan §3, Absatz *Mutationen*). Implementer, Reviewer und Verifier fuhren je Mutation einen Prozess `go test -count=1 -run` mit eigenem Treiber im Scratchpad. Beleg: Plan `slice-v2-query-plus` §3; Reports `2026-12-02-slice-v2-query-plus-review`, `2026-12-02-slice-v2-query-plus-verifikation` (Abschnitt *Eigene Läufe*).
