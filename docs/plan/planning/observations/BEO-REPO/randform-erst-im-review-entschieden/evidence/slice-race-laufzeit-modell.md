@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit-modell
+**Fund:** Die neue Klausel `SPEC-122` Nr. 11 j (Teilen eines Tests) kannte vor dem Code die Randform *ein Fänger, der Zeit misst, läuft neben den abgeteilten Mengen* nicht; ein Lauf der Form 5c wurde an `TestLiesRueckgabeZeit` rot, die Zelle ging erst danach an den Architect (Review F-1, MEDIUM; entschieden in Nr. 11 j, Fänger Z6). Beleg: Report `2026-12-01-slice-race-laufzeit-modell-review` (F-1).

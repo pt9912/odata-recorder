@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-01. **Letzte Prüfung:** 2026-12-01.
+**Datum angelegt:** 2026-12-01. **Letzte Prüfung:** 2026-12-02.
 
 **Betroffenes Gate:** `make test-race` ([ADR-0007](../adr/0007-race-detektor-im-gate.md); Zeitgrenze und Marke aus `SPEC-122` Nr. 5).
 
@@ -49,3 +49,4 @@ Ein Lauf der CI auf `main`, dessen Stand [slice-race-laufzeit-modell](../plannin
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Angelegt | [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) |
+| 2026-12-02 | Folge-Slice geschlossen, Trigger nicht eingetreten: lokal in der Form von `SPEC-217` Nr. 5 c jedes Paket des Geltungsbereichs und die abgeteilten (`model/rueckgabezeichen`, `model/rueckgabesymbole`, `driving/admin/tokenentropie`) unter 450 s, auf dem Runner ungemessen; aktiv bis zum ersten Lauf der CI auf `main` nach dem Merge | [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) §7 |

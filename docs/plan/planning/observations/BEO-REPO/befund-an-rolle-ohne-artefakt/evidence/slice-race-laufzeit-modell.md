@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit-modell
+**Fund:** Die Projektion für `model` und die zwei neuen Pakete lag über 450 s; §3 verlangte dafür die Rückgabe an den Planner, §6 trug sie nur für Teil B und in einem Risiko mit Ausgang *eingetreten* statt als Zeile mit Ausgang *offen* (Review F-2, MEDIUM). Danach stand die Frage an den Planner mit Adresse in §6, eine Antwort fehlte bis zur Verifikation (V-4, INFO). Beleg: Reports `2026-12-01-slice-race-laufzeit-modell-review` (F-2) und `2026-12-02-slice-race-laufzeit-modell-verifikation` (V-4).
