@@ -16,7 +16,6 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-csdlv2-speicher-a4](slice-csdlv2-speicher-a4.md) (ohne Welle; Zweig `slice-csdlv2-speicher-a4`; kein Kettenslice).
 In Arbeit: [slice-release-workflow](slice-release-workflow.md) (ohne Welle; Zweig `slice-release-workflow`; Kettenslice).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).

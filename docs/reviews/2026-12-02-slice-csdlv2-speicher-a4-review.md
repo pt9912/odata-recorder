@@ -44,3 +44,13 @@
 ## Summary
 
 0 HIGH, 1 MEDIUM, 0 LOW, 2 INFO. Gerechnet wurden 3 Mutationen in Wegwerfkopien (alte Verteilung rot; Zähler vor `fahre()` grün; Schwelle der Teilung grün) plus ein Lauf der Spitze grün; je 1 Lauf, ohne Detektor, Zahlen mit Last oben. Die Zusage „zugleich höchstens ein großes Dokument" ist gegen die alte Verteilung gefangen; die Klasse der Schwelle ist die Lücke (F-1).
+
+## Behandlung der Befunde (Planner, Closure 2026-12-02)
+
+| ID | Ausgang |
+|---|---|
+| F-1 | behoben in `e8fbdfaa` (`a4PruefeTeilungV2`; die Mutation der Schwelle auf `> 3000000` ist rot); Beleg im Register `BEO-REPO/fix-deckt-die-genannte-mutation-nicht-die-klasse` |
+| F-2 | INFO vermerkt: Mutation am Zähler des Fängers, nicht am Code der Suite, ohne eigenen Fänger; Vermerk in §3 des Plans |
+| F-3 | akzeptiert: Projektion auf dem Runner 453 auf 493 s, beide über 450 s, der Zuwachs wechselt die Seite nicht; Adresse Planner im Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`; jede CI-Zeile zu `csdlv2` wird gelesen, über 450 s auf dem Runner ist ein Befund, Rot an der Zeitgrenze ein neuer Carveout |
+
+Eine zweite Prüfrunde und eine Verifikation fanden nicht statt (bewusste Abweichung, §7 des Plans).
