@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -1137,4 +1138,264 @@ func gleichzeitigZweige(t *testing.T) ([]func() string, []string) {
 		soll = append(soll, "ungueltig")
 	}
 	return faelle, soll
+}
+
+// --- Funktionen (SPEC-167 Nr. 2, 3 e, 4 d, 7) ---
+
+// fnKlasse ist ein Argument einer Klasse mit der Erwartung der Typprüfung an einer Argumentstelle.
+type fnKlasse struct {
+	name string
+	x    model.FilterAusdruck
+	u    model.FilterTypUrsache
+}
+
+// fnKlassen sind die sieben Klassen als Literal (Text, null, Wahrheit, Zahl, Guid, Datum, Zeitpunkt) und die acht Properties
+// (null ist kein Typ einer Property): Text und null gelten, alles andere ist typ_unvertraeglich (SPEC-167 Nr. 3 e, 4 d).
+func fnKlassen() []fnKlasse {
+	u := model.FilterTypUnvertraeglich
+	return []fnKlasse{
+		{"Literal Text", litText(), ""}, {"null", nul(), ""}, {"Literal Wahrheit", wahrLit(), u}, {"Literal Zahl", litZahl(), u},
+		{"Literal Guid", litGUID(), u}, {"Literal Datum", litDatum(), u}, {"Literal Zeitpunkt", litZeit(), u},
+		{"Property Text", prop("Name"), ""}, {"Property Wahrheit", prop("Active"), u}, {"Property Int32", prop("Id"), u},
+		{"Property Int64", prop("Big"), u}, {"Property Decimal", prop("Price"), u}, {"Property Guid", prop("Ref"), u},
+		{"Property Datum", prop("Day"), u}, {"Property Zeitpunkt", prop("At"), u},
+	}
+}
+
+// TestFunktionArgumentKlasse (F5, SPEC-167 Nr. 3 e, 4 d): neun Argumentstellen × sieben Klassen als Literal und acht als Property;
+// die andere Stelle trägt Text. Menge 9 × 15.
+func TestFunktionArgumentKlasse(t *testing.T) {
+	n := 0
+	for _, s := range fnStellen() {
+		for _, k := range fnKlassen() {
+			erwarte(t, s.name+" mit "+k.name, typMit(), s.wurzel(k.x, litText()), alleBeobachtet, k.u)
+			erwarte(t, s.name+" mit "+k.name+", Rest null", typMit(), s.wurzel(k.x, nul()), alleBeobachtet, k.u)
+			n++
+		}
+	}
+	if n != 9*15 {
+		t.Errorf("%d Fälle", n)
+	}
+	// Literale allein (SPEC-167 Nr. 4 d)
+	erwarte(t, "startswith('abc','a')", typMit(), fn2(model.FunktionStartswith, lit(model.LiteralZeichenkette, "'abc'"), lit(model.LiteralZeichenkette, "'a'")), nil, "")
+	erwarte(t, "startswith(Id,'1')", typMit(), fn2(model.FunktionStartswith, prop("Id"), lit(model.LiteralZeichenkette, "'1'")), nil, model.FilterTypUnvertraeglich)
+}
+
+// fnPartner ist ein Partner des Knotens in einem Vergleich mit seiner Klasse.
+type fnPartner struct {
+	name string
+	x    model.FilterAusdruck
+	text bool // Klasse Text
+	wahr bool // Klasse Wahrheit
+}
+
+func fnPartnerListe() []fnPartner {
+	return []fnPartner{
+		{"Literal Text", litText(), true, false}, {"Property Text", prop("Name"), true, false},
+		{"tolower", fn1(model.FunktionTolower, prop("Name")), true, false},
+		{"Literal Wahrheit", wahrLit(), false, true}, {"false", falschLi(), false, true}, {"Property Wahrheit", prop("Active"), false, true},
+		{"endswith", fn2(model.FunktionEndswith, prop("Name"), litText()), false, true}, {"Vergleich", vgl("eq", prop("Id"), litZahl()), false, true},
+		{"Zahl", litZahl(), false, false}, {"Property Int32", prop("Id"), false, false}, {"Guid", litGUID(), false, false},
+		{"Datum", litDatum(), false, false}, {"Zeitpunkt", litZeit(), false, false},
+	}
+}
+
+// TestFunktionTypImElternknoten (F6, SPEC-167 Nr. 2, 3 e): FilterFunktion1 ist Text, FilterFunktion2 Wahrheit. Je Name an den acht
+// Stellen von stellen(), in jedem der sechs Vergleiche mit 13 Partnern und null auf beiden Seiten, und als Argument einer Funktion
+// (neun Argumentstellen).
+func TestFunktionTypImElternknoten(t *testing.T) {
+	ops := []model.VergleichOp{"eq", "ne", "gt", "ge", "lt", "le"}
+	n := 0
+	for _, zwei := range []bool{false, true} {
+		var knoten []model.FilterAusdruck
+		if zwei {
+			for _, nm := range fnNamen2() {
+				knoten = append(knoten, fn2(nm, prop("Name"), litText()))
+			}
+		} else {
+			for _, nm := range fnNamen1() {
+				knoten = append(knoten, fn1(nm, prop("Name")))
+			}
+		}
+		for _, f := range knoten {
+			for _, s := range stellen() {
+				var u model.FilterTypUrsache
+				boolesch := s.name != "Links von eq" && s.name != "Rechts von eq"
+				if !zwei && boolesch {
+					u = model.FilterNichtBoolesch
+				}
+				erwarte(t, fmt.Sprintf("%#v an %s", f, s.name), typMit(), s.baue(f), nil, u)
+				n++
+			}
+			for _, op := range ops {
+				for _, p := range fnPartnerListe() {
+					var u model.FilterTypUrsache
+					if (zwei && !p.wahr) || (!zwei && !p.text) {
+						u = model.FilterTypUnvertraeglich
+					}
+					erwarte(t, fmt.Sprintf("%#v %s %s", f, op, p.name), typMit(), vgl(op, f, p.x), nil, u)
+					erwarte(t, fmt.Sprintf("%s %s %#v", p.name, op, f), typMit(), vgl(op, p.x, f), nil, u)
+					n++
+				}
+				erwarte(t, fmt.Sprintf("%#v %s null", f, op), typMit(), vgl(op, f, nul()), nil, "")
+				erwarte(t, fmt.Sprintf("null %s %#v", op, f), typMit(), vgl(op, nul(), f), nil, "")
+				n++
+			}
+			for _, s := range fnStellen() {
+				var u model.FilterTypUrsache
+				if zwei {
+					u = model.FilterTypUnvertraeglich
+				}
+				erwarte(t, fmt.Sprintf("%#v in %s", f, s.name), typMit(), s.wurzel(f, litText()), nil, u)
+				n++
+			}
+		}
+	}
+	if n != 2*3*(8+6*14+9) {
+		t.Errorf("%d Fälle", n)
+	}
+	// die Beispiele des Vertrags
+	erwarte(t, "tolower(tolower(Name)) eq 'a'", typMit(), vgl("eq", fn1(model.FunktionTolower, fn1(model.FunktionTolower, prop("Name"))), litText()), nil, "")
+	erwarte(t, "substringof('a',tolower(Name)) eq true", typMit(), vgl("eq", fn2(model.FunktionSubstringof, litText(), fn1(model.FunktionTolower, prop("Name"))), wahrLit()), nil, "")
+}
+
+// fnVerstoss ist ein Verstoß an einer Argumentstelle mit den Namen, für die die Maske bis zu ihm gefragt wird.
+type fnVerstoss struct {
+	u       model.FilterTypUrsache
+	baum    model.FilterAusdruck
+	gefragt []string
+}
+
+// fnVerstoesse sind die sieben Verstöße von verstoesse() als Teilbaum eines Arguments und die falsche Klasse des Arguments,
+// je mit den Aufrufen der Maske (typVerstoesse: Hidden nicht beobachtet).
+func fnVerstoesse() []fnVerstoss {
+	gefragt := map[model.FilterTypUrsache][]string{
+		model.FilterEigenschaftUnbekannt: nil, model.FilterNichtBoolesch: {"Id"}, model.FilterTypUnvertraeglich: {"Id"},
+		model.FilterLiteralBereich: {"Id"}, model.FilterTypNichtUnterstuetzt: nil, model.FilterOperatorNichtUnterstuetzt: {"Ref"},
+		model.FilterNichtBeobachtet: {"Hidden"},
+	}
+	var r []fnVerstoss
+	for _, v := range verstoesse() {
+		r = append(r, fnVerstoss{v.u, v.baum, gefragt[v.u]})
+	}
+	return append(r, fnVerstoss{model.FilterTypUnvertraeglich, litZahl(), nil}, fnVerstoss{model.FilterTypUnvertraeglich, prop("Active"), []string{"Active"}})
+}
+
+// TestFunktionFolge (F7, SPEC-167 Nr. 3, 3 e; Zusatztabelle des Rasters): je Name von FilterFunktion2 und jedes geordnete Paar
+// aus neun Verstößen in Erstes und Zweites: der Verstoß in Erstes entscheidet, gleich welcher Klasse; die Maske ist bis zu ihm
+// gefragt und danach nicht mehr. Ein gültiges Erstes lässt den Verstoß in Zweites durch. Für FilterFunktion1 jeder Verstoß im
+// Argument, auch vor nicht_boolesch der Wurzel und von not.
+func TestFunktionFolge(t *testing.T) {
+	typ, beob := typVerstoesse()
+	vs := fnVerstoesse()
+	pruefe := func(name string, baum model.FilterAusdruck, u model.FilterTypUrsache, gefragt []string) {
+		t.Helper()
+		fake := &maskenFake{erlaubt: beob}
+		erwarte(t, name, typ, baum, fake.beobachtet, u)
+		if !slices.Equal(fake.gefragt, gefragt) {
+			t.Errorf("%s: Maske gefragt %v, erwartet %v", name, fake.gefragt, gefragt)
+		}
+	}
+	n := 0
+	for _, nm := range fnNamen2() {
+		for _, a := range vs {
+			for _, b := range vs {
+				pruefe(fmt.Sprintf("%s(%#v,%#v)", nm, a.baum, b.baum), fn2(nm, a.baum, b.baum), a.u, a.gefragt)
+				n++
+			}
+			pruefe(fmt.Sprintf("%s(Name,%#v)", nm, a.baum), fn2(nm, prop("Name"), a.baum), a.u, append([]string{"Name"}, a.gefragt...))
+			n++
+		}
+	}
+	for _, nm := range fnNamen1() {
+		for _, a := range vs {
+			pruefe(fmt.Sprintf("%s(%#v) eq 'x'", nm, a.baum), vgl("eq", fn1(nm, a.baum), litText()), a.u, a.gefragt)
+			pruefe(fmt.Sprintf("%s(%#v) als Wurzel", nm, a.baum), fn1(nm, a.baum), a.u, a.gefragt)
+			pruefe(fmt.Sprintf("not %s(%#v)", nm, a.baum), nicht(fn1(nm, a.baum)), a.u, a.gefragt)
+			n++
+		}
+	}
+	if len(vs) != 9 || n != 3*(9*9+9)+3*9 {
+		t.Errorf("%d Verstöße, %d Fälle", len(vs), n)
+	}
+}
+
+// TestFunktionArgumentEigenschaft (F8, SPEC-167 Nr. 3 a, 3 e, 5): an jeder der neun Argumentstellen eine nicht unterstützte, eine
+// nicht unterstützte und nicht beobachtete Property, eine Navigation, ein Name im offenen Typ, eine nicht beobachtete und eine
+// unbekannte Property. Menge 9 × 6.
+func TestFunktionArgumentEigenschaft(t *testing.T) {
+	geschlossen := typMit(model.Property{Name: "Bin", EdmType: "Edm.Binary"})
+	offen := geschlossen
+	offen.Open = true
+	nichtName := func(s string) bool { return s != "Name" }
+	nichts := func(string) bool { return false }
+	faelle := []struct {
+		name string
+		typ  model.EntityType
+		x    model.FilterAusdruck
+		beob func(string) bool
+		u    model.FilterTypUrsache
+	}{
+		{"nicht unterstützt", geschlossen, prop("Bin"), nil, model.FilterTypNichtUnterstuetzt},
+		{"nicht unterstützt, nicht beobachtet", geschlossen, prop("Bin"), nichts, model.FilterTypNichtUnterstuetzt},
+		{"Navigation", geschlossen, prop("Nav"), nil, model.FilterTypNichtUnterstuetzt},
+		{"offener Typ", offen, prop("Foo"), nil, model.FilterTypNichtUnterstuetzt},
+		{"nicht beobachtet", geschlossen, prop("Name"), nichtName, model.FilterNichtBeobachtet},
+		{"unbekannt", geschlossen, prop("Foo"), nil, model.FilterEigenschaftUnbekannt},
+	}
+	n := 0
+	for _, s := range fnStellen() {
+		for _, f := range faelle {
+			erwarte(t, s.name+" "+f.name, f.typ, s.wurzel(f.x, litText()), f.beob, f.u)
+			n++
+		}
+	}
+	if n != 9*6 {
+		t.Errorf("%d Fälle", n)
+	}
+}
+
+// TestFunktionProgrammfehler (F9, SPEC-167 Nr. 7): ein Name außerhalb der sechs, ein Name am anderen Typ (sechs Paare), ein Argument
+// nil an jeder der neun Stellen, ein Argument als Zeiger oder fremder Knoten und ein Knoten der Funktion als Zeiger sind
+// ErrUngueltig an jeder der acht Stellen des Baums. Der Name ist die Regel des Knotens: ein Verstoß im Argument geht ihm vor, ein
+// Programmfehler in Erstes geht einem Verstoß in Zweites vor und umgekehrt.
+func TestFunktionProgrammfehler(t *testing.T) {
+	fehlerhaft := map[string]model.FilterAusdruck{}
+	for _, nm := range []model.FunktionName{"", "TOLOWER", "Tolower", "tolower ", "contains", "substringOf", "length", "x"} {
+		fehlerhaft["Name1 "+string(nm)] = fn1(nm, prop("Name"))
+		fehlerhaft["Name2 "+string(nm)] = fn2(nm, prop("Name"), litText())
+	}
+	for _, nm := range fnNamen2() {
+		fehlerhaft["FilterFunktion1 mit "+string(nm)] = fn1(nm, prop("Name"))
+	}
+	for _, nm := range fnNamen1() {
+		fehlerhaft["FilterFunktion2 mit "+string(nm)] = fn2(nm, prop("Name"), litText())
+	}
+	for _, s := range fnStellen() {
+		fehlerhaft["nil an "+s.name] = s.baue(nil, litText())
+		fehlerhaft["Zeiger an "+s.name] = s.baue(&model.FilterLiteral{Literal: model.Literal{Art: model.LiteralZeichenkette, Text: "'x'"}}, litText())
+		fehlerhaft["fremd an "+s.name] = s.baue(fremderKnoten{}, litText())
+	}
+	fehlerhaft["Zeiger FilterFunktion1"] = &model.FilterFunktion1{Name: model.FunktionTolower, Argument: prop("Name")}
+	fehlerhaft["Zeiger FilterFunktion2"] = &model.FilterFunktion2{Name: model.FunktionStartswith, Erstes: prop("Name"), Zweites: litText()}
+	fehlerhaft["nil FilterFunktion1"] = (*model.FilterFunktion1)(nil)
+	fehlerhaft["nil FilterFunktion2"] = (*model.FilterFunktion2)(nil)
+	n := 0
+	for name, x := range fehlerhaft {
+		for _, s := range stellen() {
+			erwarteProgrammfehler(t, name+" an "+s.name, typMit(), s.baue(x), nil)
+			n++
+		}
+	}
+	if n != 8*(16+6+27+4) {
+		t.Errorf("%d Fälle", n)
+	}
+	typ, beob := typVerstoesse()
+	for _, v := range fnVerstoesse() {
+		erwarte(t, "Verstoß vor Name1", typ, fn1("x", v.baum), beob, v.u)
+		erwarte(t, "Verstoß vor Name2", typ, fn2("x", v.baum, litText()), beob, v.u)
+		erwarte(t, "Verstoß Zweites vor Name2", typ, fn2(model.FunktionTolower, litText(), v.baum), beob, v.u)
+		erwarte(t, "Verstoß Erstes vor nil", typ, fn2(model.FunktionEndswith, v.baum, nil), beob, v.u)
+		erwarteProgrammfehler(t, "nil Erstes vor Verstoß", typ, fn2(model.FunktionEndswith, nil, v.baum), beob)
+	}
 }
