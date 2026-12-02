@@ -50,11 +50,10 @@ jobs:
             tools/harness/release-vorpruefung.sh probe
           fi
 
+      # Ohne VERSION: das Handbuch hält die Ausgabe der Vorgabeversion fest; die Version des Tags geht erst in den Bau von Image und Binaries.
       - name: make gates
         if: github.event_name == 'push'
-        env:
-          VERSION: ${{ steps.vor.outputs.version }}
-        run: make gates VERSION="$VERSION" || { echo "::error::make gates rot; nichts veröffentlicht"; exit 1; }
+        run: make gates || { echo "::error::make gates rot; nichts veröffentlicht"; exit 1; }
 
       # QEMU und BuildKit per Digest; der Builder wird nicht zum Standard, `make` baut weiter mit dem Daemon.
       - name: QEMU und Builder
