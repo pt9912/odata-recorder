@@ -102,6 +102,13 @@ func ffBMP(f func(r rune)) int {
 // ffBMPMenge ist die Zählprüfung: 65536 Codepunkte ohne 2048 Surrogate.
 const ffBMPMenge = 63488
 
+// Zählprüfung über U+FFFF je Richtung (Tabellen von Go 1.27.1): Codepunkte, die unicode.ToLower bzw. unicode.ToUpper ändert,
+// und davon die Vielfachen von 64.
+const (
+	ffUeberMitAbbildung           = 307
+	ffUeberStichprobeMitAbbildung = 6
+)
+
 // ffEins wertet eine Funktion mit einem Argument auf dem Text s aus.
 func ffEins(n model.FunktionName, s string) (model.Wert, error) {
 	return model.FilterWert(fn1(n, prop("N")), ffE(1, ffText("N", s)))
@@ -109,8 +116,8 @@ func ffEins(n model.FunktionName, s string) (model.Wert, error) {
 
 // TestFunktionFallabbildung (F10, SPEC-191 Nr. 2 d): tolower und toupper bilden jeden Codepunkt von U+0000 bis U+FFFF ohne
 // Surrogate einzeln ab (Orakel unicode.ToLower bzw. unicode.ToUpper je Codepunkt), mit dem Codepunkt vorn, in der Mitte und
-// hinten zwischen ASCII-Buchstaben beider Schreibweisen; die Zahl der Codepunkte bleibt gleich. Über U+FFFF jeder 64. Codepunkt
-// in der Mitte. Dazu Goldens ohne Sonderfälle.
+// hinten zwischen ASCII-Buchstaben beider Schreibweisen; die Zahl der Codepunkte bleibt gleich. Über U+FFFF je Richtung jeder
+// Codepunkt mit Abbildung an den drei Stellen und von den übrigen jeder 64. in der Mitte. Dazu Goldens ohne Sonderfälle.
 func TestFunktionFallabbildung(t *testing.T) {
 	fehler, n := 0, 0
 	abb := []struct {
@@ -137,18 +144,33 @@ func TestFunktionFallabbildung(t *testing.T) {
 	if fehler != 0 || cp != ffBMPMenge || n != ffBMPMenge*6 {
 		t.Errorf("%d Abweichungen, %d Codepunkte, %d Fälle", fehler, cp, n)
 	}
-	// über U+FFFF jeder 64. Codepunkt in der Mitte (darunter U+10400 und U+1E900 mit Abbildung); die übrigen sind ungeprüft
-	ueber := 0
-	for r := rune(0x10000); r <= unicode.MaxRune; r += 64 {
-		for _, a := range abb {
-			if w, err := ffEins(a.name, string([]rune{'A', r, 'b'})); err != nil || w.Text != string([]rune{a.f('A'), a.f(r), a.f('b')}) {
-				t.Errorf("%s(U+%X): %+v %v", a.name, r, w, err)
+	// über U+FFFF je Richtung jeder Codepunkt, den das Orakel ändert, an allen drei Stellen; von den übrigen jeder 64. in der
+	// Mitte, die anderen sind ungeprüft
+	for _, a := range abb {
+		mit, stichprobe := 0, 0
+		for r := rune(0x10000); r <= unicode.MaxRune; r++ {
+			var formen [][]rune
+			switch {
+			case a.f(r) != r:
+				formen = [][]rune{{r, 'A', 'b'}, {'A', r, 'b'}, {'A', 'b', r}}
+				mit++
+			case r%64 == 0:
+				formen = [][]rune{{'A', r, 'b'}}
+				stichprobe++
+			}
+			for _, ein := range formen {
+				soll := make([]rune, len(ein))
+				for i, c := range ein {
+					soll[i] = a.f(c)
+				}
+				if w, err := ffEins(a.name, string(ein)); err != nil || w.Text != string(soll) {
+					t.Errorf("%s(U+%X an %v): %+v %v", a.name, r, ein, w, err)
+				}
 			}
 		}
-		ueber++
-	}
-	if ueber != 16384 || unicode.ToLower(0x10400) == 0x10400 || unicode.ToLower(0x1E900) == 0x1E900 {
-		t.Errorf("%d Codepunkte über U+FFFF, oder das Orakel bildet U+10400 und U+1E900 nicht ab", ueber)
+		if mit != ffUeberMitAbbildung || stichprobe != 16384-ffUeberStichprobeMitAbbildung {
+			t.Errorf("%s über U+FFFF: %d mit Abbildung, %d in der Stichprobe ohne", a.name, mit, stichprobe)
+		}
 	}
 	for _, g := range []struct {
 		name      model.FunktionName
