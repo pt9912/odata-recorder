@@ -113,7 +113,9 @@ bau-*) : >"$merke" ;;
 image-inspect)
 	eintritt=${TI_ENTRYPOINT-'["/odata-recorder"]'}
 	standard=${TI_CMD-'["start"]'}
-	printf 'user=%s\nentrypoint=%s\ncmd=%s\nvolumes=%s\n' "${TI_USER-65532:65532}" "$eintritt" "$standard" "${TI_VOLUMES-null}"
+	printf 'user=%s\n' "${TI_USER-65532:65532}"
+	printf 'label=org.opencontainers.image.licenses=MIT\nlabel=org.opencontainers.image.source=https://github.com/pt9912/odata-recorder\nlabel=org.opencontainers.image.version=%s\n' "${VERSION:-dev}"
+	printf 'entrypoint=%s\ncmd=%s\nvolumes=%s\n' "$eintritt" "$standard" "${TI_VOLUMES-null}"
 	printf 'exposed=%s\nhealthcheck=%s\n' "${TI_EXPOSED-null}" "${TI_HEALTHCHECK-null}"
 	printf '%s\n' "${TI_ENV-DATA_DIR=/data}" | sed 's/^/env=/' ;;
 export)
@@ -273,7 +275,7 @@ func tiSoll(l string) [][]string {
 		a = append(a, env...)
 		return append(a, client, "/out/e2e.test", "-test.run", "^"+test+"$", "-test.v", "-test.count=1", "-test.timeout", "120s")
 	}
-	format := "user={{.Config.User}}{{println}}entrypoint={{json .Config.Entrypoint}}{{println}}cmd={{json .Config.Cmd}}" +
+	format := "user={{.Config.User}}{{range $name, $wert := .Config.Labels}}{{println}}label={{$name}}={{$wert}}{{end}}{{println}}entrypoint={{json .Config.Entrypoint}}{{println}}cmd={{json .Config.Cmd}}" +
 		"{{println}}volumes={{json .Config.Volumes}}{{println}}exposed={{json .Config.ExposedPorts}}" +
 		"{{println}}healthcheck={{json .Config.Healthcheck}}{{range .Config.Env}}{{println}}env={{.}}{{end}}"
 	soll := [][]string{

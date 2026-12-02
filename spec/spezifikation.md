@@ -3116,13 +3116,14 @@ Den Bau, die Prüfung des Image und den Neustarttest legt `SPEC-323` fest.
 6. **Start.** Der Eintrittspunkt ist `["/odata-recorder"]`, das Standardargument `["start"]` (`SPEC-138` Nr. 2); das Argument `version` gibt die Version aus.
 7. **Stopp.** Der Prozess ist der erste Prozess des Containers und erhält das `SIGTERM` der Laufzeit selbst; er fährt geordnet herunter (`SPEC-138` Nr. 7, `SPEC-139` Nr. 7) und endet mit 0. `SHUTDOWN_TIMEOUT` (`SPEC-059`) und die übliche Wartezeit der Laufzeit bis zum erzwungenen Ende sind beide 10 s: wer laufende Exchanges abwarten will, setzt die Wartezeit der Laufzeit höher. Nach einem erzwungenen Ende setzt der nächste Start offene Sessions auf `incomplete` (`SPEC-123` Nr. 5).
 8. **Nicht enthalten.** Kein `HEALTHCHECK` (das Image trägt kein Werkzeug, das `/healthz` abfragt, und der Admin-Listener bindet an die Schleife), kein `EXPOSE`, keine Compose-Datei: unter Compose ist das Image ohne Anpassung nutzbar (Konfiguration über die Umgebung, Volume an `/data`, `SIGTERM`). Token und TLS-Schlüssel, die der Betreiber einhängt, müssen für `65532` lesbar sein.
+9. **Labels und Plattformen.** Die Stufe trägt genau drei Labels: `org.opencontainers.image.source` = `https://github.com/pt9912/odata-recorder`, `org.opencontainers.image.version` = die Version des Baus (`VERSION`, Vorgabe `dev`) und `org.opencontainers.image.licenses` = `MIT`; `SPEC-323` Nr. 3 prüft sie. Das veröffentlichte Image ist ein Index für `linux/amd64` und `linux/arm64` (`SPEC-218`); den Neustarttest fährt `SPEC-323` je Plattform.
 
 Ungeprüft bleibt, je mit Grund und Folge:
 - Der Neustarttest hängt kein Volume ein (`SPEC-323`). Grund: die Prüfläufe laufen ohne Mount. Folge: dass die Laufzeit den Eigentümer von `/data` auf ein neues Volume überträgt, ist nur über Eigentümer und Rechte von `/data` im Image belegt, und ein nicht beschreibbares Verzeichnis (Nr. 5) hat keinen Fänger am Image.
 - Die Byte-Gleichheit zweier gebauter Images. Grund: reproduzierbar ist das Binary (geprüft nach `SPEC-323` Nr. 3), nicht der Zeitstempel der Schichten. Folge: zwei Bauten desselben Standes haben verschiedene Kennungen.
 - Ein Upstream über HTTPS mit den Vertrauensankern des Image. Grund: der Test hat kein Netz; geprüft ist, dass die Datei besteht. Folge: eine unvollständige Datei fiele erst beim Betreiber auf (`ODR-E4001`).
 - Ein erzwungenes Ende des Containers (Nr. 7). Grund: die Wiederherstellung ist am Dienst geprüft (`SPEC-123`). Folge: keine eigene für das Image.
-- Eine andere Plattform als die des Bau-Hosts, eine andere Laufzeit als Docker und Compose. Folge: nicht zugesagt.
+- Eine andere Plattform als `linux/amd64` und `linux/arm64`, `arm64` auf echter Hardware (der Test läuft unter Emulation, `SPEC-218` Nr. 11 c), eine andere Laufzeit als Docker und Compose. Folge: nicht zugesagt.
 
 ### SPEC-043 — Import- und Provenienz-Schema
 

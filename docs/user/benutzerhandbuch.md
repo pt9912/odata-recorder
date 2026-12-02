@@ -79,6 +79,10 @@ Stopp: Der Dienst erhält beim Stopp `SIGTERM`, beendet sich geordnet und endet 
 
 Unter Docker Compose gelten dieselben Angaben: Einstellungen als Umgebungsvariablen und ein Volume an `/data`. Das Image deklariert weder ein Volume noch einen Port und keine Prüfung des Zustands.
 
+Bezug des veröffentlichten Image: Zu jeder Version gibt es ein Image auf `ghcr.io/pt9912/odata-recorder` und auf `docker.io/pt9912/odata-recorder`, jeweils für die Plattformen `linux/amd64` und `linux/arm64`; Docker wählt die Plattform des Rechners. Das Tag `latest` zeigt allein auf eine stabile Version. Wer das Image in einer Pipeline nutzt, pinnt den Digest des Index, den der Text des Release nennt, statt eines Tags.
+
+Homebrew: Für eine stabile Version gibt es ein Paket im Tap `pt9912/odata-recorder`; installiere es mit `brew install pt9912/odata-recorder/odata-recorder`. Es liefert das Programm für Linux und macOS, je `amd64` und `arm64`. Das Programm auf macOS ist nicht geprüft.
+
 ## Kommandos
 
 Dieser Abschnitt führt die Kommandos des Binary.

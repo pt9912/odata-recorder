@@ -1,0 +1,156 @@
+# Release nach harness/vertraege/SPEC-218-release.md (LH-RB-03, ADR-0034, ADR-0035): der Push eines Tags `v*` prüft den Stand und
+# veröffentlicht Image (ghcr.io und Docker Hub), Binaries, GitHub-Release und bei stabilem Tag die Formel im Tap.
+# `workflow_dispatch` ist der Probelauf: Geheimnisse, Anmeldungen und Schreibrecht auf den Tap, nichts wird veröffentlicht.
+# Kopplung: `make workflow-check` prüft allein die Pins; Auslöser, Rechte, Reihenfolge und die Shell der Skripte unter
+# tools/harness/release-*.sh prüft kein Gate (SPEC-218 Nr. 10 und 11 a), das Review liest bei jeder Änderung die ganze Datei.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      tag: ${{ steps.vor.outputs.tag }}
+      version: ${{ steps.vor.outputs.version }}
+      stabil: ${{ steps.vor.outputs.stabil }}
+      digest: ${{ steps.bildpush.outputs.digest }}
+    steps:
+      # Volle Historie und alle Zweige für die Erreichbarkeit von origin/main; kein Token im Arbeitsbaum.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Vorprüfung
+        id: vor
+        env:
+          RELEASE_MODUS: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          GHCR_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          docker version
+          if [ "$RELEASE_MODUS" = push ]; then
+            tools/harness/release-vorpruefung.sh tag "$RELEASE_TAG"
+          else
+            tools/harness/release-vorpruefung.sh probe
+          fi
+
+      - name: make gates
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.vor.outputs.version }}
+        run: make gates VERSION="$VERSION" || { echo "::error::make gates rot; nichts veröffentlicht"; exit 1; }
+
+      # QEMU und BuildKit per Digest; der Builder wird nicht zum Standard, `make` baut weiter mit dem Daemon.
+      - name: QEMU und Builder
+        if: github.event_name == 'push'
+        env:
+          BINFMT_IMAGE: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+          BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+        run: |
+          set -euo pipefail
+          { docker run --privileged --rm "$BINFMT_IMAGE" --install arm64 &&
+            docker buildx create --name release --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE" &&
+            docker buildx inspect release --bootstrap; } || { echo "::error::QEMU oder Builder gescheitert; nichts veröffentlicht"; exit 1; }
+
+      - name: Neustarttest linux/arm64
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.vor.outputs.version }}
+        run: make test-image VERSION="$VERSION" TEST_IMAGE_PLATTFORM=linux/arm64 || { echo "::error::Neustarttest arm64 rot; nichts veröffentlicht"; exit 1; }
+
+      - name: Binaries und SHA256SUMS
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.vor.outputs.version }}
+        run: make release-binaries VERSION="$VERSION" RELEASE_DIR="$RUNNER_TEMP/binaries" || { echo "::error::Bau der Binaries gescheitert; nichts veröffentlicht"; exit 1; }
+
+      - name: Image veröffentlichen
+        id: bildpush
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.vor.outputs.version }}
+          STABIL: ${{ steps.vor.outputs.stabil }}
+        run: |
+          set -euo pipefail
+          art=vorab
+          [ "$STABIL" != true ] || art=stabil
+          tools/harness/release-veroeffentlichen.sh "$VERSION" "$art" "$RUNNER_TEMP/binaries"
+
+      - name: GitHub-Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.vor.outputs.tag }}
+          STABIL: ${{ steps.vor.outputs.stabil }}
+          DIGEST: ${{ steps.bildpush.outputs.digest }}
+        run: |
+          set -euo pipefail
+          art=vorab
+          [ "$STABIL" != true ] || art=stabil
+          tools/harness/release-github.sh "$TAG" "$art" "$DIGEST" "$RUNNER_TEMP/binaries"
+
+      - name: Platz danach
+        if: always()
+        run: |
+          df -h /
+          docker system df
+
+  tap:
+    needs: release
+    if: github.event_name == 'push' && needs.release.outputs.stabil == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Formel in den Tap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          RELEASE_BEREITS: Image auf ghcr.io und Docker Hub und GitHub-Release; Tap nicht geschrieben
+        run: tools/harness/tap-nachzug.sh
+
+  rauchprobe:
+    needs: [release, tap]
+    if: github.event_name == 'push' && needs.release.outputs.stabil == 'true'
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Installation aus dem Tap
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          brew tap pt9912/odata-recorder
+          brew install odata-recorder
+          ist="$(odata-recorder version)"
+          if [ "$ist" != "odata-recorder $VERSION" ]; then
+            echo "::error::odata-recorder version meldet '$ist', erwartet 'odata-recorder $VERSION'; Release fehlerhaft, zurückgezogen wird nichts"
+            exit 1
+          fi
+          echo "rauchprobe: $ist"

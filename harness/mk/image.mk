@@ -10,7 +10,10 @@ DOCKER_BUILD ?= $(DOCKER) build --progress=plain
 image: ## Laufzeit-Image odata-recorder:image bauen (Dockerfile, Stufe image; SPEC-322) — KEIN Gate
 	$(DOCKER_BUILD) --target image --build-arg VERSION=$(VERSION) -t odata-recorder:image .
 
+# TEST_IMAGE_PLATTFORM (SPEC-218 Nr. 5 c): leer ohne --platform; `linux/amd64` oder `linux/arm64` geht als PLATTFORM an den Treiber.
+TEST_IMAGE_PLATTFORM ?=
+
 test-image: ## Gate: Laufzeit-Image prüfen, aufnehmen, Container stoppen und starten, alles wieder lesen, zwei Bauten byte-gleich (SPEC-323)
-	DOCKER="$(DOCKER)" VERSION="$(VERSION)" sh tools/harness/test-image.sh
+	DOCKER="$(DOCKER)" VERSION="$(VERSION)" PLATTFORM="$(TEST_IMAGE_PLATTFORM)" sh tools/harness/test-image.sh
 
 GATE_CHECKS += test-image

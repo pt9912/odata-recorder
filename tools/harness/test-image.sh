@@ -20,6 +20,17 @@ fi
 
 DOCKER=${DOCKER:-docker}
 VERSION=${VERSION:-dev}
+# PLATTFORM (SPEC-218 Nr. 5 c): leer oder ungesetzt kein --platform; sonst genau eine der zwei Plattformen, an beiden Bauten der Stufe
+# image und an jedem Container aus diesem Image, nie am Client. Jeder andere Wert endet vor dem ersten Aufruf von docker.
+PLATTFORM=${PLATTFORM:-}
+case $PLATTFORM in
+'') PLAT= ;;
+linux/amd64 | linux/arm64) PLAT="--platform $PLATTFORM" ;;
+*)
+	echo "test-image: PLATTFORM $PLATTFORM unbekannt" >&2
+	exit 2
+	;;
+esac
 
 lauf=$$-$(date +%s)
 IMAGE=odata-recorder:test-image-$lauf
@@ -124,13 +135,18 @@ bau() {
 }
 
 echo "test-image: Lauf $lauf"
-bau --target image -t "$IMAGE"
+bau $PLAT --target image -t "$IMAGE"
 bau --target integration -t "$CLIENT"
 
 # Die Prüfungen am Image (SPEC-323 Nr. 3).
-rufe image inspect --format 'user={{.Config.User}}{{println}}entrypoint={{json .Config.Entrypoint}}{{println}}cmd={{json .Config.Cmd}}{{println}}volumes={{json .Config.Volumes}}{{println}}exposed={{json .Config.ExposedPorts}}{{println}}healthcheck={{json .Config.Healthcheck}}{{range .Config.Env}}{{println}}env={{.}}{{end}}' "$IMAGE"
+rufe image inspect --format 'user={{.Config.User}}{{range $name, $wert := .Config.Labels}}{{println}}label={{$name}}={{$wert}}{{end}}{{println}}entrypoint={{json .Config.Entrypoint}}{{println}}cmd={{json .Config.Cmd}}{{println}}volumes={{json .Config.Volumes}}{{println}}exposed={{json .Config.ExposedPorts}}{{println}}healthcheck={{json .Config.Healthcheck}}{{range .Config.Env}}{{println}}env={{.}}{{end}}' "$IMAGE"
 cp "$tmp/aus" "$tmp/inspect"
 grep -qxF 'user=65532:65532' "$tmp/inspect" || rot "Nutzer" "$tmp/inspect"
+# Genau die drei Labels von SPEC-218 Nr. 5 f, mit diesen Werten; ein weiteres Label ist rot wie ein fehlendes.
+for etikett in source=https://github.com/pt9912/odata-recorder version="$VERSION" licenses=MIT; do
+	grep -qxF "label=org.opencontainers.image.$etikett" "$tmp/inspect" || rot "Label ${etikett%%=*}" "$tmp/inspect"
+done
+[ "$(grep -c '^label=' "$tmp/inspect")" -eq 3 ] || rot "Label weitere" "$tmp/inspect"
 grep -qxF 'entrypoint=["/odata-recorder"]' "$tmp/inspect" || rot "Eintrittspunkt" "$tmp/inspect"
 grep -qxF 'cmd=["start"]' "$tmp/inspect" || rot "Standardargument" "$tmp/inspect"
 grep -qx 'volumes=null\|volumes={}' "$tmp/inspect" || rot "Volume" "$tmp/inspect"
@@ -141,7 +157,7 @@ grep -qxF 'env=DATA_DIR=/data' "$tmp/inspect" || rot "DATA_DIR" "$tmp/inspect"
 variable=$(awk '/^env=/ { name = substr($0, 5); sub(/=.*/, "", name); if (name != "DATA_DIR" && name != "PATH") { print name; exit } }' "$tmp/inspect")
 [ -z "$variable" ] || rot "Variable $variable" "$tmp/inspect"
 
-rufe create --name "$NAME-pruefung" --label "$LABEL" --network none "$IMAGE"
+rufe create $PLAT --name "$NAME-pruefung" --label "$LABEL" --network none "$IMAGE"
 
 # eintrag listet den Tar-Strom von `docker cp` des Pfades $1 nach $tmp/liste, mit Eigentümer als Zahl.
 eintrag() {
@@ -183,15 +199,15 @@ sys/
 EOF
 [ $? -eq 1 ] || rot "Inhalt" "$tmp/fremd"
 
-rufe run --rm --name "$NAME-version" --label "$LABEL" --network none --memory 512m --memory-swap 512m "$IMAGE" version
+rufe run $PLAT --rm --name "$NAME-version" --label "$LABEL" --network none --memory 512m --memory-swap 512m "$IMAGE" version
 [ "$(cat "$tmp/aus")" = "odata-recorder $VERSION" ] || rot "Version" "$tmp/aus"
 echo "test-image: Image geprüft"
 
 # Gleiches Binary aus zwei Bauten desselben Standes (LH-RB-03). --no-cache-filter build übersetzt neu; erst --no-cache-filter image
 # bringt das neue Binary in das zweite Image, sonst liefert der Cache der Stufe image das Binary eines früheren Baus. Die zweite Datei ist
 # jünger als die erste (COPY und cp erhalten den Zeitstempel, den go build schrieb); gleich alt oder älter ist rot.
-bau --no-cache-filter build --no-cache-filter image --target image -t "$ZWEIT"
-rufe create --name "$NAME-zweit" --label "$LABEL" --network none "$ZWEIT"
+bau $PLAT --no-cache-filter build --no-cache-filter image --target image -t "$ZWEIT"
+rufe create $PLAT --name "$NAME-zweit" --label "$LABEL" --network none "$ZWEIT"
 rufe cp "$NAME-pruefung:/odata-recorder" "$tmp/binary-1"
 rufe cp "$NAME-zweit:/odata-recorder" "$tmp/binary-2"
 [ "$tmp/binary-2" -nt "$tmp/binary-1" ] || rot "zweites Binary nicht neu übersetzt"
@@ -199,7 +215,7 @@ cmp "$tmp/binary-1" "$tmp/binary-2" >"$tmp/aus" 2>"$tmp/fehler" || rot "Binary d
 echo "test-image: zwei Bauten, Binary byte-gleich"
 
 # Der Ablauf (SPEC-323 Nr. 4).
-rufe create --name "$SERVER" --label "$LABEL" --network none --memory 512m --memory-swap 512m \
+rufe create $PLAT --name "$SERVER" --label "$LABEL" --network none --memory 512m --memory-swap 512m \
 	--env MODE=record --env UPSTREAM_URL=http://127.0.0.1:9000 "$IMAGE"
 server=1
 rufe start "$SERVER"

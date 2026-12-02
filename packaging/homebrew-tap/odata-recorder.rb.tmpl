@@ -1,0 +1,38 @@
+# odata-recorder.rb — Vorlage der Homebrew-Formel (SPEC-218 Nr. 5 e). Tag und vier Digests setzt
+# tools/harness/homebrew-formel-fuellen.sh aus SHA256SUMS des Release; diese Vorlage bleibt unverändert.
+# Die Version steht allein in den URLs, Homebrew liest sie von dort.
+class OdataRecorder < Formula
+  desc "Recorder, replay and mock server for OData V4 services"
+  homepage "https://github.com/pt9912/odata-recorder"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/pt9912/odata-recorder/releases/download/__TAG__/odata-recorder-darwin-arm64"
+      sha256 "__SHA256_DARWIN_ARM64__"
+    end
+    on_intel do
+      url "https://github.com/pt9912/odata-recorder/releases/download/__TAG__/odata-recorder-darwin-amd64"
+      sha256 "__SHA256_DARWIN_AMD64__"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/pt9912/odata-recorder/releases/download/__TAG__/odata-recorder-linux-arm64"
+      sha256 "__SHA256_LINUX_ARM64__"
+    end
+    on_intel do
+      url "https://github.com/pt9912/odata-recorder/releases/download/__TAG__/odata-recorder-linux-amd64"
+      sha256 "__SHA256_LINUX_AMD64__"
+    end
+  end
+
+  def install
+    bin.install Dir["odata-recorder-*"].first => "odata-recorder"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/odata-recorder version")
+  end
+end
