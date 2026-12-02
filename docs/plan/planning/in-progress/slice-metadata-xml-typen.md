@@ -150,6 +150,8 @@ Die Matrix von `make test-security` ändert sich nicht (591 Zellen, 513 geschwä
 
 Gefahren wie oben (`mutationslauf.sh`, Image `odata-recorder:test`, Klasse `andere`, ein Prozess je Mutation, Last des Hosts 9,6 bis 12,7 bei 4 CPUs des Containers, Messender: Implementer): 15 Mutationen, 15 `rot`; der Ausgangsstand des Pakets war grün (Nullprobe). F-4 und F-5 berichtigen §3 und den Block, F-6 bleibt beim Architect (§6), F-7 steht in §6.
 
+**Auflage der Verifikation `2026-12-02-slice-metadata-xml-typen-verifikation`, V-1** (Implementer, 2026-12-02, `AGENTS.md` §3.17): die Menge „jedes andere Byte ist das Verstoßbyte“ (Nr. 3 a) gilt in jedem Zustand des Vorlaufs; am Anfang und zwischen den Bausteinen führt sie `TestEdmxVorlaufAlphabet`, in den vier Zuständen mit genau einem erlaubten Byte (nach `0xEF`, nach `0xEF 0xBB`, nach `<!`, nach `<!-`) `TestEdmxZustandAlphabet`: Achse Byte (256) × Stelle (8: die zwei BOM-Zustände am Anfang, die zwei `<!`-Zustände am Anfang, hinter BOM und hinter der Deklaration) = 2048, durch genau 8; das Orakel ist das eine erlaubte Byte je Zustand aus der Grammatik. Mutationen (wie oben gefahren, Last 5,4 bis 5,8): 6 von 6 `rot` — die vier der Verifikation (drittes BOM-Byte `0xBE`, zweites `0xBA`, `<!e` wie `<!-`, `<!-e` öffnet den Kommentar) und zwei nicht genannte (drittes BOM-Byte `0x00`, `<!->` öffnet den Kommentar). Die Zeile der Stufe `race` danach: `src/hexagon/model` 155,6 s.
+
 Der erste Lauf von `make gates` fand `inhaltstypOK` über der Komplexität von `cyclop` und `gocyclo` (16, Grenze 15); die Prüfung des Medientyps steht seither in `medientypPasst`. `x10-eigene-liste`, `x10-charset-ungeprueft` und `x13-import-ohne-textxml` sind auf dieser Fassung erneut gefahren.
 
 ## 4. Trigger
