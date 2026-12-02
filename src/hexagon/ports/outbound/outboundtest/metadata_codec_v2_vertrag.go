@@ -267,9 +267,11 @@ func alleFaelleV2(t *testing.T) []fall {
 // Speicherwächter der Suiten); die übrigen laufen daneben auf allen Arbeitern, der erste nimmt sie nach den großen. Der Test
 // zählt die gleichzeitig laufenden großen Dokumente (rot bei mehr als einem), die gelaufenen großen gegen die der Suite
 // (mindestens 2) und die gelaufenen kleinen gegen die der Suite; die Läufe der Dokumente bis a4Voll Bytes gegen
-// Dokumente × (L−1) × 2 nur ohne Detektor.
+// Dokumente × (L−1) × 2 nur ohne Detektor. Die Teilung prüft a4PruefeTeilungV2 gegen a4Probe.
 func zeileV2A4(t *testing.T, neu CodecNeu) {
-	klein, gross, dokumente, erwartet := a4TeilungV2(alleFaelleV2(t))
+	alle := alleFaelleV2(t)
+	klein, gross, dokumente, erwartet := a4TeilungV2(alle)
+	a4PruefeTeilungV2(t, alle, klein, gross)
 	arbeit := make(chan fall, len(klein))
 	for _, f := range klein {
 		arbeit <- f
@@ -319,6 +321,32 @@ func a4TeilungV2(faelle []fall) (klein, gross []fall, dokumente, erwartet int64)
 		}
 	}
 	return klein, gross, dokumente, erwartet
+}
+
+// a4PruefeTeilungV2 ist rot, wenn die Teilung an einer anderen Grenze als a4Probe schneidet (ein kleines Dokument über
+// a4Probe Bytes oder ein großes bis a4Probe Bytes) oder einen Fall verliert oder doppelt führt.
+func a4PruefeTeilungV2(t *testing.T, alle, klein, gross []fall) {
+	t.Helper()
+	ueber := 0
+	for _, f := range alle {
+		if len(f.doc) > a4Probe {
+			ueber++
+		}
+	}
+	for _, f := range klein {
+		if len(f.doc) > a4Probe {
+			t.Errorf("Teilung: %s (%d Bytes) über a4Probe unter den kleinen", f.name, len(f.doc))
+		}
+	}
+	for _, f := range gross {
+		if len(f.doc) <= a4Probe {
+			t.Errorf("Teilung: %s (%d Bytes) bis a4Probe unter den großen", f.name, len(f.doc))
+		}
+	}
+	if len(gross) != ueber || len(klein)+len(gross) != len(alle) {
+		t.Errorf("Teilung: %d große und %d kleine, erwartet %d große über a4Probe von %d Fällen", len(gross), len(klein), ueber,
+			len(alle))
+	}
 }
 
 // a4Gross zählt die großen Dokumente von A4: die gerade laufenden mit ihrem Höchststand und die gelaufenen.

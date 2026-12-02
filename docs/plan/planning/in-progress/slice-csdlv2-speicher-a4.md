@@ -124,8 +124,10 @@ Last je 5c-Lauf (vor / nach): vorher 8,3/8,6 · 9,7/11,1 · 12,5/9,3; nachher 6,
 | A3 | der erste kleine Fall nicht in den Kanal (`klein[1:]`) | `1537 kleine Dokumente gelaufen, erwartet 1538` | rot, 1 von 1 | rot, 1 von 1 |
 | A3 | ein kleiner Fall mit Zweiteilungen gezählt, aber nicht gefahren | `2329536 Läufe der Zweiteilungen, erwartet 2329540` | rot, 1 von 1 | grün, 1 von 1 (Achse Detektor: dort prüft die Zeile allein die Mindestzahl, Negativ der Zeile A3) |
 | A4 | `speicherLimit` auf `1 << 30` | keiner | grün, 1 von 1 (Negativ der Zeile A4, Maß 0 von 1) | nicht gefahren |
+| A1, Grenze (F-1 des Review) | Schwelle der Teilung in `a4TeilungV2` auf `> 3000000` (2 statt 19 große, 17 laufen über den Kanal zugleich) | `a4PruefeTeilungV2`: `Teilung: 2 große und 1555 kleine, erwartet 19 große über a4Probe von 1557 Fällen` und je großem Dokument unter den kleinen eine Zeile (17) | rot, 1 von 1 (Last 3,7 bis 5,4) | nicht gefahren |
+| A1, Grenze, andere Seite | Schwelle auf `> 50000` | keiner: kein Fall der Suite liegt zwischen 50000 und 100000 Bytes, die Mutation ist gleichwertig; ein solcher Fall unter den großen machte `… bis a4Probe unter den großen` rot | grün, 1 von 1 | nicht gefahren |
 
-Last der Einzelläufe 5,9 bis 23,6. Nicht gefahren: die Mutation A1 mit einem Arbeiter (Negativ b von `SPEC-122` Nr. 5; mit einem Arbeiter ist die Mutation gleich dem Code).
+Last der Einzelläufe 5,9 bis 23,6. Vermerkt (F-2 des Review, INFO): ein Zähler, der `laufend` vor dem Aufruf von `a4Fall` senkt, lässt die alte Verteilung grün; das ist eine Mutation am Fänger selbst, nicht am geprüften Code, ohne eigenen Fänger. Nicht gefahren: die Mutation A1 mit einem Arbeiter (Negativ b von `SPEC-122` Nr. 5; mit einem Arbeiter ist die Mutation gleich dem Code).
 
 Rate A1: rot in jedem Prozesslauf beider Blöcke (20 von 20), mit 4 Arbeitern; auf der Fassung mit `a4TeilungV2` und `a4Gross` wiederholt: rot in 3 von 3 ohne und 3 von 3 mit Detektor, ohne Mutation grün in 2 von 2 ohne Detektor (Last 5,7 bis 7,2); `make gates` fährt die geteilte Fassung; die Rate hängt nicht an der Last, weil die großen Dokumente je Sekunden laufen und die Arbeiter zugleich starten. Mit einem Arbeiter fängt A1 nichts (Negativ b von `SPEC-122` Nr. 5).
 
