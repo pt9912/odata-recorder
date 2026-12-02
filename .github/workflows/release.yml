@@ -1,6 +1,9 @@
-# Release nach harness/vertraege/SPEC-218-release.md (LH-RB-03, ADR-0034, ADR-0035): der Push eines Tags `v*` prüft den Stand und
+# Release nach harness/vertraege/SPEC-218-release.md (LH-RB-03, ADR-0034, ADR-0035, ADR-0036): der Push eines Tags `v*` prüft den Stand und
 # veröffentlicht Image (ghcr.io und Docker Hub), Binaries, GitHub-Release und bei stabilem Tag die Formel im Tap.
-# `workflow_dispatch` ist der Probelauf: Geheimnisse, Anmeldungen und Schreibrecht auf den Tap, nichts wird veröffentlicht.
+# `workflow_dispatch` ist der Probelauf: Geheimnisse, Anmeldungen und Schreibrecht auf den Tap, dazu der Job `bau-arm64` bis einschließlich
+# Neustarttest auf dem arm64-Runner; nichts wird veröffentlicht.
+# Jede Plattform wird nativ auf einem Runner ihrer Architektur gebaut und geprüft, es gibt keine Emulation. Nach ghcr.io geht nichts, bevor
+# beide Bau-Jobs grün sind: erst `push-*` (je Plattform ohne Tag, per Digest), dann `veroeffentlichen` (Index, Tags, Docker Hub, Release).
 # Kopplung: `make workflow-check` prüft allein die Pins; Auslöser, Rechte, Reihenfolge und die Shell der Skripte unter
 # tools/harness/release-*.sh prüft kein Gate (SPEC-218 Nr. 10 und 11 a), das Review liest bei jeder Änderung die ganze Datei.
 name: release
@@ -13,17 +16,15 @@ on:
 permissions: {}
 
 jobs:
-  release:
+  vorpruefung:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 15
     permissions:
-      contents: write
-      packages: write
+      contents: read
     outputs:
       tag: ${{ steps.vor.outputs.tag }}
       version: ${{ steps.vor.outputs.version }}
       stabil: ${{ steps.vor.outputs.stabil }}
-      digest: ${{ steps.bildpush.outputs.digest }}
     steps:
       # Volle Historie und alle Zweige für die Erreichbarkeit von origin/main; kein Token im Arbeitsbaum.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,54 +51,176 @@ jobs:
             tools/harness/release-vorpruefung.sh probe
           fi
 
-      # Ohne VERSION: das Handbuch hält die Ausgabe der Vorgabeversion fest; die Version des Tags geht erst in den Bau von Image und Binaries.
-      - name: make gates
-        if: github.event_name == 'push'
-        run: make gates || { echo "::error::make gates rot; nichts veröffentlicht"; exit 1; }
+  # Ohne VERSION: das Handbuch hält die Ausgabe der Vorgabeversion fest; die Version des Tags geht erst in Image und Binaries.
+  # `make gates` fährt allein dieser Job (linux/amd64, darin der Neustarttest dieser Plattform).
+  bau-amd64:
+    needs: vorpruefung
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      # QEMU und BuildKit per Digest; der Builder wird nicht zum Standard, `make` baut weiter mit dem Daemon.
-      - name: QEMU und Builder
-        if: github.event_name == 'push'
-        env:
-          BINFMT_IMAGE: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
-          BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+      - name: make gates
         run: |
           set -euo pipefail
-          { docker run --privileged --rm "$BINFMT_IMAGE" --install arm64 &&
-            docker buildx create --name release --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE" &&
-            docker buildx inspect release --bootstrap; } || { echo "::error::QEMU oder Builder gescheitert; nichts veröffentlicht"; exit 1; }
+          [ "$(uname -m)" = x86_64 ] || { echo "::error::Runner ist nicht x86_64; nichts veröffentlicht"; exit 1; }
+          docker version
+          make gates || { echo "::error::make gates rot; nichts veröffentlicht"; exit 1; }
+
+      - name: Platz danach
+        if: always()
+        run: |
+          df -h /
+          docker system df
+
+  # Läuft auch im Probelauf: Runner-Angebot, Builder (BuildKit per Digest) und nativer Neustarttest auf arm64, ohne Push.
+  bau-arm64:
+    needs: vorpruefung
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Umgebung
+        run: |
+          set -euo pipefail
+          uname -m
+          [ "$(uname -m)" = aarch64 ] || { echo "::error::Runner ist nicht aarch64; nichts veröffentlicht"; exit 1; }
+          docker version
+          nproc
+          free -h
+          df -h /
+
+      - name: Builder
+        run: |
+          set -euo pipefail
+          { docker buildx create --name probe --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE" &&
+            docker buildx inspect probe --bootstrap &&
+            docker buildx rm probe; } || { echo "::error::Builder auf arm64 gescheitert; nichts veröffentlicht"; exit 1; }
 
       - name: Neustarttest linux/arm64
-        if: github.event_name == 'push'
         env:
-          VERSION: ${{ steps.vor.outputs.version }}
-        run: make test-image VERSION="$VERSION" TEST_IMAGE_PLATTFORM=linux/arm64 || { echo "::error::Neustarttest arm64 rot; nichts veröffentlicht"; exit 1; }
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$VERSION" ]; then
+            make test-image VERSION="$VERSION" TEST_IMAGE_PLATTFORM=linux/arm64 || { echo "::error::Neustarttest arm64 rot; nichts veröffentlicht"; exit 1; }
+          else
+            make test-image TEST_IMAGE_PLATTFORM=linux/arm64 || { echo "::error::Neustarttest arm64 (Probelauf) rot; nichts veröffentlicht"; exit 1; }
+          fi
+
+      - name: Platz danach
+        if: always()
+        run: |
+          df -h /
+          docker system df
+
+  # Erst wenn beide Bau-Jobs grün sind, geht je Plattform ein Image ohne Tag nach ghcr.io; der Bau läuft dafür noch einmal (kein Cache über Jobs).
+  push-amd64:
+    needs: [vorpruefung, bau-amd64, bau-arm64]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image linux/amd64 nach ghcr.io (ohne Tag)
+        id: push
+        env:
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
+          GHCR_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+        run: tools/harness/release-bild-push.sh "$VERSION" linux/amd64
+
+  push-arm64:
+    needs: [vorpruefung, bau-amd64, bau-arm64]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image linux/arm64 nach ghcr.io (ohne Tag)
+        id: push
+        env:
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
+          GHCR_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+        run: tools/harness/release-bild-push.sh "$VERSION" linux/arm64
+
+  veroeffentlichen:
+    needs: [vorpruefung, push-amd64, push-arm64]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      digest: ${{ steps.bildpush.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Binaries und SHA256SUMS
-        if: github.event_name == 'push'
         env:
-          VERSION: ${{ steps.vor.outputs.version }}
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
         run: make release-binaries VERSION="$VERSION" RELEASE_DIR="$RUNNER_TEMP/binaries" || { echo "::error::Bau der Binaries gescheitert; nichts veröffentlicht"; exit 1; }
 
-      - name: Image veröffentlichen
+      - name: Index und Image veröffentlichen
         id: bildpush
-        if: github.event_name == 'push'
         env:
-          VERSION: ${{ steps.vor.outputs.version }}
-          STABIL: ${{ steps.vor.outputs.stabil }}
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
+          STABIL: ${{ needs.vorpruefung.outputs.stabil }}
+          DIGEST_AMD64: ${{ needs.push-amd64.outputs.digest }}
+          DIGEST_ARM64: ${{ needs.push-arm64.outputs.digest }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GHCR_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           art=vorab
           [ "$STABIL" != true ] || art=stabil
-          tools/harness/release-veroeffentlichen.sh "$VERSION" "$art" "$RUNNER_TEMP/binaries"
+          tools/harness/release-veroeffentlichen.sh "$VERSION" "$art" "$RUNNER_TEMP/binaries" "$DIGEST_AMD64" "$DIGEST_ARM64"
 
       - name: GitHub-Release
-        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.vor.outputs.tag }}
-          STABIL: ${{ steps.vor.outputs.stabil }}
+          TAG: ${{ needs.vorpruefung.outputs.tag }}
+          STABIL: ${{ needs.vorpruefung.outputs.stabil }}
           DIGEST: ${{ steps.bildpush.outputs.digest }}
         run: |
           set -euo pipefail
@@ -112,8 +235,8 @@ jobs:
           docker system df
 
   tap:
-    needs: release
-    if: github.event_name == 'push' && needs.release.outputs.stabil == 'true'
+    needs: [vorpruefung, veroeffentlichen]
+    if: github.event_name == 'push' && needs.vorpruefung.outputs.stabil == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -127,14 +250,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release.outputs.tag }}
+          TAG: ${{ needs.vorpruefung.outputs.tag }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           RELEASE_BEREITS: Image auf ghcr.io und Docker Hub und GitHub-Release; Tap nicht geschrieben
         run: tools/harness/tap-nachzug.sh
 
   rauchprobe:
-    needs: [release, tap]
-    if: github.event_name == 'push' && needs.release.outputs.stabil == 'true'
+    needs: [vorpruefung, tap]
+    if: github.event_name == 'push' && needs.vorpruefung.outputs.stabil == 'true'
     runs-on: macos-15
     timeout-minutes: 15
     permissions:
@@ -142,7 +265,7 @@ jobs:
     steps:
       - name: Installation aus dem Tap
         env:
-          VERSION: ${{ needs.release.outputs.version }}
+          VERSION: ${{ needs.vorpruefung.outputs.version }}
         run: |
           set -euo pipefail
           brew tap pt9912/odata-recorder
