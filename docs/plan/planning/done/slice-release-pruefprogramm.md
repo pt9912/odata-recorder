@@ -149,7 +149,7 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 
 Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); nie gestartet.
 
-**Gegenstand:** entfallen: das Programm `release` und das Gate `release-check` gibt es nach [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md) nicht; die Prüfung von Tag und Notiz übernimmt als Shell [slice-release-workflow](../open/slice-release-workflow.md). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+**Gegenstand:** entfallen: das Programm `release` und das Gate `release-check` gibt es nach [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md) nicht; die Prüfung von Tag und Notiz übernimmt als Shell [slice-release-workflow](../next/slice-release-workflow.md). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
 
 **Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
 
