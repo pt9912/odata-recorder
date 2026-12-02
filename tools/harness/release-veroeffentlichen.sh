@@ -45,14 +45,36 @@ pruefe_index() {
 	done
 }
 
-# gegenprobe prüft den Index $1 (Digest) auf ghcr.io: zwei Plattformen, je Plattform Label und Binary des Baus (Nr. 6 a).
-gegenprobe() {
-	local roh p
-	roh=$(docker buildx imagetools inspect "$GHCR_IMAGE@$1" --raw) || rot "Index $1 nicht lesbar"
-	pruefe_index "$1" "$roh"
+# index_plattformen liest den Index $1 (Digest) auf ghcr.io ohne Pull und setzt D_amd64 und D_arm64 auf die Digests seiner zwei
+# Plattform-Manifeste; jede andere Zusammensetzung (Zahl, Plattform, Digest ohne sha256) ist rot. Nie wird der Digest des Index selbst
+# gezogen: ein Pull desselben Index-Digests für zwei Plattformen scheitert im klassischen Speicher des Docker-Daemons mit
+# „cannot overwrite digest“ (rc.2, Job veroeffentlichen).
+index_plattformen() {
+	local liste p d n
+	liste=$(docker buildx imagetools inspect "$GHCR_IMAGE@$1" \
+		--format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{.Digest}}{{"\n"}}{{end}}') ||
+		rot "Index $1 nicht lesbar"
+	n=$(printf '%s\n' "$liste" | grep -c . || true)
+	[ "$n" -eq 2 ] || rot "Index $1 trägt $n statt 2 Plattformen"
 	for p in $plattformen; do
-		pruefe_plattform "$p" "$GHCR_IMAGE@$1"
+		d=$(printf '%s\n' "$liste" | awk -v p="$p" '$1 == p { print $2 }')
+		[[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || rot "Index $1 trägt $p nicht (oder ohne gültigen Digest)"
+		printf -v "D_${p#linux/}" '%s' "$d"
 	done
+}
+
+# gegenprobe prüft den Index $1 (Digest) auf ghcr.io (Nr. 6 a): zwei Plattformen. Ist $2 `gleich`, müssen ihre Digests die zwei Einzel-Images
+# dieses Laufs sein, die vor dem Tag geprüft sind (kein zweiter Pull). Sonst (Wiederholung) wird jedes Plattform-Manifest einzeln geprüft:
+# Label und Binary des Baus, je ein Pull eines eigenen Digests.
+gegenprobe() {
+	index_plattformen "$1"
+	if [ "${2:-}" = gleich ]; then
+		[ "$D_amd64" = "$einzel_amd64" ] || rot "Index $1 trägt für linux/amd64 $D_amd64, nicht das geprüfte Image $einzel_amd64"
+		[ "$D_arm64" = "$einzel_arm64" ] || rot "Index $1 trägt für linux/arm64 $D_arm64, nicht das geprüfte Image $einzel_arm64"
+		return 0
+	fi
+	pruefe_plattform linux/amd64 "$GHCR_IMAGE@$D_amd64"
+	pruefe_plattform linux/arm64 "$GHCR_IMAGE@$D_arm64"
 }
 
 # setze_tag setzt $2 an $1 (Registry) auf den Index $3; ein v-Tag auf anderem Digest ist rot (Nr. 7 c), `latest` rückt nach.
@@ -93,7 +115,7 @@ else
 		rot "Index nach ghcr.io gescheitert"
 	digest=$(index_digest "$GHCR_IMAGE:$tag") || rot "Digest von $GHCR_IMAGE:$tag nach dem Anlegen nicht lesbar"
 	status "ghcr.io: $tag auf Index $digest"
-	gegenprobe "$digest"
+	gegenprobe "$digest" gleich
 fi
 
 # Nr. 6 a: der Tag steht (im frischen Lauf mit dem Index), bei stabilem Tag rückt `latest` nach.
