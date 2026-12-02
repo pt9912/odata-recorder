@@ -451,6 +451,42 @@ func TestEdmxPraefixAlphabet(t *testing.T) {
 	}
 }
 
+// TestEdmxZustandAlphabet (Nr. 3 a, Klasse „jedes andere Byte ist das Verstoßbyte“, in den Zuständen mit genau einem erlaubten
+// Byte): nach dem ersten BOM-Byte allein 0xBB, nach dem zweiten allein 0xBF, nach `<!` und nach `<!-` allein `-`. Jedes der 256
+// Bytes in jedem dieser Zustände, die zwei mit `<!` auch hinter BOM und Deklaration (8 Stellen, 2048); der Rest des Stroms
+// vervollständigt ein EDMX, wenn das Byte das erlaubte ist, so dass genau 8 Ströme durchgehen.
+func TestEdmxZustandAlphabet(t *testing.T) {
+	stellen := []struct {
+		vor, nach string
+		erlaubt   byte
+	}{
+		{"\xEF", "\xBF" + edmxDok, 0xBB},
+		{"\xEF\xBB", edmxDok, 0xBF},
+		{"<!", "- x -->" + edmxDok, '-'},
+		{edmxBOM + "<!", "- x -->" + edmxDok, '-'},
+		{edmxDeklarat + "<!", "- x -->" + edmxDok, '-'},
+		{"<!-", " x -->" + edmxDok, '-'},
+		{edmxBOM + "<!-", " x -->" + edmxDok, '-'},
+		{edmxDeklarat + "<!-", " x -->" + edmxDok, '-'},
+	}
+	n, durch := 0, 0
+	for _, s := range stellen {
+		for b := 0; b < 256; b++ {
+			n++
+			doc := s.vor + string([]byte{byte(b)}) + s.nach
+			soll := model.GrundMismatch
+			if byte(b) == s.erlaubt {
+				soll = ""
+				durch++
+			}
+			edmxSoll(t, doc, doc, edmxLauf(t, einmal(doc), edmxMeta("application/xml"), 1<<20), soll)
+		}
+	}
+	if n != 2048 || durch != 8 {
+		t.Errorf("Menge %d, durch %d, erwartet 2048 und 8", n, durch)
+	}
+}
+
 // TestEdmxVorlaufAlphabet (Nr. 3 a, Klasse „jedes andere Byte ist das Verstoßbyte“): jedes der 256 Bytes am Anfang und hinter
 // jedem Baustein außer dem leeren Kommentar (6 Stellen, 1536) vor einem EDMX; allein Leerzeichen, Tabulator, LF und CR gehen
 // durch (24), jedes andere Byte ist `mismatch`, auch `<` (die Wurzel hieße dann `<edmx:Edmx`) und 0xEF (ein BOM ohne Rest).
