@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
 ist einzeln lieferbar.
 
-**Anlass.** Der erste `make gates` im Zweig von `slice-v2-schreib-eingabe` war rot in `make test-race`, Paket `src/adapters/driven/odata/csdlv2`, das der Zweig nicht berührt: `Speicherwächter: Heap 514 MiB über 512 MiB in der Zeile "A4 Zerlegung in Reads"`; der zweite Lauf war grün (140 s). Seit [slice-race-laufzeit-modell](../done/slice-race-laufzeit-modell.md) laufen in `zeileV2A4` die zwei Dokumente über `a4Probe` (2.807.319 und 2.807.369 Bytes) zugleich auf zwei Arbeitern; das Review dort maß den höchsten Heap von A4 ohne Detektor mit 163 MiB vorher und 305 MiB nachher (je ein Lauf). Das Negativ jenes Plans nannte als Auslöser nur „ein weiteres großes Dokument“; eingetreten ist es ohne neues Dokument.
+**Anlass.** Der erste `make gates` im Zweig von `slice-v2-schreib-eingabe` war rot in `make test-race`, Paket `src/adapters/driven/odata/csdlv2`, das der Zweig nicht berührt: `Speicherwächter: Heap 514 MiB über 512 MiB in der Zeile "A4 Zerlegung in Reads"`; der zweite Lauf war grün (140 s). Seit [slice-race-laufzeit-modell](../done/slice-race-laufzeit-modell.md) laufen in `zeileV2A4` die Dokumente über `a4Probe` reihum auf allen Arbeitern zugleich; das Review dort maß den höchsten Heap von A4 ohne Detektor mit 163 MiB vorher und 305 MiB nachher (je ein Lauf). Das Negativ jenes Plans nannte als Auslöser nur „ein weiteres großes Dokument“; eingetreten ist es ohne neues Dokument. Gezählt (Implementer, eine Protokollzeile je Fall in einer Wegwerfkopie): über `a4Probe` liegen 19 Dokumente, nicht zwei — 14 Paare der Rangfolge (`Paar … vor b Summe`, 2.807.300 bis 2.807.460 Bytes), `65 536 Properties` und `65 537 Properties` (2.807.222 und 2.807.265), `32 768 Properties und 32 768 Navigation-Properties` und `eine Navigation-Property mehr` (3.975.887 und 3.975.966) und `66 Typen mit je 1000 Members` (2.703.439); bei 4 CPUs liefen davon bis zu vier zugleich (Zähler A1 unter der Mutation A1, die die alte Verteilung herstellt: `höchstens 4 zugleich`).
 
 **Ziel:** In A4 der Metadaten-Suite für Version 2.0 läuft zugleich höchstens ein großes Dokument, die kleinen laufen daneben auf den Arbeitern weiter; die Grenze des Speicherwächters (512 MiB), die Fälle, Zerlegungen und Zählungen bleiben (`SPEC-122` Nr. 5, *Speicherwächter der Suiten*).
 
@@ -86,6 +86,49 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 **Beleg *Laufzeit*** (Implementer): Zeit von `csdlv2` in der Form von `SPEC-217` Nr. 5 c, vorher und nachher, je mehrere Läufe mit Last (`AGENTS.md` §3.10). *Bewertung vor dem Code (Architect):* lokal lief A4 allein mit den großen nacheinander 68,6 s und auf den Arbeitern 31,9 s bei freien Kernen; in der Form 5c zeigte die Parallelisierung keinen Gewinn (176,3 s vorher, 160,3 bis 178,5 s nachher). Die CI nannte `csdlv2` danach 177 bis 313 s (höchste Zeile im Lauf der Auflösung von [CO-040](../../carveouts/done/CO-040-race-gate-rot-in-der-ci.md) 213,7 s). (b) kostet höchstens die Zeit eines großen Dokuments, weil das zweite nicht mehr neben dem ersten läuft; die kleinen füllen die übrigen Arbeiter. Erwartet ist eine Änderung innerhalb der Streuung; der Abstand zu 450 s auf dem Runner ist nicht zugesagt (§1).
 
+**Umsetzung (Implementer).** Die Dokumente über `a4Probe` laufen nacheinander auf dem ersten Arbeiter (eigener Arbeiter, keine Sperre); die kleinen liegen in einem Kanal, aus dem alle Arbeiter nehmen, der erste nach den großen. Zähler: gleichzeitig laufende große (atomar, Höchststand per Vergleich und Tausch, um den ganzen Aufruf von `a4Fall`), gelaufene große gegen `len(gross)` aus `alleFaelleV2` und mindestens 2, gelaufene kleine gegen `len(klein)` (dazu, über die Tabelle hinaus: fängt das Auslassen eines kleinen Falls auch unter dem Detektor). `dokumente` und `erwartet` zählt die Zeile jetzt aus der Liste der kleinen vor dem Lauf, nicht im Arbeiter, mit denselben Werten; so fängt `laeufe == erwartet` einen kleinen Fall, den der Arbeiter auslässt. `metadata_codec_vertrag.go` bleibt unverändert; die Protokollzeile des Heaps stand allein in einer Wegwerfkopie des Speicherwächters (Höchststand von `HeapAlloc` je Zeile im Takt des Wächters, 20 ms).
+
+**Messform.** Container mit `--network none --memory=4g --memory-swap=4g --cpus=4`, ohne Mount, Image `golang:1.27.1-trixie` (Digest von `RACE_IMAGE`) mit dem Quellstand der Stufe `source`; Host mit 20 Kernen; Last = Load Average (1 min) vor und nach jedem Lauf; Messender Implementer, 2026-12-02, jeder Block unter `flock /tmp/odata-recorder-heavy.lock`. *5c:* `go test -race -count=1 -trimpath -buildvcs=false -json ./...`, alle Pakete in einem Aufruf, leerer Bau-Cache. *A4 allein:* Testbinary des Pakets `csdlv2` (`go test [-race] -c`), je Prozesslauf `-test.run '^TestVertrag$/^A4' -test.count=1 -test.v`.
+
+**Beleg *Heap*** (höchster `HeapAlloc` der Zeile A4, MiB):
+
+| Form | vorher (bis zu vier große zugleich) | nachher (höchstens eines) | Last vorher / nachher |
+|---|---|---|---|
+| 5c, unter dem Detektor | 289,1 · 275,1 · 279,1 | 162,8 · 164,2 · 160,8 | 8,3 bis 12,5 / 6,6 bis 11,7 |
+| A4 allein, unter dem Detektor | 283,9 · 271,0 | 160,9 · 162,5 und 8 weitere 158,8 bis 164,3 | 10,0 bis 12,5 / 4,6 bis 12,4 |
+| A4 allein, ohne Detektor | 285,2 · 323,5 · 294,3 | 178,9 · 177,8 · 182,0 | 6,9 bis 7,6 / 6,7 bis 7,4 |
+
+Kein Lauf über 256 MiB nachher; der Rückfall (c) entfällt, die Rückführung nach §4 ebenso. Unter der Mutation A1 (alte Verteilung) lag der Heap bei 272 bis 320 MiB ohne und 275 bis 299 MiB mit Detektor (je 10 Läufe).
+
+**Beleg *Laufzeit*** (Sekunden, Zeile `pass` des Pakets bzw. des Teiltests aus `-json`):
+
+| Form | vorher | nachher |
+|---|---|---|
+| 5c, Paket `csdlv2` | 172,9 · 170,8 · 154,5 (Mittel 166,1) | 180,5 · 185,9 · 175,0 (Mittel 180,5) |
+| 5c, Teiltest A4 in `csdlv2` | 91,2 · 87,4 · 85,2 | 112,0 · 114,5 · 109,8 |
+| 5c, Paket `src/bootstrap` (Bezug, unverändert) | 434,7 · 444,1 · 411,2 | 411,3 · 412,9 · 390,1 |
+| A4 allein, unter dem Detektor | 32,8 · 36,6 | 62,6 · 60,5 und 8 weitere 56,7 bis 59,3 |
+| A4 allein, ohne Detektor | 27,5 · 26,8 · 27,1 | 35,2 · 35,3 · 35,2 |
+
+Last je 5c-Lauf (vor / nach): vorher 8,3/8,6 · 9,7/11,1 · 12,5/9,3; nachher 6,6/10,2 · 11,7/11,2 · 9,3/8,1. *Bewertung:* `csdlv2` wird um rund 14 s länger (Mittel; die Bereiche 154,5 bis 172,9 und 175,0 bis 185,9 überlappen nicht, der Unterschied übersteigt die Streuung dieser drei Läufe knapp); A4 allein unter dem Detektor fast doppelt so lang. Grund: die Bewertung vor dem Code ging von zwei großen Dokumenten aus, es sind 19 (§1 *Anlass*); der erste Arbeiter fährt sie nacheinander, und unter dem Detektor tragen sie den größten Teil der Zeit von A4, weil die kleinen dort nur eine Probe der Zweiteilungen fahren. Mit dem Faktor *k* = 2,73 aus `slice-race-laufzeit-modell` (Projektion, kein Beleg) läge `csdlv2` auf dem Runner bei 180,5 × 2,73 ≈ 493 s nachher gegen 166,1 × 2,73 ≈ 453 s vorher; beide über 450 s. Offener Punkt an Architect und Planner in §6.
+
+**Mutationen** (`AGENTS.md` §3.10; je Prozesslauf ein Prozess, `-test.count=1`):
+
+| Nr. | Mutation | roter Test, Meldung | ohne Detektor | mit Detektor |
+|---|---|---|---|---|
+| A1 | die großen reihum auf allen Arbeitern (`for i := w; i < len(gross); i += min(GOMAXPROCS, 8)`, die alte Verteilung; Zahl der gelaufenen bleibt 19) | `TestVertrag/A4_Zerlegung_in_Reads`: `große Dokumente: höchstens 4 zugleich, 19 gelaufen` | rot in 10 von 10 Prozessläufen (Last 5,1 bis 11,8) | rot in 10 von 10 (Last 6,9 bis 14,6) |
+| A1, ohne Mutation | — | grün, `höchstens 1 zugleich` | grün in 10 von 10 | grün in 10 von 10 A4 allein und in 3 von 3 Läufen 5c |
+| A2 | das zweite große ausgelassen (`gross[:1]`, nur das erste der 19 läuft) | `große Dokumente: höchstens 1 zugleich, 1 gelaufen` | rot, 1 von 1 | rot, 1 von 1 |
+| A2 | die Liste der großen nicht gefahren (Block des ersten Arbeiters entfernt) | `… höchstens 0 zugleich, 0 gelaufen` | rot, 1 von 1 | rot, 1 von 1 |
+| A2, Z4 (Produktcode `csdlv2`) | `strom.Read`: ein Read von einem Byte hinter 100000 gelesenen Bytes endet mit `io.ErrUnexpectedEOF` | `… (2807319 Bytes) zerlegt bei -1 …: … ODR-E6004 …`, 19 Meldungen, eine je großem Dokument | rot, 1 von 1 | rot, 1 von 1 |
+| A3 | der erste kleine Fall nicht in den Kanal (`klein[1:]`) | `1537 kleine Dokumente gelaufen, erwartet 1538` | rot, 1 von 1 | rot, 1 von 1 |
+| A3 | ein kleiner Fall mit Zweiteilungen gezählt, aber nicht gefahren | `2329536 Läufe der Zweiteilungen, erwartet 2329540` | rot, 1 von 1 | grün, 1 von 1 (Achse Detektor: dort prüft die Zeile allein die Mindestzahl, Negativ der Zeile A3) |
+| A4 | `speicherLimit` auf `1 << 30` | keiner | grün, 1 von 1 (Negativ der Zeile A4, Maß 0 von 1) | nicht gefahren |
+
+Last der Einzelläufe 5,9 bis 23,6. Nicht gefahren: die Mutation A1 mit einem Arbeiter (Negativ b von `SPEC-122` Nr. 5; mit einem Arbeiter ist die Mutation gleich dem Code).
+
+Rate A1: rot in jedem Prozesslauf beider Blöcke (20 von 20), mit 4 Arbeitern; die Rate hängt nicht an der Last, weil die großen Dokumente je Sekunden laufen und die Arbeiter zugleich starten. Mit einem Arbeiter fängt A1 nichts (Negativ b von `SPEC-122` Nr. 5).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -126,7 +169,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 |---|---|
 | kein großes Dokument in der Suite | A2 rot (mindestens 2): weniger Fälle, `SPEC-122` Nr. 5 *Nicht mit einer höheren Grenze* |
 | ein großes | A1 trivial erfüllt, A2 rot (mindestens 2), wie oben |
-| zwei (heute) und mehr | nacheinander, höchstens eines zugleich, `SPEC-122` Nr. 5 *Speicherwächter der Suiten* |
+| zwei und mehr (heute 19, §1 *Anlass*) | nacheinander, höchstens eines zugleich, `SPEC-122` Nr. 5 *Speicherwächter der Suiten* |
 | ein Arbeiter (`GOMAXPROCS` 1) | Negativ (b) in `SPEC-122` Nr. 5 |
 | unter dem Detektor | dieselbe Zusage; die kürzeren Zweiteilungen sind Bestand (`a4RandDetektor`), `SPEC-122` Nr. 5 |
 | Abbruch: `a4Fall` endet am ersten Unterschied | gilt nicht: ein gewöhnliches Ende des Aufrufs, die Freigabe folgt ihm (A1 zählt zwischen Erwerb und Freigabe) |
@@ -135,6 +178,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - Der Heap bleibt auch mit einem großen Dokument zugleich unter Last über 256 MiB — **Ausgang:** weiter offen: Rückfall (c) in §3, Rückführung in §4.
 - Die Zeit von `csdlv2` auf dem Runner steigt über 450 s — **Ausgang:** weiter offen: Beleg *Laufzeit*; ein Befund nach `SPEC-122` Nr. 5 geht an den Planner, die Optionen stehen in §6 *Abstand auf dem Runner* von `slice-race-laufzeit-modell`.
+- **Abweichung von der Bewertung vor dem Code** (Implementer, 2026-12-02): über `a4Probe` liegen 19 Dokumente, nicht zwei (§1 *Anlass*); mit höchstens einem zugleich wird `csdlv2` in der Form 5c um rund 14 s länger (Mittel 166,1 auf 180,5 s, A4 85 bis 91 auf 110 bis 114 s, §3 *Beleg Laufzeit*), statt um höchstens die Zeit eines Dokuments; die Projektion mit *k* = 2,73 liegt vorher und nachher über 450 s. Der Heap liegt nachher bei 161 bis 182 MiB, der Rückfall (c) ist nicht nötig. Zu entscheiden: ob der Zuwachs hingenommen wird oder die großen Dokumente anders verteilt werden (etwa die Paare der Rangfolge aus A4, wenn eine andere Zeile sie ganz und Byte für Byte fährt — eine Änderung der Fälle, nicht Gegenstand dieses Slice); die Maße in `SPEC-122` Nr. 5 Negativ (a) hat der Implementer als Tatsachen nachgezogen. — **Ausgang:** offen, Adresse Architect (Bewertung, `SPEC-122` Nr. 5) und Planner (Abstand auf dem Runner).
 - **Kollision mit [`slice-v2-query-plus`](slice-v2-query-plus.md) und [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md)** (Worktrees `-wt-qplus` und `-wt-eingabe`; Planner beim Start, gelesen an den Diffs ab der Merge-Basis mit `main`, Spitzen `7505d41d` und `df0985b2`): keiner nennt `outboundtest`, `csdlv2` oder `harness/vertraege/`; der erste ändert `urlparserv2`, `src/bootstrap`, `tests/integration`, Handbuch und Spezifikation, der zweite `jsoncodecv2` (eigene Suite im Paket, nicht `metadata_codec_v2_vertrag.go`) und die Spezifikation. Kein gemeinsamer Pfad, kein Konflikt beim Merge erwartet. Bis zum Merge dieses Slice und ihrer Aufnahme von `main` kann ihr `make gates` weiter an A4 rot werden — **Ausgang:** weiter offen: erneuter Lauf, kein Befund an ihrem Zweig.
 
 ## 7. Closure-Notiz
@@ -142,7 +186,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Angelegt vom Architect am 2026-12-02; gestartet am 2026-12-02, noch ohne Code. Das zu enge Negativ von `slice-race-laufzeit-modell` steht als Beleg in `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng`.
+Angelegt vom Architect am 2026-12-02; gestartet am 2026-12-02; Code und Belege des Implementer in §3, Übergabe an das Review steht aus. Das zu enge Negativ von `slice-race-laufzeit-modell` steht als Beleg in `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
