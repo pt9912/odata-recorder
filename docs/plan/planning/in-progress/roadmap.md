@@ -20,9 +20,8 @@ In Arbeit: [slice-metadata-xml-typen](slice-metadata-xml-typen.md) (ohne Welle, 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
-- [welle-odata-v2](../welle-odata-v2.md): gestartet.
 - [welle-odata-v2-iam](../welle-odata-v2-iam.md): Trigger nicht eingetreten; [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice (§2 der Welle) gestartet; die Welle steht weiter unter *Nächste Wellen*.
-- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger nicht eingetreten; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
+- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger eingetreten ([welle-odata-v2](../welle-odata-v2.md) geschlossen, [Closure-Notiz](../done/welle-odata-v2-results.md)), nicht gestartet; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
 **Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen*. Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
@@ -129,6 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | welle-hybrid | 2026-11-19 | [welle-hybrid-results](../done/welle-hybrid-results.md) |
 | welle-betrieb | 2026-11-29 | [welle-betrieb-results](../done/welle-betrieb-results.md) |
 | welle-admin-api | 2026-11-29 | [welle-admin-api-results](../done/welle-admin-api-results.md) |
+| welle-odata-v2 | 2026-12-02 | [welle-odata-v2-results](../done/welle-odata-v2-results.md) |
 
 ## Historische Trigger-Verschiebungen
 

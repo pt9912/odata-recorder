@@ -1,1 +1,1 @@
-**Stand:** offen; Schwelle 3x erreicht (`evidence/`), Ausgang steht aus: Lese-Schritt der nächsten Welle-Closure; kein Zielort
+**Stand:** verkörpert in `docs/plan/planning/offene-entscheidungen.md` (Absatz *Art dieses Dokuments*: eine Frage nennt jeden Fall, für den der Vertrag die Antwort tragen soll; ein ungenannter bleibt offen und steht nicht als geltend im Handbuch), Anker `seit welle-odata-v2` (Lese-Schritt der Closure, [welle-odata-v2-results](../../../done/welle-odata-v2-results.md)). Zähler: die Dateien unter `evidence/`.

@@ -1,1 +1,1 @@
-**Stand:** offen; Schwelle 3x erreicht (`evidence/`), Ausgang steht aus: Lese-Schritt der nächsten Welle-Closure; kein Zielort
+**Stand:** verkörpert in `.claude/commands/plan-welle.md` (Schritt 6: eine Folge im Betrieb ohne Maß steht in §6 mit Adresse, als Frage an den User oder als akzeptiertes Negativ mit Grund), Anker `seit welle-odata-v2` (Lese-Schritt der Closure, [welle-odata-v2-results](../../../done/welle-odata-v2-results.md)). Zähler: die Dateien unter `evidence/`.
