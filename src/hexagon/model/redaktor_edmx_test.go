@@ -357,3 +357,153 @@ func TestEdmxLeer(t *testing.T) {
 		t.Errorf("Menge %d, erwartet 10", n)
 	}
 }
+
+// TestEdmxEnde (Nr. 3 c, Klasse „jedes Ende des Stroms vor dem Entscheidungsbyte“): ein Strom, der vor dem Entscheidungsbyte
+// endet, ist `mismatch` ohne Ausgabe. (a) Je Zustand des Vorlaufs und des Namens nach dem ersten Byte (12) mindestens ein Ende,
+// wo erreichbar auch hinter BOM und Deklaration; das leere Ende gehört Nr. 2 (none, X9). (b) Generator: jedes nichtleere Präfix
+// vor dem Entscheidungsbyte jedes Dokuments aus BOM ja/nein, einer Folge von bis zu zwei Bausteinen und zwei Namen.
+func TestEdmxEnde(t *testing.T) {
+	d := edmxDeklarat
+	zustaende := []struct {
+		name  string
+		enden []string
+	}{
+		{"erstes BOM-Byte", []string{"\xEF"}},
+		{"zweites BOM-Byte", []string{"\xEF\xBB"}},
+		{"zwischen den Bausteinen", []string{edmxBOM, " ", edmxBOM + " \r\n\t", d, "<!---->", "<?p?>"}},
+		{"nach <", []string{"<", edmxBOM + "<", " <", d + "<"}},
+		{"nach <!", []string{"<!", edmxBOM + "<!", d + "<!"}},
+		{"nach <!-", []string{"<!-", edmxBOM + "<!-", d + "<!-"}},
+		{"im Kommentar", []string{"<!--", "<!-- x", "<!-->", "<!-- a->b", d + "<!-- x"}},
+		{"im Kommentar nach -", []string{"<!---", "<!-- x-", d + "<!-- x-"}},
+		{"im Kommentar nach --", []string{"<!-- x--", "<!-- x---", d + "<!-- x--"}},
+		{"in der Anweisung", []string{"<?", "<?xml", "<?>", edmxBOM + "<?xml version"}},
+		{"in der Anweisung nach ?", []string{"<??", "<?xml ?", d[:len(d)-1]}},
+		{"im Namen", []string{"<E", "<Edmx", "<edmx:Edmx", "<a:", "<Edmx2", edmxBOM + "<Edmx", d + "<edmx:Edmx", "<!---->" + "<Edmx"}},
+	}
+	n := 0
+	for _, z := range zustaende {
+		for _, s := range z.enden {
+			n++
+			edmxSoll(t, z.name+": "+s, s, edmxLauf(t, einmal(s), edmxMeta("application/xml"), 1<<20), model.GrundMismatch)
+		}
+	}
+	if len(zustaende) != 12 || n != 44 {
+		t.Errorf("Zustände %d, Enden %d, erwartet 12 und 44", len(zustaende), n)
+	}
+	praefixe, soll := 0, 0
+	for _, bom := range []string{"", edmxBOM} {
+		for _, f := range edmxFolgen()[:31] {
+			for _, name := range []string{"Edmx", "edmx:Edmx"} {
+				vor := bom + f + "<" + name
+				doc := vor + ` Version="4.0"/>`
+				edmxSoll(t, "ganz "+doc, doc, edmxLauf(t, einmal(doc), edmxMeta("text/xml"), 1<<20), "")
+				soll += len(vor)
+				for k := 1; k <= len(vor); k++ {
+					praefixe++
+					edmxSoll(t, "Präfix "+doc[:k], doc[:k], edmxLauf(t, einmal(doc[:k]), edmxMeta("text/xml"), 1<<20), model.GrundMismatch)
+				}
+			}
+		}
+	}
+	if praefixe != soll || praefixe < 3000 {
+		t.Errorf("%d Präfixe, erwartet %d", praefixe, soll)
+	}
+}
+
+// edmxPraefixErlaubt ist die Zeichenmenge des Präfixes nach Nr. 3 b, aus dem Wortlaut: ASCII-Buchstaben, Ziffern, `_`, `-`, `.`
+// und Bytes ab 0x80; das erste Byte keine Ziffer, kein `-`, kein `.`.
+func edmxPraefixErlaubt(b byte, erstes bool) bool {
+	ziffer := b >= '0' && b <= '9'
+	if erstes && (ziffer || b == '-' || b == '.') {
+		return false
+	}
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || ziffer || b == '_' || b == '-' || b == '.' || b >= 0x80
+}
+
+// TestEdmxPraefixAlphabet (Nr. 3 b, Klasse „Zeichenmenge des Präfixes“): jedes der 256 Bytes an der ersten, einer inneren und der
+// letzten Stelle des Präfixes (768); gültig ist der Name genau, wenn das Byte an seiner Stelle erlaubt ist. Die Zahl der erlaubten
+// Bytes je Stelle ist gezählt (erste 181, innere und letzte 193).
+func TestEdmxPraefixAlphabet(t *testing.T) {
+	gezaehlt := map[string]int{}
+	n := 0
+	for b := 0; b < 256; b++ {
+		c := string([]byte{byte(b)})
+		for _, s := range []struct {
+			stelle, doc string
+			erstes      bool
+		}{
+			{"erste", "<" + c + "x:Edmx>", true},
+			{"innere", "<a" + c + "x:Edmx>", false},
+			{"letzte", "<ab" + c + ":Edmx>", false},
+		} {
+			n++
+			var soll model.UnsicherGrund = model.GrundMismatch
+			if edmxPraefixErlaubt(byte(b), s.erstes) {
+				soll = ""
+				gezaehlt[s.stelle]++
+			}
+			edmxSoll(t, s.stelle+" "+s.doc, s.doc, edmxLauf(t, einmal(s.doc), edmxMeta("application/xml"), 1<<20), soll)
+		}
+	}
+	if n != 768 || gezaehlt["erste"] != 181 || gezaehlt["innere"] != 193 || gezaehlt["letzte"] != 193 {
+		t.Errorf("Menge %d, erlaubt %v, erwartet 768 und 181/193/193", n, gezaehlt)
+	}
+}
+
+// TestEdmxVorlaufAlphabet (Nr. 3 a, Klasse „jedes andere Byte ist das Verstoßbyte“): jedes der 256 Bytes am Anfang und hinter
+// jedem Baustein außer dem leeren Kommentar (6 Stellen, 1536) vor einem EDMX; allein Leerzeichen, Tabulator, LF und CR gehen
+// durch (24), jedes andere Byte ist `mismatch`, auch `<` (die Wurzel hieße dann `<edmx:Edmx`) und 0xEF (ein BOM ohne Rest).
+func TestEdmxVorlaufAlphabet(t *testing.T) {
+	stellen := append([]string{"", edmxBOM}, edmxBausteine()[:4]...)
+	n, durch := 0, 0
+	for _, s := range stellen {
+		for b := 0; b < 256; b++ {
+			n++
+			doc := s + string([]byte{byte(b)}) + edmxDok
+			var soll model.UnsicherGrund = model.GrundMismatch
+			if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+				soll = ""
+				durch++
+			}
+			edmxSoll(t, doc, doc, edmxLauf(t, einmal(doc), edmxMeta("application/xml"), 1<<20), soll)
+		}
+	}
+	if n != 1536 || durch != 24 {
+		t.Errorf("Menge %d, durch %d, erwartet 1536 und 24", n, durch)
+	}
+}
+
+// TestEdmxBausteinEnde (Nr. 3 a, Klasse „Ende am ersten `-->` bzw. `?>`“): ein Kommentar mit 0 bis 6 `-` vor `>`, ohne und mit
+// Inhalt, ist geschlossen genau ab zwei `-`; eine Anweisung mit 0 bis 6 `?` vor `>` genau ab einem `?`. Hinter dem ersten Ende
+// gilt wieder der Vorlauf: Text danach ist `mismatch` (56 und 2).
+func TestEdmxBausteinEnde(t *testing.T) {
+	n := 0
+	for k := 0; k <= 6; k++ {
+		for _, inhalt := range []string{"", " x", "-", " a->b"} {
+			n++
+			doc := "<!--" + inhalt + strings.Repeat("-", k) + ">" + edmxDok
+			var soll model.UnsicherGrund = model.GrundMismatch
+			if k >= 2 || inhalt == "-" && k >= 1 {
+				soll = ""
+			}
+			edmxSoll(t, doc, doc, edmxLauf(t, einmal(doc), edmxMeta("application/xml"), 1<<20), soll)
+		}
+		for _, inhalt := range []string{"", "p", "p a>b", "xml ?x"} {
+			n++
+			doc := "<?" + inhalt + strings.Repeat("?", k) + ">" + edmxDok
+			var soll model.UnsicherGrund = model.GrundMismatch
+			if k >= 1 {
+				soll = ""
+			}
+			edmxSoll(t, doc, doc, edmxLauf(t, einmal(doc), edmxMeta("application/xml"), 1<<20), soll)
+		}
+	}
+	for _, doc := range []string{"<!-- a -->b -->" + edmxDok, "<?p ?>x?>" + edmxDok} {
+		n++
+		edmxSoll(t, doc, doc, edmxLauf(t, einmal(doc), edmxMeta("application/xml"), 1<<20), model.GrundMismatch)
+	}
+	if n != 58 {
+		t.Errorf("Menge %d, erwartet 58", n)
+	}
+}
