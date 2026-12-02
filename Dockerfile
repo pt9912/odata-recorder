@@ -95,6 +95,20 @@ RUN --network=none GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -buildvc
       -o /out/odata-recorder ./src/bootstrap/main
 RUN --network=none pruefung build /out/odata-recorder "$VERSION"
 
+# --- binaries-bau: die vier Binaries des Release (SPEC-218 Nr. 5 d) für linux und darwin, je amd64 und arm64; dieselben Flags wie die
+# Stufe build, statisch, ohne Netz. Sie werden nicht ausgeführt.
+FROM source AS binaries-bau
+ARG VERSION=dev
+RUN --network=none set -eu; for plattform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do \
+      CGO_ENABLED=0 GOOS=${plattform%/*} GOARCH=${plattform#*/} go build -trimpath -buildvcs=false \
+        -ldflags="-s -w -X main.version=$VERSION" \
+        -o /out/odata-recorder-${plattform%/*}-${plattform#*/} ./src/bootstrap/main; \
+    done
+
+# --- binaries: allein die vier Dateien, zum Export mit `--output` (`make release-binaries`).
+FROM scratch AS binaries
+COPY --from=binaries-bau /out/ /
+
 # --- image-verzeichnisse: die zwei leeren Verzeichnisse des Laufzeit-Image mit ihren Rechten (SPEC-322 Nr. 2), je unter einem eigenen
 # Elternverzeichnis: COPY übernimmt die Rechte der Einträge eines Verzeichnisses, nicht die des kopierten Verzeichnisses selbst.
 FROM deps AS image-verzeichnisse
@@ -103,6 +117,10 @@ RUN --network=none mkdir -p /leer/data/data /leer/tmp/tmp && chmod 0700 /leer/da
 # --- image: das Laufzeit-Image (SPEC-322): leere Basis, das Binary der Stufe build, die Vertrauensanker aus deps, /tmp und /data für
 # den Nutzer 65532. Die Stufe hat keinen RUN-Schritt. `make image` und `make test-image` bauen sie (SPEC-323).
 FROM scratch AS image
+ARG VERSION=dev
+LABEL org.opencontainers.image.source="https://github.com/pt9912/odata-recorder" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/odata-recorder /odata-recorder
 COPY --from=deps /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=image-verzeichnisse /leer/tmp/ /

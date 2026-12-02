@@ -1,0 +1,2 @@
+**Vorgang:** slice-release-workflow
+**Fund:** F-3 (Review): die Zusagen F1 und F2 nannten `make test-image` als Fänger, ohne dass eine Mutation rot gesehen war; die Fix-Runde fuhr vier Mutationen von Hand. Das Negativ nennt Grund und Folge: Labels und Parameter stehen nicht in `make gegenproben`, kein Gate fängt den Verlust der Prüfung selbst. Beleg: Plan §3 (*Stand der Lieferung*); Report `docs/reviews/2026-12-02-slice-release-workflow-review.md`.
