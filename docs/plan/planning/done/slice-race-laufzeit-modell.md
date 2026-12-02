@@ -301,7 +301,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: keiner genannt; V-2 steht als [offene Entscheidung](../offene-entscheidungen.md) Nr. 58 (kein offener Slice fasst `rueckgabe_test.go` oder `SPEC-285` an). Register: jede genannte Kennung besteht als Verzeichnis mit nicht leerem `evidence/`.
 
-**CO-040 bleibt aktiv.** Auflösungs-Trigger ([CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md)): der erste Lauf der CI auf `main` nach dem Merge ist grün, und jede Zeile der Stufe `race` für `model`, `rueckgabezeichen`, `rueckgabesymbole`, `csdlv2`, `driving/admin` und `tokenentropie` nennt höchstens 450 s. Nennt eine mehr, legt der Planner den nächsten Schritt fest (§6, *Abstand auf dem Runner*).
+**CO-040 bleibt aktiv.** Auflösungs-Trigger ([CO-040](../../carveouts/CO-040-race-gate-rot-in-der-ci.md)): der erste Lauf der CI auf `main` nach dem Merge ist grün, und jede Zeile der Stufe `race` für `model`, `rueckgabezeichen`, `rueckgabesymbole`, `csdlv2`, `driving/admin` und `tokenentropie` nennt höchstens 450 s. Nennt eine mehr, legt der Planner den nächsten Schritt fest (§6, *Abstand auf dem Runner*). Eingetreten am 2026-12-02, CO-040 ist aufgelöst (dort *Auflösung*: Lauf 46789442933 auf `c7155e2e`, höchste Zeit 213,653 s); die Ausgänge *weiter offen* zum Runner und zum Wachstum der Zeit trägt seither das Register `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` mit der Lesung des Integrationsschritts.
 
 **Abweichung zu §5:** *der Zweig ist nach `main` gemergt* ist beim Wechsel nach `done/` nicht erfüllt; Merge, `make gates` auf `main` und der Lauf der CI gehören dem Integrationsschritt.
 
