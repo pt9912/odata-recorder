@@ -96,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) ist eingetreten (§2 dort: [welle-odata-v2](../welle-odata-v2.md) und [`slice-metadata-xml-typen`](../in-progress/slice-metadata-xml-typen.md) in `done/`), W1 und W3 (§6, auch der Verbleib des Versatzes) sind beantwortet, und der Vertrag samt Randformen liegt auf `main`.
+**Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) ist eingetreten (§2 dort: [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`), W1 und W3 (§6, auch der Verbleib des Versatzes) sind beantwortet, und der Vertrag samt Randformen liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1); der Block nennt auch die Pfade des Schlüssels unter `src/bootstrap` und, wenn dieser Slice den Mechanismus der Einstellung je Dienst anlegt (Welle §5), dessen Pfade. Vorab benannter Teil (`AGENTS.md` §3.14): die URL (Liefer-Punkt 2, allein `urlparserv2`), zuletzt in eigenem Commit; er teilt mit Leser und Schreiber keinen Code.
 

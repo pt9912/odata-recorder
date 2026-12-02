@@ -36,8 +36,8 @@ func TestRedaktorAnbindung(t *testing.T) {
 	})
 	t.Run("XML mit Metadata", func(t *testing.T) {
 		u := neu(t)
-		e := u.lauf(quelle(`<edmx/>`), xmlMetadata())
-		if got := vollstaendig(t, u, e, model.RedactionNone); got != `<edmx/>` {
+		e := u.lauf(quelle(`<edmx:Edmx/>`), xmlMetadata())
+		if got := vollstaendig(t, u, e, model.RedactionNone); got != `<edmx:Edmx/>` {
 			t.Errorf("Blob = %q", got)
 		}
 	})

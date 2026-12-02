@@ -142,7 +142,7 @@ func TestResponseAufnahme(t *testing.T) {
 		{"/a/x/$metadata", "", model.CaptureFailed},
 	} {
 		u := neu(t)
-		u.upstream.plane(antwort(200, map[string][]string{"content-type": xml["Content-Type"]}, koerper("<edmx/>")))
+		u.upstream.plane(antwort(200, map[string][]string{"content-type": xml["Content-Type"]}, koerper("<edmx:Edmx/>")))
 		a := anfrage("GET", f.pfad)
 		a.RawQuery = f.query
 		u.rundlauf(a)

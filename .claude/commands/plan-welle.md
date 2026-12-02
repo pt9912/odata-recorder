@@ -76,6 +76,21 @@ die Antwort und wird notiert.
    Eine Sendung an den Nehmer nennt jede Nummer des Vertrags, die dem Aufrufer eine Pflicht
    auferlegt, und wird gegen den Vertrag gebildet, nicht aus der Erinnerung  (seit welle-betrieb).
 
+   Entscheidet der Vertrag eines Slice eine Randform mit einer Folge, die der Betreiber am Binary
+   sieht, nennt die DoD den Satz des Handbuchs dazu mit seiner Bedingung (Modus, Version, Richtung)
+   oder „kein Satz“ mit Grund; ein Satz sagt die Folge nicht breiter, als der Vertrag sie trägt
+   (seit welle-odata-v2).
+
+   Erfüllt ein Slice ein Ergebnis des Lastenhefts über eine Regel der Spezifikation (etwa: ein
+   Geheimnis erscheint nicht), bildet §6 die Menge der Eingabeformen aus der Grammatik der Quelle
+   (Anfragezeile, Kopfzeile, Fragment, Body), nicht aus dem Wortlaut der Regel; eine Form außerhalb
+   des Wortlauts geht vor dem Code an den Architect  (seit welle-odata-v2).
+
+   Hat eine Härtung eine Folge im Betrieb, deren Maß kein Lauf dieses Repos misst (Häufigkeit,
+   Laufzeit bei echten Daten), steht sie in §6 mit Adresse: als Frage an den User in den offenen
+   Entscheidungen oder als akzeptiertes Negativ mit Grund; ein Risiko ohne Maß und ohne Adresse ist
+   keines  (seit welle-odata-v2).
+
 ## Welle-Plan per cp anlegen und füllen (der Kern-Schritt)
 
 7. **`cp` aus `.harness/baseline/<tag>/templates/docs/plan/planning/welle.template.md` nach

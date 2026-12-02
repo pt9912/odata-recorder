@@ -393,8 +393,8 @@ func bodyFaelle() []bodyFall {
 			wiederhole("[", 511)+`{"password":"[REDACTED]"}`+wiederhole("]", 511), model.RedactionApplied).mitGeheimnis("string"),
 		gut("wert-10000-bytes", `{"password":"`+wiederhole("a", 10000)+`"}`, `{"password":"[REDACTED]"}`, model.RedactionApplied),
 		gut("edmx", `<?xml version="1.0"?><edmx:Edmx Version="4.0"></edmx:Edmx>`, `<?xml version="1.0"?><edmx:Edmx Version="4.0"></edmx:Edmx>`, model.RedactionNone).edmx(),
-		gut("edmx-bom-leerraum", "\xEF\xBB\xBF \r\n\t<a/>", "\xEF\xBB\xBF \r\n\t<a/>", model.RedactionNone).edmx(),
-		gut("edmx-element-passwort", `<password>S3CR3T-7f</password>`, `<password>S3CR3T-7f</password>`, model.RedactionNone).edmx(),
+		gut("edmx-bom-leerraum", "\xEF\xBB\xBF \r\n\t<Edmx/>", "\xEF\xBB\xBF \r\n\t<Edmx/>", model.RedactionNone).edmx(),
+		gut("edmx-element-passwort", `<Edmx><password>S3CR3T-7f</password></Edmx>`, `<Edmx><password>S3CR3T-7f</password></Edmx>`, model.RedactionNone).edmx(),
 		gut("json-bei-metadata", `{"password":"S3CR3T-7f"}`, `{"password":"[REDACTED]"}`, model.RedactionApplied).mitMeta().mitGeheimnis("string"),
 
 		schlecht("typ-text", `{"password":"S3CR3T-7f"}`, ``, model.GrundTyp).typ("text/plain").mitGeheimnis("string"),
@@ -403,13 +403,14 @@ func bodyFaelle() []bodyFall {
 		schlecht("typ-xml-ohne-metadata", `<a/>`, ``, model.GrundTyp).typ("application/xml"),
 		schlecht("edmx-json-body", `{"password":"S3CR3T-7f"}`, ``, model.GrundMismatch).edmx().mitGeheimnis("string"),
 		schlecht("edmx-x-vor-klammer", `x<`, ``, model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-allein", "\xEF\xBB\xBF", "\xEF\xBB\xBF", model.GrundMismatch).edmx(),
-		schlecht("edmx-leerraum-allein", "  ", "  ", model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-rest", "\xEF\xBB", "\xEF\xBB", model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-falsch", "\xEF\xBB<", "\xEF\xBB", model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-nach-leerraum", " \xEF\xBB\xBF<a/>", " ", model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-doppelt", "\xEF\xBB\xBF\xEF\xBB\xBF<a/>", "\xEF\xBB\xBF", model.GrundMismatch).edmx(),
-		schlecht("edmx-bom-zweites-byte", "\xEF\x41\xBF<a/>", "\xEF", model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-allein", "\xEF\xBB\xBF", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-leerraum-allein", "  ", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-rest", "\xEF\xBB", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-falsch", "\xEF\xBB<", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-nach-leerraum", " \xEF\xBB\xBF<Edmx/>", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-doppelt", "\xEF\xBB\xBF\xEF\xBB\xBF<Edmx/>", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-bom-zweites-byte", "\xEF\x41\xBF<Edmx/>", ``, model.GrundMismatch).edmx(),
+		schlecht("edmx-wurzel-fremd", "\xEF\xBB\xBF <a/>", ``, model.GrundMismatch).edmx(),
 		schlecht("edmx-utf16", "\xFF\xFE<\x00", ``, model.GrundMismatch).edmx(),
 		schlecht("syntax-komma-hinten", `{"a":1,}`, `{"a":1,`, model.GrundSyntax),
 		schlecht("syntax-wert-fehlt-treffer", `{"password":}`, `{"password":`, model.GrundSyntax),
@@ -517,7 +518,7 @@ func TestBodyLeer(t *testing.T) {
 	for _, ein := range []string{" ", "\n"} {
 		bodyFall{name: "nur-leerraum", ein: ein, aus: ein, status: model.RedactionUnsafe, grund: model.GrundUnvollstaendig}.pruefe(t)
 	}
-	edmx := bodyFall{name: "edmx-nur-leerraum", ein: " ", aus: " ", status: model.RedactionUnsafe, grund: model.GrundMismatch}.edmx()
+	edmx := bodyFall{name: "edmx-nur-leerraum", ein: " ", aus: "", status: model.RedactionUnsafe, grund: model.GrundMismatch}.edmx()
 	edmx.pruefe(t)
 	g := redigiere(t, &abbruchReader{err: errTest}, jsonEingang(), bodyRegeln(t))
 	var uf *model.UnsicherFehler
@@ -547,21 +548,22 @@ func TestBodyTyp(t *testing.T) {
 	for _, ct := range ungueltig {
 		schlecht("typ "+strings.Join(ct, "|"), `{}`, ``, model.GrundTyp).typ(ct...).pruefe(t)
 	}
-	// Metadata ändert den Typ JSON nicht und macht text/xml nicht bekannt.
-	schlecht("text/xml mit Metadata", `<a/>`, ``, model.GrundTyp).typ("text/xml").mitMeta().pruefe(t)
+	// Metadata ändert den Typ JSON nicht; text/xml ist mit Metadata ein XML-Typ und verlangt die Wurzel Edmx.
+	gut("text/xml mit Metadata", `<Edmx/>`, `<Edmx/>`, model.RedactionNone).typ("text/xml").mitMeta().pruefe(t)
+	schlecht("text/xml mit Metadata, Wurzel fremd", `<a/>`, ``, model.GrundMismatch).typ("text/xml").mitMeta().pruefe(t)
 	gut("json mit Metadata", `{"password":"x"}`, `{"password":"[REDACTED]"}`, model.RedactionApplied).mitMeta().pruefe(t)
-	gut("xml mit Parameter", `<a/>`, `<a/>`, model.RedactionNone).typ("Application/XML; charset=utf-8").mitMeta().pruefe(t)
+	gut("xml mit Parameter", `<Edmx/>`, `<Edmx/>`, model.RedactionNone).typ("Application/XML; charset=utf-8").mitMeta().pruefe(t)
 }
 
 func TestBodyEdmx(t *testing.T) {
 	for _, n := range []string{
 		"edmx", "edmx-bom-leerraum", "edmx-element-passwort", "json-bei-metadata", "typ-xml-ohne-metadata", "edmx-json-body",
 		"edmx-x-vor-klammer", "edmx-bom-allein", "edmx-leerraum-allein", "edmx-bom-rest", "edmx-bom-falsch",
-		"edmx-bom-nach-leerraum", "edmx-bom-doppelt", "edmx-bom-zweites-byte", "edmx-utf16",
+		"edmx-bom-nach-leerraum", "edmx-bom-doppelt", "edmx-bom-zweites-byte", "edmx-utf16", "edmx-wurzel-fremd",
 	} {
 		fall(t, n).pruefe(t)
 	}
-	gut("edmx-mit-json-im-element", `<a>{"password":"S3CR3T-7f"}</a>`, `<a>{"password":"S3CR3T-7f"}</a>`, model.RedactionNone).edmx().pruefe(t)
+	gut("edmx-mit-json-im-element", `<Edmx>{"password":"S3CR3T-7f"}</Edmx>`, `<Edmx>{"password":"S3CR3T-7f"}</Edmx>`, model.RedactionNone).edmx().pruefe(t)
 }
 
 func TestBodyMarker(t *testing.T) {
@@ -875,9 +877,9 @@ func TestBodyGrenze(t *testing.T) {
 		schlecht("16 Bytes unvollständig", fenster, fenster, model.GrundUnvollstaendig),
 		schlecht("Syntaxfehler an Byte 17", fenster+"x", fenster, model.GrundZuGross),
 		schlecht("Syntaxfehler an Byte 16", fenster[:15]+"x", fenster[:15], model.GrundSyntax),
-		gut("EDMX 16 Bytes", "<a>"+wiederhole("x", 9)+"</a>", "<a>"+wiederhole("x", 9)+"</a>", model.RedactionNone).edmx(),
-		schlecht("EDMX 17 Bytes", "<a>"+wiederhole("x", 10)+"</a>", "<a>"+wiederhole("x", 10)+"</a", model.GrundZuGross).edmx(),
-		schlecht("EDMX nur Leerraum über der Grenze", wiederhole(" ", 17), wiederhole(" ", 16), model.GrundZuGross).edmx(),
+		gut("EDMX 16 Bytes", "<Edmx>xxx</Edmx>", "<Edmx>xxx</Edmx>", model.RedactionNone).edmx(),
+		schlecht("EDMX 17 Bytes", "<Edmx>xxxx</Edmx>", "<Edmx>xxxx</Edmx", model.GrundZuGross).edmx(),
+		schlecht("EDMX nur Leerraum über der Grenze", wiederhole(" ", 17), ``, model.GrundZuGross).edmx(),
 		// Ein Verstoß vor Byte MaxBytes gewinnt gegen zu_gross, auch wenn derselbe Read die Grenze überschreitet.
 		schlecht("Syntaxfehler vor der Grenze, Strom darüber", `{"a":x,"b":"cccccccccccc"}`, `{"a":`, model.GrundSyntax),
 		schlecht("utf8 vor der Grenze, Strom darüber", "{\"a\":\"\xFF\",\"b\":\"cccccccc\"}", `{"a":"`, model.GrundUTF8),
@@ -1097,10 +1099,12 @@ func TestBodyEingabeFehler(t *testing.T) {
 	if !errors.As(g.err, &uf) || uf.Grund != model.GrundSyntax {
 		t.Errorf("Syntaxfehler in den Daten mit Fehler: %v", g.err)
 	}
-	// Auch ein EDMX-Strom endet mit eingabe.
-	g = redigiere(t, &abbruchReader{daten: `<a/>`, k: 4, err: errTest}, model.BodyEingang{ContentType: []string{"application/xml"}, Metadata: true}, bodyRegeln(t))
-	if !errors.As(g.err, &uf) || uf.Grund != model.GrundEingabe {
-		t.Errorf("EDMX: %v", g.err)
+	// Auch ein EDMX-Strom endet mit eingabe, vor dem Entscheidungsbyte ohne Ausgabe, danach mit dem Gelieferten.
+	for k, aus := range map[int]string{3: "", 7: `<Edmx/>`} {
+		g = redigiere(t, &abbruchReader{daten: `<Edmx/>`, k: k, err: errTest}, model.BodyEingang{ContentType: []string{"application/xml"}, Metadata: true}, bodyRegeln(t))
+		if !errors.As(g.err, &uf) || uf.Grund != model.GrundEingabe || g.aus != aus {
+			t.Errorf("EDMX nach %d Bytes: %q, %v", k, g.aus, g.err)
+		}
 	}
 }
 
