@@ -105,7 +105,7 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 
 ## 7. Closure-Notiz
 
-Beim Anlegen entstanden aus der Zusammenfassung der vier früheren Release-Pläne (Architect, 2026-12-02; Grund im Drift-Log der [Roadmap](../in-progress/roadmap.md)); noch nicht begonnen.
+Beim Anlegen entstanden aus der Zusammenfassung der vier früheren Release-Pläne (Architect, 2026-12-02; Grund im Drift-Log der [Roadmap](../in-progress/roadmap.md)); Start 2026-12-02 (Planner): Nr. 7 der Übergangsregeln geprüft, kein anderer Kettenslice in `in-progress/`; [slice-csdlv2-speicher-a4](slice-csdlv2-speicher-a4.md) ändert gegen `main` allein `SPEC-122` und eine Datei unter `src/` (weder `Dockerfile` noch `harness/mk/` noch `test-image.sh`). Zweig `slice-release-workflow`, Arbeitsbaum `/Development/odata-recorder-wt-release`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
