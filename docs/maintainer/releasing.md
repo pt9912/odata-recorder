@@ -31,7 +31,7 @@ Nach der Lieferung des Workflows, einmal:
 - [ ] **`ghcr.io`, Sichtbarkeit:** nach dem ersten Push (Vorab-Tag, unten) das Paket auf *public* setzen und prüfen, dass es mit dem Repo verbunden ist; sonst gelingt `docker pull` nur mit Anmeldung.
 - [ ] **Optional:** eine Regel des Repos, die Tags `v*` nur dem Admin erlaubt.
 
-Offen für den User, ohne Wirkung auf den Lauf: die **Bestätigung der Kurzbeschreibung** für Docker Hub in [`packaging/dockerhub/`](../../packaging/dockerhub/README.md) (vorläufig); danach setzt der Maintainer Kurzbeschreibung und Übersicht von Hand, ohne Versionsnummer.
+Die Kurzbeschreibung für Docker Hub in [`packaging/dockerhub/`](../../packaging/dockerhub/README.md) ist vom User bestätigt (2026-12-02); der Maintainer setzt Kurzbeschreibung und Übersicht von Hand, ohne Versionsnummer, ohne Wirkung auf den Lauf (ob die Seite schon gesetzt ist, ist nicht geprüft).
 
 ## Checkliste für den Release-Commit
 
