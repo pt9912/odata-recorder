@@ -427,3 +427,36 @@ func TestFilterEigenschaftFehlt(t *testing.T) {
 		t.Errorf("%d Fälle", n)
 	}
 }
+
+// TestFilterFunktionEigenschaftFehlt (F3, SPEC-191 Nr. 2 b, SPEC-165 Nr. 5): ein Name allein im Argument einer Funktion, den eine
+// Entity nicht kennt, ist nicht_beobachtet mit der Option $filter: neun Argumentstellen und eine Tiefe von zwei Funktionen × Lücke
+// an jeder von drei Entities; kennen alle den Namen (auch mit Wert null), gilt der Filter. Menge 10 × 3.
+func TestFilterFunktionEigenschaftFehlt(t *testing.T) {
+	typ := abTyp()
+	var baeume []model.FilterAusdruck
+	for _, s := range fnStellen() {
+		baeume = append(baeume, s.wurzel(prop("Name"), litText()))
+	}
+	baeume = append(baeume, fn2(model.FunktionSubstringof, litText(), fn1(model.FunktionTolower, fn1(model.FunktionTrim, prop("Name")))))
+	mit := func(luecke int) []model.Entity {
+		es := []model.Entity{abE(1, abS("Name", "x")), abE(2, abNu("Name")), abE(3, abS("Name", "Ab"))}
+		if luecke >= 0 {
+			es[luecke] = abE(luecke + 1)
+		}
+		return es
+	}
+	n := 0
+	for _, b := range baeume {
+		abOk(t, fmt.Sprintf("alle kennen Name: %#v", b), typ, mit(-1), model.Optionen{Filter: abF(b)}, nil)
+		for luecke := range 3 {
+			r, err := model.FuehreAus(typ, mit(luecke), model.Optionen{Filter: abF(b)}, nil)
+			if abKennung(err) != "$filter:nicht_beobachtet" || !errors.Is(err, model.ErrFilterNichtBeobachtet) || !reflect.DeepEqual(r, model.Ergebnis{}) {
+				t.Errorf("%#v, Entity %d ohne Name: %v", b, luecke+1, err)
+			}
+			n++
+		}
+	}
+	if n != 10*3 {
+		t.Errorf("%d Fälle", n)
+	}
+}

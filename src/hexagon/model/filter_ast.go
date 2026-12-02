@@ -54,6 +54,33 @@ type FilterLiteral struct {
 // FilterNull ist das Wort `null` (SPEC-165).
 type FilterNull struct{}
 
+// FunktionName ist der Name einer Funktion des Filters; der Wert ist ihr Text (SPEC-165 Nr. 4).
+type FunktionName string
+
+// Die sechs Funktionen: drei mit einem Argument (FilterFunktion1), drei mit zwei (FilterFunktion2).
+const (
+	FunktionTolower     FunktionName = "tolower"
+	FunktionToupper     FunktionName = "toupper"
+	FunktionTrim        FunktionName = "trim"
+	FunktionSubstringof FunktionName = "substringof"
+	FunktionStartswith  FunktionName = "startswith"
+	FunktionEndswith    FunktionName = "endswith"
+)
+
+// FilterFunktion1 ist `Name(Argument)` mit Name tolower, toupper oder trim; ihr Typ ist Text (SPEC-165 Nr. 4).
+type FilterFunktion1 struct {
+	Name     FunktionName
+	Argument FilterAusdruck
+}
+
+// FilterFunktion2 ist `Name(Erstes,Zweites)` mit Name substringof, startswith oder endswith; ihr Typ ist Wahrheit. Erstes
+// steht im Text vor Zweites (SPEC-165 Nr. 4).
+type FilterFunktion2 struct {
+	Name    FunktionName
+	Erstes  FilterAusdruck
+	Zweites FilterAusdruck
+}
+
 // IstFilterAusdruck macht FilterVergleich zu einem FilterAusdruck.
 func (FilterVergleich) IstFilterAusdruck() {}
 
@@ -71,3 +98,33 @@ func (FilterLiteral) IstFilterAusdruck() {}
 
 // IstFilterAusdruck macht FilterNull zu einem FilterAusdruck.
 func (FilterNull) IstFilterAusdruck() {}
+
+// IstFilterAusdruck macht FilterFunktion1 zu einem FilterAusdruck.
+func (FilterFunktion1) IstFilterAusdruck() {}
+
+// IstFilterAusdruck macht FilterFunktion2 zu einem FilterAusdruck.
+func (FilterFunktion2) IstFilterAusdruck() {}
+
+// FilterNamen liefert den Name jeder FilterEigenschaft des Baums an jeder Stelle, in der Folge des Textes und jedes Vorkommen
+// einmal (SPEC-165 Nr. 5). Ein Kind nil und ein Knoten außerhalb der acht Typen tragen nichts bei; ohne Eigenschaft ist das
+// Ergebnis leer. Interpreter und Mock-Dienst sammeln die Namen allein hier.
+func FilterNamen(a FilterAusdruck) []string { return filterNamen(a, nil) }
+
+// filterNamen hängt die Namen des Teilbaums an namen an: Links vor Rechts, Erstes vor Zweites.
+func filterNamen(a FilterAusdruck, namen []string) []string {
+	switch n := a.(type) {
+	case FilterEigenschaft:
+		return append(namen, n.Name)
+	case FilterNicht:
+		return filterNamen(n.Operand, namen)
+	case FilterVerknuepfung:
+		return filterNamen(n.Rechts, filterNamen(n.Links, namen))
+	case FilterVergleich:
+		return filterNamen(n.Rechts, filterNamen(n.Links, namen))
+	case FilterFunktion1:
+		return filterNamen(n.Argument, namen)
+	case FilterFunktion2:
+		return filterNamen(n.Zweites, filterNamen(n.Erstes, namen))
+	}
+	return namen
+}

@@ -58,7 +58,7 @@ func pruefeNamen(typ EntityType, opt Optionen, beobachtet func(name string) bool
 // pruefeVorhandene ist Stufe 5: jede Property von `$filter` und dann von `$orderby` steht in jeder Entity (SPEC-191 Nr. 2 b, 3 c).
 func pruefeVorhandene(entities []Entity, opt Optionen) error {
 	if opt.Filter != nil {
-		if err := verlangeProperties(entities, filterNamen(opt.Filter.Ausdruck, nil), AbfrageFilter); err != nil {
+		if err := verlangeProperties(entities, FilterNamen(opt.Filter.Ausdruck), AbfrageFilter); err != nil {
 			return err
 		}
 	}

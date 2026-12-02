@@ -60,8 +60,51 @@ func (p filterPruefer) knoten(a FilterAusdruck) (knotenTyp, error) {
 		return p.verknuepfung(n)
 	case FilterVergleich:
 		return p.vergleich(n)
+	case FilterFunktion1:
+		return p.funktion1(n)
+	case FilterFunktion2:
+		return p.funktion2(n)
 	}
 	return knotenTyp{}, formFehler("Knoten des Filters")
+}
+
+// funktion1 prüft tolower, toupper und trim: das Argument, dann den Namen; der Typ ist Text (SPEC-167 Nr. 2, 3 e, 7).
+func (p filterPruefer) funktion1(n FilterFunktion1) (knotenTyp, error) {
+	if err := p.argument(n.Argument); err != nil {
+		return knotenTyp{}, err
+	}
+	if n.Name != FunktionTolower && n.Name != FunktionToupper && n.Name != FunktionTrim {
+		return knotenTyp{}, formFehler("Name der Funktion")
+	}
+	return knotenTyp{klasse: klasseText}, nil
+}
+
+// funktion2 prüft substringof, startswith und endswith: Erstes ganz vor Zweites, dann den Namen; der Typ ist Wahrheit
+// (SPEC-167 Nr. 2, 3 e, 7).
+func (p filterPruefer) funktion2(n FilterFunktion2) (knotenTyp, error) {
+	if err := p.argument(n.Erstes); err != nil {
+		return knotenTyp{}, err
+	}
+	if err := p.argument(n.Zweites); err != nil {
+		return knotenTyp{}, err
+	}
+	if n.Name != FunktionSubstringof && n.Name != FunktionStartswith && n.Name != FunktionEndswith {
+		return knotenTyp{}, formFehler("Name der Funktion")
+	}
+	return wahrheitTyp(), nil
+}
+
+// argument prüft ein Argument einer Funktion: zuerst seinen Teilbaum, dann seine Klasse, Text oder null (SPEC-167 Nr. 3 e).
+// Der Name der Funktion ist die Regel des Knotens und folgt auf die Argumente, wie der Operator einer Verknüpfung.
+func (p filterPruefer) argument(a FilterAusdruck) error {
+	t, err := p.knoten(a)
+	if err != nil {
+		return err
+	}
+	if t.klasse != klasseText && t.klasse != klasseNull {
+		return verstoss(FilterTypUnvertraeglich)
+	}
+	return nil
 }
 
 func (p filterPruefer) verknuepfung(n FilterVerknuepfung) (knotenTyp, error) {
