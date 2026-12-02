@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
 - Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](../done/slice-v2-schreib-replay.md).
 - Regeln des fremden Dienstes (berechnete Felder, Vorgabewerte, Zeitscheiben, Annotationen `sap:`), `$batch`, ETags für Version `2.0`, Modus `hybrid` — Out-of-Scope der Welle.
-- Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](../in-progress/slice-v2-fehlerobjekt.md) in [welle-odata-v2](../welle-odata-v2.md), vor dem Trigger dieser Welle.
+- Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](../done/slice-v2-fehlerobjekt.md) in [welle-odata-v2](../welle-odata-v2.md), vor dem Trigger dieser Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine

@@ -595,7 +595,9 @@ Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf `/<Name>`, `/<N
 
 ### Fehlerantworten
 
-Eine Fehlerantwort trägt auch bei einem Service der Version `2.0` das Objekt mit `code`, `message` und `target` als `application/json`, nicht die Fehlerform von OData V2, und keine Kopfzeile `DataServiceVersion`.
+Im Modus `mock` trägt eine Fehlerantwort unter dem Root eines Service der Version `2.0` die Fehlerform von OData V2, etwa `{"error":{"code":"ODR-E6008","message":{"lang":"de","value":"Entity or entity set not found"}}}`, mit `Content-Type: application/json;charset=utf-8` und der Kopfzeile `DataServiceVersion: 2.0`. Das gilt für jede Fehlerantwort unter diesem Root, auch für `503` beim Herunterfahren und für die Abweisung einer Anfrage mit `#`, wenn der Teil vor dem ersten `?` mit dem Root und `/` beginnt oder gleich dem Root ist: `/v2/Products#f` und `/v2?x=1#f` erhalten die Fehlerform von OData V2, `/v2#f` und eine Anfrage in absoluter Form wie `http://host/v2/Products` das Objekt mit `target`. Status, Code und die Kopfzeile `X-Correlation-Id` trägt die Antwort wie in der Form der anderen Modi; das Feld `target` gibt es in dieser Form nicht. `code` ist immer ein Code des Recorders, `lang` immer `de`, `value` der feste Text des Codes und `DataServiceVersion` immer `2.0`: Ein Client, der die Codes, die Sprachkennung oder die Version des aufgezeichneten Dienstes auswertet, findet sie hier nicht.
+
+In den Modi `record` und `replay` und für einen Pfad ohne Service trägt eine Fehlerantwort das Objekt mit `code`, `message` und `target` als `application/json` ohne Kopfzeile `DataServiceVersion`, auch bei einem Service der Version `2.0`.
 
 ## Admin-Schnittstelle
 
@@ -859,7 +861,7 @@ Unbekanntes Kommando: version
 
 ### Fehlerbilder beim Aufzeichnen und Wiedergeben
 
-Eine Antwort des Dienstes mit Fehlercode ist ein JSON-Objekt mit dem Mitglied `error`, darin `code`, `message` und `target`, und trägt den Header `X-Correlation-Id`. Auf eine `HEAD`-Anfrage sendet der Dienst keinen Body und damit keinen Code: Du siehst den Status und den Header `X-Correlation-Id`. Meldungen beim Start stehen auf der Fehlerausgabe. Den Kopf einer Anfrage (Anfragezeile und Header) begrenzt der Dienst auf rund 64 KiB; eine Anfrage mit 100 KiB Kopf erhält `431` ohne Fehlercode.
+Eine Antwort des Dienstes mit Fehlercode ist ein JSON-Objekt mit dem Mitglied `error`, darin `code`, `message` und `target`, und trägt den Header `X-Correlation-Id`; im Modus `mock` unter dem Root eines Service der Version `2.0` gilt die Fehlerform von OData V2 (Abschnitt `Fehlerantworten`). Auf eine `HEAD`-Anfrage sendet der Dienst keinen Body und damit keinen Code: Du siehst den Status und den Header `X-Correlation-Id`. Meldungen beim Start stehen auf der Fehlerausgabe. Den Kopf einer Anfrage (Anfragezeile und Header) begrenzt der Dienst auf rund 64 KiB; eine Anfrage mit 100 KiB Kopf erhält `431` ohne Fehlercode.
 
 | Meldung | Ursache | Lösung |
 |---|---|---|

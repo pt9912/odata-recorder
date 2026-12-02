@@ -35,14 +35,20 @@ var ErrFristAbgelaufen = errors.New("httpodata: Frist von Schliessen abgelaufen"
 // (SPEC-136 Nr. 2).
 type Verarbeiter = func(ctx context.Context, a inbound.Anfrage) (inbound.Antwort, error)
 
-// Konfig trägt die Abhängigkeiten des Servers; alle fünf Felder sind Pflicht (SPEC-136 Nr. 1,
-// SPEC-294 Nr. 1). Modus ist der Wert von recorder.mode; der Adapter wertet ihn nicht aus.
+// Fehlerform liefert zum Pfad vor dem ersten `?` und zum Fehlerobjekt des Codes Body und Darstellung der Fehlerantwort;
+// ok falsch heißt die gemeinsame Form. Der Aufrufer ruft sie gleichzeitig (SPEC-136 Nr. 8).
+type Fehlerform = func(pfad string, f model.Fehlerobjekt) (body []byte, d model.Darstellung, ok bool)
+
+// Konfig trägt die Abhängigkeiten des Servers; die ersten fünf Felder sind Pflicht (SPEC-136 Nr. 1,
+// SPEC-294 Nr. 1). Modus ist der Wert von recorder.mode; der Adapter wertet ihn nicht aus. Fehlerform darf
+// nil sein: dann trägt jede Fehlerantwort die gemeinsame Form (SPEC-136 Nr. 8).
 type Konfig struct {
 	Verarbeiten Verarbeiter
 	IDs         support.IDGenerator
 	Listener    net.Listener
 	Telemetrie  support.Telemetry
 	Modus       string
+	Fehlerform  Fehlerform
 }
 
 // verbindung hält, was Schliessen von einer Verbindung wissen muss: ob für die laufende Anfrage ein
@@ -62,6 +68,7 @@ type Server struct {
 	listener    net.Listener
 	telemetrie  support.Telemetry
 	modus       string
+	fehlerform  Fehlerform
 	http        *http.Server
 	abbruch     context.CancelFunc
 
@@ -99,9 +106,10 @@ func New(k Konfig) (*Server, error) {
 	basis, abbruch := context.WithCancel(context.Background())
 	s := &Server{
 		verarbeiten: k.Verarbeiten, ids: k.IDs, listener: k.Listener, telemetrie: k.Telemetrie, modus: k.Modus,
-		abbruch: abbruch,
-		leer:    make(chan struct{}),
-		verb:    map[net.Conn]*verbindung{},
+		fehlerform: k.Fehlerform,
+		abbruch:    abbruch,
+		leer:       make(chan struct{}),
+		verb:       map[net.Conn]*verbindung{},
 	}
 	s.http = &http.Server{
 		Handler:           http.HandlerFunc(s.bearbeite),
@@ -308,7 +316,7 @@ func (s *Server) bearbeite(w http.ResponseWriter, r *http.Request) {
 	ctx, sp := s.beginneSpan(r.Context(), r)
 	if !s.zulassen() {
 		w.Header().Set("Connection", "close")
-		schreibeFehlerobjekt(w, r, id, sp, model.CodeE5010, http.StatusServiceUnavailable)
+		s.schreibeFehlerobjekt(w, r, id, sp, model.CodeE5010, http.StatusServiceUnavailable)
 		return
 	}
 	defer s.verlasse()
@@ -316,13 +324,13 @@ func (s *Server) bearbeite(w http.ResponseWriter, r *http.Request) {
 	// Geprüft ist das Target, wie der Client es sandte: `%23` ist kein `#`. Vor dem Bilden der
 	// Anfrage: der Body bleibt ungelesen und Verarbeiten ungerufen (LH-QA-04).
 	if strings.Contains(r.RequestURI, "#") {
-		schreibeFehlerobjekt(w, r, id, sp, model.CodeE5006, http.StatusBadRequest)
+		s.schreibeFehlerobjekt(w, r, id, sp, model.CodeE5006, http.StatusBadRequest)
 		return
 	}
 	antwort, err := s.verarbeiten(ctx, anfrageAus(r, id))
 	if err != nil {
-		schreibeFehler(w, r, id, sp, antwort, err)
+		s.schreibeFehler(w, r, id, sp, antwort, err)
 		return
 	}
-	schreibeAntwort(w, r, id, sp, antwort)
+	s.schreibeAntwort(w, r, id, sp, antwort)
 }
