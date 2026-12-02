@@ -87,9 +87,13 @@ die Antwort und wird notiert.
    des Wortlauts geht vor dem Code an den Architect  (seit welle-odata-v2).
 
    Hat eine Härtung eine Folge im Betrieb, deren Maß kein Lauf dieses Repos misst (Häufigkeit,
-   Laufzeit bei echten Daten), steht sie in §6 mit Adresse: als Frage an den User in den offenen
-   Entscheidungen oder als akzeptiertes Negativ mit Grund; ein Risiko ohne Maß und ohne Adresse ist
-   keines  (seit welle-odata-v2).
+   Laufzeit bei echten Daten), steht sie in §6 mit Adresse: als Frage an den User im
+   Beobachtungs-Register (Stand *offen*, Adresse im `state.md`) oder als akzeptiertes Negativ mit
+   Grund; ein Risiko ohne Maß und ohne Adresse ist keines  (seit welle-odata-v2).
+
+   Eine Frage an den Owner nennt jeden Fall (Modus, Version, Richtung), für den der Vertrag die
+   Antwort tragen soll; ein Fall, den sie nicht nennt, bleibt im Vertrag offen, und das Handbuch
+   nennt ihn nicht als geltend  (seit welle-odata-v2).
 
 ## Welle-Plan per cp anlegen und füllen (der Kern-Schritt)
 

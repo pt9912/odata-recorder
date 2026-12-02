@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-handbuch-record-replay`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an den Architect: Wie lautet die Kopfgrenze, die die Spezifikation zusagt? Adresse: Architect (Wortlaut der Spezifikation).

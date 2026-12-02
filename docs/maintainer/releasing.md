@@ -1,6 +1,6 @@
 # Release — Ablauf für Maintainer
 
-**Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es nennt, was ein Release voraussetzt, was der Maintainer einmal einrichtet und wie ein Release abläuft. Widerspricht es einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/offene-entscheidungen.md), Nr. 60 bis 63); die Ausgestaltung steht in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
+**Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es nennt, was ein Release voraussetzt, was der Maintainer einmal einrichtet und wie ein Release abläuft. Widerspricht es einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63); die Ausgestaltung steht in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
 
 **Stand:** Der Workflow `release` ist **nicht geliefert**. Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
 

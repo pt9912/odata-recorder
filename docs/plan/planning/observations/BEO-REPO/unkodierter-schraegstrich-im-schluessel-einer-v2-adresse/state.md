@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`review-2026-12-01-sap-handbuch-odata-v2-abgleich`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll ein unkodiertes `/` in einem Schlüssel von Version `2.0` zum Schlüssel gehören? Adresse: Architect; nicht blockierend.

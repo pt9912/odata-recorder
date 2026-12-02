@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-guard-schreibwege`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Nachzug von [SPEC-214](../../../../../../harness/vertraege/SPEC-214-command-guard.md) und ein `timeout` für den Guard-Hook in `.claude/settings.json`? Adresse: der User.

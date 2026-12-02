@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`review-2026-12-01-sap-handbuch-odata-v2-abgleich`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll `$filter` an einer einzelnen Entity eines V2-Service ohne Wirkung bleiben, wie beim Dienst, statt 501 (`LH-FA-17`)? Empfehlung des Planners: so lassen (501). Adresse: Architect; nicht blockierend.

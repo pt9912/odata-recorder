@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`review-2026-12-01-sap-handbuch-odata-v2-abgleich`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Reicht ein Satz im Handbuch des Recorders, oder braucht es eine Angabe beim Import? Adresse: der User, danach der Architect.

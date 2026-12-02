@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`review-2026-12-01-sap-handbuch-odata-v2-abgleich`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll das ins Handbuch, oder bildet der Mock etwas davon nach? Adresse: der User.

@@ -90,7 +90,7 @@ Referenzbedingungen, `EntityContainer` und `Content-Type` eines echten `$metadat
 
 | Befund | Adresse |
 |---|---|
-| Abschnitt 1 | [offene Entscheidungen](../plan/planning/offene-entscheidungen.md) 44 bis 50 |
+| Abschnitt 1 | [offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen) 44 bis 50 |
 | Abschnitte 2 bis 6, 9 | [welle-odata-v2-iam](../plan/planning/welle-odata-v2-iam.md) §5, Fragen W2 bis W9, je mit Slice |
 | Abschnitt 7 | `slice-v2-fehlerobjekt` §6 |
 | Abschnitt 8 | [welle-odata-v2-schreiben](../plan/planning/welle-odata-v2-schreiben.md) §5, Fragen S4, S11, S12, je mit Slice |

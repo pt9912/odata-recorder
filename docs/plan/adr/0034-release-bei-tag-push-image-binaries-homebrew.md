@@ -17,7 +17,7 @@
 ## Kontext
 
 Das Lastenheft ist seit 1.0.0 `Accepted`; ein Release ist nicht erschienen, und kein Ziel lädt etwas hoch ([Release-Ablauf](../../maintainer/releasing.md)).
-Am 2026-12-02 hat der User die Fragen zum Release beantwortet ([Offene Entscheidungen](../planning/offene-entscheidungen.md), Nr. 60 bis 63): Semantic Versioning; Tag `vX.Y.Z`, annotiert, `VERSION` ohne `v`; GitHub-Release am Tag mit der Notiz als Text, aus Roadmap und Ergebnis-Notizen der Wellen; das Image auf `ghcr.io` und Docker Hub nach dem Vorbild des Repos `d-check`, dazu Homebrew nach dem Vorbild des Repos `u-boot`.
+Am 2026-12-02 hat der User die Fragen zum Release beantwortet ([Offene Entscheidungen](../planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63): Semantic Versioning; Tag `vX.Y.Z`, annotiert, `VERSION` ohne `v`; GitHub-Release am Tag mit der Notiz als Text, aus Roadmap und Ergebnis-Notizen der Wellen; das Image auf `ghcr.io` und Docker Hub nach dem Vorbild des Repos `d-check`, dazu Homebrew nach dem Vorbild des Repos `u-boot`.
 Die Kanäle sind damit entschieden; diese ADR hält die technische Ausgestaltung fest.
 
 `SPEC-217` Nr. 1 verlangt eine ADR, bevor eine CI Schreibrechte, Geheimnisse oder eine Veröffentlichung bekommt; der Workflow `gates` hat keines davon und behält das.
