@@ -49,6 +49,16 @@ rot() {
 	exit 1
 }
 
+# anmelden meldet an ghcr.io (Argument ghcr) oder zusätzlich an Docker Hub (Argument beide) an; die Passwörter allein über die
+# Standardeingabe, aus GHCR_TOKEN, GITHUB_ACTOR, DOCKERHUB_USERNAME und DOCKERHUB_TOKEN der Umgebung. Jeder Job meldet selbst an.
+anmelden() {
+	printf '%s' "${GHCR_TOKEN:?Token des Laufs für ghcr.io fehlt}" | docker login ghcr.io -u "${GITHUB_ACTOR:?GITHUB_ACTOR fehlt}" --password-stdin >/dev/null ||
+		rot "Anmeldung an ghcr.io gescheitert"
+	[ "${1:-}" = beide ] || return 0
+	printf '%s' "${DOCKERHUB_TOKEN:?Geheimnis DOCKERHUB_TOKEN nicht gesetzt}" | docker login docker.io -u "${DOCKERHUB_USERNAME:?Geheimnis DOCKERHUB_USERNAME nicht gesetzt}" --password-stdin >/dev/null ||
+		rot "Anmeldung an Docker Hub gescheitert"
+}
+
 # askpass legt in $1 ein Skript ab, das das Token des Tap aus der Umgebung liest; das Geheimnis steht in keinem Argument und keiner Datei.
 askpass() {
 	printf '#!/bin/sh\nprintf "%%s\\n" "$HOMEBREW_TAP_GITHUB_TOKEN"\n' >"$1"

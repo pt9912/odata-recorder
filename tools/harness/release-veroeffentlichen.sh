@@ -1,48 +1,57 @@
 #!/usr/bin/env bash
-# tools/harness/release-veroeffentlichen.sh — Image des Release bauen, prüfen und veröffentlichen (SPEC-218 Nr. 5 b, d, 6 a, b, 7 b).
-# Aufruf: release-veroeffentlichen.sh <VERSION> <stabil|vorab> <Verzeichnis der Binaries>
-# Voraussetzung: angemeldet bei ghcr.io und Docker Hub, QEMU für arm64 registriert, Builder $BUILDER (docker-container) angelegt,
-# Binaries und SHA256SUMS von `make release-binaries` im Verzeichnis. Schreibt `digest=` nach $GITHUB_OUTPUT.
+# tools/harness/release-veroeffentlichen.sh — Index aus den zwei Einzel-Images prüfen und veröffentlichen (SPEC-218 Nr. 5 d, 6 a, b, 7 b).
+# Aufruf: release-veroeffentlichen.sh <VERSION> <stabil|vorab> <Verzeichnis der Binaries> <Digest linux/amd64> <Digest linux/arm64>
+# Voraussetzung: Umgebung GHCR_TOKEN, GITHUB_ACTOR, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN (Anmeldung an beiden Registries), Binaries und SHA256SUMS von `make release-binaries` im Verzeichnis, die zwei
+# Digests aus `release-bild-push.sh` (bei einer Wiederholung leer). Nichts wird gebaut oder ausgeführt. Schreibt `digest=` nach $GITHUB_OUTPUT.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=release-lib.sh
 source "$here/release-lib.sh"
 
-version=${1:?Aufruf: <VERSION> <stabil|vorab> <Verzeichnis>}
+version=${1:?Aufruf: <VERSION> <stabil|vorab> <Verzeichnis> <Digest amd64> <Digest arm64>}
 art=${2:?}
 bins=${3:?}
-BUILDER=${BUILDER:-release}
+einzel_amd64=${4-}
+einzel_arm64=${5-}
 tag="v$version"
 arbeit=$(mktemp -d)
 trap 'rm -rf "$arbeit"' EXIT
 plattformen="linux/amd64 linux/arm64"
+anmelden beide
 
-# Nr. 5 d: die zwei Linux-Binaries sind byte-gleich dem Binary der Plattform im Image; ein Bau mit Export, noch nichts veröffentlicht.
-docker buildx build --builder "$BUILDER" --target image --build-arg "VERSION=$version" --platform "${plattformen// /,}" \
-	--output "type=local,dest=$arbeit/lokal" . || rot "Bau des Image gescheitert"
-for p in $plattformen; do
+# pruefe_plattform prüft das Image $2 (Registry mit Digest) der Plattform $1: Label version und Binary gleich dem Bau dieses Laufs
+# (Nr. 5 d, 6 a). `docker create` und `docker cp` führen nichts aus.
+pruefe_plattform() {
+	local p=$1 ref=$2 arch id label
 	arch=${p#linux/}
-	cmp -s "$arbeit/lokal/linux_$arch/odata-recorder" "$bins/odata-recorder-linux-$arch" ||
-		rot "Binary im Image $p ungleich odata-recorder-linux-$arch"
-done
+	docker pull --quiet --platform "$p" "$ref" >/dev/null || rot "Pull von $p aus $ref gescheitert"
+	id=$(docker create --platform "$p" "$ref") || rot "create $p gescheitert"
+	label=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$id")
+	docker cp "$id:/odata-recorder" "$arbeit/prob-$arch" >/dev/null || { docker rm "$id" >/dev/null; rot "cp $p gescheitert"; }
+	docker rm "$id" >/dev/null
+	[ "$label" = "$version" ] || rot "Label version $label gleich nicht $version in $p"
+	cmp -s "$arbeit/prob-$arch" "$bins/odata-recorder-linux-$arch" || rot "Binary im Image $p ungleich dem Bau dieses Laufs"
+}
 
-# gegenprobe prüft den Index $1 (Digest): genau zwei Plattformen, je Plattform Label version und Binary des Baus (Nr. 6 a).
-gegenprobe() {
-	local roh n p arch id label
-	roh=$(docker buildx imagetools inspect "$GHCR_IMAGE@$1" --raw) || rot "Index $1 nicht lesbar"
-	n=$(printf '%s' "$roh" | grep -o '"architecture"' | wc -l)
+# pruefe_index prüft die rohe Form $2 eines Index (Name $1): genau zwei Plattformen, linux/amd64 und linux/arm64.
+pruefe_index() {
+	local n p arch
+	n=$(printf '%s' "$2" | grep -o '"architecture"' | wc -l)
 	[ "$n" -eq 2 ] || rot "Index $1 trägt $n statt 2 Plattformen"
 	for p in $plattformen; do
 		arch=${p#linux/}
-		printf '%s' "$roh" | tr -d ' \n' | grep -q "\"architecture\":\"$arch\",\"os\":\"linux\"\|\"os\":\"linux\",\"architecture\":\"$arch\"" ||
+		printf '%s' "$2" | tr -d ' \n' | grep -q "\"architecture\":\"$arch\",\"os\":\"linux\"\|\"os\":\"linux\",\"architecture\":\"$arch\"" ||
 			rot "Index $1 trägt $p nicht"
-		docker pull --quiet --platform "$p" "$GHCR_IMAGE@$1" >/dev/null || rot "Pull von $p aus $1 gescheitert"
-		id=$(docker create --platform "$p" "$GHCR_IMAGE@$1") || rot "create $p gescheitert"
-		label=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$id")
-		docker cp "$id:/odata-recorder" "$arbeit/prob-$arch" >/dev/null || { docker rm "$id" >/dev/null; rot "cp $p gescheitert"; }
-		docker rm "$id" >/dev/null
-		[ "$label" = "$version" ] || rot "Label version $label gleich nicht $version in $p"
-		cmp -s "$arbeit/prob-$arch" "$bins/odata-recorder-linux-$arch" || rot "Binary im Index $p ungleich dem Bau dieses Laufs"
+	done
+}
+
+# gegenprobe prüft den Index $1 (Digest) auf ghcr.io: zwei Plattformen, je Plattform Label und Binary des Baus (Nr. 6 a).
+gegenprobe() {
+	local roh p
+	roh=$(docker buildx imagetools inspect "$GHCR_IMAGE@$1" --raw) || rot "Index $1 nicht lesbar"
+	pruefe_index "$1" "$roh"
+	for p in $plattformen; do
+		pruefe_plattform "$p" "$GHCR_IMAGE@$1"
 	done
 }
 
@@ -70,17 +79,24 @@ if [ "$rc" -eq 0 ]; then
 	echo "release: $GHCR_IMAGE:$tag besteht ($digest); Wiederholung"
 	gegenprobe "$digest"
 else
-	docker buildx build --builder "$BUILDER" --target image --build-arg "VERSION=$version" --platform "${plattformen// /,}" \
-		--provenance=false --sbom=false --metadata-file "$arbeit/meta.json" \
-		--output "type=image,name=$GHCR_IMAGE,push-by-digest=true,name-canonical=true,push=true" . ||
-		rot "Push des Index nach ghcr.io gescheitert"
-	digest=$(sed -n 's/.*"containerimage.digest": *"\(sha256:[0-9a-f]\{64\}\)".*/\1/p' "$arbeit/meta.json")
-	[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || rot "Digest des gepushten Index nicht lesbar"
-	status "ghcr.io: Index $digest ohne Tag"
+	for d in "$einzel_amd64" "$einzel_arm64"; do
+		[[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || rot "Digest '$d' eines Einzel-Image fehlt oder ist kein sha256 (Bau-Job ohne Ergebnis)"
+	done
+	status "ghcr.io: Image linux/amd64 $einzel_amd64 und linux/arm64 $einzel_arm64 ohne Tag"
+	# Vor dem Tag: beide Einzel-Images geprüft, der Index als Trockenlauf auf zwei Plattformen (ein Index ohne Tag lässt sich nicht pushen).
+	pruefe_plattform linux/amd64 "$GHCR_IMAGE@$einzel_amd64"
+	pruefe_plattform linux/arm64 "$GHCR_IMAGE@$einzel_arm64"
+	roh=$(docker buildx imagetools create --dry-run "$GHCR_IMAGE@$einzel_amd64" "$GHCR_IMAGE@$einzel_arm64") ||
+		rot "Index aus den Einzel-Images nicht zusammensetzbar"
+	pruefe_index "Trockenlauf" "$roh"
+	docker buildx imagetools create -t "$GHCR_IMAGE:$tag" "$GHCR_IMAGE@$einzel_amd64" "$GHCR_IMAGE@$einzel_arm64" ||
+		rot "Index nach ghcr.io gescheitert"
+	digest=$(index_digest "$GHCR_IMAGE:$tag") || rot "Digest von $GHCR_IMAGE:$tag nach dem Anlegen nicht lesbar"
+	status "ghcr.io: $tag auf Index $digest"
 	gegenprobe "$digest"
 fi
 
-# Nr. 6 a: erst nach der Gegenprobe die Tags.
+# Nr. 6 a: der Tag steht (im frischen Lauf mit dem Index), bei stabilem Tag rückt `latest` nach.
 setze_tag "$GHCR_IMAGE" "$tag" "$digest"
 [ "$art" != stabil ] || setze_tag "$GHCR_IMAGE" latest "$digest"
 status "ghcr.io: $tag auf $digest (latest nur bei stabilem Tag)"

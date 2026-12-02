@@ -3123,7 +3123,7 @@ Ungeprüft bleibt, je mit Grund und Folge:
 - Die Byte-Gleichheit zweier gebauter Images. Grund: reproduzierbar ist das Binary (geprüft nach `SPEC-323` Nr. 3), nicht der Zeitstempel der Schichten. Folge: zwei Bauten desselben Standes haben verschiedene Kennungen.
 - Ein Upstream über HTTPS mit den Vertrauensankern des Image. Grund: der Test hat kein Netz; geprüft ist, dass die Datei besteht. Folge: eine unvollständige Datei fiele erst beim Betreiber auf (`ODR-E4001`).
 - Ein erzwungenes Ende des Containers (Nr. 7). Grund: die Wiederherstellung ist am Dienst geprüft (`SPEC-123`). Folge: keine eigene für das Image.
-- Eine andere Plattform als `linux/amd64` und `linux/arm64`, `arm64` auf echter Hardware (der Test läuft unter Emulation, `SPEC-218` Nr. 11 c), eine andere Laufzeit als Docker und Compose. Folge: nicht zugesagt.
+- Eine andere Plattform als `linux/amd64` und `linux/arm64` (der Test läuft im Release je Plattform nativ, `SPEC-218` Nr. 5 c, ungeprüft bis zum Probelauf), eine andere Laufzeit als Docker und Compose. Folge: nicht zugesagt.
 
 ### SPEC-043 — Import- und Provenienz-Schema
 

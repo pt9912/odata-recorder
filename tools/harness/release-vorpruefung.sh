@@ -42,10 +42,7 @@ if [ "$modus" = probe ] || [ "$stabil" = true ]; then
 fi
 
 # Nr. 4 c: Anmeldungen, das Passwort allein über die Standardeingabe.
-printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR:?GITHUB_ACTOR fehlt}" --password-stdin >/dev/null ||
-	rot "Anmeldung an ghcr.io gescheitert"
-printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin >/dev/null ||
-	rot "Anmeldung an Docker Hub gescheitert"
+anmelden beide
 
 # Nr. 4 d: Schreibrecht auf den Tap.
 if [ "$modus" = probe ] || [ "$stabil" = true ]; then

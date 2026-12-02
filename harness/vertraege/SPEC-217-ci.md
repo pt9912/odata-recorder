@@ -22,7 +22,7 @@ Die CI kommt zum lokalen Lauf hinzu und ersetzt ihn nicht: `AGENTS.md` §6, der 
    c) *Aktionen:* allein `actions/checkout`, also keine lokale Aktion (`./`) und kein wiederverwendeter Workflow; auf die volle Commit-SHA (40 Hex-Zeichen) gepinnt, dahinter der Kommentar mit dem Release-Tag. Die SHA löst der Implementer aus dem Tag auf und nennt im Commit Tag, Datum und Weg (wie `SPEC-122` Nr. 4 für den Digest).
       Eine Anhebung ist ein bewusster Commit wie bei den Images; Anlass ist eine Abkündigungs-Meldung im Log eines Laufs oder ein Sicherheitshinweis, Adresse Planner. Kein Dienst, der Pins selbst anhebt: er öffnet Pull Requests, die hier kein Ablauf liest.
       **Entscheidung** (`actions/checkout`): *Alternative:* `git` in einem eigenen Schritt, ganz ohne fremde Aktion. *Verworfen:* der Schritt müsste das Token des Laufs selbst führen und die Randformen des Klons selbst tragen.
-   d) *Runner:* `runs-on: ubuntu-24.04`, nie `latest`.
+   d) *Runner:* `runs-on: ubuntu-24.04`, nie `latest`. Der Workflow `release` darf daneben `ubuntu-24.04-arm` für die arm64-Jobs und `macos-15` führen (`SPEC-218` Nr. 3 c, [ADR-0036](../../docs/plan/adr/0036-release-baut-jede-plattform-nativ-ohne-qemu.md)); `make workflow-check` liest kein Runner-Label (Nr. 11 c), `.d-check-workflows.yml` bleibt unverändert.
    e) *Zeitgrenze:* `timeout-minutes: 90` am Job. Grund: `make gates` dauerte lokal 1147 s und 1170 s (2026-11-28, 20 Kerne); auf dem Runner 31 min 37 s (2026-11-28, ein grüner Lauf). Dauert ein grüner Lauf länger als 60 Minuten, meldet der Implementer das dem Planner.
    f) *Schritte*, in dieser Reihenfolge:
       (1) Checkout (Nr. 3).
