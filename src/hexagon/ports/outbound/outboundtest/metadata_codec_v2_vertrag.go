@@ -262,7 +262,8 @@ func alleFaelleV2(t *testing.T) []fall {
 }
 
 // zeileV2A4: das Ergebnis hängt nicht von der Zerlegung in Reads ab (Nr. 2): Schleife über alle Fälle der Suite und die
-// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe).
+// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe). Die Fälle
+// laufen auf denselben Arbeitern, die Dokumente über a4Probe zuerst.
 func zeileV2A4(t *testing.T, neu CodecNeu) {
 	var dokumente, laeufe, erwartet atomic.Int64
 	var klein, gross []fall
@@ -273,20 +274,18 @@ func zeileV2A4(t *testing.T, neu CodecNeu) {
 			klein = append(klein, f)
 		}
 	}
+	faelle := append(gross, klein...)
 	arbeiter := min(runtime.GOMAXPROCS(0), 8)
 	parallel(arbeiter, func(w int) []string {
-		for i := w; i < len(klein); i += arbeiter {
-			if len(klein[i].doc) <= a4Voll {
+		for i := w; i < len(faelle); i += arbeiter {
+			if len(faelle[i].doc) <= a4Voll {
 				dokumente.Add(1)
-				erwartet.Add(int64(max(len(klein[i].doc)-1, 0) * 2))
+				erwartet.Add(int64(max(len(faelle[i].doc)-1, 0) * 2))
 			}
-			laeufe.Add(a4Fall(t, neu, klein[i]))
+			laeufe.Add(a4Fall(t, neu, faelle[i]))
 		}
 		return nil
 	})
-	for _, f := range gross {
-		a4Fall(t, neu, f)
-	}
 	if (laeufe.Load() != erwartet.Load() && !unterDetektor) || dokumente.Load() < 300 {
 		t.Errorf("%d Dokumente bis %d Bytes, %d Läufe der Zweiteilungen, erwartet %d und mindestens 300 Dokumente",
 			dokumente.Load(), a4Voll, laeufe.Load(), erwartet.Load())

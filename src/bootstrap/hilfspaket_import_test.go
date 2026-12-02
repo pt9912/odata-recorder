@@ -15,13 +15,16 @@ import (
 	"testing/fstest"
 )
 
-// Der Importpfad der Modulwurzel und die vier Hilfspakete der Tests, als Verzeichnis unter src/.
+// Der Importpfad der Modulwurzel und die sechs Hilfspakete der Tests, als Verzeichnis unter src/ (SPEC-122 Nr. 11 d);
+// das Paket admintest besteht nicht, der Vertrag nennt es.
 const (
-	importModul   = "github.com/pt9912/odata-recorder/"
-	hilfsAufbau   = "bootstrap/bootstraptest"
-	hilfsFixture  = "hexagon/ports/support/supporttest"
-	hilfsTLS      = "hexagon/ports/support/tlstest"
-	hilfsOutbound = "hexagon/ports/outbound/outboundtest"
+	importModul    = "github.com/pt9912/odata-recorder/"
+	hilfsAufbau    = "bootstrap/bootstraptest"
+	hilfsFixture   = "hexagon/ports/support/supporttest"
+	hilfsTLS       = "hexagon/ports/support/tlstest"
+	hilfsOutbound  = "hexagon/ports/outbound/outboundtest"
+	hilfsRueckgabe = "hexagon/model/rueckgabetest"
+	hilfsAdmin     = "adapters/driving/admin/admintest"
 )
 
 // verboteneImporte liest den Baum unter wurzel (dem Verzeichnis src). dateien führt jede Datei *.go, gleich welche
@@ -79,7 +82,7 @@ func imBaum(pfad, verzeichnis string) bool {
 
 // imHilfspaket: der Pfad unter src/ ist ein Hilfspaket oder liegt darunter.
 func imHilfspaket(pfad string) bool {
-	return slices.ContainsFunc([]string{hilfsAufbau, hilfsFixture, hilfsTLS, hilfsOutbound}, func(paket string) bool {
+	return slices.ContainsFunc([]string{hilfsAufbau, hilfsFixture, hilfsTLS, hilfsOutbound, hilfsRueckgabe, hilfsAdmin}, func(paket string) bool {
 		return imBaum(pfad, paket)
 	})
 }
@@ -110,7 +113,7 @@ func produktFunde(dateien map[string][]string, links []string) []string {
 
 // TestKeinProduktcodeImportiertHilfspaket: keine Produktdatei unter src/ importiert ein Hilfspaket oder ein Paket in
 // tests/, und unter src/ liegt kein symbolischer Link (SPEC-122 Nr. 11 d). Die Pflichtlisten halten fest, dass die
-// Suche Produktdateien je Schicht liest und vorhandene Importe der vier Hilfspakete sieht.
+// Suche Produktdateien je Schicht liest und vorhandene Importe der fünf bestehenden Hilfspakete sieht.
 func TestKeinProduktcodeImportiertHilfspaket(t *testing.T) {
 	dateien, links, err := verboteneImporte(os.DirFS(".."))
 	if err != nil {
@@ -133,6 +136,7 @@ func TestKeinProduktcodeImportiertHilfspaket(t *testing.T) {
 		"bootstrap/bootstraptest_hilfen_test.go":      hilfsAufbau,
 		"bootstrap/admintls_test.go":                  hilfsTLS,
 		"adapters/driven/sqlite/repositories_test.go": hilfsOutbound,
+		"hexagon/model/rueckgabe_test.go":             hilfsRueckgabe,
 	} {
 		if !slices.Contains(dateien[datei], "src/"+paket) {
 			t.Errorf("Pflicht-Treffer fehlt: %s importiert %s, gesehen %v", datei, paket, dateien[datei])
@@ -160,7 +164,7 @@ func (g gesperrt) ReadDir(name string) ([]fs.DirEntry, error) {
 	return g.MapFS.ReadDir(name)
 }
 
-// TestHilfspaketSucheFormen hält verboteneImporte und produktFunde gegen erzeugte Bäume: je Ziel (die vier Hilfspakete,
+// TestHilfspaketSucheFormen hält verboteneImporte und produktFunde gegen erzeugte Bäume: je Ziel (die sechs Hilfspakete,
 // je eines darunter, drei Pfade in tests/), Importform und Ort einer Produktdatei ein Fund; je Name, Ort und Ziel eines
 // symbolischen Links ein Fund; kein Fund für Importe in Testdateien und in den Hilfspaketen und keiner für einen
 // Nachbarn der Pfade. Eine nicht lesbare oder nicht zu parsende Datei ist ein Fehler.
@@ -171,6 +175,8 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 		"src/hexagon/ports/support/supporttest", "src/hexagon/ports/support/supporttest/tief",
 		"src/hexagon/ports/support/tlstest", "src/hexagon/ports/support/tlstest/tief",
 		"src/hexagon/ports/outbound/outboundtest", "src/hexagon/ports/outbound/outboundtest/tief",
+		"src/hexagon/model/rueckgabetest", "src/hexagon/model/rueckgabetest/tief",
+		"src/adapters/driving/admin/admintest", "src/adapters/driving/admin/admintest/tief",
 		"tests", "tests/e2e", "tests/e2e/fixture",
 	}
 	formen := []func(p string) string{
@@ -191,7 +197,7 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 		"hexagon/ports/support/tlstestx/a%.go", "hexagon/ports/outbound/outboundtestx/a%.go",
 		"hexagon/ports/outbound/a%.go", "bootstrap/a%test.go", "bootstrap/a%_test_x.go", "a%_TEST.go",
 		"bootstrap/x_test/a%.go", "bootstrap/testdata/a%.go", "_verborgen/a%.go", "bootstrap/_a%.go",
-		"bootstrap/.punkt/a%.go",
+		"bootstrap/.punkt/a%.go", "hexagon/model/rueckgabetestx/a%.go", "hexagon/model/a%.go",
 	}
 	ohneFund := []string{
 		"bootstrap/a%_test.go", "a%_test.go", "bootstrap/testdata/a%_test.go", "_verborgen/a%_test.go",
@@ -199,11 +205,13 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 		"hexagon/ports/support/supporttest/a%.go", "hexagon/ports/support/supporttest/tief/a%.go",
 		"hexagon/ports/support/tlstest/a%.go", "hexagon/ports/support/tlstest/tief/a%.go",
 		"hexagon/ports/outbound/outboundtest/a%.go", "hexagon/ports/outbound/outboundtest/testdata/a%.go",
+		"hexagon/model/rueckgabetest/a%.go", "hexagon/model/rueckgabetest/tief/a%.go",
 	}
 	nachbarn := []string{
 		modul + "src/bootstrap", modul + "src/bootstrap/bootstraptestx", modul + "src/hexagon/ports/support",
 		modul + "src/hexagon/ports/support/supporttestx", modul + "src/hexagon/ports/support/tlstestx",
 		modul + "src/hexagon/ports/outbound", modul + "src/hexagon/ports/outbound/outboundtestx",
+		modul + "src/hexagon/model", modul + "src/hexagon/model/rueckgabetestx",
 		modul + "src/tests", modul + "src/tests/e2e", modul + "testsx", modul + "testsx/e2e", modul + "test",
 		modul + "tools/tests", modul + "bootstrap/bootstraptest",
 		"example.org/src/bootstrap/bootstraptest", "github.com/pt9912/odata-recorderx/tests", "tests/e2e", "testing",
@@ -240,7 +248,7 @@ func TestHilfspaketSucheFormen(t *testing.T) {
 	}
 	slices.Sort(erwartet)
 	funde := produktFunde(dateien, links)
-	if n := len(ziele) * len(formen) * len(orte); n != 1936 || len(erwartet) != n || len(dateien) != len(baum) {
+	if n := len(ziele) * len(formen) * len(orte); n != 2880 || len(erwartet) != n || len(dateien) != len(baum) {
 		t.Errorf("Menge: %d Fälle, %d erwartet, %d von %d Dateien gelesen", n, len(erwartet), len(dateien), len(baum))
 	}
 	for _, fund := range erwartet {

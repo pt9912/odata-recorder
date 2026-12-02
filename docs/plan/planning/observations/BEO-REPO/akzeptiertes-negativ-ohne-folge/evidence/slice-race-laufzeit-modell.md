@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit-modell
+**Fund:** Der Fänger der Zusage *Abstand unter 450 s* (drei lokale Läufe) war auf dem Stand ohne Umbau ebenso grün; das Negativ „kein Gate“ nannte weder Grund noch Folge noch Maß (Review F-3, MEDIUM). Behoben durch die Teilung in Z1a (mit Trennkraft), Z1b (Beleg ohne Trennkraft) und Z1c (akzeptiertes Negativ mit Grund, Folge und Maß 0 von 6). Beleg: Report `2026-12-01-slice-race-laufzeit-modell-review` (F-3).
