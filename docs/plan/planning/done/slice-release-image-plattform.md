@@ -108,13 +108,13 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 - **Emulation auf dem Entwicklungs-Host** fehlt oder ist langsam; der Neustarttest unter `arm64` reißt eine Frist von `SPEC-323`. **Ausgang:** weiter offen: Handlauf L6 mit Zeit; reißt eine Frist, geht die Frage an den Architect, keine Frist wird angehoben (`AGENTS.md` §3.6).
 - **Nr. 7 der Übergangsregeln, Marke** wie in [slice-release-workflow-images](slice-release-workflow-images.md) §6. **Ausgang:** weiter offen: Prüfung beim Start.
 
-**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen hier — die Emulation auf dem Entwicklungs-Host führt [slice-release-workflow](../next/slice-release-workflow.md) §6 neu, Nr. 7 der Übergangsregeln ebenso.
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen hier — die Emulation auf dem Entwicklungs-Host führt [slice-release-workflow](../in-progress/slice-release-workflow.md) §6 neu, Nr. 7 der Übergangsregeln ebenso.
 
 ## 7. Closure-Notiz
 
 Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); nie gestartet.
 
-**Gegenstand:** übernommen von [slice-release-workflow](../next/slice-release-workflow.md) (Parameter der Plattform und Labels, dort F1 bis F3). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+**Gegenstand:** übernommen von [slice-release-workflow](../in-progress/slice-release-workflow.md) (Parameter der Plattform und Labels, dort F1 bis F3). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
 
 **Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
 

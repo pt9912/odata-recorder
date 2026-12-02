@@ -2,7 +2,7 @@
 
 **Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es ist der Ablauf eines Release: was einmal eingerichtet ist, was der Release-Commit erfüllt und wie der Lauf geht. Ein Release braucht keine Welle und keinen Slice; diese Checkliste ist seine DoD. Widerspricht das Dokument einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63); Ausgestaltung in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md) und [ADR-0035](../plan/adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
 
-**Stand:** Der Workflow `release` ist **nicht geliefert** (Liefer-Vorgang: [slice-release-workflow](../plan/planning/next/slice-release-workflow.md)). Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
+**Stand:** Der Workflow `release` ist **nicht geliefert** (Liefer-Vorgang: [slice-release-workflow](../plan/planning/in-progress/slice-release-workflow.md)). Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
 
 ## Kanäle
 

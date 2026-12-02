@@ -183,7 +183,7 @@ dasteht.
 - **Der Test der Formel liest `odata-recorder version` und hängt am Ausgabeformat des Binary** (`odata-recorder <VERSION>`): ändert ein Slice das Format, bricht die Formel erst in der Rauchprobe. **Ausgang:** weiter offen: der Fänger ist der Test des Programms gegen das Format, das `SPEC-323` Nr. 3 für das Image bereits prüft (`run … version`); der Reviewer sucht weitere Leser des Formats (`grep` nach `odata-recorder version`).
 - **Die Texte, die die Lieferung nachzieht** (`SPEC-218` Nr. 12, `AGENTS.md` §3.9). **Ausgang:** weiter offen: der Reviewer sucht jede Stelle, die *Stand* oder `nicht geliefert` nennt.
 
-**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — der Gegenstand geht ohne Lieferung an [slice-release-workflow](../next/slice-release-workflow.md) (§7); was dort weiter gilt (Darwin ungeprüft, Fehler der Shell, Nr. 7 der Übergangsregeln), führen dessen §3 und §6 neu. Die Fragen an den Architect hier sind beantwortet oder mit dem Programm entfallen ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)).
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — der Gegenstand geht ohne Lieferung an [slice-release-workflow](../in-progress/slice-release-workflow.md) (§7); was dort weiter gilt (Darwin ungeprüft, Fehler der Shell, Nr. 7 der Übergangsregeln), führen dessen §3 und §6 neu. Die Fragen an den Architect hier sind beantwortet oder mit dem Programm entfallen ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)).
 
 ## 7. Closure-Notiz
 
@@ -192,7 +192,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 Beim Anlegen entstanden aus dem Schnitt der Release-Slices nach [ADR-0034](../../adr/0034-release-bei-tag-push-image-binaries-homebrew.md) (Planner, 2026-12-02); nie gestartet. Nehmer der Punkte, die [slice-release-workflow-images](slice-release-workflow-images.md) in §1 ausschließt.
 
-**Gegenstand:** übernommen von [slice-release-workflow](../next/slice-release-workflow.md) (Architect, 2026-12-02, Auftrag des Users: ein Slice, keine Welle, kein Programm; [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+**Gegenstand:** übernommen von [slice-release-workflow](../in-progress/slice-release-workflow.md) (Architect, 2026-12-02, Auftrag des Users: ein Slice, keine Welle, kein Programm; [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
 
 **Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
 
