@@ -15,6 +15,11 @@ on:
 
 permissions: {}
 
+# Ein zweiter Lauf desselben Tags wartet auf den ersten und bricht ihn nicht ab (SPEC-218 Nr. 3 c, 11 j).
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   vorpruefung:
     runs-on: ubuntu-24.04
