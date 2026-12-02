@@ -20,7 +20,7 @@ In Arbeit: [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
-- [welle-odata-v2-iam](../welle-odata-v2-iam.md): Trigger eingetreten ([welle-odata-v2](../done/welle-odata-v2.md) und [slice-metadata-xml-typen](../done/slice-metadata-xml-typen.md) in `done/`, auf `main` ab dem Merge des Zweigs `slice-metadata-xml-typen`), nicht gestartet; [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice (§2 der Welle) gestartet; die Welle steht weiter unter *Nächste Wellen*.
+- [welle-odata-v2-iam](../welle-odata-v2-iam.md): eröffnet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice gestartet.
 - [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger eingetreten ([welle-odata-v2](../done/welle-odata-v2.md) geschlossen, [Closure-Notiz](../done/welle-odata-v2-results.md)), nicht gestartet; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
@@ -37,7 +37,6 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| [welle-odata-v2-iam](../welle-odata-v2-iam.md) | [welle-odata-v2](../done/welle-odata-v2.md) und [slice-metadata-xml-typen](../done/slice-metadata-xml-typen.md) (ohne Welle) in `done/`; [slice-v2-filter-funktionen-modell](../in-progress/slice-v2-filter-funktionen-modell.md) darf davor starten (Zusatz je Slice in §2 der Welle) | `Edm.DateTimeOffset`, `$filter`-Funktionen, `+` im Query je Dienst, serverseitiges Blättern, Abweisen von Optionen ohne `$`, `$expand` für V2 mit und ohne Referenzbedingung | L |
 | [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../done/welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme davor geschlossen (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
 
 ## Meilensteine
