@@ -47,12 +47,18 @@ func eZuteilungFormen() []struct {
 }
 
 // TestEingabeZuteilung hält E6 (ii): die Gesamtzuteilung eines Aufrufs (`TotalAlloc`) ist höchstens 256 · n + 1 MiB, n die Zahl der
-// Bytes aus `src`, für 9 Formen in 1 KiB, 64 KiB und 1 MiB (27); Größen über 1 MiB sind ungeprüft (N2, Plan §3). Das Verhältnis
-// steht im Protokoll (`go test -v`).
+// Bytes aus `src`, für 9 Formen über die Stufen bis zur Standardgrenze von 8 MiB: 1 KiB, 64 KiB, 1 bis 7 MiB, 4 278 618 Bytes (dort
+// liegt das Maximum der Formen `[0,` und `1,`, eine Wachstumsstufe des Slice `kinder`) und 8 MiB − 64 (9 × 11 = 99). Unter dem
+// Detektor braucht der Lauf über 1 MiB ein Vielfaches des Speichers: dort laufen die Stufen bis 1 MiB (27), die übrigen unter
+// `make test`. Das Verhältnis steht im Protokoll (`go test -v`).
 func TestEingabeZuteilung(t *testing.T) {
+	groessen := []int{1 << 10, 64 << 10, 1 << 20, 2 << 20, 3 << 20, 4 << 20, 4278618, 5 << 20, 6 << 20, 7 << 20, 8<<20 - 64}
+	if eUnterDetektor {
+		groessen = groessen[:3]
+	}
 	n := 0
 	for _, f := range eZuteilungFormen() {
-		for _, g := range []int{1 << 10, 64 << 10, 1 << 20} {
+		for _, g := range groessen {
 			z := &eZaehler{r: strings.NewReader(f.body(g))}
 			a := eA("Ms", model.EingabePatch, "")
 			a.src = z
@@ -66,8 +72,8 @@ func TestEingabeZuteilung(t *testing.T) {
 			n++
 		}
 	}
-	if n != 27 {
-		t.Errorf("Menge %d, erwartet 27", n)
+	if n != 9*len(groessen) || (!eUnterDetektor && n != 99) {
+		t.Errorf("Menge %d, erwartet 99 (unter dem Detektor 27)", n)
 	}
 }
 
