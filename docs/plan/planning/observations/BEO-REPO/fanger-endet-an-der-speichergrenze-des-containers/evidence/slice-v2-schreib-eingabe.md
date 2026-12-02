@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-eingabe
+**Fund:** V-1 des Verifiers: das Negativ N2 ließ die Zuteilung des Wächters zwischen 1 MiB und 8 MiB ohne Fänger, der Grund („der Block trägt keine solche Datei“) trug nicht, denn `jsoncodec` löst den Speicher unter dem Detektor mit zwei Dateien des Build-Tags. Behoben in `0f994e47`: `TestEingabeZuteilung` bis 8 MiB − 64 unter `make test`, Mutation rot in 5 von 5 Prozessen; der Fix ist von der Verifikation nicht nachgesehen. Beleg: Verifikation V-1, Plan §3 (*Zuteilung bis zur Standardgrenze*) und §7.

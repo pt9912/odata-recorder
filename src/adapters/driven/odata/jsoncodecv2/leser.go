@@ -1,6 +1,6 @@
 // Package jsoncodecv2 liest OData-V2-JSON-Antworten (Hülle `d`) auf Einzel-Entity- und Collection-Abfragen in typisierte
-// Entities (SPEC-172); es ist der Driven Adapter des Ports outbound.ODataCodec für die Version 2.0 und nutzt allein die
-// Standardbibliothek. Das Paket hat einen eigenen Scanner und importiert kein Paket der Version 4 (ADR-0011).
+// Entities (SPEC-172); es ist der Driven Adapter des Ports outbound.ODataCodec für die Version 2.0, liest mit EingabeLeser die
+// Client-Bodies (outbound.ODataEingabe, SPEC-172 Nr. 8) und nutzt allein die Standardbibliothek. Das Paket hat einen eigenen Scanner und importiert kein Paket der Version 4 (ADR-0011).
 package jsoncodecv2
 
 import (
