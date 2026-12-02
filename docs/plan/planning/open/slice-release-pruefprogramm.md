@@ -48,10 +48,10 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -143,9 +143,17 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 - **Die Schnittstelle zum Treiber** (Eingabeformen von Nr. 13) fängt in diesem Slice kein Aufrufer; ein Fehler der Form zeigt sich erst in [slice-release-workflow-images](slice-release-workflow-images.md). **Ausgang:** weiter offen: die Fälle zum Treiber dort führen das echte Format über das Ersatz-`docker`, das die Antwort des Programms liefert; der Vertrag ist der einzige Ort der Form.
 - **Nr. 7 der Übergangsregeln, Marke und Schätzung** wie in §6 von [slice-release-workflow-images](slice-release-workflow-images.md). **Ausgang:** weiter offen: Prüfung beim Start.
 
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — das Programm entfällt ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)); damit gibt es keine Schnittstelle zum Treiber mehr.
+
 ## 7. Closure-Notiz
 
-Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); noch nicht begonnen. Nehmer der Prüfung von Tag und Notiz und des Gates für das Programm aus [slice-release-workflow-images](slice-release-workflow-images.md).
+Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); nie gestartet.
+
+**Gegenstand:** entfallen: das Programm `release` und das Gate `release-check` gibt es nach [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md) nicht; die Prüfung von Tag und Notiz übernimmt als Shell [slice-release-workflow](../open/slice-release-workflow.md). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+
+**Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
+
+**Register:** keine Beobachtung angefallen. Nehmer der Prüfung von Tag und Notiz und des Gates für das Programm aus [slice-release-workflow-images](slice-release-workflow-images.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

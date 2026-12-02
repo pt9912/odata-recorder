@@ -1,8 +1,8 @@
 # Release — Ablauf für Maintainer
 
-**Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es nennt, was ein Release voraussetzt, was der Maintainer einmal einrichtet und wie ein Release abläuft. Widerspricht es einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63); die Ausgestaltung steht in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
+**Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es ist der Ablauf eines Release: was einmal eingerichtet ist, was der Release-Commit erfüllt und wie der Lauf geht. Ein Release braucht keine Welle und keinen Slice; diese Checkliste ist seine DoD. Widerspricht das Dokument einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63); Ausgestaltung in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md) und [ADR-0035](../plan/adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
 
-**Stand:** Der Workflow `release` ist **nicht geliefert**. Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
+**Stand:** Der Workflow `release` ist **nicht geliefert** (Liefer-Vorgang: [slice-release-workflow](../plan/planning/open/slice-release-workflow.md)). Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
 
 ## Kanäle
 
@@ -15,40 +15,36 @@
 
 Wer das Image in einer Pipeline nutzt, pinnt den Index-Digest aus dem Text des Release, nicht `latest`.
 
-## Einmalige Einrichtung (Checkliste für den User)
-
-Fehlt einer der Punkte, endet jeder Lauf von `release` in der Vorprüfung, **bevor** etwas veröffentlicht ist (`SPEC-218` Nr. 4).
+## Einmalige Einrichtung
 
 Eingerichtet, vom User am 2026-12-02 gemeldet, nicht geprüft:
 
-- [x] **Tap-Repo** [`pt9912/homebrew-odata-recorder`](https://github.com/pt9912/homebrew-odata-recorder); Tap `pt9912/odata-recorder`, Installation `brew install pt9912/odata-recorder/odata-recorder`. Die Formel schreibt der Job `tap`, nicht der Mensch.
-- [x] **Docker-Hub-Repository** [`pt9912/odata-recorder`](https://hub.docker.com/r/pt9912/odata-recorder) (Image `pt9912/odata-recorder`).
-- [x] **Geheimnisse** im Repo `pt9912/odata-recorder`: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (Access-Token von Docker Hub, nicht das Passwort) und `HOMEBREW_TAP_GITHUB_TOKEN` (Token mit Schreibrecht auf das Tap-Repo). Kein Lauf liest oder nennt ihre Werte.
+- [x] **Tap-Repo** [`pt9912/homebrew-odata-recorder`](https://github.com/pt9912/homebrew-odata-recorder); Tap `pt9912/odata-recorder`. Die Formel schreibt der Job `tap`; die README überträgt der Maintainer einmal von Hand aus der Vorlage, die mit dem Workflow kommt (`SPEC-218` Nr. 13).
+- [x] **Docker-Hub-Repository** [`pt9912/odata-recorder`](https://hub.docker.com/r/pt9912/odata-recorder).
+- [x] **Geheimnisse** im Repo `pt9912/odata-recorder`: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (Access-Token, nicht das Passwort), `HOMEBREW_TAP_GITHUB_TOKEN` (Schreibrecht auf das Tap-Repo). Kein Lauf liest oder nennt ihre Werte.
 
-**Hinweis:** Ob die Rechte der Tokens genügen (Schreibrecht auf das Docker-Hub-Repository, *Contents: Read and write* auf das Tap-Repo) und ob sie noch gelten, zeigt erst der erste Lauf des Workflows, der Probelauf unten. Läuft ein Token ab, wird die Vorprüfung rot; dann das Token erneuern und das Geheimnis ersetzen.
+Ob die Rechte der Tokens genügen und ob sie noch gelten, zeigt erst der Probelauf. Läuft ein Token ab, wird die Vorprüfung rot, bevor etwas veröffentlicht ist; dann das Token erneuern und das Geheimnis ersetzen.
 
-Nach der Lieferung des Workflows:
+Nach der Lieferung des Workflows, einmal:
 
-- [ ] **Probelauf** nach der Lieferung: `gh workflow run release` (ohne Tag). Er prüft Anmeldungen und Schreibrecht auf den Tap und veröffentlicht nichts (`SPEC-218` Nr. 9). Grün vor dem ersten Tag.
-- [ ] **`ghcr.io`, Sichtbarkeit:** Das Paket entsteht beim ersten Push des Workflows. Danach in den Einstellungen des Pakets die Sichtbarkeit auf *public* setzen und prüfen, dass es mit dem Repo verbunden ist; sonst gelingt ein `docker pull` nur mit Anmeldung. Deshalb ist der erste Lauf eine Vorabversion (unten).
+- [ ] **Probelauf:** `gh workflow run release` (ohne Tag). Er prüft die drei Geheimnisse, beide Anmeldungen und das Schreibrecht auf den Tap und veröffentlicht nichts (`SPEC-218` Nr. 9). Grün vor dem ersten Tag; die Adresse des Laufs gehört in die erste Release-Notiz.
+- [ ] **`ghcr.io`, Sichtbarkeit:** nach dem ersten Push (Vorab-Tag, unten) das Paket auf *public* setzen und prüfen, dass es mit dem Repo verbunden ist; sonst gelingt `docker pull` nur mit Anmeldung.
 - [ ] **Optional:** eine Regel des Repos, die Tags `v*` nur dem Admin erlaubt.
 
-Offen für den User, ohne Wirkung auf den Lauf: die **Bestätigung der Kurzbeschreibung** für Docker Hub. Sie liegt in [`packaging/dockerhub/`](../../packaging/dockerhub/README.md) und ist **vorläufig**, bis der User zwischen zwei Vorschlägen gewählt hat; danach setzt der Maintainer Kurzbeschreibung und Übersicht von Hand, ohne Versionsnummer (der Workflow setzt sie nicht).
+Offen für den User, ohne Wirkung auf den Lauf: die **Bestätigung der Kurzbeschreibung** für Docker Hub in [`packaging/dockerhub/`](../../packaging/dockerhub/README.md) (vorläufig); danach setzt der Maintainer Kurzbeschreibung und Übersicht von Hand, ohne Versionsnummer.
 
-## Voraussetzungen
+## Checkliste für den Release-Commit
 
-Alle gelten für **einen** Commit, den Release-Commit.
+Alle Punkte gelten für **einen** Commit, den Release-Commit. Ein offener Punkt verhindert das Release.
 
-| Voraussetzung | Wie geprüft | Stand |
-|---|---|---|
-| Lastenheft `Accepted` | Statuszeile von [`spec/lastenheft.md`](../../spec/lastenheft.md); ein Change Request seither steht dort in §7 | `Accepted`, Version 1.0.0 |
-| Beleg je abnahmebindender Anforderung | [Beleg-Stand zur Erstabnahme](../plan/planning/beleg-erstabnahme.md); die Release-Notiz nennt seine Grenzen und Vorbehalte | Auslesestand zu `951b1798`; spätere Merges sind dort genannt, nicht neu ausgelesen |
-| `make gates` grün | lokal auf dem Release-Commit; der Lauf `release` fährt es noch einmal mit der Version des Tags | je Release neu |
-| Gegenproben aktuell | `make gegenproben` meldet „Eingaben unverändert“ oder läuft grün; der Stempel `harness/gegenproben.stempel` gehört zum Release-Commit | je Release neu |
-| CI grün auf genau diesem Commit | Workflow `gates` (Push auf `main`), Lauf gelesen; ein Lauf auf einem anderen Commit zählt nicht | setzt einen Push voraus, nur auf Anweisung |
-| Lasttest `abnahme` (`LH-QA-01`) | `make lasttest` (Profil `abnahme`, rund 50 Minuten); neu nötig, sobald ein Merge seit dem letzten Lauf den Weg einer gemessenen Antwort (`GET` in `replay` oder `mock`) ändert | letzter Lauf auf `951b1798`; ob die späteren Merges den Weg ändern, ist nicht geprüft, **Vorschlag:** vor dem ersten Release neu fahren |
-| Carveouts | kein Eintrag unter [`docs/plan/carveouts/`](../plan/carveouts/README.md) außerhalb von `done/`; ein aktiver steht in der Release-Notiz mit Trigger und Folge-Slice | keiner aktiv |
-| Release-Notiz | Datei für den Tag im Release-Commit (unten, Schritt 2) | je Release neu |
+- [ ] **Lastenheft `Accepted`:** Statuszeile von [`spec/lastenheft.md`](../../spec/lastenheft.md); ein Change Request seither steht dort in §7. Heute: `Accepted`, Version 1.0.0.
+- [ ] **Beleg je abnahmebindender Anforderung:** [Beleg-Stand zur Erstabnahme](../plan/planning/beleg-erstabnahme.md); seine Grenzen und Vorbehalte stehen in der Notiz. Heute: Auslesestand zu `951b1798`, spätere Merges dort genannt, nicht neu ausgelesen.
+- [ ] **Lasttest `abnahme`** (`LH-QA-01`): `make lasttest` (Profil `abnahme`, rund 50 Minuten), neu, sobald ein Merge seit dem letzten Lauf den Weg einer gemessenen Antwort (`GET` in `replay` oder `mock`) ändert. Heute: letzter Lauf auf `951b1798`, spätere Merges nicht darauf geprüft; vor dem ersten Release neu fahren.
+- [ ] **`make gates` grün** lokal auf dem Release-Commit (der Lauf `release` fährt es mit der Version des Tags noch einmal).
+- [ ] **Gegenproben aktuell:** `make gegenproben` meldet „Eingaben unverändert“ oder läuft grün; der Stempel `harness/gegenproben.stempel` gehört zum Release-Commit.
+- [ ] **CI grün** auf genau diesem Commit (Workflow `gates`, Push auf `main`, Lauf gelesen).
+- [ ] **Carveouts:** kein Eintrag unter [`docs/plan/carveouts/`](../plan/carveouts/README.md) außerhalb von `done/`, oder jeder aktive steht in der Notiz mit Trigger und Folge-Slice.
+- [ ] **Release-Notiz** als Datei `docs/maintainer/release-notizen/vX.Y.Z.md`, erste Zeile genau `# odata-recorder vX.Y.Z`. Inhalt: Meilensteine und abgeschlossene Wellen aus der [Roadmap](../plan/planning/in-progress/roadmap.md), die Ergebnis-Notizen der seit dem letzten Release geschlossenen Wellen, Grenzen des Beleg-Stands, aktive Carveouts, und dass macOS über Homebrew geliefert, aber nicht zugesagt und nicht geprüft ist (`LH-RB-03` nennt Linux). <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz) -->
 
 ## Version
 
@@ -58,16 +54,13 @@ Die Version kommt allein über die Make-Variable `VERSION` ins Binary: `make bui
 
 ## Ablauf
 
-1. Release-Commit festlegen; die Voraussetzungen oben auf ihm prüfen.
-2. Release-Notiz schreiben, als Datei `docs/maintainer/release-notizen/vX.Y.Z.md` im Release-Commit, erste Zeile `# odata-recorder vX.Y.Z`. Inhalt: aus der [Roadmap](../plan/planning/in-progress/roadmap.md) (Meilensteine, abgeschlossene Wellen) und den Ergebnis-Notizen der seit dem letzten Release geschlossenen Wellen (die Roadmap verlinkt sie unter *Abgeschlossene Wellen*); dazu Grenzen und Vorbehalte des Beleg-Stands, aktive Carveouts und dass macOS über Homebrew geliefert, aber nicht zugesagt ist (`LH-RB-03` nennt Linux). <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz) -->
-3. Tag setzen: `git tag -a vX.Y.Z -m "odata-recorder vX.Y.Z" <Commit>`.
-4. Push von `main` und Tag, nur auf Anweisung des Users. Der Push des Tags startet den Workflow `release`.
-5. Lauf lesen: Vorprüfung, `make gates`, Bau und Neustarttest je Plattform, Veröffentlichung in der Reihenfolge `ghcr.io` → Docker Hub → GitHub-Release → Tap → Rauchprobe auf macOS (`SPEC-218` Nr. 4 bis 6). Das Job-Summary nennt den Index-Digest.
-6. Ist der Lauf rot, nennt die Meldung, was schon veröffentlicht ist (*Release unvollständig*). Nach Behebung der Ursache den Lauf neu starten; er setzt fort, ohne Veröffentlichtes zu überschreiben (`SPEC-218` Nr. 7). Ein Tag wird nie verschoben; eine Korrektur ist eine neue Version.
+1. Checkliste für den Release-Commit abarbeiten; Notiz und Commit auf `main`.
+2. Tag setzen: `git tag -a vX.Y.Z -m "odata-recorder vX.Y.Z" <Commit>`.
+3. Push von `main` und Tag, nur auf Anweisung des Users. Der Push des Tags startet den Workflow `release`.
+4. Lauf lesen: Vorprüfung, `make gates`, Bau und Neustarttest je Plattform, Veröffentlichung in der Reihenfolge `ghcr.io` → Docker Hub → GitHub-Release → Tap → Rauchprobe auf macOS (`SPEC-218` Nr. 4 bis 6). Das Job-Summary nennt den Index-Digest. Ein roter oder ausbleibender Lauf meldet sich nicht selbst; gelesen wird er hier.
+5. Ist der Lauf rot vor dem ersten Push, ist nichts veröffentlicht: Ursache beheben, Lauf neu starten. Ist er danach rot, nennt die Meldung, was schon veröffentlicht ist (*Release unvollständig*); der neu gestartete Lauf setzt fort, ohne Veröffentlichtes zu überschreiben (`SPEC-218` Nr. 7). Ein Tag wird nie verschoben; eine Korrektur ist eine neue Version.
 
-**Kein stabiler Tag vor Homebrew:** Solange der Workflow den Job `tap` nicht trägt, nur Vorab-Tags setzen; ein stabiler Tag veröffentlichte Image und Release ohne Formel (`SPEC-218` Nr. 4 c, 11 g).
-
-**Erster Lauf als Vorabversion:** `v1.0.0-rc.1` zuerst. Sie veröffentlicht Image und Release ohne `latest` und ohne Tap und belegt den Weg gegen die echten Dienste; danach die Sichtbarkeit von `ghcr.io` setzen (Checkliste) und `v1.0.0` taggen, das zusätzlich Tap und Rauchprobe fährt.
+**Erster Lauf als Vorabversion:** `v1.0.0-rc.1` zuerst. Sie veröffentlicht Image und Release ohne `latest` und ohne Tap und belegt den Weg gegen die echten Dienste; danach die Sichtbarkeit von `ghcr.io` setzen und `v1.0.0` taggen, das zusätzlich Tap und Rauchprobe fährt.
 
 ## Was ein Release nicht tut
 

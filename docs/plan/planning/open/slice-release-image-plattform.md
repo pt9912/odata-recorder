@@ -42,10 +42,10 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -108,9 +108,17 @@ DoD vollständig, Review und Verifikation bestanden, `make gates` grün im Haupt
 - **Emulation auf dem Entwicklungs-Host** fehlt oder ist langsam; der Neustarttest unter `arm64` reißt eine Frist von `SPEC-323`. **Ausgang:** weiter offen: Handlauf L6 mit Zeit; reißt eine Frist, geht die Frage an den Architect, keine Frist wird angehoben (`AGENTS.md` §3.6).
 - **Nr. 7 der Übergangsregeln, Marke** wie in [slice-release-workflow-images](slice-release-workflow-images.md) §6. **Ausgang:** weiter offen: Prüfung beim Start.
 
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen hier — die Emulation auf dem Entwicklungs-Host führt [slice-release-workflow](../open/slice-release-workflow.md) §6 neu, Nr. 7 der Übergangsregeln ebenso.
+
 ## 7. Closure-Notiz
 
-Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); noch nicht begonnen. Nehmer von Labels und Parameter der Plattform aus [slice-release-workflow-images](slice-release-workflow-images.md).
+Beim Anlegen entstanden aus dem Schnitt vor dem Code (Architect, 2026-12-02); nie gestartet.
+
+**Gegenstand:** übernommen von [slice-release-workflow](../open/slice-release-workflow.md) (Parameter der Plattform und Labels, dort F1 bis F3). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+
+**Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
+
+**Register:** keine Beobachtung angefallen. Nehmer von Labels und Parameter der Plattform aus [slice-release-workflow-images](slice-release-workflow-images.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

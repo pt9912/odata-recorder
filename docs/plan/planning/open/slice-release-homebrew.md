@@ -55,10 +55,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
@@ -183,12 +183,20 @@ dasteht.
 - **Der Test der Formel liest `odata-recorder version` und hängt am Ausgabeformat des Binary** (`odata-recorder <VERSION>`): ändert ein Slice das Format, bricht die Formel erst in der Rauchprobe. **Ausgang:** weiter offen: der Fänger ist der Test des Programms gegen das Format, das `SPEC-323` Nr. 3 für das Image bereits prüft (`run … version`); der Reviewer sucht weitere Leser des Formats (`grep` nach `odata-recorder version`).
 - **Die Texte, die die Lieferung nachzieht** (`SPEC-218` Nr. 12, `AGENTS.md` §3.9). **Ausgang:** weiter offen: der Reviewer sucht jede Stelle, die *Stand* oder `nicht geliefert` nennt.
 
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — der Gegenstand geht ohne Lieferung an [slice-release-workflow](../open/slice-release-workflow.md) (§7); was dort weiter gilt (Darwin ungeprüft, Fehler der Shell, Nr. 7 der Übergangsregeln), führen dessen §3 und §6 neu. Die Fragen an den Architect hier sind beantwortet oder mit dem Programm entfallen ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)).
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Beim Anlegen entstanden aus dem Schnitt der Release-Slices nach [ADR-0034](../../adr/0034-release-bei-tag-push-image-binaries-homebrew.md) (Planner, 2026-12-02); noch nicht begonnen. Nehmer der Punkte, die [slice-release-workflow-images](slice-release-workflow-images.md) in §1 ausschließt.
+Beim Anlegen entstanden aus dem Schnitt der Release-Slices nach [ADR-0034](../../adr/0034-release-bei-tag-push-image-binaries-homebrew.md) (Planner, 2026-12-02); nie gestartet. Nehmer der Punkte, die [slice-release-workflow-images](slice-release-workflow-images.md) in §1 ausschließt.
+
+**Gegenstand:** übernommen von [slice-release-workflow](../open/slice-release-workflow.md) (Architect, 2026-12-02, Auftrag des Users: ein Slice, keine Welle, kein Programm; [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+
+**Lerneintrag:** wie in §7 von [slice-release-workflow-images](slice-release-workflow-images.md).
+
+**Register:** keine Beobachtung angefallen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
