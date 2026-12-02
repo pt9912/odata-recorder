@@ -262,35 +262,68 @@ func alleFaelleV2(t *testing.T) []fall {
 }
 
 // zeileV2A4: das Ergebnis hängt nicht von der Zerlegung in Reads ab (Nr. 2): Schleife über alle Fälle der Suite und die
-// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe). Die Fälle
-// laufen auf denselben Arbeitern, die Dokumente über a4Probe zuerst.
+// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe). Die
+// Dokumente über a4Probe laufen nacheinander auf dem ersten Arbeiter, zugleich höchstens eines (SPEC-122 Nr. 5,
+// Speicherwächter der Suiten); die übrigen laufen daneben auf allen Arbeitern, der erste nimmt sie nach den großen. Der Test
+// zählt die gleichzeitig laufenden großen Dokumente (rot bei mehr als einem), die gelaufenen großen gegen die der Suite
+// (mindestens 2) und die gelaufenen kleinen gegen die der Suite; die Läufe der Dokumente bis a4Voll Bytes gegen
+// Dokumente × (L−1) × 2 nur ohne Detektor.
 func zeileV2A4(t *testing.T, neu CodecNeu) {
-	var dokumente, laeufe, erwartet atomic.Int64
 	var klein, gross []fall
+	var dokumente, erwartet int64
 	for _, f := range alleFaelleV2(t) {
 		if len(f.doc) > a4Probe {
 			gross = append(gross, f)
-		} else {
-			klein = append(klein, f)
+			continue
+		}
+		klein = append(klein, f)
+		if len(f.doc) <= a4Voll {
+			dokumente++
+			erwartet += int64(max(len(f.doc)-1, 0) * 2)
 		}
 	}
-	faelle := append(gross, klein...)
-	arbeiter := min(runtime.GOMAXPROCS(0), 8)
-	parallel(arbeiter, func(w int) []string {
-		for i := w; i < len(faelle); i += arbeiter {
-			if len(faelle[i].doc) <= a4Voll {
-				dokumente.Add(1)
-				erwartet.Add(int64(max(len(faelle[i].doc)-1, 0) * 2))
+	arbeit := make(chan fall, len(klein))
+	for _, f := range klein {
+		arbeit <- f
+	}
+	close(arbeit)
+	var laeufe, kleinGelaufen, grossGelaufen, grossLaufend, grossHoechst atomic.Int64
+	grossLauf := func(f fall) {
+		n := grossLaufend.Add(1)
+		for h := grossHoechst.Load(); n > h; h = grossHoechst.Load() {
+			if grossHoechst.CompareAndSwap(h, n) {
+				break
 			}
-			laeufe.Add(a4Fall(t, neu, faelle[i]))
+		}
+		grossGelaufen.Add(1)
+		laeufe.Add(a4Fall(t, neu, f))
+		grossLaufend.Add(-1)
+	}
+	parallel(min(runtime.GOMAXPROCS(0), 8), func(w int) []string {
+		if w == 0 {
+			for _, f := range gross {
+				grossLauf(f)
+			}
+		}
+		for f := range arbeit {
+			kleinGelaufen.Add(1)
+			laeufe.Add(a4Fall(t, neu, f))
 		}
 		return nil
 	})
-	if (laeufe.Load() != erwartet.Load() && !unterDetektor) || dokumente.Load() < 300 {
-		t.Errorf("%d Dokumente bis %d Bytes, %d Läufe der Zweiteilungen, erwartet %d und mindestens 300 Dokumente",
-			dokumente.Load(), a4Voll, laeufe.Load(), erwartet.Load())
+	if grossHoechst.Load() > 1 || grossGelaufen.Load() != int64(len(gross)) || len(gross) < 2 {
+		t.Errorf("große Dokumente: höchstens %d zugleich, %d gelaufen, erwartet höchstens 1 zugleich und %d (mindestens 2) gelaufen",
+			grossHoechst.Load(), grossGelaufen.Load(), len(gross))
 	}
-	t.Logf("%d Dokumente bis %d Bytes, %d Zweiteilungen", dokumente.Load(), a4Voll, laeufe.Load())
+	if kleinGelaufen.Load() != int64(len(klein)) {
+		t.Errorf("%d kleine Dokumente gelaufen, erwartet %d", kleinGelaufen.Load(), len(klein))
+	}
+	if (laeufe.Load() != erwartet && !unterDetektor) || dokumente < 300 {
+		t.Errorf("%d Dokumente bis %d Bytes, %d Läufe der Zweiteilungen, erwartet %d und mindestens 300 Dokumente",
+			dokumente, a4Voll, laeufe.Load(), erwartet)
+	}
+	t.Logf("%d Dokumente bis %d Bytes, %d Zweiteilungen; %d große Dokumente, höchstens %d zugleich", dokumente, a4Voll,
+		laeufe.Load(), grossGelaufen.Load(), grossHoechst.Load())
 }
 
 // zeileV2Z ist die Zählprüfung der Mengen der Schleifen und Generatoren: jede Menge hat mindestens die Zahl ihrer
