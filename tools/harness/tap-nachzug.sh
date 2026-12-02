@@ -20,6 +20,14 @@ passend=$(printf '%s\n' "$urls" | grep -cF "/releases/download/$TAG/" || true)
 [ "$gesamt" -eq 4 ] && [ "$passend" -eq 4 ] ||
 	rot "die Formel trägt nicht vier URLs mit $TAG ($gesamt Zeilen, $passend mit $TAG); Tap nicht geschrieben"
 
+! grep -q '__' "$arbeit/odata-recorder.rb" || rot "die Formel trägt einen nicht ersetzten Platzhalter; Tap nicht geschrieben"
+gh release download "$TAG" --pattern SHA256SUMS --dir "$arbeit" || rot "SHA256SUMS aus dem Release $TAG nicht ladbar; Tap nicht geschrieben"
+for p in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do
+	d=$(awk -v n="odata-recorder-$p" '$2 == n { print $1 }' "$arbeit/SHA256SUMS")
+	[[ "$d" =~ ^[0-9a-f]{64}$ ]] && grep -qF "sha256 \"$d\"" "$arbeit/odata-recorder.rb" ||
+		rot "der Digest von odata-recorder-$p in der Formel ist nicht der aus SHA256SUMS; Tap nicht geschrieben"
+done
+
 askpass "$arbeit/askpass"
 export GIT_ASKPASS="$arbeit/askpass" GIT_TERMINAL_PROMPT=0
 git clone --quiet --depth 1 "https://x-access-token@github.com/$TAP_REPO.git" "$arbeit/tap" || rot "Klon des Tap gescheitert"

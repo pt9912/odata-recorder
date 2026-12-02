@@ -48,16 +48,25 @@ gegenprobe() {
 
 # setze_tag setzt $2 an $1 (Registry) auf den Index $3; ein v-Tag auf anderem Digest ist rot (Nr. 7 c), `latest` rückt nach.
 setze_tag() {
-	local vorhanden
-	if vorhanden=$(index_digest "$1:$2"); then
+	local vorhanden rc=0
+	vorhanden=$(index_digest "$1:$2") || rc=$?
+	case $rc in
+	0)
 		[ "$vorhanden" != "$3" ] || return 0
 		[ "$2" = latest ] || rot "$1:$2 steht auf $vorhanden, nicht auf $3; ein Tag wird nie verschoben"
-	fi
+		;;
+	1) ;;
+	*) rot "Abfrage von $1:$2 gescheitert (kein „nicht gefunden“); nichts wird geschrieben" ;;
+	esac
 	docker buildx imagetools create -t "$1:$2" "$GHCR_IMAGE@$3" || rot "Tag $2 auf $1 gescheitert"
 }
 
-if digest=$(index_digest "$GHCR_IMAGE:$tag"); then
+rc=0
+digest=$(index_digest "$GHCR_IMAGE:$tag") || rc=$?
+[ "$rc" -le 1 ] || rot "Abfrage von $GHCR_IMAGE:$tag gescheitert (kein „nicht gefunden“); nichts wird geschrieben"
+if [ "$rc" -eq 0 ]; then
 	# Nr. 7 b: Wiederholung; nichts wird neu gepusht, der vorhandene Index wird gegen den Bau geprüft.
+	WIEDERHOLUNG=1
 	echo "release: $GHCR_IMAGE:$tag besteht ($digest); Wiederholung"
 	gegenprobe "$digest"
 else

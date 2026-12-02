@@ -31,6 +31,7 @@ trap 'rm -rf "$arbeit"' EXIT
 
 if gh release view "$tag" >/dev/null 2>&1; then
 	# Nr. 7 b: ein bestehendes Release wird weiterverwendet; ein Asset gleichen Namens mit anderem Digest ist rot.
+	WIEDERHOLUNG=1
 	vorhanden=$(gh release view "$tag" --json assets -q '.assets[].name')
 	for a in "${assets[@]}"; do
 		if grep -qxF "$a" <<<"$vorhanden"; then
