@@ -178,11 +178,11 @@ func maske(liste []model.EntityState, status model.CoverageStatus) func(string) 
 }
 
 // redigiertFrei sagt, ob keine Entity in einer Property der Optionen `$filter` und `$orderby` einen Wert der Art `redigiert`
-// trägt (SPEC-196 Nr. 4 e).
+// trägt (SPEC-196 Nr. 4 e); die Namen des Filters, auch im Argument einer Funktion, liefert model.FilterNamen.
 func redigiertFrei(entities []model.Entity, opt model.Optionen) bool {
 	var namen []string
 	if opt.Filter != nil {
-		namen = filterNamen(opt.Filter.Ausdruck, namen)
+		namen = model.FilterNamen(opt.Filter.Ausdruck)
 	}
 	for _, o := range opt.OrderBy {
 		namen = append(namen, o.Name)
@@ -192,21 +192,6 @@ func redigiertFrei(entities []model.Entity, opt model.Optionen) bool {
 			return p.Wert.Art == model.ArtRedigiert && slices.Contains(namen, p.Name)
 		})
 	})
-}
-
-// filterNamen sammelt die Namen der Eigenschaften an jeder Stelle des Baums.
-func filterNamen(a model.FilterAusdruck, namen []string) []string {
-	switch x := a.(type) {
-	case model.FilterEigenschaft:
-		return append(namen, x.Name)
-	case model.FilterNicht:
-		return filterNamen(x.Operand, namen)
-	case model.FilterVerknuepfung:
-		return filterNamen(x.Rechts, filterNamen(x.Links, namen))
-	case model.FilterVergleich:
-		return filterNamen(x.Rechts, filterNamen(x.Links, namen))
-	}
-	return namen
 }
 
 // ohneRedigiert entfernt die Werte der Art `redigiert` aus den Entities des Ergebnisses (SPEC-196 Nr. 4 e).

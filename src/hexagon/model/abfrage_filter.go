@@ -1,21 +1,5 @@
 package model
 
-// filterNamen hängt die Namen aller FilterEigenschaft des Baums an namen an, links vor rechts und ohne Kurzschluss
-// (SPEC-191 Nr. 2 b).
-func filterNamen(a FilterAusdruck, namen []string) []string {
-	switch n := a.(type) {
-	case FilterEigenschaft:
-		return append(namen, n.Name)
-	case FilterNicht:
-		return filterNamen(n.Operand, namen)
-	case FilterVerknuepfung:
-		return filterNamen(n.Rechts, filterNamen(n.Links, namen))
-	case FilterVergleich:
-		return filterNamen(n.Rechts, filterNamen(n.Links, namen))
-	}
-	return namen
-}
-
 // filtere liefert die Entities, deren Wurzel durchlässt (SPEC-191 Nr. 2 c); ohne Filter die Eingabe selbst, die der Aufrufer
 // nicht verändert.
 func filtere(entities []Entity, f *FilterOption) ([]Entity, error) {
@@ -69,6 +53,10 @@ func filterWert(a FilterAusdruck, e Entity) (Wert, error) {
 		}
 		w, err := Vergleiche(n.Op, l, r)
 		return wahrheitAlsWert(w), err
+	case FilterFunktion1:
+		return funktion1Wert(n, e)
+	case FilterFunktion2:
+		return funktion2Wert(n, e)
 	}
 	return Wert{}, formFehler("Knoten des Filters")
 }
