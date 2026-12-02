@@ -25,7 +25,7 @@ Ob dieses Repo ihn zugeteilt bekommt, zeigt allein ein Lauf.
 
 ## Entscheidung
 
-Der Workflow `release` baut und prüft **jede Plattform auf einem Runner ihrer Architektur**; nirgends läuft eine Emulation, weder QEMU noch `binfmt`.
+Der Workflow `release` baut und prüft **jede Plattform auf einem Runner ihrer Architektur**; nirgends läuft eine Emulation, weder QEMU noch `binfmt`. Getestet muss auf der passenden Architektur werden; *gebaut* wird nativ je Plattform allein, weil `pruefung build` in der Stufe `build` das Binary startet. Ein Cross-Compile ginge (die Binaries der Release-Assets entstehen so), und ein schlankerer Weg (ein Bau auf `amd64`, der `arm64`-Runner nur zum Testen) wäre möglich, wenn die Ausführung aus `pruefung build` in den nativen Test wandert; das ändert ein Gate-Werkzeug und ist nicht umgesetzt. Folge: zwei Bauten statt einem, ein längerer Lauf.
 
 1. `linux/amd64` auf `ubuntu-24.04` (dort `make gates` ohne `VERSION`), `linux/arm64` auf `ubuntu-24.04-arm` (dort `make test-image` mit der Version des Tags). Das Label `ubuntu-24.04-arm` ist neben `ubuntu-24.04` und `macos-15` zulässig, nie `latest`.
 2. Jedes Image wird je Plattform ohne Tag per Digest nach `ghcr.io` geschoben, **erst nachdem beide Bau-Jobs grün sind**. Ein eigener Job setzt aus den zwei Digests den Index und die Tags, prüft Label und Binary je Plattform und kopiert nach Docker Hub; `docker create` und `docker cp` führen kein Binary aus.
