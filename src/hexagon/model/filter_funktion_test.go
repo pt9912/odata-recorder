@@ -109,7 +109,8 @@ func ffEins(n model.FunktionName, s string) (model.Wert, error) {
 
 // TestFunktionFallabbildung (F10, SPEC-191 Nr. 2 d): tolower und toupper bilden jeden Codepunkt von U+0000 bis U+FFFF ohne
 // Surrogate einzeln ab (Orakel unicode.ToLower bzw. unicode.ToUpper je Codepunkt), mit dem Codepunkt vorn, in der Mitte und
-// hinten zwischen ASCII-Buchstaben beider Schreibweisen; die Zahl der Codepunkte bleibt gleich. Dazu Goldens ohne Sonderfälle.
+// hinten zwischen ASCII-Buchstaben beider Schreibweisen; die Zahl der Codepunkte bleibt gleich. Über U+FFFF jeder 64. Codepunkt
+// in der Mitte. Dazu Goldens ohne Sonderfälle.
 func TestFunktionFallabbildung(t *testing.T) {
 	fehler, n := 0, 0
 	abb := []struct {
@@ -135,6 +136,19 @@ func TestFunktionFallabbildung(t *testing.T) {
 	})
 	if fehler != 0 || cp != ffBMPMenge || n != ffBMPMenge*6 {
 		t.Errorf("%d Abweichungen, %d Codepunkte, %d Fälle", fehler, cp, n)
+	}
+	// über U+FFFF jeder 64. Codepunkt in der Mitte (darunter U+10400 und U+1E900 mit Abbildung): Prüfgrenze im Plan
+	ueber := 0
+	for r := rune(0x10000); r <= unicode.MaxRune; r += 64 {
+		for _, a := range abb {
+			if w, err := ffEins(a.name, string([]rune{'A', r, 'b'})); err != nil || w.Text != string([]rune{a.f('A'), a.f(r), a.f('b')}) {
+				t.Errorf("%s(U+%X): %+v %v", a.name, r, w, err)
+			}
+		}
+		ueber++
+	}
+	if ueber != 16384 || unicode.ToLower(0x10400) == 0x10400 || unicode.ToLower(0x1E900) == 0x1E900 {
+		t.Errorf("%d Codepunkte über U+FFFF, oder das Orakel bildet U+10400 und U+1E900 nicht ab", ueber)
 	}
 	for _, g := range []struct {
 		name      model.FunktionName
