@@ -55,7 +55,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben: Beleg `evidence/slice-csdlv2-speicher-a4.md` in `BEO-REPO/test-fremden-pakets-flackert-unter-last` (Auftreten 2026-12-02 in `csdlv2`, Ausgang dort *geplant* in diesem Slice).
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 ## 3. Plan (vor Code)
 
