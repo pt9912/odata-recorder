@@ -262,35 +262,109 @@ func alleFaelleV2(t *testing.T) []fall {
 }
 
 // zeileV2A4: das Ergebnis hängt nicht von der Zerlegung in Reads ab (Nr. 2): Schleife über alle Fälle der Suite und die
-// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe). Die Fälle
-// laufen auf denselben Arbeitern, die Dokumente über a4Probe zuerst.
+// Zerlegungen von A4 des V4-Vertrags (ganz, Byte für Byte, jede Zweiteilung bis a4Voll Bytes, darüber eine Probe). Die
+// Dokumente über a4Probe laufen nacheinander auf dem ersten Arbeiter, zugleich höchstens eines (SPEC-122 Nr. 5,
+// Speicherwächter der Suiten); die übrigen laufen daneben auf allen Arbeitern, der erste nimmt sie nach den großen. Der Test
+// zählt die gleichzeitig laufenden großen Dokumente (rot bei mehr als einem), die gelaufenen großen gegen die der Suite
+// (mindestens 2) und die gelaufenen kleinen gegen die der Suite; die Läufe der Dokumente bis a4Voll Bytes gegen
+// Dokumente × (L−1) × 2 nur ohne Detektor. Die Teilung prüft a4PruefeTeilungV2 gegen a4Probe.
 func zeileV2A4(t *testing.T, neu CodecNeu) {
-	var dokumente, laeufe, erwartet atomic.Int64
-	var klein, gross []fall
-	for _, f := range alleFaelleV2(t) {
-		if len(f.doc) > a4Probe {
-			gross = append(gross, f)
-		} else {
-			klein = append(klein, f)
-		}
+	alle := alleFaelleV2(t)
+	klein, gross, dokumente, erwartet := a4TeilungV2(alle)
+	a4PruefeTeilungV2(t, alle, klein, gross)
+	arbeit := make(chan fall, len(klein))
+	for _, f := range klein {
+		arbeit <- f
 	}
-	faelle := append(gross, klein...)
-	arbeiter := min(runtime.GOMAXPROCS(0), 8)
-	parallel(arbeiter, func(w int) []string {
-		for i := w; i < len(faelle); i += arbeiter {
-			if len(faelle[i].doc) <= a4Voll {
-				dokumente.Add(1)
-				erwartet.Add(int64(max(len(faelle[i].doc)-1, 0) * 2))
+	close(arbeit)
+	var laeufe, kleinGelaufen atomic.Int64
+	var g a4Gross
+	parallel(min(runtime.GOMAXPROCS(0), 8), func(w int) []string {
+		if w == 0 {
+			for _, f := range gross {
+				g.lauf(func() { laeufe.Add(a4Fall(t, neu, f)) })
 			}
-			laeufe.Add(a4Fall(t, neu, faelle[i]))
+		}
+		for f := range arbeit {
+			kleinGelaufen.Add(1)
+			laeufe.Add(a4Fall(t, neu, f))
 		}
 		return nil
 	})
-	if (laeufe.Load() != erwartet.Load() && !unterDetektor) || dokumente.Load() < 300 {
-		t.Errorf("%d Dokumente bis %d Bytes, %d Läufe der Zweiteilungen, erwartet %d und mindestens 300 Dokumente",
-			dokumente.Load(), a4Voll, laeufe.Load(), erwartet.Load())
+	if g.hoechst.Load() > 1 || g.gelaufen.Load() != int64(len(gross)) || len(gross) < 2 {
+		t.Errorf("große Dokumente: höchstens %d zugleich, %d gelaufen, erwartet höchstens 1 zugleich und %d (mindestens 2) gelaufen",
+			g.hoechst.Load(), g.gelaufen.Load(), len(gross))
 	}
-	t.Logf("%d Dokumente bis %d Bytes, %d Zweiteilungen", dokumente.Load(), a4Voll, laeufe.Load())
+	if kleinGelaufen.Load() != int64(len(klein)) {
+		t.Errorf("%d kleine Dokumente gelaufen, erwartet %d", kleinGelaufen.Load(), len(klein))
+	}
+	if (laeufe.Load() != erwartet && !unterDetektor) || dokumente < 300 {
+		t.Errorf("%d Dokumente bis %d Bytes, %d Läufe der Zweiteilungen, erwartet %d und mindestens 300 Dokumente",
+			dokumente, a4Voll, laeufe.Load(), erwartet)
+	}
+	t.Logf("%d Dokumente bis %d Bytes, %d Zweiteilungen; %d große Dokumente, höchstens %d zugleich", dokumente, a4Voll,
+		laeufe.Load(), g.gelaufen.Load(), g.hoechst.Load())
+}
+
+// a4TeilungV2 trennt die Fälle von A4 an a4Probe in kleine und große und zählt aus der Liste der kleinen die Dokumente
+// bis a4Voll Bytes und ihre erwarteten Läufe der Zweiteilungen, Dokumente × (L−1) × 2.
+func a4TeilungV2(faelle []fall) (klein, gross []fall, dokumente, erwartet int64) {
+	for _, f := range faelle {
+		if len(f.doc) > a4Probe {
+			gross = append(gross, f)
+			continue
+		}
+		klein = append(klein, f)
+		if len(f.doc) <= a4Voll {
+			dokumente++
+			erwartet += int64(max(len(f.doc)-1, 0) * 2)
+		}
+	}
+	return klein, gross, dokumente, erwartet
+}
+
+// a4PruefeTeilungV2 ist rot, wenn die Teilung an einer anderen Grenze als a4Probe schneidet (ein kleines Dokument über
+// a4Probe Bytes oder ein großes bis a4Probe Bytes) oder einen Fall verliert oder doppelt führt.
+func a4PruefeTeilungV2(t *testing.T, alle, klein, gross []fall) {
+	t.Helper()
+	ueber := 0
+	for _, f := range alle {
+		if len(f.doc) > a4Probe {
+			ueber++
+		}
+	}
+	for _, f := range klein {
+		if len(f.doc) > a4Probe {
+			t.Errorf("Teilung: %s (%d Bytes) über a4Probe unter den kleinen", f.name, len(f.doc))
+		}
+	}
+	for _, f := range gross {
+		if len(f.doc) <= a4Probe {
+			t.Errorf("Teilung: %s (%d Bytes) bis a4Probe unter den großen", f.name, len(f.doc))
+		}
+	}
+	if len(gross) != ueber || len(klein)+len(gross) != len(alle) {
+		t.Errorf("Teilung: %d große und %d kleine, erwartet %d große über a4Probe von %d Fällen", len(gross), len(klein), ueber,
+			len(alle))
+	}
+}
+
+// a4Gross zählt die großen Dokumente von A4: die gerade laufenden mit ihrem Höchststand und die gelaufenen.
+type a4Gross struct {
+	laufend, hoechst, gelaufen atomic.Int64
+}
+
+// lauf zählt einen Lauf um den ganzen Aufruf von fahre.
+func (g *a4Gross) lauf(fahre func()) {
+	n := g.laufend.Add(1)
+	for h := g.hoechst.Load(); n > h; h = g.hoechst.Load() {
+		if g.hoechst.CompareAndSwap(h, n) {
+			break
+		}
+	}
+	g.gelaufen.Add(1)
+	fahre()
+	g.laufend.Add(-1)
 }
 
 // zeileV2Z ist die Zählprüfung der Mengen der Schleifen und Generatoren: jede Menge hat mindestens die Zahl ihrer
