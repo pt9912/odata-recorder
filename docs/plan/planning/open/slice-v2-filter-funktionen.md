@@ -33,11 +33,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Client filtert im Modus `mock` eines V2-Dienstes mit den entschiedenen Funktionen; jede andere Funktion bleibt der Kompatibilitätsfehler `ODR-E6006` mit der Ursache `filter`.
 
-**Übernimmt** (Geber [`slice-v2-filter-funktionen-modell`](../in-progress/slice-v2-filter-funktionen-modell.md), `AGENTS.md` §3.13): den Leser, der die Funktionsknoten liefert, die Wirkung am Binary und das Handbuch; dazu zwei Sendungen der Closure des Gebers (Planner, 2026-12-02): die Probe von `LH-QA-04` am gebauten Binary (Funktion über einer redigierten Property am Mock der Version `2.0` ergibt `ODR-E9001`, `SPEC-196` Nr. 4 e; beim Geber nur unterhalb des Binary belegt, Verifikation V-2) und im Handbuch die ungeprüften Annahmen über den fremden Dienst (`SPEC-191` *Ungeprüft*, Negativ N1 des Gebers). Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+**Übernimmt** (Geber [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), `AGENTS.md` §3.13): den Leser, der die Funktionsknoten liefert, die Wirkung am Binary und das Handbuch; dazu zwei Sendungen der Closure des Gebers (Planner, 2026-12-02): die Probe von `LH-QA-04` am gebauten Binary (Funktion über einer redigierten Property am Mock der Version `2.0` ergibt `ODR-E9001`, `SPEC-196` Nr. 4 e; beim Geber nur unterhalb des Binary belegt, Verifikation V-2) und im Handbuch die ungeprüften Annahmen über den fremden Dienst (`SPEC-191` *Ungeprüft*, Negativ N1 des Gebers). Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Knoten, Typprüfung, Interpreter — [`slice-v2-filter-funktionen-modell`](../in-progress/slice-v2-filter-funktionen-modell.md); findet dieser Slice dort einen Fehler, hält er an.
+- Knoten, Typprüfung, Interpreter — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md); findet dieser Slice dort einen Fehler, hält er an.
 - Funktionen für Version `4.0` und in `$orderby` — Out-of-Scope der Welle.
 - Literale von `Edm.DateTimeOffset` — [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md).
 
