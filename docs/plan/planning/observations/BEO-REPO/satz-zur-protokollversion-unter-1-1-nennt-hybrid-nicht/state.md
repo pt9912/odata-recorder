@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-redaction-http10`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an den Architect: Soll der Satz in `SPEC-121` Nr. 5 neben `mock` auch `hybrid` nennen? **Empfehlung** des Planners: ja, ein Halbsatz, kein Code. Adresse: Architect; nicht blockierend.

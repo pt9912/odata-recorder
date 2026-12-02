@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-query-plus
+**Fund:** F-1 (Review, LOW): der Satz im Kapitel zu V2 nannte als Grund, dass die Modi `record` und `replay` die Abfrage nicht lesen; `SPEC-110` Nr. 18 c sagt enger, dass sie die Query nicht über den URL-Leser lesen, und Schwärzen und Schlüssel des Abspielens lesen sie. Berichtigt im Handbuch (`ab2180cb`), von der Verifikation gegengelesen. Beleg: Reports `2026-12-02-slice-v2-query-plus-review` (F-1), `2026-12-02-slice-v2-query-plus-verifikation`.

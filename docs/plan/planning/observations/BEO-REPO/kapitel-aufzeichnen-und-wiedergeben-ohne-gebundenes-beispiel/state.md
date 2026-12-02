@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-handbuch-record-replay`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Reicht für das Kapitel Prosa und Tabelle mit den vorhandenen Tests samt einem gebundenen Beispiel, oder soll ein eigener Kettenslice das Beispiel-Format mit Erweiterung von `SPEC-200` reicher machen? Adresse: der User.

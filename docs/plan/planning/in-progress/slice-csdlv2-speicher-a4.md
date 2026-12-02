@@ -20,7 +20,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 
 **Verantwortlich:** pt9912 (Zweig slice-csdlv2-speicher-a4)
 
-**Autor:** pt9912 (Architect, Befund aus dem Gate-Lauf des Zweigs von [slice-v2-schreib-eingabe](../in-progress/slice-v2-schreib-eingabe.md)). **Datum:** 2026-12-02.
+**Autor:** pt9912 (Architect, Befund aus dem Gate-Lauf des Zweigs von [slice-v2-schreib-eingabe](../done/slice-v2-schreib-eingabe.md)). **Datum:** 2026-12-02.
 
 ---
 
@@ -181,7 +181,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Der Heap bleibt auch mit einem großen Dokument zugleich unter Last über 256 MiB — **Ausgang:** weiter offen: Rückfall (c) in §3, Rückführung in §4.
 - Die Zeit von `csdlv2` auf dem Runner steigt über 450 s — **Ausgang:** weiter offen: Beleg *Laufzeit*; ein Befund nach `SPEC-122` Nr. 5 geht an den Planner, die Optionen stehen in §6 *Abstand auf dem Runner* von `slice-race-laufzeit-modell`.
 - **Abweichung von der Bewertung vor dem Code** (Implementer, 2026-12-02): über `a4Probe` liegen 19 Dokumente, nicht zwei (§1 *Anlass*); mit höchstens einem zugleich wird `csdlv2` in der Form 5c um rund 14 s länger (Mittel 166,1 auf 180,5 s, A4 85 bis 91 auf 110 bis 114 s, §3 *Beleg Laufzeit*), statt um höchstens die Zeit eines Dokuments; die Projektion mit *k* = 2,73 liegt vorher und nachher über 450 s. Der Heap liegt nachher bei 161 bis 182 MiB, der Rückfall (c) ist nicht nötig. Zu entscheiden: ob der Zuwachs hingenommen wird oder die großen Dokumente anders verteilt werden (etwa die Paare der Rangfolge aus A4, wenn eine andere Zeile sie ganz und Byte für Byte fährt — eine Änderung der Fälle, nicht Gegenstand dieses Slice); die Maße in `SPEC-122` Nr. 5 Negativ (a) hat der Implementer als Tatsachen nachgezogen. — **Ausgang:** offen, Adresse Architect (Bewertung, `SPEC-122` Nr. 5) und Planner (Abstand auf dem Runner).
-- **Kollision mit [`slice-v2-query-plus`](slice-v2-query-plus.md) und [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md)** (Worktrees `-wt-qplus` und `-wt-eingabe`; Planner beim Start, gelesen an den Diffs ab der Merge-Basis mit `main`, Spitzen `7505d41d` und `df0985b2`): keiner nennt `outboundtest`, `csdlv2` oder `harness/vertraege/`; der erste ändert `urlparserv2`, `src/bootstrap`, `tests/integration`, Handbuch und Spezifikation, der zweite `jsoncodecv2` (eigene Suite im Paket, nicht `metadata_codec_v2_vertrag.go`) und die Spezifikation. Kein gemeinsamer Pfad, kein Konflikt beim Merge erwartet. Bis zum Merge dieses Slice und ihrer Aufnahme von `main` kann ihr `make gates` weiter an A4 rot werden — **Ausgang:** weiter offen: erneuter Lauf, kein Befund an ihrem Zweig.
+- **Kollision mit [`slice-v2-query-plus`](../done/slice-v2-query-plus.md) und [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md)** (Worktrees `-wt-qplus` und `-wt-eingabe`; Planner beim Start, gelesen an den Diffs ab der Merge-Basis mit `main`, Spitzen `7505d41d` und `df0985b2`): keiner nennt `outboundtest`, `csdlv2` oder `harness/vertraege/`; der erste ändert `urlparserv2`, `src/bootstrap`, `tests/integration`, Handbuch und Spezifikation, der zweite `jsoncodecv2` (eigene Suite im Paket, nicht `metadata_codec_v2_vertrag.go`) und die Spezifikation. Kein gemeinsamer Pfad, kein Konflikt beim Merge erwartet. Bis zum Merge dieses Slice und ihrer Aufnahme von `main` kann ihr `make gates` weiter an A4 rot werden — **Ausgang:** weiter offen: erneuter Lauf, kein Befund an ihrem Zweig.
 
 ## 7. Closure-Notiz
 

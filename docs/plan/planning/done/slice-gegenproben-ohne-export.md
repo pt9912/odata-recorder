@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Sendungen an diesen Slice** (Planner, 2026-11-30, `AGENTS.md` §3.13):
 
-- aus [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), Folgepflicht, und [offene Entscheidungen](../offene-entscheidungen.md) Nr. 23: die Änderung am Ziel und der Nachzug in `SPEC-102`;
+- aus [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md), Folgepflicht, und [offene Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) Nr. 23: die Änderung am Ziel und der Nachzug in `SPEC-102`;
 - aus `BEO-REPO/soll-der-gegenproben-nicht-gehalten` (Ausgang *geplant*): derselbe Gegenstand.
 
 **Bestand beim Start** (Planner, 2026-12-01, `main` `98a89182`; Quelle der Zahlen: Reihe in `SPEC-102` *Zeitbudget*):
@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `harness/vertraege/SPEC-102-gegenproben.md` | update, **vor** der Änderung am Ziel in eigenem Commit | Einzelregel und Nachzug (DoD, Punkt 3; `AGENTS.md` §3.12); der Wortlaut folgt der *Entscheidung* von [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) und entscheidet nichts darüber hinaus |
 | `harness/mk/gegenproben.mk` | update | der Aufruf von `docker build` (DoD, Punkt 1) |
-| `docs/plan/planning/README.md`, [slice-worktree-parallel](../open/slice-worktree-parallel.md), Roadmap, Register, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 23, [Beleg-Stand](../beleg-erstabnahme.md) | update, Integrationsschritt | Tag-Liste, Plan-Sätze und Zustandssätze zum Slice (DoD, ohne Zählung) |
+| `docs/plan/planning/README.md`, [slice-worktree-parallel](../open/slice-worktree-parallel.md), Roadmap, Register, [offene Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) Nr. 23, [Beleg-Stand](../beleg-erstabnahme.md) | update, Integrationsschritt | Tag-Liste, Plan-Sätze und Zustandssätze zum Slice (DoD, ohne Zählung) |
 
 Leser des geänderten Verhaltens (`grep` nach `odata-recorder:gegenproben` und `:gegenproben`, Planner 2026-11-30, am 2026-12-01 wiederholt): die Tag-Liste der Übergangsregeln und [ADR-0033](../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md); [slice-worktree-parallel](../open/slice-worktree-parallel.md) nennt den Tag in §1. Kein Skript, Ziel oder Programm unter `tools/` fand die Suche. Der Zeitbudget-Teil von `SPEC-102` nennt den Export als Teil der Gesamtzeit und des Eintrags. Die Sätze von `SPEC-102` zum „Image der Stufe `gegenproben`“ als Basis-Image der Fälle bleiben wahr und sind kein Gegenstand; die datierten Messwerte mit Export bleiben, wie sie sind.
 

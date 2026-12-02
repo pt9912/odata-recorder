@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle — die Closure-Bedingung ist die DoD; der Slice ändert beide Versionen und gehört deshalb zu keiner V2-Welle. Er liegt vor dem ersten Slice von [welle-odata-v2-iam](../welle-odata-v2-iam.md) mit Wirkung am Binary (Trigger dort, §2; Antwort des Users zu Nr. 44 und 16 der [offenen Entscheidungen](../offene-entscheidungen.md)).
+**Welle:** ohne Welle — die Closure-Bedingung ist die DoD; der Slice ändert beide Versionen und gehört deshalb zu keiner V2-Welle. Er liegt vor dem ersten Slice von [welle-odata-v2-iam](../welle-odata-v2-iam.md) mit Wirkung am Binary (Trigger dort, §2; Antwort des Users zu Nr. 44 und 16 der [offenen Entscheidungen](../README.md#frühere-liste-offener-entscheidungen)).
 
 **Bezug:** `LH-FA-17`, `LH-FA-06`, `LH-FA-18`, `LH-FA-14`, `LH-QA-04`
 
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine Antwort auf `/$metadata` in jedem XML-Typ des Vertrags (darunter `application/xml`, `text/xml`, `application/atom+xml`) wird aufgezeichnet und importiert, wenn ihre Wurzel ein `Edmx` ist, für Dienste der Version `2.0` und `4.0`; der ungeschwärzte Durchgang des EDMX wird dabei strenger (Wurzel `Edmx` statt erstes Zeichen `<`), nie weiter.
 
-**Übernimmt:** Nr. 44 und Nr. 16 der [offenen Entscheidungen](../offene-entscheidungen.md) (Antwort des Users vom 2026-12-01; Träger bis dahin keiner), samt der Berichtigung des Satzes in *Was unterstützt ist* im [Benutzerhandbuch](../../../user/benutzerhandbuch.md), die Nr. 16 dem ändernden Slice zuweist.
+**Übernimmt:** Nr. 44 und Nr. 16 der [offenen Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) (Antwort des Users vom 2026-12-01; Träger bis dahin keiner), samt der Berichtigung des Satzes in *Was unterstützt ist* im [Benutzerhandbuch](../../../user/benutzerhandbuch.md), die Nr. 16 dem ändernden Slice zuweist.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Connector setzt und löst im Modus `mock` eine Verknüpfung eines V2-Service (etwa den Vorgesetzten) über eine Navigation im Body oder über `$links`, und der nächste Lesezugriff, auch mit `$expand`, zeigt sie.
 
-**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../in-progress/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Navigationen im Body (`{"__metadata":{"uri":…}}`) bei Insert, `MERGE`, `PUT` und Upsert.
+**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Navigationen im Body (`{"__metadata":{"uri":…}}`) bei Insert, `MERGE`, `PUT` und Upsert.
 
 **Nimmt an** (Geber [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), `AGENTS.md` §3.13): eine Verknüpfung über eine Navigation ohne Referenzbedingung, auch viele-zu-viele, setzt und löst dieser Slice über den Port der Paare des Gebers (S6, Antwort des Users vom 2026-12-01). Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 

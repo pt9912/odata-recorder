@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-redaction-raute`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an den Architect: die Faktoren der Formel aus allen Messpunkten neu rechnen (`SPEC-128` Nr. 9). Adresse: Architect; keine Bedingung eines Meilensteins.

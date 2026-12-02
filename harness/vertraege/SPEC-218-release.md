@@ -1,0 +1,59 @@
+# SPEC-218 — Release bei Tag-Push (Workflow `release`, Image auf `ghcr.io` und Docker Hub, Binaries, Homebrew)
+
+**Werkzeug:** die Datei `release.yml` unter `.github/workflows/`; ein Fragment `release.mk` unter `harness/mk/`, soweit der Workflow Ziele mit gepinnten Images braucht; Shell-Skripte unter `tools/harness/` (Vorprüfung, Formel, Nachzug in den Tap; `bash` auf dem Runner); die Vorlage der Formel und die README des Tap-Repos unter `packaging/homebrew-tap/`.
+Die Namen sind der Vorschlag des Architect; die Zusagen gelten, wie die Dateien heißen.
+
+**Festlegung:** Der Push eines Tags `v*` startet genau einen Lauf, der den getaggten Stand prüft und, nur wenn alles grün ist, das Laufzeit-Image (`SPEC-322`) als Index für `linux/amd64` und `linux/arm64` auf `ghcr.io/pt9912/odata-recorder` und `docker.io/pt9912/odata-recorder`, die Binaries und die Release-Notiz als GitHub-Release und bei stabilem Tag die Formel im Tap `pt9912/homebrew-odata-recorder` veröffentlicht ([ADR-0034](../../docs/plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md)).
+Die Entscheidungen des Laufs stehen als Shell im Workflow und in seinen Skripten, ohne eigenes Programm und ohne eigenes Gate ([ADR-0035](../../docs/plan/adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)); den Beleg tragen Probelauf, Vorab-Tag und die Checkliste im [Release-Ablauf](../../docs/maintainer/releasing.md).
+
+**Stand:** nicht geliefert. Kein Workflow, kein Skript, keine Vorlage; kein Release ist erschienen. Eingerichtet nach Meldung des Users (2026-12-02), nicht geprüft: das Tap-Repo `pt9912/homebrew-odata-recorder` (Tap `pt9912/odata-recorder`, Installation `brew install pt9912/odata-recorder/odata-recorder`), das Repository `pt9912/odata-recorder` auf Docker Hub (Kurzbeschreibung vorläufig unter `packaging/dockerhub/`, Wahl des Users offen) und die drei Geheimnisse (Nr. 3 d).
+
+1. **Rang.** Entscheidung und Alternativen: [ADR-0034](../../docs/plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md) und [ADR-0035](../../docs/plan/adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md). Kanäle, Versionsschema, Tag und Ort der Notiz sind Antworten des Users (2026-12-02); eine Änderung daran ist eine Folge-ADR.
+2. **Auslöser und Tag.**
+   a) Allein `push` auf Tags `v*`, dazu `workflow_dispatch` für den Probelauf (Nr. 9). Kein `pull_request`, kein Zweig, kein Zeitplan.
+   b) *Form:* `v<X>.<Y>.<Z>` nach SemVer 2.0 ohne führende Null, optional `-<Vorabteil>` aus Punkt-getrennten Bezeichnern (numerisch ohne führende Null oder alphanumerisch mit `-`); `+` ist rot. Geprüft mit dem regulären Ausdruck der Vorbilder (`d-check`, `u-boot`). *Stabil* ist ein Tag ohne Vorabteil. `VERSION` ist der Tag ohne `v`.
+   c) Der Tag ist annotiert (`git cat-file -t` ergibt `tag`); sein Commit ist von `origin/main` erreichbar (`git merge-base --is-ancestor`). Sonst rot.
+   d) *Notiz:* die Datei `docs/maintainer/release-notizen/<Tag>.md` im getaggten Stand, nicht leer, erste Zeile genau `# odata-recorder <Tag>`. Sonst rot. <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz, Stand: nicht geliefert) -->
+3. **Workflow.** Genau eine Datei `release.yml`.
+   a) *Rechte:* auf Ebene des Workflows `permissions: {}`; der Job `release` hat `contents: write` und `packages: write`, die Jobs `tap` und `rauchprobe` `contents: read`.
+   b) *Aktionen:* allein `actions/checkout`, auf derselben SHA wie in `gates.yml`, mit `fetch-depth: 0` und `persist-credentials: false`. QEMU (`tonistiigi/binfmt`), Builder (`moby/buildkit`) und jedes weitere Image per Digest, nicht per Tag.
+   c) *Runner:* `ubuntu-24.04` für `release` und `tap`, `macos-15` für `rauchprobe`; nie `latest`. *Zeitgrenze:* `release` 150 Minuten, die übrigen 15.
+   d) *Geheimnisse* `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `HOMEBREW_TAP_GITHUB_TOKEN` gelangen allein über `env:` eines Schritts in eine Shell; kein Ausdruck `${{ }}` in einem `run`-Block; kein Geheimnis in einem Argument, einer Datei des Arbeitsbaums oder einer Ausgabe (`docker login --password-stdin`). `ghcr.io` nutzt das Token des Laufs.
+   e) Kein `continue-on-error`, kein `container:`, keine `services:`, kein Cache über Läufe, keine Installation einer Toolchain. Was der Runner mitbringt und der Lauf ruft: `bash`, `git`, `make`, `docker` mit `buildx`, `gh`, `curl`, `sha256sum`; auf `macos-15` allein `brew`.
+4. **Vorprüfung**, vor dem ersten Schritt, der etwas veröffentlicht, in dieser Reihenfolge; jedes Rot nennt den Schritt und den Satz *nichts veröffentlicht*:
+   a) Nr. 2 b, c und d;
+   b) die Geheimnisse gesetzt: die zwei von Docker Hub für jeden Tag, das des Tap dazu für einen stabilen Tag;
+   c) Anmeldung an `ghcr.io` und an Docker Hub;
+   d) Schreibrecht auf den Tap (`git push --dry-run` gegen das Tap-Repo), nur für einen stabilen Tag.
+   Ein stabiler Tag vor der Lieferung des Jobs `tap` ist ausgeschlossen, weil der Liefer-Vorgang Vorprüfung und Job zusammen liefert.
+5. **Prüfen und Bauen.**
+   a) `make gates VERSION=<VERSION>`; rot heißt Ende ohne Veröffentlichung.
+   b) QEMU für `arm64` registrieren, einen Builder mit gepinntem BuildKit anlegen, die Stufe `image` für beide Plattformen bauen (Cross-Compile; `pruefung build` führt das Binary je Plattform aus, `arm64` unter Emulation).
+   c) Neustarttest je Plattform: `linux/amd64` läuft in `make gates`, `linux/arm64` als `make test-image TEST_IMAGE_PLATTFORM=linux/arm64`. *Parameter* (`SPEC-323`): die Make-Variable `TEST_IMAGE_PLATTFORM`, an den Treiber als Umgebung `PLATTFORM`, ein Wert je Lauf. Leer oder ungesetzt: kein `--platform`, Verhalten wie ohne Parameter. `linux/amd64` oder `linux/arm64`: `--platform <Wert>` an beiden Bauten der Stufe `image` und an jedem Container aus diesem Image; der Client (Stufe `integration`) ohne `--platform`, auf der Plattform des Hosts. Jeder andere Wert: Text `test-image: PLATTFORM <Wert> unbekannt`, Exit 2, vor dem ersten Aufruf von `docker`.
+   d) *Binaries* `odata-recorder-<os>-<arch>` für `linux` und `darwin`, je `amd64` und `arm64`, netzlos über das `Dockerfile`, `CGO_ENABLED=0`, mit den Flags der Stufe `build`. Die zwei Linux-Binaries sind byte-gleich dem Binary der Plattform im Image (`sha256sum`), sonst rot. Darwin-Binaries werden nicht ausgeführt.
+   e) `SHA256SUMS` über die vier Binaries, Format von `sha256sum`. Bei stabilem Tag füllt ein Skript die Vorlage der Formel aus Tag und den vier Digests dieser Datei; fehlt ein Digest oder ist er kein Hex aus 64 Zeichen, bricht es ab, bevor es schreibt (Muster `u-boot`). Die Formel trägt vier URLs unter `/releases/download/<Tag>/`, `license "MIT"` und einen Test, der `odata-recorder version` gegen die Version liest.
+   f) *Labels* der Stufe `image`: genau `org.opencontainers.image.source` = `https://github.com/pt9912/odata-recorder`, `org.opencontainers.image.version` = `VERSION`, `org.opencontainers.image.licenses` = `MIT`; `SPEC-322` nennt sie, `SPEC-323` Nr. 3 prüft sie (rot `Label <Name>`).
+6. **Veröffentlichen**, in dieser Reihenfolge:
+   a) Index nach `ghcr.io` ohne Tag; Gegenprobe am gepushten Index: genau die zwei Plattformen, je Plattform Label `version` gleich `VERSION` und Binary byte-gleich dem des Baus dieses Laufs; erst dann `v<VERSION>`, bei stabilem Tag zusätzlich `latest`. Rot der Gegenprobe: kein Tag gesetzt.
+   b) Docker Hub: Kopie des Index (`docker buildx imagetools create`) mit denselben Tags; danach der Index-Digest aus beiden Registries gelesen und verglichen. Leer gelesen heißt *ungeprüft*, rot; verschieden: rot.
+   c) GitHub-Release am Tag: Titel `odata-recorder <Tag>`, Text die Notiz und darunter der Index-Digest als Pin für beide Registries; Vorabversion bei Tag mit Vorabteil; Assets die vier Binaries, `SHA256SUMS` und bei stabilem Tag die Formel.
+   d) Job `tap` (nur stabiler Tag, nach `release`): lädt die Formel aus dem Release, prüft vier URLs mit diesem Tag, schreibt `Formula/odata-recorder.rb` ins Tap und pusht nur bei Änderung (Muster `tap-nachzug.sh` von `u-boot`).
+   e) Job `rauchprobe` (nach `tap`): `brew tap pt9912/odata-recorder`, die Freigabe des Tap, wenn die Homebrew-Version sie verlangt, `brew install odata-recorder`, `odata-recorder version` gleich `odata-recorder <VERSION>`. Rot meldet ein fehlerhaftes Release; zurückgezogen wird nichts.
+7. **Abbruch, Unvollständigkeit, Wiederholung.**
+   a) Jedes Rot ab Nr. 6 a nennt in der Meldung und im Job-Summary, was schon veröffentlicht ist (Registry und Digest, Release ja oder nein, Tap ja oder nein), und den Satz *Release unvollständig*.
+   b) *Wiederholung* desselben Tags: steht `v<VERSION>` schon auf `ghcr.io`, wird nicht neu gepusht; der Lauf vergleicht die Binaries dieses Index mit dem neu gebauten und setzt bei Gleichheit mit Nr. 6 b fort, sonst rot ohne Änderung. Ein bestehendes Release wird weiterverwendet; ein Asset gleichen Namens mit anderem Digest ist rot. Der Tap bleibt bei gleicher Formel unverändert.
+   c) Ein Tag wird nie verschoben und kein veröffentlichter Tag einer Registry auf einen anderen Digest gesetzt; eine Korrektur ist ein neuer Tag.
+8. **Vorabversion** (`-<Vorabteil>`): kein `latest`, Release als Vorabversion, keine Formel, kein Tap, keine Rauchprobe. Erster Lauf eines neuen oder geänderten Release-Pfads.
+9. **Probelauf** (`workflow_dispatch`, ohne Tag): Nr. 4 b bis d mit allen drei Geheimnissen; kein `make gates`, kein Bau, nichts veröffentlicht. Er belegt die Einrichtung vor dem ersten Tag.
+10. **Fänger.** `make workflow-check` hält die Pins von `release.yml` (`SPEC-217` Nr. 8); `make test-image` hält Labels und den Parameter der Plattform (`SPEC-323`). Alles Übrige belegen Probelauf und Vorab-Tag; ihr Beleg (Adresse des Laufs, Ergebnis) steht im Release-Ablauf bzw. im Plan des Liefer-Vorgangs.
+11. **Ungeprüft und akzeptierte Negative.**
+    a) *Die Shell des Laufs und alles gegen die echten Dienste* (Vorprüfung, Reihenfolge, Wiederholung, Rechte, Tap, Rauchprobe): kein Test in `make gates`. *Folge:* ein Fehler zeigt sich im Probelauf oder im Vorab-Tag; die Vorprüfung steht vor jedem Push, ein Fehler dort kostet einen roten Lauf.
+    b) *Darwin-Binaries* führt vor der Veröffentlichung nichts aus; die Rauchprobe prüft danach nur `arm64`. Das Lastenheft sagt macOS nicht zu (`LH-RB-03` nennt Linux).
+    c) *`arm64` unter QEMU:* eine Abweichung allein auf echter Hardware bleibt ungeprüft.
+    d) *Text der Docker-Hub-Seite:* der Lauf setzt ihn nicht; der Maintainer überträgt ihn von Hand aus `packaging/dockerhub/`.
+    e) *Kein Prüflauf nach Schwachstellen* der veröffentlichten Images (Trigger in der Entscheidung, Nr. 1).
+12. **Benutzerhandbuch.** Ein Absatz zum Bezug des Image (`ghcr.io` und Docker Hub, Plattformen `linux/amd64` und `linux/arm64`, Pin über den Index-Digest aus dem Text des Release, `latest` nur für eine stabile Version) und einer zu Homebrew (`brew install pt9912/odata-recorder/odata-recorder`, Linux und macOS je `amd64` und `arm64`, nur stabile Versionen, macOS nicht geprüft). Host-Befehle als Inline-Code, nie als umzäunter Block (`SPEC-200`); keine Versionsnummer.
+13. **README des Tap-Repos:** Vorlage unter `packaging/homebrew-tap/README.md`; der Maintainer überträgt sie einmal von Hand. Der Job `tap` schreibt allein `Formula/odata-recorder.rb`.
+14. **Texte, die der liefernde Commit nachzieht** (`AGENTS.md` §3.9): `SPEC-322` (Labels, Plattformen), `SPEC-323` (Parameter, Prüfung der Labels), `harness/README.md` (Werkzeuge-Tabelle, *Nicht behauptet*), dieser *Stand*, der [Release-Ablauf](../../docs/maintainer/releasing.md) und das [Benutzerhandbuch](../../docs/user/benutzerhandbuch.md) nach Nr. 12. Das Lastenheft ändert dieser Vorgang nicht.
+
+**Grenze:** Der Vertrag sagt, was ein Release veröffentlicht und unter welchen Bedingungen. Er sagt nicht, dass ein Release mehr belegt als `make gates`, den Neustarttest je Plattform, den Probelauf und die Rauchprobe.

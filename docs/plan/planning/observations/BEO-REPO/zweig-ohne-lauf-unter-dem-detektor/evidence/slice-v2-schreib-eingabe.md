@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-eingabe
+**Fund:** F-1 des Reviews (MEDIUM): `TestEingabeGleichzeitig` prüfte von seinen 26 Zweigen nur die Zahl der Ursachen, nicht den Weg der vier Zweige ohne Ursache; zwei Fixture-Mutationen blieben grün. Die Fix-Runde fügte `TestEingabeGleichzeitigWege` hinzu (Weg je Zweig und Art, Zählung gegen `model.AlleEingabeUrsachen`); der Verifier führte eine Mutation an einem nicht genannten Zweig (`zu_gross`), rot in beiden Tests. Beleg: Review F-1, Verifikation M9, Plan §3 (*Mutationen der Fix-Runde*).

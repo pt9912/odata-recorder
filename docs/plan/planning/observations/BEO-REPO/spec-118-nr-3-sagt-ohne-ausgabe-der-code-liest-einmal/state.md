@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-metadata-xml-typen`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an den Architect: Wird `SPEC-118` Nr. 3 geschärft („ohne Ausgabe, höchstens ein Read“), oder bleibt der Wortlaut und die Zelle gilt als zu weit? **Empfehlung** des Planners: Nr. 3 um den Halbsatz schärfen, kein Code. Adresse: Architect; nicht blockierend.

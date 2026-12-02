@@ -1,1 +1,1 @@
-**Stand:** offen
+**Stand:** offen, Schwelle erreicht (3 Dateien unter `evidence/`; der dritte Beleg `slice-v2-schreib-eingabe` hatte keine Prozesse, nur Fix-Runden mit Schleifen über Mengen); der Ausgang fällt im Lese-Schritt der nächsten Welle-Closure.

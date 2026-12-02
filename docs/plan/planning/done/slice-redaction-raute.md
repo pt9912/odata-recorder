@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Warum ein eigener Slice** (Planner, 2026-11-30; Wunsch des Users nach mehr Parallelität): Der Teil liegt im Adapter `httpodata` und teilt mit den zwei anderen Formen keinen Mechanismus (weder die URL-Regel noch den Namensvergleich der Domain) und mit [slice-redaction-body-links](../done/slice-redaction-body-links.md) keine Quelldatei. Er läuft deshalb jetzt, neben jenem; die zwei anderen Formen warten darauf.
 
-**Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../offene-entscheidungen.md), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach `slice-redaction-body-links`. Die Reihenfolge *nach* gilt für diesen Teil nicht mehr: der Planner stellt ihn daneben, weil er von der Lieferung jenes Slice nicht abhängt (§4). Der Vertrag steht in `SPEC-136` Nr. 4 j (Architect, `6dade431`), *Stand:* nicht geliefert.
+**Entscheidung des fachlichen Owners** (User, 2026-11-30, „wie empfohlen“; [offene Entscheidungen](../README.md#frühere-liste-offener-entscheidungen), Eintrag Nr. 25, 26, 27): härten, in einem eigenen kleinen Slice nach `slice-redaction-body-links`. Die Reihenfolge *nach* gilt für diesen Teil nicht mehr: der Planner stellt ihn daneben, weil er von der Lieferung jenes Slice nicht abhängt (§4). Der Vertrag steht in `SPEC-136` Nr. 4 j (Architect, `6dade431`), *Stand:* nicht geliefert.
 
 **Liefert** (die Regel im Einzelnen steht dort): Eine Anfrage mit rohem `#` im Request-Target wird in jedem Modus mit 400 `ODR-E5006` abgewiesen, ohne Weiterleitung, Aufzeichnung, Zuordnung und Cursor-Bewegung (`SPEC-136` Nr. 4 j).
 
@@ -47,7 +47,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - aus [slice-redaction-restformen](../done/slice-redaction-restformen.md): der Teil oben samt Randformen, Zusatztabelle und Lesern;
 - aus [slice-redaction-body-links](../done/slice-redaction-body-links.md) §1, bedingte Sendung (c): `?x=1#password=WERT` in der Anfragezeile speichert den Wert nicht und endet nicht mit 500; die Bedingung „Ja des Users“ ist eingetreten;
-- aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../offene-entscheidungen.md) Nr. 27: Herkunft derselben Form.
+- aus [slice-redaction-header-query](../done/slice-redaction-header-query.md) §6 Nr. 9 und aus [offene Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) Nr. 27: Herkunft derselben Form.
 
 **Bedingung von M7** (Setzung des Planners, 2026-11-30): Der Slice liegt vor `Accepted` des Lastenhefts in `done/`, weil `LH-QA-04` für diese Form sonst nicht erfüllt ist.
 
@@ -216,7 +216,7 @@ dasteht.
 
 5. **Offene Verbindung nach der Abweisung bei ungelesenem Body** (Implementer, 2026-11-30, gemessen am Adapter, Body nicht gesendet): die 400 kommt sofort an. Ohne `Connection: close` des Clients bleibt die Verbindung bei `Content-Length: 5` und bei chunked offen, je mit und ohne `Expect: 100-continue`; sendet der Client `Connection: close`, schließt sie bei `Content-Length` und bleibt bei chunked offen. Das ist Verhalten von `net/http` wie bei der Antwort 503 und, nach dem Review, bei 404 `ODR-E5005`. — **Ausgang:** erledigt (Fix-Runde): *Ungeprüft* von `SPEC-136` nennt die 400 beim Satz zur 503; am Code ändert sich nichts.
 
-6. **`target` des Fehlerobjekts bei `ODR-E5006`** (Nebenbefund des Implementers, von der Closure eingetragen): das Fehlerobjekt nennt als `target` auch im Modus `record` den Wert `replay`, weil `SPEC-109` Nr. 2 das `target` je Code und nicht je Modus festlegt; so antwortet dort schon die ungültige Kodierung bei `MATCH_INVALID_ENCODING=reject`. Der Code folgt dem Vertrag. — **Ausgang:** offen; **Adresse:** Architect ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 38). Keine Bedingung für das Release (Empfehlung des Orchestrators; vom Planner geprüft: das Lastenheft nennt das `target` dieses Fehlerobjekts nicht, und Klasse, Status und Code nach `LH-QA-05` sind davon unberührt).
+6. **`target` des Fehlerobjekts bei `ODR-E5006`** (Nebenbefund des Implementers, von der Closure eingetragen): das Fehlerobjekt nennt als `target` auch im Modus `record` den Wert `replay`, weil `SPEC-109` Nr. 2 das `target` je Code und nicht je Modus festlegt; so antwortet dort schon die ungültige Kodierung bei `MATCH_INVALID_ENCODING=reject`. Der Code folgt dem Vertrag. — **Ausgang:** offen; **Adresse:** Architect ([offene Entscheidungen](../observations/BEO-REPO/target-des-fehlerobjekts-von-odr-e5006-nennt-den-modus-nicht/observation.md) Nr. 38). Keine Bedingung für das Release (Empfehlung des Orchestrators; vom Planner geprüft: das Lastenheft nennt das `target` dieses Fehlerobjekts nicht, und Klasse, Status und Code nach `LH-QA-05` sind davon unberührt).
 
 **Risiken** (Ausgang bei der Closure):
 
@@ -271,12 +271,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 - F-1 (MEDIUM): behoben in `fe690f64`, der Test am Prozess durchsucht Standard- und Fehlerausgabe eines eigenen Prozesses. F-2 (LOW), F-3 (INFO), F-5 (INFO): berichtigt. Die Verifikation hat die vier als geschlossen belegt. F-4 (INFO): akzeptiertes Negativ in §3.
 - V-1 (INFO): akzeptiertes Negativ in §3 (Achse Methode am Prozess), kein Code geändert.
-- Nebenbefund des Implementers (`target` `replay` im Modus `record`): §6 Nr. 6, [offene Entscheidungen](../offene-entscheidungen.md) Nr. 38. Er stand bis zur Closure nicht im Plan.
+- Nebenbefund des Implementers (`target` `replay` im Modus `record`): §6 Nr. 6, [offene Entscheidungen](../observations/BEO-REPO/target-des-fehlerobjekts-von-odr-e5006-nennt-den-modus-nicht/observation.md) Nr. 38. Er stand bis zur Closure nicht im Plan.
 - §6 Nr. 3 und 4: die Ausgänge, die im Zweig gesetzt wurden (`06b26f9c`), sind bestätigt.
 
 **Gates:** Die Verifikation fuhr `make gates` am Stand `fe690f64` mit Exit 0; die Stufen `build`, `test`, `race`, `lint`, `handbuch`, `katalog` und die Werkzeug-Stufen kamen aus dem Schicht-Cache, `test` und `race` fuhr sie am selben Stand mit `--no-cache-filter` frisch und grün. Der Stempel `.harness/state/gates-passed.head` nennt `fe690f64`. Danach ändern sich allein Berichte und Planungsdokumente; für die Closure sind `make docs-check`, `make zeichen-check` und `make groessenmarke` gefahren. Nicht gefahren: `make gates` auf den Commits der Closure, `make gegenproben`; ein CI-Lauf liegt nicht vor.
 
-**Größe** (`SPEC-128` Nr. 9): Ende `Messpunkt slice-redaction-raute.md: zeilen=5 nebenlaeufig=0 fakes=0 produktcode=40 schaetzung=440 marke=600 messung=744`; von Hand: Produktcode 22 (erwartet 40), Tests 722. Die Messung liegt über der Marke und ist durch den Eintrag `ueberschreitung` bis 800 gedeckt; den Eintrag hat der Implementer gesetzt (`f6e539eb`). Handoff 705 (Review F-5), Ende ÷ Handoff 1,06, Ende ÷ *S* = 1,69. Auslastung 744 ÷ 600 = 1,24, über 1,00: **Meldung an den Architect** ([offene Entscheidungen](../offene-entscheidungen.md) Nr. 39).
+**Größe** (`SPEC-128` Nr. 9): Ende `Messpunkt slice-redaction-raute.md: zeilen=5 nebenlaeufig=0 fakes=0 produktcode=40 schaetzung=440 marke=600 messung=744`; von Hand: Produktcode 22 (erwartet 40), Tests 722. Die Messung liegt über der Marke und ist durch den Eintrag `ueberschreitung` bis 800 gedeckt; den Eintrag hat der Implementer gesetzt (`f6e539eb`). Handoff 705 (Review F-5), Ende ÷ Handoff 1,06, Ende ÷ *S* = 1,69. Auslastung 744 ÷ 600 = 1,24, über 1,00: **Meldung an den Architect** ([offene Entscheidungen](../observations/BEO-REPO/auslastung-1-24-nach-spec-128-nr-9-faktoren-nicht-neu-gerechnet/observation.md) Nr. 39).
 
 **Abweichung zu §5:** *der Zweig ist gemergt* ist beim Wechsel nach `done/` noch nicht erfüllt; der Merge gehört dem Integrationsschritt.
 
@@ -289,7 +289,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [slice-redaction-restformen](../done/slice-redaction-restformen.md) besteht als Datei und führt die zwei offenen Formen in seiner DoD. Register: jede genannte Kennung besteht als Verzeichnis mit `evidence/`.
 
-**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. [slice-redaction-restformen](../done/slice-redaction-restformen.md) nimmt danach `main` auf (gemeinsam: Handbuch, Spezifikation, [offene Entscheidungen](../offene-entscheidungen.md); Namen im Paket `tests/integration`, dort §3). Der Architect zu Nr. 38 und 39. Der Lasttest `abnahme` folgt auf den letzten Härtungs-Slice (Roadmap, M7).
+**Offen für den Integrationsschritt:** Merge nach `main`, danach `make gates` im Hauptbaum mit frisch ausgeführten Stufen `test` und `race`, `make gegenproben` samt Stempel (`src` und `tests` sind Eingabe), CI-Lauf nach einem Push auf Anweisung des Users. [slice-redaction-restformen](../done/slice-redaction-restformen.md) nimmt danach `main` auf (gemeinsam: Handbuch, Spezifikation, [offene Entscheidungen](../README.md#frühere-liste-offener-entscheidungen); Namen im Paket `tests/integration`, dort §3). Der Architect zu Nr. 38 und 39. Der Lasttest `abnahme` folgt auf den letzten Härtungs-Slice (Roadmap, M7).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

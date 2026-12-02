@@ -552,6 +552,50 @@ func TestV2Abfragen(t *testing.T) {
 	v2Zaehle(t, "Filterformen", len(filter), 10)
 }
 
+// TestV2PlusLesart fängt Q13 (LH-FA-17, LH-FA-08): am Prozess im Modus mock liest ein V2-Service ohne Einstellung ein `+` im Wert
+// einer Option als Leerzeichen, in der Schreibweise der Beispiele des Herstellers; jede Anfrage mit `+` gleicht der mit `%20`. Mit
+// SERVICE_QUERY_PLUS=literal ist dieselbe Anfrage 400 mit ODR-E6005, die mit `%20` antwortet unverändert. Menge 4 Anfragen × 2 Lesarten.
+func TestV2PlusLesart(t *testing.T) {
+	w := v2Aufbau(t)
+	anfragen := []struct{ query, ids string }{
+		{"$filter=Name+eq+'Bolt'", "2"},
+		{"$filter=Id+gt+1+and+Id+ne+3", "2"},
+		{"$orderby=Id+desc", "3,2,1"},
+		{"$orderby=Name+desc&$top=3", ""},
+	}
+	v2Zaehle(t, "Anfragen", len(anfragen), 4)
+	for _, lesart := range []string{"", "literal"} {
+		var extra []string
+		if lesart != "" {
+			extra = []string{"SERVICE_QUERY_PLUS=" + lesart}
+		}
+		h, c := w.start("mock", extra...)
+		frage := w.anfrageAn(c)
+		for _, a := range anfragen {
+			mitPlus := frage("GET", "/odata/Products?"+a.query)
+			mitEscape := frage("GET", "/odata/Products?"+strings.ReplaceAll(a.query, "+", "%20"))
+			was := fmt.Sprintf("Lesart %q, %s", lesart, a.query)
+			if mitEscape.status != 200 {
+				t.Errorf("%s mit %%20: %d %s", was, mitEscape.status, mitEscape.body)
+				continue
+			}
+			if lesart == "literal" {
+				v2Fehlerobjekt(t, was, mitPlus, 400, "ODR-E6005")
+				continue
+			}
+			if !v2GleicheAntwort(mitPlus, mitEscape) {
+				t.Errorf("%s: %d %s, mit %%20 %d %s", was, mitPlus.status, mitPlus.body, mitEscape.status, mitEscape.body)
+			}
+			if es, _ := v2Elemente(t, mitPlus.body); a.ids != "" && v2Ids(t, es) != a.ids {
+				t.Errorf("%s: Ids %q, erwartet %q", was, v2Ids(t, es), a.ids)
+			}
+		}
+		if err := h.Herunterfahren(context.Background()); err != nil {
+			t.Fatalf("Herunterfahren: %v", err)
+		}
+	}
+}
+
 // v2Vergleichsfall ist ein Vergleich in `$filter` über `Products` mit den Ids seines Ergebnisses.
 type v2Vergleichsfall struct{ ausdruck, ids string }
 

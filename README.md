@@ -28,10 +28,10 @@ You can build the binary from source with `make build` (image
 - HTTPS for the service and for the admin interface.
 
 How to use it is described in the [user manual](docs/user/benutzerhandbuch.md)
-(in German). There is no release yet, and the first acceptance against the
-requirements is still open.
+(in German). There is no release yet; the first acceptance against the
+requirements is granted.
 
-The [Lastenheft](spec/lastenheft.md) (draft) defines the requirements with
+The [Lastenheft](spec/lastenheft.md) (accepted) defines the requirements with
 acceptance criteria, the [specification](spec/spezifikation.md) the technical
 details, and the [architecture](spec/architecture.md) the components. All three
 are written in German. `make help` lists all targets.

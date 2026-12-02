@@ -1,0 +1,71 @@
+# Release — Ablauf für Maintainer
+
+**Art dieses Dokuments:** Betriebs-Dokument für Maintainer (Rang 6 der Source Precedence, [`harness/README.md`](../../harness/README.md)). Es ist der Ablauf eines Release: was einmal eingerichtet ist, was der Release-Commit erfüllt und wie der Lauf geht. Ein Release braucht keine Welle und keinen Slice; diese Checkliste ist seine DoD. Widerspricht das Dokument einer höheren Quelle, gewinnt die Quelle. Die Kanäle hat der User am 2026-12-02 entschieden ([Offene Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen), Nr. 60 bis 63); Ausgestaltung in [ADR-0034](../plan/adr/0034-release-bei-tag-push-image-binaries-homebrew.md) und [ADR-0035](../plan/adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md), der Vertrag des Workflows in [`SPEC-218`](../../harness/vertraege/SPEC-218-release.md).
+
+**Stand:** Der Workflow `release` ist **nicht geliefert** (Liefer-Vorgang: [slice-release-workflow](../plan/planning/in-progress/slice-release-workflow.md)). Ein Tag-Push löst heute nichts aus (der Workflow `gates` läuft nicht bei Tags); kein Release ist erschienen. Bis zur Lieferung keinen Tag `v*` pushen.
+
+## Kanäle
+
+| Kanal | Adresse | Wann |
+|---|---|---|
+| Image (Index `linux/amd64`, `linux/arm64`) | `ghcr.io/pt9912/odata-recorder:vX.Y.Z` | jeder Tag; `latest` nur bei stabilem Tag |
+| Image, Kopie desselben Index | `docker.io/pt9912/odata-recorder:vX.Y.Z` | wie oben; gleicher Index-Digest |
+| GitHub-Release mit Notiz, Binaries (`linux`, `darwin`, je `amd64`, `arm64`) und `SHA256SUMS` | Release am Tag `vX.Y.Z` | jeder Tag; mit Vorabteil als Vorabversion |
+| Homebrew | Tap `pt9912/homebrew-odata-recorder`, `brew install pt9912/odata-recorder/odata-recorder` | nur stabiler Tag |
+
+Wer das Image in einer Pipeline nutzt, pinnt den Index-Digest aus dem Text des Release, nicht `latest`.
+
+## Einmalige Einrichtung
+
+Eingerichtet, vom User am 2026-12-02 gemeldet, nicht geprüft:
+
+- [x] **Tap-Repo** [`pt9912/homebrew-odata-recorder`](https://github.com/pt9912/homebrew-odata-recorder); Tap `pt9912/odata-recorder`. Die Formel schreibt der Job `tap`; die README überträgt der Maintainer einmal von Hand aus der Vorlage, die mit dem Workflow kommt (`SPEC-218` Nr. 13).
+- [x] **Docker-Hub-Repository** [`pt9912/odata-recorder`](https://hub.docker.com/r/pt9912/odata-recorder).
+- [x] **Geheimnisse** im Repo `pt9912/odata-recorder`: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (Access-Token, nicht das Passwort), `HOMEBREW_TAP_GITHUB_TOKEN` (Schreibrecht auf das Tap-Repo). Kein Lauf liest oder nennt ihre Werte.
+
+Ob die Rechte der Tokens genügen und ob sie noch gelten, zeigt erst der Probelauf. Läuft ein Token ab, wird die Vorprüfung rot, bevor etwas veröffentlicht ist; dann das Token erneuern und das Geheimnis ersetzen.
+
+Nach der Lieferung des Workflows, einmal:
+
+- [ ] **Probelauf:** `gh workflow run release` (ohne Tag). Er prüft die drei Geheimnisse, beide Anmeldungen und das Schreibrecht auf den Tap und veröffentlicht nichts (`SPEC-218` Nr. 9). Grün vor dem ersten Tag; die Adresse des Laufs gehört in die erste Release-Notiz.
+- [ ] **`ghcr.io`, Sichtbarkeit:** nach dem ersten Push (Vorab-Tag, unten) das Paket von Hand auf *public* setzen (Package settings, *Change visibility*, *Public*; einmal je Paket). Einen Endpunkt der REST-API, der die Sichtbarkeit ändert, kennt dieser Stand nicht (nicht belegt). Danach per anonymem `docker pull ghcr.io/pt9912/odata-recorder:<Tag>` prüfen, ohne Anmeldung; sonst gelingt der Pull nur mit Anmeldung. Voraussetzung der Verbindung mit dem Repo ist das Image-Label `org.opencontainers.image.source` (`SPEC-218` Nr. 5 f; die Stufe `image` trägt es erst nach der Lieferung von `slice-release-workflow`, `SPEC-322` nennt es dann).
+- [ ] **Optional:** eine Regel des Repos, die Tags `v*` nur dem Admin erlaubt.
+
+Die Kurzbeschreibung für Docker Hub in [`packaging/dockerhub/`](../../packaging/dockerhub/README.md) ist vom User bestätigt (2026-12-02); der Maintainer setzt Kurzbeschreibung und Übersicht von Hand, ohne Versionsnummer, ohne Wirkung auf den Lauf (ob die Seite schon gesetzt ist, ist nicht geprüft).
+
+## Checkliste für den Release-Commit
+
+Alle Punkte gelten für **einen** Commit, den Release-Commit. Ein offener Punkt verhindert das Release.
+
+- [ ] **Lastenheft `Accepted`:** Statuszeile von [`spec/lastenheft.md`](../../spec/lastenheft.md); ein Change Request seither steht dort in §7. Heute: `Accepted`, Version 1.0.0.
+- [ ] **Beleg je abnahmebindender Anforderung:** [Beleg-Stand zur Erstabnahme](../plan/planning/beleg-erstabnahme.md); seine Grenzen und Vorbehalte stehen in der Notiz. Heute: Auslesestand zu `951b1798`, spätere Merges dort genannt, nicht neu ausgelesen.
+- [ ] **Lasttest `abnahme`** (`LH-QA-01`): `make lasttest` (Profil `abnahme`, rund 50 Minuten), neu, sobald ein Merge seit dem letzten Lauf den Weg einer gemessenen Antwort (`GET` in `replay` oder `mock`) ändert. Heute: letzter Lauf auf `951b1798`, spätere Merges nicht darauf geprüft; vor dem ersten Release neu fahren.
+- [ ] **`make gates` grün** lokal auf dem Release-Commit (der Lauf `release` fährt es mit der Version des Tags noch einmal).
+- [ ] **Gegenproben aktuell:** `make gegenproben` meldet „Eingaben unverändert“ oder läuft grün; der Stempel `harness/gegenproben.stempel` gehört zum Release-Commit.
+- [ ] **CI grün** auf genau diesem Commit (Workflow `gates`, Push auf `main`, Lauf gelesen).
+- [ ] **Carveouts:** kein Eintrag unter [`docs/plan/carveouts/`](../plan/carveouts/README.md) außerhalb von `done/`, oder jeder aktive steht in der Notiz mit Trigger und Folge-Slice.
+- [ ] **Release-Notiz** als Datei `docs/maintainer/release-notizen/vX.Y.Z.md`, erste Zeile genau `# odata-recorder vX.Y.Z`. Inhalt: Meilensteine und abgeschlossene Wellen aus der [Roadmap](../plan/planning/in-progress/roadmap.md), die Ergebnis-Notizen der seit dem letzten Release geschlossenen Wellen, Grenzen des Beleg-Stands, aktive Carveouts, und dass macOS über Homebrew geliefert, aber nicht zugesagt und nicht geprüft ist (`LH-RB-03` nennt Linux). <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz) -->
+
+## Version
+
+Semantic Versioning `X.Y.Z`, optional mit Vorabteil (`X.Y.Z-rc.1`). Der Tag heißt `vX.Y.Z`, ist annotiert und zeigt auf einen Commit in `main`; `VERSION` ist die Version ohne `v`.
+
+Die Version kommt allein über die Make-Variable `VERSION` ins Binary: `make build`, `make image` und `make test-image` reichen sie als `--build-arg VERSION` an das `Dockerfile` (Fragmente [`harness/mk/go-gates.mk`](../../harness/mk/go-gates.mk) und [`harness/mk/image.mk`](../../harness/mk/image.mk)); die Stufe `build` setzt sie per `-ldflags -X main.version` und prüft sie mit `pruefung build`. Ohne Angabe ist sie `dev`. Eine Datei `VERSION` gibt es nicht. Das Binary nennt sie beim Kommando `version`. Im Lauf `release` kommt sie aus dem Tag.
+
+## Ablauf
+
+1. Checkliste für den Release-Commit abarbeiten; Notiz und Commit auf `main`.
+2. Tag setzen: `git tag -a vX.Y.Z -m "odata-recorder vX.Y.Z" <Commit>`.
+3. Push von `main` und Tag, nur auf Anweisung des Users. Der Push des Tags startet den Workflow `release`.
+4. Lauf lesen: Vorprüfung, `make gates`, Bau und Neustarttest je Plattform, Veröffentlichung in der Reihenfolge `ghcr.io` → Docker Hub → GitHub-Release → Tap → Rauchprobe auf macOS (`SPEC-218` Nr. 4 bis 6). Das Job-Summary nennt den Index-Digest. Ein roter oder ausbleibender Lauf meldet sich nicht selbst; gelesen wird er hier.
+5. Ist der Lauf rot vor dem ersten Push, ist nichts veröffentlicht: Ursache beheben, Lauf neu starten. Ist er danach rot, nennt die Meldung, was schon veröffentlicht ist (*Release unvollständig*); der neu gestartete Lauf setzt fort, ohne Veröffentlichtes zu überschreiben (`SPEC-218` Nr. 7). Ein Tag wird nie verschoben; eine Korrektur ist eine neue Version.
+
+**Erster Lauf als Vorabversion:** `v1.0.0-rc.1` zuerst. Sie veröffentlicht Image und Release ohne `latest` und ohne Tap und belegt den Weg gegen die echten Dienste; danach die Sichtbarkeit von `ghcr.io` setzen und `v1.0.0` taggen, das zusätzlich Tap und Rauchprobe fährt.
+
+## Was ein Release nicht tut
+
+- Kein Push von Commit oder Tag ohne Anweisung des Users.
+- Keine Lockerung eines Gates und kein Übergehen einer roten Prüfung ([`AGENTS.md`](../../AGENTS.md) §3.6); ein rotes Gate verhindert das Release.
+- Keine Änderung am Lastenheft außer über einen Change Request (dort §7).
+- Kein Bau mit Netz außer der Stufe `deps`; Image und Binaries entstehen über `make`, Netz brauchen allein der Bezug der Images und die Veröffentlichung.
+- Kein Geheimnis im Repo; die drei Geheimnisse liegen allein in den Einstellungen des Repos auf GitHub.

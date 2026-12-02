@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-schreib-eingabe
+**Fund:** Das Negativ N2 (Zuteilung zwischen 1 MiB und der Standardgrenze) stand „außerhalb der Tabelle, damit die Formel der Marke unverändert bleibt“ (Review F-4, Verifikation V-2, beide INFO). Mit der Auflage V-1 entfiel N2 zugunsten eines Fängers; die Frage der Form für eine Zeile nach dem Code blieb. Beleg: Reports `2026-12-02-slice-v2-schreib-eingabe-review` und `-verifikation`, Plan §6.

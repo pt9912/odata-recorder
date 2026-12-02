@@ -1,9 +1,9 @@
 # Lastenheft — OData Recorder
 
-**Version:** 0.18.0  
-**Status:** Draft  
+**Version:** 1.0.0  
+**Status:** Accepted  
 **Autor:** Projektentwurf  
-**Datum:** 2026-12-01
+**Datum:** 2026-12-02
 
 ---
 
@@ -487,3 +487,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.16.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich den Rest eines Werts hinter unkodierten Leerzeichen und Sonderzeichen in `Link`, `Refresh` und Adressen in Body-Inhalten, Benutzerangaben hinter `\\` oder nur einem `/`, Namen hinter `??` in der Abfrage, unkodierte Adressen in nicht genannten Abfrageparametern einschließlich der vom Client selbst zurückgesendeten, Leerraum im Namen eines Parameters in Kopfzeilen und Kopfzeilen ohne Doppelpunkt; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
 | 0.17.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidungen des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich Leerraum, auch kodiert, im Namen eines Abfrageparameters einer Adresse in Body-Inhalten und im reinen Wert, `%20` oder `+` in einem Namen in der Abfrage einer Anfrage und weitere Formen des Fragments mit zusätzlichem `/`, `!` oder Pfad vor dem Namen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert. `LH-FA-18` (Import-Autorisierung) sagt, dass „nicht autorisiert“ „ohne gültiges Token“ heißt und Rollen nicht verlangt werden. Status bleibt `Draft` | — |
 | 0.18.0 | 2026-12-01 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `%20` oder `+` im Namen eines Abfrageparameters in einer Adresse in Kopfzeilen, gepackte Inhalte und Chunk-Rahmen ohne passende Kopfzeile und Adressen im reinen Wert (`$value`) in UTF-16, UTF-32 oder UTF-7 ohne zutreffende Angabe; die Formen des Fragments sind statt einzeln als Klasse genannt (genannter Name nicht unmittelbar hinter den aufgezählten Zeichen). Die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
+| 1.0.0 | 2026-12-02 | Status `Accepted`, Entscheidung des fachlichen Owners am Beleg-Stand zur Erstabnahme (je abnahmebindender Anforderung Beleg und Grenze; Lasttest `abnahme` nach `LH-QA-01.a` auf `951b1798` bestanden; `make gates` in der CI grün). Anforderungen unverändert gegenüber 0.18.0; ab hier gilt die Change-Request-Regel dieses Abschnitts | Entscheidung des fachlichen Owners, 2026-12-02 |

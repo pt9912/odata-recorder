@@ -1,0 +1,2 @@
+**Vorgang:** slice-gegenproben-ohne-export
+**Fund:** Der Architect (2026-12-01) fand aus der Messreihe, dass beide Läufe ohne Export mit einer Lesung am Ende über der Kernzahl ungültig wurden (5,8 vor und 39,1 nach, 4,8 vor und 34,6 nach dem Lauf), während die sieben gültigen Läufe das Image exportierten; kein Lauf ohne Export zählt damit für die Trigger von [ADR-0033](../../../../../adr/0033-gegenproben-ohne-image-export-soll-bleibt.md) ([slice-gegenproben-ohne-export](../../../../done/slice-gegenproben-ohne-export.md) §7).

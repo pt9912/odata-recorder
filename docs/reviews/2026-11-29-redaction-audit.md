@@ -197,4 +197,4 @@ Der heutige Test (`SPEC-041`, `tests/e2e/sicherheit_canary_test.go`) prüft Name
 
 ## 8. Übergabe
 
-Die Punkte aus Abschnitt 4.1, Stufe 1 bis 3, und die Frage aus Abschnitt 4.3 sind offen und brauchen nach `AGENTS.md` §3.13 eine Adresse in §6 eines Slice-Plans oder in den [offenen Entscheidungen](../plan/planning/offene-entscheidungen.md). Dieses Audit trägt dort nichts ein; Adresse ist der Planner.
+Die Punkte aus Abschnitt 4.1, Stufe 1 bis 3, und die Frage aus Abschnitt 4.3 sind offen und brauchen nach `AGENTS.md` §3.13 eine Adresse in §6 eines Slice-Plans oder in den [offenen Entscheidungen](../plan/planning/README.md#frühere-liste-offener-entscheidungen). Dieses Audit trägt dort nichts ein; Adresse ist der Planner.

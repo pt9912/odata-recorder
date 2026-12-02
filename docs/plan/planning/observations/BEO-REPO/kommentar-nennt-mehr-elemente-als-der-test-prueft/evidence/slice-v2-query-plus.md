@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-query-plus
+**Fund:** Die Zeile Q13 der Tabelle *Zusage · Fänger* nannte „Am Binary im Modus `mock`“; ihr Fänger fährt den Composition Root im Testprozess (`LadeKonfiguration`, `Build`, HTTP), nicht das gebaute Binary (Verifikation V-1, INFO; Review F-3). Der Implementer hatte die Lücke in §6 genannt; der Wortlaut der Zeile ist berichtigt, die Probe am Binary trägt den Liefer-Punkt. Beleg: Reports `2026-12-02-slice-v2-query-plus-review` (F-3), `2026-12-02-slice-v2-query-plus-verifikation` (V-1).
