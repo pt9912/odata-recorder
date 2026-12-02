@@ -202,7 +202,7 @@ dasteht.
 - **Punkte aus dem Schnitt vor dem Code** (§4): Programm und Gate, Parameter der Plattform und Labels. **Ausgang:** eingetreten: [slice-release-pruefprogramm](slice-release-pruefprogramm.md) und [slice-release-image-plattform](slice-release-image-plattform.md) (führen ihre Punkte in §1 mit der Kennung dieses Slice als Geber, angelegt im selben Commit).
 - **Die Texte, die die Lieferung nachzieht** (`SPEC-218` Nr. 12) betreffen mehrere Dateien (§3, letzte Zeile der Tabelle und die Verträge); ein Nachzug kann eine Stelle verfehlen (`AGENTS.md` §3.9, `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`). **Ausgang:** weiter offen: der Reviewer sucht jede Stelle, die *Stand* oder die Plattform nennt (`grep` nach `nicht geliefert`, `SPEC-218`, `odata-recorder:image`).
 
-**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — der Gegenstand geht ohne Lieferung an [slice-release-workflow](../in-progress/slice-release-workflow.md) (§7); was dort weiter gilt (Fehler der Shell, Laufzeit, Emulation, Nr. 7 der Übergangsregeln, Lesen des Laufs), führt dessen §6 neu. Jede offene Frage an den Architect hier ist beantwortet oder mit dem Programm entfallen ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)).
+**Ausgang jedes Risikos dieses Abschnitts** (Architect, 2026-12-02): entfallen — der Gegenstand geht ohne Lieferung an [slice-release-workflow](../done/slice-release-workflow.md) (§7); was dort weiter gilt (Fehler der Shell, Laufzeit, Emulation, Nr. 7 der Übergangsregeln, Lesen des Laufs), führt dessen §6 neu. Jede offene Frage an den Architect hier ist beantwortet oder mit dem Programm entfallen ([ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)).
 
 ## 7. Closure-Notiz
 
@@ -211,7 +211,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 Beim Anlegen entstanden aus dem Schnitt der Release-Slices nach [ADR-0034](../../adr/0034-release-bei-tag-push-image-binaries-homebrew.md) (Planner, 2026-12-02); nie gestartet.
 
-**Gegenstand:** übernommen von [slice-release-workflow](../in-progress/slice-release-workflow.md) (Architect, 2026-12-02, Auftrag des Users: ein Slice, keine Welle, kein Programm; [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
+**Gegenstand:** übernommen von [slice-release-workflow](../done/slice-release-workflow.md) (Architect, 2026-12-02, Auftrag des Users: ein Slice, keine Welle, kein Programm; [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md)). Geliefert ist nichts; die Liefer-Punkte der DoD bleiben leer.
 
 **Lerneintrag:** Für einen seltenen Vorgang, den ein Mensch anstößt und liest, kam die Schätzung nach `SPEC-128` vor der Frage, ob er ein Programm mit Gate braucht; der Schnitt in vier Pläne folgte aus dem Programm, nicht aus dem Bedarf. Benannte Spec-Lücke: keine; die Antwort steht in [ADR-0035](../../adr/0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md).
 
