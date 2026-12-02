@@ -1,0 +1,2 @@
+**Vorgang:** slice-csdlv2-speicher-a4
+**Fund:** Review F-1 (MEDIUM): der Fänger von A1 und A2 zählte große Dokumente, band die Klasse „großes Dokument" aber nicht an `a4Probe`; die Mutation der Schwelle in `a4TeilungV2` auf `> 3000000` (2 statt 19 große, 17 große liefen zugleich über den Kanal) blieb grün, die Mutationen des Implementer trafen nur die Verteilung. Behoben in `e8fbdfaa` (`a4PruefeTeilungV2` prüft die Klasse gegen die Schwelle); die Gegenseite (Schwelle auf `> 50000`) ist gleichwertig, kein Fall der Suite liegt zwischen 50000 und 100000 Bytes.

@@ -1,0 +1,2 @@
+**Vorgang:** slice-csdlv2-speicher-a4
+**Fund:** Höchstens ein großes Dokument zugleich in A4 macht `csdlv2` unter 5c länger: Mittel 166,1 auf 180,5 s (je 3 Läufe, Last 6,6 bis 12,5), A4 selbst 85 bis 91 auf 110 bis 114 s. Die Projektion auf den Runner mit *k* = 2,73 liegt bei 453 s vorher und 493 s nachher, beide über der Marke von 450 s; die Annahme vor dem Code (zwei große Dokumente) war falsch, es sind 19. Das Review (F-3, INFO) hat die Zeit nicht neu gemessen. Hingenommen im Slice; jede CI-Zeile zu `csdlv2` wird weiter gelesen.
