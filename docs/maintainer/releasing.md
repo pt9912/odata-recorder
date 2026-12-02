@@ -65,6 +65,8 @@ Die Version kommt allein über die Make-Variable `VERSION` ins Binary: `make bui
 5. Lauf lesen: Vorprüfung, `make gates`, Bau und Neustarttest je Plattform, Veröffentlichung in der Reihenfolge `ghcr.io` → Docker Hub → GitHub-Release → Tap → Rauchprobe auf macOS (`SPEC-218` Nr. 4 bis 6). Das Job-Summary nennt den Index-Digest.
 6. Ist der Lauf rot, nennt die Meldung, was schon veröffentlicht ist (*Release unvollständig*). Nach Behebung der Ursache den Lauf neu starten; er setzt fort, ohne Veröffentlichtes zu überschreiben (`SPEC-218` Nr. 7). Ein Tag wird nie verschoben; eine Korrektur ist eine neue Version.
 
+**Kein stabiler Tag vor Homebrew:** Solange der Workflow den Job `tap` nicht trägt, nur Vorab-Tags setzen; ein stabiler Tag veröffentlichte Image und Release ohne Formel (`SPEC-218` Nr. 4 c, 11 g).
+
 **Erster Lauf als Vorabversion:** `v1.0.0-rc.1` zuerst. Sie veröffentlicht Image und Release ohne `latest` und ohne Tap und belegt den Weg gegen die echten Dienste; danach die Sichtbarkeit von `ghcr.io` setzen (Checkliste) und `v1.0.0` taggen, das zusätzlich Tap und Rauchprobe fährt.
 
 ## Was ein Release nicht tut
