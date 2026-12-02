@@ -268,11 +268,12 @@ func TestVersionDateiFremd(t *testing.T) {
 	zaehle(t, "Zellen", positionen*len(faelle), 186)
 }
 
-// TestDoppelkonfiguration fängt A06: jeder der vier Einzelschlüssel zugleich mit SERVICES_FILE ist allein die Zeile der
-// Doppelkonfiguration, auch SERVICE_ODATA_VERSION mit fremdem Wert (SPEC-110 Nr. 9, 17 a). 4 Schlüssel × {gültig, fremd}.
+// TestDoppelkonfiguration fängt A06 und Q3: jeder der fünf Einzelschlüssel zugleich mit SERVICES_FILE ist allein die Zeile der
+// Doppelkonfiguration, auch SERVICE_ODATA_VERSION und SERVICE_QUERY_PLUS mit fremdem Wert, neben einem Service der Version 4.0
+// (SPEC-110 Nr. 9, 17 a, 18 a). 5 Schlüssel × {gültig, fremd}.
 func TestDoppelkonfiguration(t *testing.T) {
 	schluessel, werte := doppelSchluessel(), doppelWerte()
-	zaehle(t, "Einzelschlüssel", len(schluessel), 4)
+	zaehle(t, "Einzelschlüssel", len(schluessel), 5)
 	zellen := 0
 	for _, key := range schluessel {
 		zaehle(t, "Werte von "+key, len(werte[key]), 2)
@@ -285,12 +286,12 @@ func TestDoppelkonfiguration(t *testing.T) {
 			}
 		}
 	}
-	zaehle(t, "Zellen", zellen, 8)
+	zaehle(t, "Zellen", zellen, 10)
 }
 
-// doppelSchluessel sind die vier Einzelschlüssel des einen Services (SPEC-110 Nr. 9, 17 a).
+// doppelSchluessel sind die fünf Einzelschlüssel des einen Services (SPEC-110 Nr. 9, 17 a, 18 a).
 func doppelSchluessel() []string {
-	return []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", "SERVICE_ODATA_VERSION"}
+	return []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", "SERVICE_ODATA_VERSION", "SERVICE_QUERY_PLUS"}
 }
 
 // doppelWerte sind je Einzelschlüssel ein gültiger und ein fremder Wert.
@@ -300,6 +301,7 @@ func doppelWerte() map[string][2]string {
 		"SERVICE_ROOT_PATH":     {"/x", "x"},
 		"UPSTREAM_URL":          {"https://h.test/odata", "ftp://h"},
 		"SERVICE_ODATA_VERSION": {"2.0", "v2.0"},
+		"SERVICE_QUERY_PLUS":    {"space", "plus"},
 	}
 }
 
@@ -395,9 +397,9 @@ func TestVersionWertformen(t *testing.T) {
 
 // TestDoppelkonfigurationWertformen fängt A06 für jede Form eines Werts: ein Einzelschlüssel zugleich mit SERVICES_FILE ist allein die
 // Zeile der Doppelkonfiguration, sobald sein Wert nach dem Entfernen des Rands nicht leer ist; ein leerer Wert und ein Wert aus Leerraum
-// gelten als ungesetzt und nehmen die Datei an (SPEC-110 Nr. 1, 9, 17 a). Menge: 4 Schlüssel × 20 Formen (leer, nur Leerraum je Zeichen,
+// gelten als ungesetzt und nehmen die Datei an (SPEC-110 Nr. 1, 9, 17 a, 18 a). Menge: 5 Schlüssel × 20 Formen (leer, nur Leerraum je Zeichen,
 // ein Zeichen, das kein Leerraum ist, ein solches zwischen Leerraum, der Text null, ein gültiger Wert, der gültige Wert mit Rand aus je
-// einem Leerraumzeichen, ein fremder Wert) = 80.
+// einem Leerraumzeichen, ein fremder Wert) = 100.
 func TestDoppelkonfigurationWertformen(t *testing.T) {
 	werte := doppelWerte()
 	zellen := 0
@@ -428,7 +430,7 @@ func TestDoppelkonfigurationWertformen(t *testing.T) {
 			}
 		}
 	}
-	zaehle(t, "Zellen", zellen, 80)
+	zaehle(t, "Zellen", zellen, 100)
 }
 
 // TestHybridMitV2 fängt A07: hybrid mit mindestens einem Service 2.0 ist genau eine Zeile am Schlüssel MODE, gleich wie viele und an
@@ -549,5 +551,216 @@ func TestVersionMeldung(t *testing.T) {
 			t.Errorf("%s: Zeilen %q, erwartet %q", f.name, zeilen, f.want)
 		}
 		keinDatenverzeichnis(t, f.env)
+	}
+}
+
+// Die Gründe von SPEC-110 Nr. 18 a und b, unabhängig vom Code abgeschrieben.
+const (
+	grundPlusAufzaehlung = "Wert nicht in der Aufzählung: space, literal"
+	grundPlusNurV2       = "nur für Version 2.0"
+)
+
+// plusKlasse ist die Klasse einer Form des Werts der Lesart von `+` nach SPEC-110 Nr. 1 und 18 a.
+type plusKlasse int
+
+const (
+	plusUngesetzt plusKlasse = iota
+	plusGueltig
+	plusFremd
+)
+
+// plusForm ist eine Form des Werts: fehlt sagt, ob Schlüssel bzw. Feld fehlen; soll ist bei einer gültigen Form der Wert ohne Rand.
+type plusForm struct {
+	name, roh string
+	fehlt     bool
+	klasse    plusKlasse
+	soll      string
+}
+
+// plusFormen ist die Menge der Formen (SPEC-110 Nr. 1, 18 a): fehlend, leer, nur Leerraum, space, literal, mit Leerraum am Rand,
+// Space, LITERAL, plus und NBSP am Rand = 10.
+func plusFormen() []plusForm {
+	return []plusForm{
+		{"fehlend", "", true, plusUngesetzt, ""},
+		{"leer", "", false, plusUngesetzt, ""},
+		{"nur Leerraum", " \t\r\n", false, plusUngesetzt, ""},
+		{"space", "space", false, plusGueltig, "space"},
+		{"literal", "literal", false, plusGueltig, "literal"},
+		{"mit Leerraum am Rand", "\t literal \r\n", false, plusGueltig, "literal"},
+		{"Space", "Space", false, plusFremd, ""},
+		{"LITERAL", "LITERAL", false, plusFremd, ""},
+		{"plus", "plus", false, plusFremd, ""},
+		{"NBSP am Rand", nbsp() + "space", false, plusFremd, ""},
+	}
+}
+
+// plusVersion ist die Angabe der Version neben der Lesart und ihre wirksame Version: ungesetzt gilt 4.0 (SPEC-110 Nr. 17 a).
+type plusVersion struct {
+	name, roh, wirksam string
+	fehlt              bool
+}
+
+// versionUngueltig ist die wirksame Version eines fremden Werts: weder 2.0 noch 4.0 (SPEC-110 Nr. 17 b).
+const versionUngueltig = "ungültig"
+
+// plusVersionen ist die Menge der Versionen: ungesetzt, 4.0, 2.0 und ein ungültiger Wert = 4.
+func plusVersionen() []plusVersion {
+	return []plusVersion{
+		{"ungesetzt", "", "4.0", true}, {"4.0", "4.0", "4.0", false}, {"2.0", "2.0", "2.0", false},
+		{versionUngueltig, "v2.0", versionUngueltig, false},
+	}
+}
+
+// plusSoll ist der Grund am Schlüssel der Lesart (leer: keiner) und der wirksame Wert ohne Verstoß; `=` steht für den Wert der Form.
+type plusSoll struct{ grund, plus string }
+
+// plusTabelle ist die Erwartung je Klasse und wirksamer Version aus SPEC-110 Nr. 18 a bis c; eine ungültige Version meldet daneben
+// allein ihre Form (Nr. 17 a), nie einen Grund am Wert der Lesart, wenn dieser gültig ist (Nr. 18 b).
+func plusTabelle() map[plusKlasse]map[string]plusSoll {
+	return map[plusKlasse]map[string]plusSoll{
+		plusUngesetzt: {"4.0": {"", ""}, "2.0": {"", "space"}, versionUngueltig: {"", ""}},
+		plusGueltig:   {"4.0": {grundPlusNurV2, ""}, "2.0": {"", "="}, versionUngueltig: {"", ""}},
+		plusFremd:     {"4.0": {grundPlusAufzaehlung, ""}, "2.0": {grundPlusAufzaehlung, ""}, versionUngueltig: {grundPlusAufzaehlung, ""}},
+	}
+}
+
+// plusUmgebung bildet die Umgebung am Ort (Einzelschlüssel oder Feld der Datei) mit Form und Version und liefert die Schlüssel, an
+// denen Lesart und Version melden.
+func plusUmgebung(t *testing.T, ort string, f plusForm, v plusVersion) (env []string, schlPlus, schlVersion string) {
+	t.Helper()
+	if ort == "Einzelschlüssel" {
+		env = versionEinzel(t)
+		if !v.fehlt {
+			env = append(env, "SERVICE_ODATA_VERSION="+v.roh)
+		}
+		if !f.fehlt {
+			env = append(env, "SERVICE_QUERY_PLUS="+f.roh)
+		}
+		return env, "SERVICE_QUERY_PLUS", "SERVICE_ODATA_VERSION"
+	}
+	e := `,"odata_version":` + versionJSON(t, v.roh)
+	if v.fehlt {
+		e = ""
+	}
+	if !f.fehlt {
+		e += `,"query_plus":` + versionJSON(t, f.roh)
+	}
+	return plusDateiUmgebung(t, e), "SERVICES_FILE[0].query_plus", "SERVICES_FILE[0].odata_version"
+}
+
+// plusDateiUmgebung ist eine Umgebung im Modus replay mit einer SERVICES_FILE, die je Element von felder einen Eintrag mit id,
+// service_root und den Feldern des Elements (ein Text, der mit `,` beginnt, oder leer) führt.
+func plusDateiUmgebung(t *testing.T, felder ...string) []string {
+	t.Helper()
+	var eintraege []string
+	for i, f := range felder {
+		eintraege = append(eintraege, fmt.Sprintf(`{"id":"s%d","service_root":"/s%d"%s}`, i, i, f))
+	}
+	return []string{"MODE=replay", "DATA_DIR=" + filepath.Join(t.TempDir(), "d"), "SERVICES_FILE=" + schreibe(t, "["+strings.Join(eintraege, ",")+"]")}
+}
+
+// TestQueryPlusLesen fängt Q1 (SPEC-110 Nr. 18 a bis d): je Form, Ort und Version genau die Zeilen der Tabelle, byte-gleich und ohne
+// den Wert, DATA_DIR bei einem Verstoß nicht angelegt; ohne Verstoß trägt der Dienst die wirksame Version und den wirksamen Wert.
+// Generator: Form (10) × Ort (2) × Version (4) = 80 Zellen; Orakel: plusTabelle.
+func TestQueryPlusLesen(t *testing.T) {
+	formen, versionen, tabelle := plusFormen(), plusVersionen(), plusTabelle()
+	zaehle(t, "Formen", len(formen), 10)
+	zaehle(t, "Versionen", len(versionen), 4)
+	zaehle(t, "Klassen der Tabelle", len(tabelle), 3)
+	zellen := 0
+	for _, f := range formen {
+		for _, v := range versionen {
+			soll := tabelle[f.klasse][v.wirksam]
+			if soll.plus == "=" {
+				soll.plus = f.soll
+			}
+			for _, ort := range []string{"Einzelschlüssel", "Feld"} {
+				zellen++
+				env, schlPlus, schlVersion := plusUmgebung(t, ort, f, v)
+				var want []string
+				if v.wirksam == versionUngueltig {
+					want = append(want, zeile(schlVersion, grundVersionAufzaehlung))
+				}
+				if soll.grund != "" {
+					want = append(want, zeile(schlPlus, soll.grund))
+				}
+				k, zeilen := lade(t, env...)
+				if !slices.Equal(zeilen, want) {
+					t.Errorf("%s, Form %s (%q), Version %s: Zeilen %q, erwartet %q", ort, f.name, f.roh, v.name, zeilen, want)
+				}
+				if len(want) > 0 {
+					keinDatenverzeichnis(t, env)
+					continue
+				}
+				if len(k.Dienste) != 1 || k.Dienste[0].Version != v.wirksam || k.Dienste[0].QueryPlus != soll.plus {
+					t.Errorf("%s, Form %s (%q), Version %s: Dienste %+v, erwartet Version %s und QueryPlus %q", ort, f.name, f.roh, v.name, k.Dienste, v.wirksam, soll.plus)
+				}
+			}
+		}
+	}
+	zaehle(t, "Zellen", zellen, 80)
+}
+
+// TestQueryPlusFeld fängt Q2 (SPEC-110 Nr. 9, 18 a, b): ein Feld query_plus falschen Typs meldet allein „muss eine Zeichenkette
+// sein“ an seinem Eintrag, auch an 4.0, ohne Grund zur Version; null gilt als ungesetzt; steht das Feld doppelt im Objekt, gilt der
+// letzte Wert. Menge: Typ (4) × Version (ungesetzt, 4.0, 2.0) × Stelle des Eintrags in Dateien mit 1 bis 3 Einträgen (6) = 72, null ×
+// Version (3), doppelt (3), eine Version falschen Typs neben einem gültigen Wert (1).
+func TestQueryPlusFeld(t *testing.T) {
+	versionen := plusVersionen()[:3]
+	zaehle(t, "Versionen", len(versionen), 3)
+	zaehle(t, "Typen", len(versionT()), 4)
+	versionsFeld := func(v plusVersion) string {
+		if v.fehlt {
+			return ""
+		}
+		return `,"odata_version":` + versionJSON(t, v.roh)
+	}
+	zellen := 0
+	for _, roh := range versionT() {
+		for _, v := range versionen {
+			for n := 1; n <= 3; n++ {
+				for pos := 0; pos < n; pos++ {
+					zellen++
+					felder := make([]string, n)
+					for i := range felder {
+						felder[i] = `,"odata_version":"2.0"`
+					}
+					felder[pos] = versionsFeld(v) + `,"query_plus":` + roh
+					_, zeilen := lade(t, plusDateiUmgebung(t, felder...)...)
+					if want := []string{zeile(fmt.Sprintf("SERVICES_FILE[%d].query_plus", pos), grundNurZeichenkette)}; !slices.Equal(zeilen, want) {
+						t.Errorf("query_plus %s an Eintrag %d von %d, Version %s: Zeilen %q, erwartet %q", roh, pos, n, v.name, zeilen, want)
+					}
+				}
+			}
+		}
+	}
+	zaehle(t, "Zellen mit falschem Typ", zellen, 72)
+	faelle := []struct {
+		name, felder string
+		zeilen       []string
+		plus         string
+	}{
+		{"null ohne Version", `,"query_plus":null`, nil, ""},
+		{"null an 4.0", `,"odata_version":"4.0","query_plus":null`, nil, ""},
+		{"null an 2.0", `,"odata_version":"2.0","query_plus":null`, nil, "space"},
+		{"doppelt, zuletzt gültig", `,"odata_version":"2.0","query_plus":"plus","query_plus":"literal"`, nil, "literal"},
+		{"doppelt, zuletzt fremd", `,"odata_version":"2.0","query_plus":"literal","query_plus":"plus"`,
+			[]string{zeile("SERVICES_FILE[0].query_plus", grundPlusAufzaehlung)}, ""},
+		{"doppelt an 4.0, zuletzt gültig", `,"odata_version":"4.0","query_plus":"plus","query_plus":"space"`,
+			[]string{zeile("SERVICES_FILE[0].query_plus", grundPlusNurV2)}, ""},
+		// Eine Version falschen Typs ist ein Verstoß der Version (Nr. 9, 17 a) und gilt weder als 2.0 noch als 4.0: ein gültiger Wert
+		// meldet nichts (Nr. 18 b).
+		{"Version falschen Typs", `,"odata_version":2,"query_plus":"space"`,
+			[]string{zeile("SERVICES_FILE[0].odata_version", grundNurZeichenkette)}, ""},
+	}
+	zaehle(t, "null, doppelt und Version falschen Typs", len(faelle), 7)
+	for _, f := range faelle {
+		k, zeilen := lade(t, plusDateiUmgebung(t, f.felder)...)
+		if !slices.Equal(zeilen, f.zeilen) {
+			t.Errorf("%s: Zeilen %q, erwartet %q", f.name, zeilen, f.zeilen)
+		}
+		if f.zeilen == nil && (len(k.Dienste) != 1 || k.Dienste[0].QueryPlus != f.plus) {
+			t.Errorf("%s: Dienste %+v, erwartet QueryPlus %q", f.name, k.Dienste, f.plus)
+		}
 	}
 }

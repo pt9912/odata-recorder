@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-gates-ohne-worktrees`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Sollen die Kommentarzeilen den Anker `seit slice-gates-ohne-worktrees` tragen? Eine Änderung beider Dateien ändert die Prüfsumme der Gegenproben. Adresse: der User.

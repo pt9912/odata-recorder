@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-v2-query-plus`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an den Architect: Bestätigung der Lesart zu `SPEC-110` Nr. 9, 17 a und 18 b. **Empfehlung** des Planners: bestätigen, kein Code. Adresse: Architect; nicht blockierend.

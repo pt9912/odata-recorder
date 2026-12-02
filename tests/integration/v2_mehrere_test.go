@@ -160,6 +160,53 @@ func TestV2NebenV4(t *testing.T) {
 	}
 }
 
+// TestV2PlusNebenV4 fängt Q13 neben einem Dienst der Version 4.0 (SPEC-175 Nr. 6, 8, SPEC-162 Nr. 2): mit `query_plus` ungesetzt
+// liest der V2-Service `$orderby=Name+desc` wie mit `%20`, mit `literal` ist es 400 mit ODR-E6005; der V4-Service daneben antwortet
+// in beiden Fällen wie allein, mit `+` als `+` (400 in der gemeinsamen Form). Menge: 2 Einstellungen × 2 Dienste.
+func TestV2PlusNebenV4(t *testing.T) {
+	g := v2GemischtAufbau(t)
+	const query = "/Products?$orderby=Name+desc"
+	hole := func(dienste []string) map[string][2]antwort {
+		t.Helper()
+		ctx := context.Background()
+		h := hochgefahren(ctx, t, g.konfig("mock", dienste))
+		c := neuerClient(t, h.Adresse())
+		aus := map[string][2]antwort{}
+		for _, d := range dienste {
+			aus[d] = [2]antwort{c.roh("GET", "/"+d+query, kopf(g.ws[d]), ""), c.roh("GET", "/"+d+strings.ReplaceAll(query, "+", "%20"), kopf(g.ws[d]), "")}
+		}
+		if err := h.Herunterfahren(ctx); err != nil {
+			t.Fatalf("Herunterfahren: %v", err)
+		}
+		return aus
+	}
+	v4Allein := hole([]string{"v4"})["v4"][0]
+	v2GemeinsamesObjekt(t, "V4 allein mit +", v4Allein, 400, model.CodeE6005)
+	zellen := 0
+	for _, plus := range []string{"", "literal"} {
+		if plus == "" {
+			delete(g.eintrag["v2"], "query_plus")
+		} else {
+			g.eintrag["v2"]["query_plus"] = plus
+		}
+		beide := hole([]string{"v4", "v2"})
+		zellen += 2
+		if !v2GleicheAntwort(beide["v4"][0], v4Allein) {
+			t.Errorf("query_plus %q: V4 neben V2 %d %s, allein %d %s", plus, beide["v4"][0].status, beide["v4"][0].body, v4Allein.status, v4Allein.body)
+		}
+		mitPlus, mitEscape := beide["v2"][0], beide["v2"][1]
+		switch {
+		case mitEscape.status != 200:
+			t.Errorf("query_plus %q: V2 mit %%20 %d %s", plus, mitEscape.status, mitEscape.body)
+		case plus == "literal":
+			v2Fehlerobjekt(t, "V2 mit literal", mitPlus, 400, "ODR-E6005")
+		case !v2GleicheAntwort(mitPlus, mitEscape):
+			t.Errorf("V2 ohne Einstellung: mit + %d %s, mit %%20 %d %s", mitPlus.status, mitPlus.body, mitEscape.status, mitEscape.body)
+		}
+	}
+	v2Zaehle(t, "Einstellungen × Dienste", zellen, 4)
+}
+
 // v2Hole sendet einen GET ohne den Testlauf zu beenden; es dient den gleichzeitigen Anfragen.
 func v2Hole(c *client, pfad string, header map[string]string) (antwort, error) {
 	req, err := http.NewRequest(http.MethodGet, c.basis+pfad, nil)

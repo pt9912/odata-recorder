@@ -1,0 +1,1 @@
+Record OData traffic, replay it without the service, and run a stateful OData mock built from it.

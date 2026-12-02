@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-handbuch-record-replay`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage an Planner und Architect: Was gilt bei `close` mit einer auf den Upstream wartenden Anfrage, 504 `ODR-E4001` oder der Abbruch der Verbindung? Adresse: Architect (zwei Verträge an einer Fehlerkette); den Slice schneidet danach der Planner.

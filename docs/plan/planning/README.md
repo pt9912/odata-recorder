@@ -42,8 +42,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   sondern in ihr eigenes `docs/plan/carveouts/done/` <!-- d-check:ignore (done/ entsteht erst bei erster Carveout-Auflösung) --> (Baseline-Regelwerk
   `modul-07-carveouts.md`).
 
-Entscheidungen des Users, die an keinem Slice und an keiner Welle hängen, stehen
-in [Offene Entscheidungen](offene-entscheidungen.md).
+Eine offene Frage, die an keinem Slice und an keiner Welle hängt, steht als
+Beobachtung im Register (`observations/BEO-REPO/<slug>/`, Stand *offen*, die
+Adresse im `state.md`) oder in §1 oder §6 eines noch offenen Slice
+(`AGENTS.md` §3.13). Eine eigene Liste führt das Repo nicht
+([Frühere Liste offener Entscheidungen](#frühere-liste-offener-entscheidungen)).
 
 Neben den Lifecycle-Verzeichnissen liegt **flach** in `planning/` das
 **Beobachtungs-Register** (`observations/`): Es trägt den
@@ -109,3 +112,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 Siehe [`in-progress/roadmap.md`](in-progress/roadmap.md).
+
+## Frühere Liste offener Entscheidungen
+
+Die Datei `offene-entscheidungen.md` ist entfernt; ihr letzter Stand ist
+`git show d3f30e2c:docs/plan/planning/offene-entscheidungen.md`. Ein Verweis
+„Nr. N“ in einem Plan, einer Ergebnis-Notiz oder einem Report nennt die Nummer
+dieser Liste. Eine Nummer, die noch offen war, steht im Beobachtungs-Register:
+das `observation.md` der Beobachtung trägt „Früher Nr. N“. Eine beantwortete
+Nummer steht in dem Artefakt, das ihre Antwort trägt (Lastenheft,
+Spezifikation, ADR, Plan des Trägers) und im letzten Stand der Liste.

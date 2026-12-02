@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`welle-betrieb`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Verlangte das Kriterium der Closure einen CI-Lauf? Nicht beantwortet; der Beleg liegt vor, die Lesart des Kriteriums nicht. Adresse: der User; nicht blockierend.

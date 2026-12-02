@@ -1,0 +1,1 @@
+**Stand:** offen; zwei Vorgänge (`slice-admin-workspaces`, `slice-admin-imports-audit`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll der Audit-Eintrag der Workspace-Endpunkte Baseline und Snapshot nennen (Option B: ein Feld `snapshot_id`)? Option A gilt. Adresse: der User.

@@ -117,6 +117,7 @@ Wenn die Messung vor Slice (a) keinen Nutzen gegenüber dem Docker-Cache zeigt (
 | 2026-11-18 | Nummer 0030 aus dem Bereich der Linie C, offene Fragen aufgenommen | Ablage im Repo, kein Slice gestartet |
 | 2026-11-28 | Kontext nachgeführt, weiter `Proposed`: eine CI ohne Stempel kommt vor Slice (a) und (b) (Entscheidung des Users, CI vor der Erstabnahme) | `SPEC-217` |
 | 2026-11-28 | Stellen nachgezogen, die die CI als fehlend führen, weiter `Proposed`; die Entscheidung ist unverändert | `SPEC-217` *Stand* |
+| 2026-12-02 | weiter `Proposed`, Annahme beim User; die Begründung der Frage 4 (`make gegenproben` bei ruhigem Host rot) trifft seit dem grünen Lauf vom 2026-11-29 nicht mehr | [SPEC-102](../../../harness/vertraege/SPEC-102-gegenproben.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

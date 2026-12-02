@@ -537,18 +537,18 @@ func TestWahlEtag(t *testing.T) {
 type stelleVersion struct{ datei, funktion string }
 
 // versionStellen sind die Funktionen des Pakets, die die Version eines Dienstes oder Services lesen oder schreiben, mit der Zahl der
-// Zugriffe: die Prüfung der Konfiguration, die Wahl in version.go (Satz, ETag und Form der Fehlerantwort) und die Anlage mit dem
-// Vergleich in lebenszyklus.go (SPEC-139 Nr. 6, 11 b, SPEC-175 Nr. 3, SPEC-136 Nr. 8). Ein Zugriff an einer anderen Stelle oder ein
-// weiterer in einer dieser Funktionen ändert die Tabelle.
+// Zugriffe: die Prüfung der Konfiguration (die Version und, an ihr, die Lesart von `+`, SPEC-110 Nr. 18 b), die Wahl in version.go
+// (Satz, Lesart an 4.0, ETag und Form der Fehlerantwort) und die Anlage mit dem Vergleich in lebenszyklus.go (SPEC-139 Nr. 2, 6, 11 b,
+// SPEC-175 Nr. 3, 8, SPEC-136 Nr. 8). Ein Zugriff an einer anderen Stelle oder ein weiterer in einer dieser Funktionen ändert die Tabelle.
 func versionStellen() map[stelleVersion]int {
 	return map[stelleVersion]int{
 		{"konfig_version.go", "pruefeVersionModus"}: 1,
-		{"konfig_dienste.go", "einzelDienst"}:       1,
-		{"konfig_dienste.go", "dateiEintrag"}:       1,
+		{"konfig_dienste.go", "einzelDienst"}:       2,
+		{"konfig_dienste.go", "dateiEintrag"}:       2,
 		{"version.go", "etagFuerSatz"}:              1,
 		{"version.go", "v2FormFuerSatz"}:            1,
 		{"version.go", "wirksameDienste"}:           2,
-		{"version.go", "waehle"}:                    2,
+		{"version.go", "waehle"}:                    3,
 		{"lebenszyklus.go", "legeDiensteAn"}:        1,
 		{"lebenszyklus.go", "abweichungen"}:         2,
 	}
@@ -664,5 +664,123 @@ func TestVersionLiteraleAnEinerStelle(t *testing.T) {
 				t.Errorf("%s, Funktion %q: kein Zugriff, die Tabelle nennt %d", stelle.datei, stelle.funktion, n)
 			}
 		}
+	}
+}
+
+// plusNameDesc ist die Query, an der die Lesart eines URL-Lesers sichtbar wird: mit Leerzeichen lesbar, wörtlich `wert`
+// (SPEC-173 Nr. 8 c), in der Version 4.0 `wert` (SPEC-162 Nr. 2).
+const plusNameDesc = "$orderby=Name+desc"
+
+// plusLiest meldet, ob der URL-Leser des Satzes plusNameDesc liest (Lesart Leerzeichen); er bricht ab, wenn der Fehler nicht der
+// Verstoß `wert` ist.
+func plusLiest(t *testing.T, was string, satz *outbound.CodecSatz) bool {
+	t.Helper()
+	if satz == nil {
+		t.Fatalf("%s: kein Satz", was)
+	}
+	_, err := satz.URL.ParseURL("/Products", plusNameDesc)
+	var uf *model.URLFehler
+	if err != nil && (!errors.As(err, &uf) || uf.Ursache != model.URLWert) {
+		t.Fatalf("%s: %s liefert %v, erwartet lesbar oder den Verstoß wert", was, plusNameDesc, err)
+	}
+	return err == nil
+}
+
+// TestBuildQueryPlus fängt Q4 (SPEC-139 Nr. 2): ein QueryPlus außer leer, space und literal und ein nichtleeres QueryPlus an einem
+// Dienst der wirksamen Version 4.0 (auch ohne Version) sind model.ErrUngueltig ohne Handle und ohne geöffnete Ablage; ein leeres an
+// 2.0 liest wie space, literal wörtlich, an 4.0 bleibt leer gültig. Menge: 13 Fälle × die Modi record, replay und mock (39), der
+// Leser im Modus mock.
+func TestBuildQueryPlus(t *testing.T) {
+	type fall struct {
+		version, plus string
+		gueltig, leer bool
+	}
+	faelle := []fall{
+		{"2.0", "", true, true}, {"2.0", "space", true, true}, {"2.0", "literal", true, false}, {"4.0", "", true, false}, {"", "", true, false},
+		{"2.0", "Space", false, false}, {"2.0", "plus", false, false}, {"2.0", " space", false, false}, {"4.0", "plus", false, false},
+		{"4.0", "space", false, false}, {"4.0", "literal", false, false}, {"", "space", false, false}, {"", "literal", false, false},
+	}
+	zaehle(t, "Fälle", len(faelle), 13)
+	modi := []string{"record", "replay", "mock"}
+	zellen := 0
+	for _, f := range faelle {
+		for _, modus := range modi {
+			zellen++
+			dir, v := t.TempDir(), neuVersionHaken()
+			k := versionKonfig(dir, modus, []string{f.version})
+			k.Dienste[0].QueryPlus = f.plus
+			h, err := bootstrap.BuildMit(context.Background(), k, nil, v.bauteile())
+			was := fmt.Sprintf("Modus %s, Version %q, QueryPlus %q", modus, f.version, f.plus)
+			if f.gueltig {
+				if err != nil || h == nil {
+					t.Errorf("%s: Build liefert %v, erwartet einen Handle", was, err)
+					continue
+				}
+				if modus == "mock" {
+					if got := plusLiest(t, was, v.mock[0].Dienste[0].Codecs); got != f.leer {
+						t.Errorf("%s: %s lesbar %v, erwartet %v", was, plusNameDesc, got, f.leer)
+					}
+				}
+				_ = h.Herunterfahren(context.Background())
+				continue
+			}
+			if h != nil {
+				_ = h.Herunterfahren(context.Background())
+			}
+			if err == nil || !errors.Is(err, model.ErrUngueltig) || h != nil {
+				t.Errorf("%s: Build liefert %v, erwartet model.ErrUngueltig und keinen Handle", was, err)
+			}
+			if v.oeffnen != 0 || v.p.zaehle(pAblage) != 0 || v.p.zaehle(pAblageZu) != 0 {
+				t.Errorf("%s: die Ablage wurde berührt", was)
+			}
+			for _, name := range []string{dateiDB, verzeichnisB} {
+				if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+					t.Errorf("%s: %s ist angelegt", was, name)
+				}
+			}
+		}
+	}
+	zaehle(t, "Zellen", zellen, 39)
+}
+
+// TestWahlQueryPlus fängt Q5 (SPEC-175 Nr. 6, 8): in einer Konfiguration mit zwei Diensten der Version 2.0 (space und literal) und
+// einem der Version 4.0 liest jeder Satz des Mock plusNameDesc nach seiner Lesart (lesbar, wert, wert), keiner nach der eines anderen,
+// und jeder Dienst trägt einen eigenen URL-Leser. Menge: die sechs Folgen der drei Dienste.
+func TestWahlQueryPlus(t *testing.T) {
+	type dienst struct {
+		version, plus string
+		leer          bool
+	}
+	drei := []dienst{{"2.0", "space", true}, {"2.0", "literal", false}, {"4.0", "", false}}
+	folgen := [][]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
+	zaehle(t, "Folgen", len(folgen), 6)
+	for _, folge := range folgen {
+		versionen := make([]string, len(folge))
+		for i, j := range folge {
+			versionen[i] = drei[j].version
+		}
+		v := neuVersionHaken()
+		k := versionKonfig(t.TempDir(), "mock", versionen)
+		for i, j := range folge {
+			k.Dienste[i].QueryPlus = drei[j].plus
+		}
+		h, err := bootstrap.BuildMit(context.Background(), k, nil, v.bauteile())
+		if err != nil {
+			t.Fatalf("Folge %v: Build: %v", folge, err)
+		}
+		dienste := v.mock[0].Dienste
+		zaehle(t, "Dienste des Mock", len(dienste), 3)
+		for i, j := range folge {
+			was := fmt.Sprintf("Folge %v, Dienst %d (%s, %q)", folge, i, drei[j].version, drei[j].plus)
+			if got := plusLiest(t, was, dienste[i].Codecs); got != drei[j].leer {
+				t.Errorf("%s: %s lesbar %v, erwartet %v", was, plusNameDesc, got, drei[j].leer)
+			}
+			for m := 0; m < i; m++ {
+				if dienste[m].Codecs.URL == dienste[i].Codecs.URL {
+					t.Errorf("Folge %v: Dienst %d und %d teilen einen URL-Leser", folge, m, i)
+				}
+			}
+		}
+		_ = h.Herunterfahren(context.Background())
 	}
 }

@@ -23,6 +23,7 @@
 | [ADR-0031](0031-arbeitscontainer-mit-eigenem-daemon-privilegiert-unter-festen-limits.md) | Arbeitscontainer: privilegiert mit eigenem Docker-Daemon, feste Limits, eigenes Netz, kein Zugriff auf Daemon und Dateien des Hosts | Accepted | `LH-QA-06`, `LH-RB-03` |
 | [ADR-0032](0032-schluesselverwaltung-des-arbeitscontainers.md) | Schlüsselverwaltung des Arbeitscontainers: Entwickler erzeugt das Paar, Host-Schlüssel stabil im Zustand, Dienst nur auf der Schleife des Hosts | Accepted | `LH-RB-04`, `LH-RB-03` |
 | [ADR-0033](0033-gegenproben-ohne-image-export-soll-bleibt.md) | Gegenproben ohne Image-Export, das Soll von 120 s bleibt (ersetzt [ADR-0013](0013-zeitbudget-der-gegenproben-als-soll-mit-messvorschrift.md)) | Accepted | `LH-QA-06` |
+| [ADR-0034](0034-release-bei-tag-push-image-binaries-homebrew.md) | Release bei Tag-Push: eigener Workflow prüft und veröffentlicht Image (ghcr.io, Docker Hub), Binaries und Homebrew-Formel | Accepted | `LH-RB-03`, `LH-QA-06` |
 
 ## Konventionen
 
