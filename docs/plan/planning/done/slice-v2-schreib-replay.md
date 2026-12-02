@@ -129,7 +129,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): S9 (§6) ist beantwortet und der Vertrag liegt auf `main`. Der Trigger der Welle ist nicht nötig (Ausnahme je Slice, §2 der Welle). **Eingetreten:** Vertrag, Raster und Tabelle auf `main` seit `79147b82`. Worktree `/Development/odata-recorder-wt-v2rep`, Zweig `slice-v2-schreib-replay` von `main`.
 
-**Startausnahme bestätigt** (Planner, 2026-12-01): Der Trigger der Welle ist nicht eingetreten ([welle-odata-v2](../welle-odata-v2.md) liegt nicht in `done/`). Die Ausnahme aus §2 der Welle trägt, geprüft an §3: keine Datei des V2-Adapters (`urlparserv2`, `jsoncodecv2`, `csdlv2`), des Mock-Dienstes oder der Fehlerantwort; Produktcode allein die Vorgabe in `src/bootstrap/konfig_werte.go`. Aufzeichnen und Abspielen verzweigen nicht nach der Version (`SPEC-170` Nr. 6), der Bestand der Vorgänger-Welle fehlt dem Slice nicht.
+**Startausnahme bestätigt** (Planner, 2026-12-01): Der Trigger der Welle ist nicht eingetreten ([welle-odata-v2](welle-odata-v2.md) liegt nicht in `done/`). Die Ausnahme aus §2 der Welle trägt, geprüft an §3: keine Datei des V2-Adapters (`urlparserv2`, `jsoncodecv2`, `csdlv2`), des Mock-Dienstes oder der Fehlerantwort; Produktcode allein die Vorgabe in `src/bootstrap/konfig_werte.go`. Aufzeichnen und Abspielen verzweigen nicht nach der Version (`SPEC-170` Nr. 6), der Bestand der Vorgänger-Welle fehlt dem Slice nicht.
 
 **Gemeinsame Dateien mit den laufenden Zweigen** (beim Start geprüft, 2026-12-01; der Zweig nur gelesen):
 

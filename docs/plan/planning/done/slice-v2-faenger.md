@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-odata-v2](../welle-odata-v2.md).
+**Welle:** [welle-odata-v2](welle-odata-v2.md).
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0011](../../adr/README.md)
 
@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jede Zusage der V2-Leser, deren Fänger laut Verifikation schmaler ist als die Zusage, bekommt einen Fänger in der Suite, der die ganze Klasse als Schleife führt (`AGENTS.md` §3.17), oder bleibt als akzeptiertes Negativ mit benannter Prüfgrenze stehen; die Mutanten, die die Verifier grün gesehen haben, sind danach rot. Der Produktcode ändert sich nicht: er ist laut den Probe-Paketen der Verifier richtig.
 
-**Übernimmt (Sendungen, `AGENTS.md` §3.13; Eintrag des Planners beim Anlegen, 2026-12-01).** Die Geber liegen in `done/` und sind Zeitdokumente; sie nennen den Nachzug *weiter offen* beim Planner und in [welle-odata-v2](../welle-odata-v2.md) §5, die seit diesem Commit hierher zeigt. Gelesen: §1 *Ausdrücklich NICHT* und die DoD dieses Plans sind mit den Sendungen geschrieben, kein Ausschluss trifft eine. Mengen und Mutanten stehen bei den Gebern in §3, Absatz *Akzeptierte Negative nach der Verifikation*.
+**Übernimmt (Sendungen, `AGENTS.md` §3.13; Eintrag des Planners beim Anlegen, 2026-12-01).** Die Geber liegen in `done/` und sind Zeitdokumente; sie nennen den Nachzug *weiter offen* beim Planner und in [welle-odata-v2](welle-odata-v2.md) §5, die seit diesem Commit hierher zeigt. Gelesen: §1 *Ausdrücklich NICHT* und die DoD dieses Plans sind mit den Sendungen geschrieben, kein Ausschluss trifft eine. Mengen und Mutanten stehen bei den Gebern in §3, Absatz *Akzeptierte Negative nach der Verifikation*.
 
 1. **Geber [slice-v2-payload-lesen](../done/slice-v2-payload-lesen.md), V-1:** zwei Sätze von `SPEC-172` Nr. 3 zum Kreis in `BaseType` ohne Fänger: die Länge des Rings ist ohne Wirkung (auch ab Länge 4), und ein Typ in einer geschlossenen Kette, die den Typ des Sets erreicht, ist abgeleitet.
 2. **Geber [slice-v2-query](../done/slice-v2-query.md), V-1 und V-3:** `TestSchluesselLiteralPaar` führt nur Schlüssel mit zwei Teilen und zählt 75 Einzelverstöße als Paare mit; Nachzug als Schleife über die Teilezahl 3 bis 16 mit der Stelle des Paares, die Einzelverstöße getrennt gezählt.
@@ -51,7 +51,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Rundlauf, Referenzdienst V2, Kapitel zu V2, der Test über beide Seiten und die Kopie der Grammatik gegen V4 — [slice-v2-rundlauf](../done/slice-v2-rundlauf.md) (dort §1, Sendungen).
 - Eine Änderung der Spezifikation über den Wortlaut von `SPEC-162` Nr. 7 hinaus — den hat der Architect vor dem ersten Code-Commit in diesem Zweig ergänzt (§6, Rückgabe); der Implementer ändert keine Spezifikation.
 - Fänger der Leser von V4 (`urlparser`) und die übrigen benannten Prüfgrenzen der V2-Leser (Minus-Läufe, Namen, Generator der Ausdrücke) — Bestand: sie stehen als akzeptierte Negative mit Prüfgrenze bei den Gebern, keine Verifikation nennt sie als Lücke gegen die Klasse.
-- Die Fragen an den User zur Verkörperung ab 3× aus den V2-Slices — Lese-Schritt der Closure von [welle-odata-v2](../welle-odata-v2.md).
+- Die Fragen an den User zur Verkörperung ab 3× aus den V2-Slices — Lese-Schritt der Closure von [welle-odata-v2](welle-odata-v2.md).
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -219,7 +219,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Rückgabe an den Architect** (Geber [slice-v2-query](../done/slice-v2-query.md), benannte Spec-Lücke): `SPEC-162` Nr. 6 nennt die Rangfolge der Elementzahl vor der Prüfung der Elemente für `$select` mit dem Wort „vor“, `SPEC-162` Nr. 7 für `$orderby` nur durch die Folge der Sätze; der Code hält die Folge in beiden Optionen. F05 zeigt auf Nr. 7 (`AGENTS.md` §3.16: der Ort trägt die Entscheidung mit seinem Wortlaut) — **Ausgang:** entfallen: der Architect hat Nr. 7 um „vor der Prüfung der Elemente, wie in Nr. 6“ ergänzt; der Code hält die Folge, Verhalten unverändert.
-- Die Zeile *Rückgabe an den Architect* in [welle-odata-v2](../welle-odata-v2.md) §5 führt die Spec-Lücke noch als offen; der Architect ändert sie nicht in diesem Zweig, weil `slice-v2-rundlauf` dieselben Zeilen ändert — **Ausgang:** entfallen: die Closure hat die Zeile auf den entschiedenen Stand gesetzt.
+- Die Zeile *Rückgabe an den Architect* in [welle-odata-v2](welle-odata-v2.md) §5 führt die Spec-Lücke noch als offen; der Architect ändert sie nicht in diesem Zweig, weil `slice-v2-rundlauf` dieselben Zeilen ändert — **Ausgang:** entfallen: die Closure hat die Zeile auf den entschiedenen Stand gesetzt.
 - Der Block nennt zusätzlich `odata_codec_v2_vertrag.go` (Modell `Y` für F01 und F02; Architect); Zeilenzahl und Klassen der Tabelle sind unverändert, `schaetzung` und `marke` bleiben — **Ausgang:** entfallen: der Planner nimmt es zur Kenntnis; die Messung zählt die Datei mit (§7, *Größen*).
 - Ein neuer Fänger zeigt eine Abweichung des Produktcodes — **Ausgang:** entfallen: keine Abweichung; alle neuen Fänger sind am unveränderten Produktcode grün, die Verifikation bestätigt den Produktcode als unverändert.
 - Einer der Mutanten des Gebers zu F08 ist äquivalent (`-iNf` allein im Fall `-INF` von `laufLiteral`, §3): §5 verlangt den Mutanten des Gebers rot, dieser Ort kann es nicht sein; rot sind der erste Ort des Gebers und eine Mutation, die `-iNf` vor dem Literal-Lauf als `-INF` liest — **Ausgang:** eingetreten: das Review hat die Äquivalenz bestätigt, die Verifikation führt sie als einzige Ausnahme vom Trigger in §5; der Planner nimmt sie an, ein Fänger ist nicht möglich, keine Folgearbeit (Register: §7).
@@ -242,11 +242,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Stand der Closure** (Planner, 2026-12-01, im Zweig `slice-v2-faenger`; `git merge main` bei `71add0e7` brachte nichts Neues). Belege: Review-Report `2026-12-01-slice-v2-faenger-review` (0 HIGH, 3 MEDIUM, 0 LOW, 0 INFO; Fix-Runde `8af7476b`), Verifikations-Report `2026-12-01-slice-v2-faenger-verifikation` (konform; 0 HIGH, MEDIUM und LOW, 3 INFO). Die Verifikation fuhr `make gates` (Exit 0), `test` und `race` frisch, die 34 Mutanten der Geber (alle rot) und 22 eigene (20 rot; die zwei grünen: eine jenseits der Prüfgrenze von F04, eine äquivalent). Nicht gefahren: `make gegenproben`; es ist Closure-Trigger der [Welle](../welle-odata-v2.md), nicht dieses Slice.
+**Stand der Closure** (Planner, 2026-12-01, im Zweig `slice-v2-faenger`; `git merge main` bei `71add0e7` brachte nichts Neues). Belege: Review-Report `2026-12-01-slice-v2-faenger-review` (0 HIGH, 3 MEDIUM, 0 LOW, 0 INFO; Fix-Runde `8af7476b`), Verifikations-Report `2026-12-01-slice-v2-faenger-verifikation` (konform; 0 HIGH, MEDIUM und LOW, 3 INFO). Die Verifikation fuhr `make gates` (Exit 0), `test` und `race` frisch, die 34 Mutanten der Geber (alle rot) und 22 eigene (20 rot; die zwei grünen: eine jenseits der Prüfgrenze von F04, eine äquivalent). Nicht gefahren: `make gegenproben`; es ist Closure-Trigger der [Welle](welle-odata-v2.md), nicht dieses Slice.
 
 **Gegenstand:** geliefert. Die sieben Sendungen aus §1 sind angenommen: F01 bis F08 tragen Fänger in der Suite, F09 steht als akzeptiertes Negativ. Der Produktcode ist unverändert; keine Abweichung vom Vertrag. Dazu allein der Wortlaut von `SPEC-162` Nr. 7 (Architect, vor dem Code).
 
-**Hinweise der Verifikation:** V-1 (Dateitabelle §3 ohne die Spezifikation) mit dieser Closure nachgetragen. V-2 (Rückgabe zu `SPEC-162` Nr. 7 in [welle-odata-v2](../welle-odata-v2.md) §5 noch offen) dort nachgezogen. V-3 (Häkchen, §7, Ausgänge in §6) mit dieser Closure erfüllt.
+**Hinweise der Verifikation:** V-1 (Dateitabelle §3 ohne die Spezifikation) mit dieser Closure nachgetragen. V-2 (Rückgabe zu `SPEC-162` Nr. 7 in [welle-odata-v2](welle-odata-v2.md) §5 noch offen) dort nachgezogen. V-3 (Häkchen, §7, Ausgänge in §6) mit dieser Closure erfüllt.
 
 **Größen:** Messung 467 von Marke 1000 (Auslastung 0,47), Schätzung *S* = 720 nach `SPEC-128`, Ende ÷ *S* = 0,65. Marke nicht verändert.
 

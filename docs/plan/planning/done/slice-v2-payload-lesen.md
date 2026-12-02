@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-odata-v2](../welle-odata-v2.md).
+**Welle:** [welle-odata-v2](welle-odata-v2.md).
 
 **Bezug:** `LH-FA-17`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0011](../../adr/README.md), [ADR-0003](../../adr/0003-lint-profil-golangci.md) (`make lint` bleibt ohne Ausnahme grün, `AGENTS.md` §3.2, §3.6)
 

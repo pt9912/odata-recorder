@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [welle-odata-v2](../welle-odata-v2.md).
+**Welle:** [welle-odata-v2](welle-odata-v2.md).
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, [ADR-0011](../../adr/README.md)
 

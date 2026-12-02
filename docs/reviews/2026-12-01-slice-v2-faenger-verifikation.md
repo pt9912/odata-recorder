@@ -94,7 +94,7 @@ Unverändert. Außerhalb von `_test.go`-Dateien ändert der Diff nur `src/hexago
 | ID | Kategorie | Hinweis |
 |---|---|---|
 | V-1 | INFO | §3 *Dateitabelle* führt `spec/spezifikation.md` nicht; Kopf, §1 und DoD nennen die Änderung. |
-| V-2 | INFO | [welle-odata-v2](../plan/planning/welle-odata-v2.md) §5 führt die Rückgabe zu `SPEC-162` Nr. 7 noch als *offen* (in §6 des Plans mit Adresse Planner geführt). |
+| V-2 | INFO | [welle-odata-v2](../plan/planning/done/welle-odata-v2.md) §5 führt die Rückgabe zu `SPEC-162` Nr. 7 noch als *offen* (in §6 des Plans mit Adresse Planner geführt). |
 | V-3 | INFO | Vor `done/`: jedes Risiko in §6 mit Ausgang *offen* braucht seinen Ausgang, die Häkchen in §2 und §7 fehlen. |
 
 ## Grenzen dieser Verifikation
