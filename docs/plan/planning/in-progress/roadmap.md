@@ -21,7 +21,7 @@ In Arbeit: [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
 - [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor.
-- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger eingetreten ([welle-odata-v2](../done/welle-odata-v2.md) geschlossen, [Closure-Notiz](../done/welle-odata-v2-results.md)), nicht gestartet; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
+- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): eröffnet (Trigger eingetreten, §2 der Welle); [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice davor geschlossen.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
 **Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen*. Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
@@ -37,7 +37,7 @@ und geschätzter Aufwand (S/M/L, kein Termin).
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) | [welle-odata-v2](../done/welle-odata-v2.md) in `done/`; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme davor geschlossen (Zusatz je Slice in §2 der Welle) | Aufzeichnen und Abspielen von Schreibzugriffen, Leser der Bodies, Insert, `MERGE`, `PUT`, `DELETE`, Upsert, Verknüpfungen für V2 | L |
+| — | — | — | — |
 
 ## Meilensteine
 
