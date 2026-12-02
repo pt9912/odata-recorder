@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-fehlerobjekt
+**Fund:** F-3 und F-4 (Review, LOW): Der Diff zog `SPEC-139` Nr. 11 e nach, Nr. 11 b mit derselben Aussage („kein anderer Code des Roots vergleicht eine Version“) nicht; nach dem Merge von `main` nannte §6 des Plans weiter die abgelöste ADR zum versionierten Adapter statt der geltenden zur versionsneutralen Erweiterung. Geschlossen durch den Architect (`27f5b47f`). Beleg: Report `2026-12-01-slice-v2-fehlerobjekt-review` (F-3, F-4), Plan §6 *Ort der Version*.
