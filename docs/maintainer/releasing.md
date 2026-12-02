@@ -37,14 +37,16 @@ Die Kurzbeschreibung für Docker Hub in [`packaging/dockerhub/`](../../packaging
 
 Alle Punkte gelten für **einen** Commit, den Release-Commit. Ein offener Punkt verhindert das Release.
 
-- [ ] **Lastenheft `Accepted`:** Statuszeile von [`spec/lastenheft.md`](../../spec/lastenheft.md); ein Change Request seither steht dort in §7. Heute: `Accepted`, Version 1.0.0.
-- [ ] **Beleg je abnahmebindender Anforderung:** [Beleg-Stand zur Erstabnahme](../plan/planning/beleg-erstabnahme.md); seine Grenzen und Vorbehalte stehen in der Notiz. Heute: Auslesestand zu `951b1798`, spätere Merges dort genannt, nicht neu ausgelesen.
-- [ ] **Lasttest `abnahme`** (`LH-QA-01`): `make lasttest` (Profil `abnahme`, rund 50 Minuten), neu, sobald ein Merge seit dem letzten Lauf den Weg einer gemessenen Antwort (`GET` in `replay` oder `mock`) ändert. Heute: letzter Lauf auf `951b1798`, spätere Merges nicht darauf geprüft; vor dem ersten Release neu fahren.
-- [ ] **`make gates` grün** lokal auf dem Release-Commit (der Lauf `release` fährt es mit der Version des Tags noch einmal).
-- [ ] **Gegenproben aktuell:** `make gegenproben` meldet „Eingaben unverändert“ oder läuft grün; der Stempel `harness/gegenproben.stempel` gehört zum Release-Commit.
-- [ ] **CI grün** auf genau diesem Commit (Workflow `gates`, Push auf `main`, Lauf gelesen).
-- [ ] **Carveouts:** kein Eintrag unter [`docs/plan/carveouts/`](../plan/carveouts/README.md) außerhalb von `done/`, oder jeder aktive steht in der Notiz mit Trigger und Folge-Slice.
-- [ ] **Release-Notiz** als Datei `docs/maintainer/release-notizen/vX.Y.Z.md`, erste Zeile genau `# odata-recorder vX.Y.Z`. Inhalt: Meilensteine und abgeschlossene Wellen aus der [Roadmap](../plan/planning/in-progress/roadmap.md), die Ergebnis-Notizen der seit dem letzten Release geschlossenen Wellen, Grenzen des Beleg-Stands, aktive Carveouts, und dass macOS über Homebrew geliefert, aber nicht zugesagt und nicht geprüft ist (`LH-RB-03` nennt Linux). <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz) -->
+Stand für `v1.0.0-rc.1` (2026-12-02, Basis `d07bc22e`): abgehakt ist, was gelesen oder gefahren ist; ein offener Punkt sagt, was fehlt.
+
+- [x] **Lastenheft `Accepted`:** Statuszeile von [`spec/lastenheft.md`](../../spec/lastenheft.md); ein Change Request seither steht dort in §7. Gelesen: `Accepted`, Version 1.0.0.
+- [x] **Beleg je abnahmebindender Anforderung:** [Beleg-Stand zur Erstabnahme](../plan/planning/beleg-erstabnahme.md); seine Grenzen und Vorbehalte stehen in der Notiz. Auslesestand zu `951b1798`, spätere Merges dort genannt, nicht neu ausgelesen; allein der Lasttest ist auf `d07bc22e` nachgetragen.
+- [x] **Lasttest `abnahme`** (`LH-QA-01`): auf `d07bc22e` gefahren (2026-12-02): `mock` p95 31,213 ms, `replay` p95 10,897 ms, Ziel 100 ms; zwei getrennte Aufrufe, deshalb meldet das Werkzeug `abnahme=nein` (Grund `betriebsart`), kein Wert verfehlt das Ziel; Einzelheiten im Beleg-Stand. Ein Merge, der den Weg einer gemessenen Antwort ändert, macht die Zahl alt.
+- [ ] **`make gates` grün** lokal auf dem Release-Commit (der Lauf `release` fährt es mit der Version des Tags noch einmal). Offen: auf dem Release-Commit nicht gefahren.
+- [ ] **Gegenproben aktuell:** `make gegenproben` meldet „Eingaben unverändert“ oder läuft grün; der Stempel `harness/gegenproben.stempel` gehört zum Release-Commit. Offen: auf dem Release-Commit nicht gefahren; der Stempel steht auf dem Stand davor.
+- [ ] **CI grün** auf genau diesem Commit (Workflow `gates`, Push auf `main`, Lauf gelesen). Offen: grün ist der Lauf [46891343599](https://github.com/pt9912/odata-recorder/actions/runs/46891343599) auf `d07bc22e`, nicht auf dem Release-Commit; nicht gepusht.
+- [x] **Carveouts:** kein Eintrag unter [`docs/plan/carveouts/`](../plan/carveouts/README.md) außerhalb von `done/` (gelesen: das Verzeichnis führt nur `done/` und die README); die Notiz nennt keinen.
+- [x] **Release-Notiz** als Datei `docs/maintainer/release-notizen/vX.Y.Z.md`, erste Zeile genau `# odata-recorder vX.Y.Z`. Inhalt: Meilensteine und abgeschlossene Wellen aus der [Roadmap](../plan/planning/in-progress/roadmap.md), die Ergebnis-Notizen der seit dem letzten Release geschlossenen Wellen, Grenzen des Beleg-Stands, aktive Carveouts, und dass macOS über Homebrew geliefert, aber nicht zugesagt und nicht geprüft ist (`LH-RB-03` nennt Linux). <!-- d-check:ignore (Verzeichnis entsteht mit der ersten Notiz) -->
 
 ## Version
 
