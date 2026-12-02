@@ -8,7 +8,7 @@
 
 **Geltungsbereich:** der Lauf der CI; Paket `src/hexagon/model` (rot), `src/adapters/driven/odata/csdlv2` und `src/adapters/driving/admin` (über 450 s, kein Rot).
 
-**Folge-Slice:** [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md)
+**Folge-Slice:** [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md)
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -28,7 +28,7 @@ Die Zeit je Paket unter dem Detektor hängt an der Maschine des gehosteten Runne
 Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
-Ein Lauf der CI auf `main`, dessen Stand [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) enthält, ist grün, und jede Zeile der Stufe `race` für die Pakete des Geltungsbereichs und die daraus aufgeteilten Pakete nennt höchstens 450 s. Nennt eine Zeile mehr, bleibt der Carveout aktiv, und der Planner legt den nächsten Schritt fest. Ein einzelner Lauf belegt den Stand dieses Laufs und keinen Abstand auf jeder Maschine; die Zeilen späterer Läufe liest der Integrationsschritt weiter mit (`SPEC-122` Nr. 5). Gepusht wird nur auf Anweisung des Users.
+Ein Lauf der CI auf `main`, dessen Stand [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md) enthält, ist grün, und jede Zeile der Stufe `race` für die Pakete des Geltungsbereichs und die daraus aufgeteilten Pakete nennt höchstens 450 s. Nennt eine Zeile mehr, bleibt der Carveout aktiv, und der Planner legt den nächsten Schritt fest. Ein einzelner Lauf belegt den Stand dieses Laufs und keinen Abstand auf jeder Maschine; die Zeilen späterer Läufe liest der Integrationsschritt weiter mit (`SPEC-122` Nr. 5). Gepusht wird nur auf Anweisung des Users.
 
 ## Geltungs-Konfiguration
 
@@ -48,5 +48,5 @@ Ein Lauf der CI auf `main`, dessen Stand [slice-race-laufzeit-modell](../plannin
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-01 | Angelegt | [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) |
-| 2026-12-02 | Folge-Slice geschlossen, Trigger nicht eingetreten: lokal in der Form von `SPEC-217` Nr. 5 c jedes Paket des Geltungsbereichs und die abgeteilten (`model/rueckgabezeichen`, `model/rueckgabesymbole`, `driving/admin/tokenentropie`) unter 450 s, auf dem Runner ungemessen; aktiv bis zum ersten Lauf der CI auf `main` nach dem Merge | [slice-race-laufzeit-modell](../planning/in-progress/slice-race-laufzeit-modell.md) §7 |
+| 2026-12-01 | Angelegt | [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md) |
+| 2026-12-02 | Folge-Slice geschlossen, Trigger nicht eingetreten: lokal in der Form von `SPEC-217` Nr. 5 c jedes Paket des Geltungsbereichs und die abgeteilten (`model/rueckgabezeichen`, `model/rueckgabesymbole`, `driving/admin/tokenentropie`) unter 450 s, auf dem Runner ungemessen; aktiv bis zum ersten Lauf der CI auf `main` nach dem Merge | [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md) §7 |
