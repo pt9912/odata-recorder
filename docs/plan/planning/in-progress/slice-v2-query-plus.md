@@ -143,6 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Q5 | Wert des ersten Service für alle | `TestWahlQueryPlus` |
 | Q5 | Option nicht gesetzt (`WithPlusLeerzeichen(false)`) | ebenda |
 | Q5 | Abbildung vertauscht (`literal` ist Leerzeichen) | ebenda |
+| `SPEC-175` Nr. 8 („Ein Service der Version `4.0` erhält seinen Satz unverändert“) | Eintrag `4.0` bildet je Dienst einen neuen Satz | `TestM3KonfigDesMock` (vorhanden: die Codecs der Konfig des Mock sind die des Satzes 4.0 jedes Dienstes), im ersten Lauf von `make gates` rot gesehen |
 | Q13 | Root setzt die Option nicht (`WithPlusLeerzeichen(false)`) | `TestV2PlusLesart`, `TestV2PlusNebenV4` |
 | Q13 | `literal` wirkt nicht (`WithPlusLeerzeichen(true)`) | `TestV2PlusLesart` |
 | Q13 | V4 liest `+` als Leerzeichen (`model.QuerySegmente`) | `TestV2PlusNebenV4` |

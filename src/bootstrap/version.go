@@ -39,12 +39,13 @@ func satzVersion2(plusLeerzeichen bool) outbound.CodecSatz {
 	}
 }
 
-// satzTabelle ist die Tabelle Version → Satz mit genau zwei Einträgen; ein Eintrag bildet den Satz eines Dienstes aus dessen
-// Einstellungen, der Eintrag 2.0 aus QueryPlus (leer und space sind Leerzeichen, literal wörtlich, SPEC-175 Nr. 8). Sie hat keinen
-// Zustand und wird je Aufruf gebildet; jeder Aufruf eines Eintrags bildet einen eigenen Satz.
+// satzTabelle ist die Tabelle Version → Satz mit genau zwei Einträgen; sie hat keinen Zustand und wird je Aufruf gebildet. Der
+// Eintrag 4.0 liefert in einer Tabelle stets denselben Satz, unabhängig vom Dienst; der Eintrag 2.0 bildet je Aufruf einen eigenen
+// Satz aus den Einstellungen des Dienstes, aus QueryPlus (leer und space sind Leerzeichen, literal wörtlich, SPEC-175 Nr. 8).
 func satzTabelle() map[string]func(Dienst) outbound.CodecSatz {
+	satz4 := satzVersion4()
 	return map[string]func(Dienst) outbound.CodecSatz{
-		version4: func(Dienst) outbound.CodecSatz { return satzVersion4() },
+		version4: func(Dienst) outbound.CodecSatz { return satz4 },
 		version2: func(d Dienst) outbound.CodecSatz { return satzVersion2(d.QueryPlus != plusWoertlich) },
 	}
 }
