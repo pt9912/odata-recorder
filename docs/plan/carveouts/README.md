@@ -14,7 +14,7 @@ Carveout-Dateien.
 
 | ID | Titel | Gate | Aufgelöst durch | Folge-Slice |
 |---|---|---|---|---|
-| [CO-040](CO-040-race-gate-rot-in-der-ci.md) | `src/hexagon/model` reißt in der CI die Zeitgrenze je Paket | `make test-race` | Lauf der CI [46789442933](https://github.com/pt9912/odata-recorder/actions/runs/46789442933) auf `c7155e2e`, höchste Zeit je Paket 213,653 s (2026-12-02) | [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md) |
+| [CO-040](done/CO-040-race-gate-rot-in-der-ci.md) | `src/hexagon/model` reißt in der CI die Zeitgrenze je Paket | `make test-race` | Lauf der CI [46789442933](https://github.com/pt9912/odata-recorder/actions/runs/46789442933) auf `c7155e2e`, höchste Zeit je Paket 213,653 s (2026-12-02) | [slice-race-laufzeit-modell](../planning/done/slice-race-laufzeit-modell.md) |
 | [CO-001](done/CO-001-lasttest-replay-ohne-p95.md) | Replay ohne p95, das Binary endet an der Speichergrenze | `make lasttest` | Aufruf `abnahme` mit `abnahme=ja` auf `9c3f5f10` (2026-11-27) | [slice-replay-speicher-und-suche](../planning/done/welle-betrieb/slice-replay-speicher-und-suche.md) |
 
 ## Konventionen
