@@ -1,0 +1,1 @@
+**Stand:** offen; ein Vorgang (`slice-v2-schreib-eingabe`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll `SPEC-128` Nr. 1, 5 und 12 eine Form für eine Zeile nach dem Code nennen (etwa eine Zeile, die die Formel nicht zählt, oder die Marke wird mit der Zeile ersetzt)? Adresse: Architect.

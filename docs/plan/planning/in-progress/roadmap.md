@@ -16,12 +16,12 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-v2-schreib-eingabe](slice-v2-schreib-eingabe.md) ([welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md); Zweig `slice-v2-schreib-eingabe`; kein Kettenslice); [slice-csdlv2-speicher-a4](slice-csdlv2-speicher-a4.md) (ohne Welle; Zweig `slice-csdlv2-speicher-a4`; kein Kettenslice).
+In Arbeit: [slice-csdlv2-speicher-a4](slice-csdlv2-speicher-a4.md) (ohne Welle; Zweig `slice-csdlv2-speicher-a4`; kein Kettenslice).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
 - [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](../done/slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor geschlossen; [slice-v2-query-plus](../done/slice-v2-query-plus.md) geschlossen, die Bedingung von [slice-v2-filter-funktionen](../open/slice-v2-filter-funktionen.md) (`done/` beider) ist damit erfüllt, sobald der Zweig auf `main` liegt.
-- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice davor geschlossen.
+- [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice davor geschlossen; [slice-v2-schreib-eingabe](../done/slice-v2-schreib-eingabe.md) geschlossen, der Start-Trigger von [slice-v2-mutationen](../open/slice-v2-mutationen.md) (`done/` von `slice-v2-schreib-eingabe`) ist damit erfüllt, sobald der Zweig auf `main` liegt.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
 **Lesart:** Eine Welle steht hier, wenn ihr Trigger eingetreten ist oder ihr erster Slice gestartet ist; sonst steht sie unter *Nächste Wellen* mit Link auf ihre Datei. Bei einer Welle mit gestaffeltem Start (`welle-sensoren`) zählt der Trigger ihres ersten Teils. Ein einzelner Slice, der vor dem Trigger seiner Welle starten darf, weil kein Code der Vorgänger-Welle fehlt, ist eine Ausnahme je Slice (Zusatz in §2 der Welle-Datei) und verschiebt die Welle nicht; sie steht dann hier und unter *Nächste Wellen*. Welche Slices einer Welle offen oder startbar sind, sagen ihre Welle-Datei (Slice-Liste) und das Verzeichnis `open/`; die Roadmap führt keinen offenen Slice.
