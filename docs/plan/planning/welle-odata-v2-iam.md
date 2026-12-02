@@ -38,6 +38,8 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 - [`slice-metadata-xml-typen`](in-progress/slice-metadata-xml-typen.md) (ohne Welle) liegt in `done/`: ohne ihn lässt sich ein Dienst, der `$metadata` als `application/atom+xml` liefert, nicht importieren (Vorbedingung am Bestand, §5).
 - Die Reihenfolge der Slices ist Priorisierung des Users; Abhängigkeiten stehen in §5, nicht im Trigger.
 
+**Eingetreten** (Planner, Closure von `slice-metadata-xml-typen`, 2026-12-02): beide Bedingungen liegen in `done/`, auf `main` ab dem Merge des Zweigs `slice-metadata-xml-typen`. Die Welle ist startbar, nicht gestartet; ihre Eröffnung ist ein eigener Schritt.
+
 **Trigger je Slice (Code-Abhängigkeit, Zusatz zum Trigger):** Der Trigger der Welle bleibt formal und gilt für den Abschluss. Eine Entscheidung, die ein Slice in §6 als *offen* führt, ist vor seinem ersten Code-Commit beantwortet.
 
 - [`slice-v2-filter-funktionen-modell`](in-progress/slice-v2-filter-funktionen-modell.md) darf **vor** dem Trigger der Welle starten: er ändert `src/hexagon/model` und den Gang über den Filter-Baum in `src/hexagon/services/mock/deuten.go`, keinen V2-Adapter, kein Handbuch und keine Antwort des Binary. Er braucht seine zwei Entscheidungen (§6 dort, beantwortet) und den Vertrag auf `main` (liegt).

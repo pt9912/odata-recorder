@@ -1,0 +1,2 @@
+**Vorgang:** slice-metadata-xml-typen
+**Fund:** Der Implementer hängte `TestEdmxGepackt` in der ersten Runde mit einem Heredoc an `src/hexagon/services/record/capture/faelle_test.go` an, statt mit `Edit` oder `Write`; der Command-Guard hielt den Schreibweg nicht an. Die Rohbytes der Datei sind gegengelesen (nur ASCII und Umlaute, `make zeichen-check` grün), die Fix-Runde schrieb allein über die Werkzeuge. Im Diff nicht abzulesen. Beleg: Plan §6 (*Schreibweg außerhalb der Werkzeuge*), Report `docs/reviews/2026-12-02-slice-metadata-xml-typen-review.md` (F-7).

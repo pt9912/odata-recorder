@@ -16,11 +16,11 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-metadata-xml-typen](slice-metadata-xml-typen.md) (ohne Welle, im Trigger von [welle-odata-v2-iam](../welle-odata-v2-iam.md); Zweig `slice-metadata-xml-typen`; kein Kettenslice); [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) ([welle-odata-v2-iam](../welle-odata-v2-iam.md), Ausnahme je Slice vor dem Trigger; Zweig `slice-v2-filter-funktionen-modell`; kein Kettenslice).
+In Arbeit: [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) ([welle-odata-v2-iam](../welle-odata-v2-iam.md), Ausnahme je Slice vor dem Trigger; Zweig `slice-v2-filter-funktionen-modell`; kein Kettenslice).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
-- [welle-odata-v2-iam](../welle-odata-v2-iam.md): Trigger nicht eingetreten; [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice (§2 der Welle) gestartet; die Welle steht weiter unter *Nächste Wellen*.
+- [welle-odata-v2-iam](../welle-odata-v2-iam.md): Trigger eingetreten ([welle-odata-v2](../done/welle-odata-v2.md) und [slice-metadata-xml-typen](slice-metadata-xml-typen.md) in `done/`, auf `main` ab dem Merge des Zweigs `slice-metadata-xml-typen`), nicht gestartet; [slice-v2-filter-funktionen-modell](slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice (§2 der Welle) gestartet; die Welle steht weiter unter *Nächste Wellen*.
 - [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): Trigger eingetreten ([welle-odata-v2](../done/welle-odata-v2.md) geschlossen, [Closure-Notiz](../done/welle-odata-v2-results.md)), nicht gestartet; [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice (§2 der Welle) geschlossen; die Welle steht weiter unter *Nächste Wellen*.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
