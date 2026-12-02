@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Mock führt `POST /upsert` eines V2-Service mit einem Objekt oder einem Array aus: ein fehlender Satz wird angelegt, ein vorhandener geändert, und die Antwort nennt je Satz Schlüssel, Status, Art der Änderung, Meldung, Position und Code.
 
-**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): das Array von Sätzen und der Schlüssel aus `__metadata.uri`.
+**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../in-progress/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): das Array von Sätzen und der Schlüssel aus `__metadata.uri`.
 
 **Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): `upsert` ist ein Funktionsimport, und der Geber weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab. `POST` auf `upsert` wird ausgeführt, ob das `$metadata` ihn als `FunctionImport` deklariert oder nicht; `GET` und `HEAD` auf einen deklarierten `upsert` bleiben abgewiesen, jeder andere Funktionsimport bleibt abgewiesen.
 
