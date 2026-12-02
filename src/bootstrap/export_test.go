@@ -115,8 +115,14 @@ func ListenTLSPraefix() string { return listenTLSPraefix() }
 // SatzVersion4 ist der Satz der Codecs der Version 4.0 des Mock.
 func SatzVersion4() outbound.CodecSatz { return satzVersion4() }
 
-// SatzTabelle ist die Tabelle Version → Satz des Root (SPEC-139 Nr. 11 b).
-func SatzTabelle() map[string]outbound.CodecSatz { return satzTabelle() }
+// SatzTabelle ist die Tabelle Version → Satz des Root (SPEC-139 Nr. 11 b), je Eintrag der Satz eines Dienstes ohne Einstellung.
+func SatzTabelle() map[string]outbound.CodecSatz {
+	aus := map[string]outbound.CodecSatz{}
+	for v, bilde := range satzTabelle() {
+		aus[v] = bilde(Dienst{})
+	}
+	return aus
+}
 
 // Fehlerform ist die Funktion, die der Root im Modus modus mit den Diensten und dem Kontext des Starts dem HTTP-Adapter gibt, mit den
 // Sätzen der Wahl von Build (SPEC-136 Nr. 8); eine Wahl, die Build abweist, ist der Fehler.
