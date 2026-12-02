@@ -18,7 +18,7 @@ Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-csdlv2-speicher-a4)
 
 **Autor:** pt9912 (Architect, Befund aus dem Gate-Lauf des Zweigs von [slice-v2-schreib-eingabe](../in-progress/slice-v2-schreib-eingabe.md)). **Datum:** 2026-12-02.
 
@@ -67,6 +67,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_vertrag.go` (`zeileV2A4`) | update | große Dokumente höchstens eines zugleich; Zähler der gleichzeitig laufenden und der gelaufenen großen (A1, A2); der Kommentar der Funktion nennt die Reihenfolge (`AGENTS.md` §3.11) |
 | `harness/vertraege/SPEC-122-test-race.md` Nr. 5 | update (Architect, vor dem Code, erledigt) | *Speicherwächter der Suiten*: Zusage, Fänger, akzeptierte Negative |
 
+**Beim Start neu gesucht** (Planner, 2026-12-02, `main` `bcebb568`, nach `zeileV2A4`, `a4Probe`, `a4Voll`, `a4RandDetektor`, `A4 Zerlegung`, `MetadataCodecV2Vertrag` und `Speicherwächter` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`): der einzige Aufrufer der Suite ist `src/adapters/driven/odata/csdlv2/leser_test.go`; kein Werkzeug und keine Gegenprobe liest die Zeile oder ihre Protokollzeile. `a4Fall`, `a4Zweiteilungen`, die Konstanten von A4, `speicherLimit` und `speicherwaechter` stehen in `metadata_codec_vertrag.go` (Suite für Version 4.0, dort auch `zeileA4`) und werden von den Suiten für Version 4.0 und 2.0 und von `odata_codec_v2_vertrag.go` gerufen; der Plan ruft sie unverändert (A1 zählt um den Aufruf von `a4Fall`). `drossel` (Rückfall c) steht in `odata_codec_vertrag.go` und ist im selben Paket ohne Änderung rufbar. Kein Pfad kommt in den Block. Braucht der Implementer eine Änderung in `metadata_codec_vertrag.go` (etwa die Protokollzeile des Belegs *Heap* im Wächter statt einer Wegwerfkopie), kommt der Pfad vor dem Code-Commit in den Block, mit Rückgabe an den Planner (`AGENTS.md` §3.13).
+
 **Entscheidung (Architect, 2026-12-02).** *Alternativen:* (a) die großen Dokumente wie in der Suite für Version 4.0 nach den kleinen nacheinander; (b) höchstens eines zugleich, die kleinen daneben; (c) Müllsammlung ab einer Schwelle (`drossel` der Suite der Antworten) bei weiter zwei großen zugleich; (d) höhere Grenze. *Gewählt:* (b). *Verworfen:* (a) verliert die Überlappung mit den kleinen, die Zeit der großen kommt ganz hinzu; (c) lässt zwei lebende Dokumente zugleich im Heap, der Abstand bliebe bei 1,7-fach aus einem Lauf, und eine erzwungene Müllsammlung unter dem Detektor kostet Zeit an einer ungemessenen Stelle; (d) Lockerung. *Folge:* der höchste Heap liegt wieder in der Größenordnung vor `slice-race-laufzeit-modell` (163 MiB, ein großes Dokument), die Zeit wächst höchstens um die Überlappung der zwei großen. (c) bleibt als Rückfall im Vertrag erlaubt: zeigt der Beleg *Heap* in einem Lauf über 256 MiB, nimmt der Implementer ihn in diesem Slice dazu (ab 128 MiB Heap, wie `drossel`), ohne Rückgabe, und nennt die Messung danach.
 
 **Betriebsregeln für alle Rollen:** `Edit` und `Write` auf Repo-Dateien (kein `sed -i`, kein Heredoc, kein `>>`); Commit-Messages per `git commit -F <datei>`; schwere Läufe unter `flock /tmp/odata-recorder-heavy.lock`; `docker run` mit `--memory`.
@@ -89,7 +91,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): sofort möglich; das Rot trifft jeden Zweig, der `make gates` fährt. Berührt dieselbe Datei wie ein laufender Zweig von `welle-odata-v2` (Suite für Version 2.0), nimmt dieser Slice `main` vor dem Handoff auf.
+**Start** (`next` → `in-progress`): sofort möglich; das Rot trifft jeden Zweig, der `make gates` fährt. Berührt dieselbe Datei wie ein laufender Zweig von `welle-odata-v2` (Suite für Version 2.0), nimmt dieser Slice `main` vor dem Handoff auf. Eingetreten am 2026-12-02 (Vertrag auf `main` seit `bcebb568`, ein Worktree-Platz frei); keiner der laufenden Zweige berührt die Datei (§6, *Kollision*).
 
 **Größenmarke** (`SPEC-128`; Teil des Architect, den Teil des Planner setzt der Planner vor dem ersten Code-Commit). Der Produktcode ist 0: die Änderung liegt allein im Hilfspaket `outboundtest`, dessen Zeilen der Tabelle zugerechnet sind.
 
@@ -97,7 +99,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_vertrag.go
 produktcode: 0
 fakes: 0
+basis: bcebb568
+schaetzung: 325
+marke: 500
 ```
+
+Teil des Planner (2026-12-02, nach `SPEC-128` Nr. 1): 1 Zeile `nebenläufig` (A1), 3 Zeilen `andere` (A2 bis A4), `fakes` 0, `produktcode` 0; keine Schnittfrage. Die Basis ist `main` vor dem Start, der Stand mit dem Vertrag. Kein Teil ist für einen Schnitt beim Handoff benannt.
 
 **Rückführungen — vorab benannt:**
 
@@ -128,13 +135,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - Der Heap bleibt auch mit einem großen Dokument zugleich unter Last über 256 MiB — **Ausgang:** weiter offen: Rückfall (c) in §3, Rückführung in §4.
 - Die Zeit von `csdlv2` auf dem Runner steigt über 450 s — **Ausgang:** weiter offen: Beleg *Laufzeit*; ein Befund nach `SPEC-122` Nr. 5 geht an den Planner, die Optionen stehen in §6 *Abstand auf dem Runner* von `slice-race-laufzeit-modell`.
+- **Kollision mit [`slice-v2-query-plus`](slice-v2-query-plus.md) und [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md)** (Worktrees `-wt-qplus` und `-wt-eingabe`; Planner beim Start, gelesen an den Diffs ab der Merge-Basis mit `main`, Spitzen `7505d41d` und `df0985b2`): keiner nennt `outboundtest`, `csdlv2` oder `harness/vertraege/`; der erste ändert `urlparserv2`, `src/bootstrap`, `tests/integration`, Handbuch und Spezifikation, der zweite `jsoncodecv2` (eigene Suite im Paket, nicht `metadata_codec_v2_vertrag.go`) und die Spezifikation. Kein gemeinsamer Pfad, kein Konflikt beim Merge erwartet. Bis zum Merge dieses Slice und ihrer Aufnahme von `main` kann ihr `make gates` weiter an A4 rot werden — **Ausgang:** weiter offen: erneuter Lauf, kein Befund an ihrem Zweig.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Angelegt vom Architect am 2026-12-02; noch nicht begonnen. Das zu enge Negativ von `slice-race-laufzeit-modell` steht als Beleg in `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng`.
+Angelegt vom Architect am 2026-12-02; gestartet am 2026-12-02, noch ohne Code. Das zu enge Negativ von `slice-race-laufzeit-modell` steht als Beleg in `BEO-REPO/ein-negativ-benennt-die-ungefangene-klasse-zu-eng`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -144,3 +152,4 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Vorgelagert — Sub-Area-Wahl prüfen:** eine Sub-Area, `*` (Kürzel `REPO`); alle berührten Sub-Areas GF.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-REPO/test-fremden-pakets-flackert-unter-last` (dieses Auftreten, Ausgang *geplant* hier), `BEO-REPO/rate-ohne-detektor-schwankt-mit-der-last` (Rate von A1 je Prozesslauf, nicht als Größenordnung), `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (Beleg *Laufzeit*); kein Eintrag erreicht mit diesem Slice eine neue Schwelle.
+Beim Start nachgezählt (Planner, 2026-12-02): die drei Einträge tragen 7, 15 und 7 Belege. Dazu: `BEO-REPO/laufzeitmessung-widerspricht-sich-unter-last` (verkörpert in `AGENTS.md` §3.10, gilt für den Beleg *Laufzeit*: mehrere Läufe je Seite, Last vor und nach jedem), `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (verkörpert in `AGENTS.md` §3.10: A1 rot in jedem Prozesslauf) und `BEO-REPO/schwerer-lauf-ohne-die-sperre` (offen, 3×, Sensor ausstehend: jeder Lauf von `csdlv2` unter dem Detektor und jede Messung unter `flock`, §3 *Betriebsregeln*). `BEO-REPO/raten-messung-mit-zusatzlast-im-selben-container` betrifft Zeit-Fänger; A1 ist keiner. Kein Treffer verschiebt den Schnitt.
