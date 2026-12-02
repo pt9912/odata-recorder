@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-08`, `LH-RB-01`
 
-**Berührte Spec-Stellen:** `SPEC-162` Nr. 2 (`+` bleibt `+`; Version `4.0` unverändert) · `SPEC-110` Nr. 17 (Prüfung der Konfiguration je Version) · `SPEC-173` (Leser der Query V2) · `SPEC-175` Nr. 1 (Konfiguration je Dienst), Nr. 3 (Sätze je Version) · `SPEC-201` (Katalog der Schlüssel) · `SPEC-200` (Handbuch).
+**Berührte Spec-Stellen:** `SPEC-162` Nr. 2 (`+` bleibt `+`; Version `4.0` unverändert, Verweis auf Nr. 8 von `SPEC-173`) · `SPEC-110` Nr. 2, 9 und 18 (Schlüssel, Feld, Prüfung je Version) · `SPEC-324` (Zeile der Tabelle in §3 der Spezifikation) · `SPEC-173` Nr. 8 (Lesart im Leser der Query V2) · `SPEC-175` Nr. 3 und 8 (Satz je Service aus Version und Einstellungen) · `SPEC-139` Nr. 2 (Fehler von `Build`) · `SPEC-201` (Katalog der Schlüssel) · `SPEC-200` (Handbuch).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -59,7 +59,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Konfiguration: Einzelschlüssel und Feld der `SERVICES_FILE` nach dem Vertrag (Vorschlag des Architect: `SERVICE_QUERY_PLUS`, `query_plus`, Werte `space` und `literal`); ein anderer Wert und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`, kein neuer Code).
+- [ ] Konfiguration: Einzelschlüssel `SERVICE_QUERY_PLUS` und Feld `query_plus` der `SERVICES_FILE`, Werte `space` (Vorgabe) und `literal` (`SPEC-110` Nr. 18), Satz je Service (`SPEC-175` Nr. 8); ein anderer Wert und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`, kein neuer Code).
 - [ ] Leser V2: `+` in den Werten der Optionen nach der Einstellung, ohne Angabe Leerzeichen; Pfad, `%2B` und Version `4.0` unverändert (`LH-FA-17`, `LH-FA-08`); am Binary belegt (Rundlauf V2: `$filter` in der Schreibweise der Beispiele des Herstellers).
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nachgezogen (Schlüssel, Werte, Vorgabe, Folge im Betrieb: ein vorhandener Aufbau der Version `2.0` liest `+` danach als Leerzeichen).
 - [ ] `make gates` grün.
@@ -80,12 +80,33 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/bootstrap` (Konfiguration, Prüfung je Version, Weitergabe je Dienst) | update | Schlüssel, Feld, `ODR-E2001` (`SPEC-110` Nr. 17, `SPEC-175` Nr. 1) |
-| `src/adapters/driven/odata/urlparserv2` (`dekodieren.go`, `query.go`) | update | `+` in den Werten der Optionen nach der Einstellung, Pfad unberührt (`SPEC-162` Nr. 2, `SPEC-173`) |
+| `src/bootstrap` (`konfig*.go`: Schlüssel, Feld, Prüfung je Version; `version.go`: Satz je Service mit der Option; Prüfung in `Build`) | update | `ODR-E2001` (`SPEC-110` Nr. 18), Satz je Service (`SPEC-175` Nr. 8), `model.ErrUngueltig` (`SPEC-139` Nr. 2); der Name des Schlüssels steht als Literal in einer Datei `konfig*.go` (`SPEC-201` Nr. 4 a) |
+| `src/adapters/driven/odata/urlparserv2` (`parser.go`: `WithPlusLeerzeichen`; `query.go`: Ersetzung im Wert vor `dekodiere`) | update | `SPEC-173` Nr. 8; `pfad.go` ruft `dekodiere` ebenso, deshalb liegt die Ersetzung nicht in `dekodiere`, sondern allein am Aufruf für den Wert (Architect, 2026-12-02); ohne Option bleibt das Verhalten, die vorhandenen Tests des Pakets mit `+` (`query_test.go`: `$orderby=Name+desc`, `+1` in `$top`) bleiben gültig |
 | Tests der Pakete, Rundlauf V2 und Referenzdienst V2 | update / neu | Happy, Boundary, Negative nach `LH-FA-17`; Beleg am Binary |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2, Tabelle der Konfiguration |
 
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `'+'`, `%2B` und `odata_version`, `main` `2dec3b07`; der Planner sucht beim Start neu): `urlparserv2/dekodieren.go` (dekodiert Namen und Werte der Query; ob der Pfad dieselbe Funktion nutzt, prüft der Architect), `urlparserv2/query.go`, `urlparserv2/filter.go` (ein `+` beginnt eine Zahl, `+5`), `urlparserv2/literal.go` (Vorzeichen des Exponenten); in Tests `urlparserv2/fl_lexik_test.go`, `fl_dienst_test.go`, `fl_literal_test.go`, `fl_menge_test.go`; unter `src/bootstrap` `konfig_version.go`, `lebenszyklus.go` (Felder je Dienst) und in Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go`; `make katalog-check` (neuer Schlüssel); im Handbuch die Tabelle der Konfiguration und das Kapitel zu V2.
+**Geprüft vom Architect** (2026-12-02, `main` `c2869d20`, gelesen, nicht ausgeführt): `ParseURL` ruft allein der Mock-Dienst (`src/hexagon/services/mock/mock.go`); Import, Aufzeichnung und Replay rufen den URL-Leser nicht, die Einstellung wirkt dort nicht (N2).
+
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-02). Mengen und Achsen: Wert (fehlend, leer, nur Leerraum, `space`, `literal`, mit Leerraum am Rand, `Space`, `LITERAL`, `plus`, NBSP am Rand) × Ort (Einzelschlüssel, Feld) × Version (ungesetzt, `4.0`, `2.0`, ungültig); Option (die sieben im Umfang, ein Name ohne `$`, ein Alias) × Stelle des `+` im Wert (Anfang, Mitte, Ende, zwei hintereinander, neben `%2B`, neben `%2b`, neben `%20`, in einer Zeichenkette) × Lesart (ohne Option, `false`, `true`, zwei Optionen in beiden Folgen). Keine Fixture gleicht dem Wert einer Mutation: die Erwartungen der Zeilen Q8 bis Q11 stehen als eigene Werte, nicht aus dem Code des Lesers.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| Q1 | Lesen nach `SPEC-110` Nr. 18 a bis c: Aufzählung mit Schreibweise, ungesetzt bei fehlend, leer und nur Leerraum, wirksamer Wert `space` bei Version `2.0` und leer bei `4.0`, `nur für Version 2.0` bei gültigem gesetztem Wert an `4.0` (auch ohne Version), bei ungültigem Wert allein die Form, bei ungültiger Version kein Grund am Wert; Zeile byte-gleich, ohne den Wert | `src/bootstrap/konfig_version_test.go`, Schleife über Wert × Ort × Version (80 Fälle), Erwartung aus einer Tabelle | Schreibweise frei; Vorgabe `literal`; Prüfung der Version fehlt; zwei Gründe am Schlüssel; Version ungesetzt gilt nicht als `4.0` | andere |
+| Q2 | Feld `query_plus`: bekannt (kein „unbekanntes Feld“), `null` ungesetzt, falscher Typ (Zahl, Wahrheitswert, Array, Objekt) allein „muss eine Zeichenkette sein“, auch an `4.0`; doppelt im Objekt gilt der letzte | ebenda, Fall je Typ und je Version | Feld nicht in der Liste; Prüfung der Version vor dem Typ | andere |
+| Q3 | `SERVICE_QUERY_PLUS` nichtleer mit `SERVICES_FILE`: allein „zugleich mit SERVICES_FILE gesetzt“, auch bei fremdem Wert und neben einem Service der Version `4.0` | ebenda, Fall je Wert (`space`, `plus`) | Schlüssel fehlt in der Liste der fünf; Wert wird trotzdem geprüft | andere |
+| Q4 | `Build` mit Dienst von Hand: `QueryPlus` fremd und nichtleer an `4.0` sind `model.ErrUngueltig` ohne geöffnete Ablage; leer an `2.0` gilt `space` (`SPEC-139` Nr. 2) | `src/bootstrap/version_wahl_test.go`, Fall je Element | Prüfung fehlt; leer gilt `literal` | andere |
+| Q5 | Satz je Service: zwei Services der Version `2.0` mit `space` und `literal` und ein Service der Version `4.0` in einer Konfiguration; jeder Satz liest `$orderby=Name+desc` nach seiner Lesart (lesbar, `wert`, `wert`), keiner nach der eines anderen (`SPEC-175` Nr. 6, 8) | ebenda, über die Wahl des Root (`waehle`), Schleife über beide Reihenfolgen der zwei V2-Services | Wert des ersten Service für alle; Option nicht gesetzt; Abbildung vertauscht | andere |
+| Q6 | Lesart Leerzeichen: jeder Aufruf gleich dem mit `%20` an der Stelle jedes `+` im Wert, Ergebnis und Fehler (Typ, Ursache, Ort) (`SPEC-173` Nr. 8 a, b) | `src/adapters/driven/odata/urlparserv2/plus_test.go`, Schleife über Option × Stelle | Ersetzung allein in `$filter`; `Sonstige` ausgelassen; Ersetzung nur des ersten `+` | andere |
+| Q7 | Lesart wörtlich: gleich dem Aufruf mit `%2B`; ohne Option und mit `false` wörtlich, mit `true` Leerzeichen, die letzte Option gilt | ebenda, dieselbe Schleife je Lesart | Vorgabe Leerzeichen im Adapter; erste Option gilt | andere |
+| Q8 | `%2B` und `%2b` bleiben in beiden Lesarten `+` | ebenda, absolute Erwartung (`$filter=Name eq 'a%2Bb'` ergibt die Zeichenkette `a+b`) | Ersetzung nach der Dekodierung | andere |
+| Q9 | Unberührt in beiden Lesarten: Pfad und Schlüssel in Klammern (`/S('a+b')` ergibt `a+b`), Name mit `+` (`option_name`), Wert einer Option außerhalb (`$expand=a+b` ergibt `option`) | ebenda, Fall je Element und Lesart | Ersetzung in der ganzen Query oder im Pfad | andere |
+| Q10 | Randformen von `SPEC-173` Nr. 8 c je Lesart mit ihrer Ursache: `Name+desc`, `Id eq +5`, `1e+3`, `+` am Anfang und Ende von `$filter`, `'a+b'`, `datetime'…+01:00'`, `allpages+`, `application/atom+xml`, `%+1` | ebenda, Schleife mit absoluter Erwartung | Grammatik nimmt `+5` als Zahl; Ersetzung erst im Leser von `$filter` | andere |
+| Q11 | `LeseFilter` unmittelbar kennt keine Lesart: `Id eq +5` ist `literal` | ebenda | Ersetzung im Leser von `$filter` statt im Parser | andere |
+| Q12 | Version `4.0` unverändert: `urlparser` liest `+` als `+` | vorhandener Fall `$orderby=Name+desc` in `src/adapters/driven/odata/urlparser/query_test.go`; die Tests des Pakets laufen unverändert ([ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), Fitness Function) | Ersetzung im gemeinsamen Code (`model.QuerySegmente`) | andere |
+| Q13 | Am Binary im Modus `mock`: `$filter=Name+eq+'x'` am V2-Service ohne Einstellung liefert die gefilterte Antwort und `$orderby=Name+desc` die sortierte; mit `literal` ist `$orderby=Name+desc` `400` mit `ODR-E6005`; der V4-Service daneben antwortet wie allein | `tests/integration/v2_rundlauf_test.go`, `tests/integration/v2_mehrere_test.go` (`TestV2NebenV4`) | Root setzt die Option nicht; Option auch im Satz der Version `4.0` | andere |
+| N1 | Akzeptiertes Negativ: gleichzeitiger Aufruf eines Parsers mit Lesart Leerzeichen (`SPEC-160` Nr. 7) hat keinen eigenen Fall. Grund: die Lesart ist ein Feld, das allein `New` schreibt, die Ersetzung arbeitet auf einer Kopie des Werts wie die Dekodierung, deren gleichzeitigen Aufruf `nebenlaeufig_test.go` fährt. Folge: ein künftiger geteilter Puffer allein im Zweig der Ersetzung bliebe ungesehen. Maß: 1 von 2 Lesarten ohne gleichzeitigen Fall | keiner | keine | andere |
+| N2 | Akzeptiertes Negativ: in `record` und `replay` und im Import bleibt die Einstellung ohne Wirkung (`SPEC-110` Nr. 18 c) ohne eigenen Fall. Grund: dort ruft kein Dienst den URL-Leser (oben, *Geprüft vom Architect*). Folge: keine im Betrieb. Maß: 3 von 3 Lesern der Query außerhalb des Mock ohne Fall | keiner | keine | andere |
 
 ## 4. Trigger
 
@@ -94,7 +115,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) (§2 dort, samt [`slice-metadata-xml-typen`](../in-progress/slice-metadata-xml-typen.md) in `done/`) ist eingetreten, und der Vertrag samt Raster liegt auf `main` (Architect: `SPEC-162` Nr. 2, `SPEC-110`, `SPEC-173`, `SPEC-175` Nr. 1 und 3).
 
+**Vertrag:** liegt (Architect, 2026-12-02): `SPEC-110` Nr. 2, 9 und 18, `SPEC-324`, `SPEC-162` Nr. 2, `SPEC-173` Nr. 8, `SPEC-175` Nr. 3 und 8, `SPEC-139` Nr. 2, jeweils *Stand:* nicht geliefert; Tabelle in §3, Raster in §6.
+
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1); erwartet klein. Stellt die Formel die Schnittfrage, ist der Leser (allein `urlparserv2`) der Teil, der vor dem Code abgetrennt wird.
+
+**Größenmarke** (Teil des Architect, 2026-12-02; 15 Zeilen `andere`, keine `nebenläufig`):
+
+```groessenmarke
+pfad: src/bootstrap/konfig.go
+pfad: src/bootstrap/konfig_dienste.go
+pfad: src/bootstrap/konfig_version.go
+pfad: src/bootstrap/konfig_version_test.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: src/adapters/driven/odata/urlparserv2/parser.go
+pfad: src/adapters/driven/odata/urlparserv2/query.go
+pfad: src/adapters/driven/odata/urlparserv2/plus_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/integration/v2_mehrere_test.go
+produktcode: 75
+fakes: 0
+```
+
+`produktcode` 75: Schlüssel, Feld und Prüfung je Version rund 45, Option und Ersetzung im Leser rund 15, Satz je Service und Prüfung in `Build` rund 15. Der Teil `urlparserv2` (`parser.go`, `query.go`, `plus_test.go`) teilt keinen Mechanismus mit dem Rest außer der Option, die er anbietet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -116,10 +159,51 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Mechanismus der Einstellung je Dienst:** die Sätze der Codecs stehen je Version, ohne Zustand (`SPEC-175` Nr. 3); eine Einstellung je Dienst am Leser verlangt einen Satz je Dienst oder ein Argument je Aufruf. Derselbe Mechanismus trägt `datetime_format` ([`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md)); `page_size` ([`slice-v2-paging`](slice-v2-paging.md)) wirkt im Mock, nicht im Codec. Dieser Slice ist der kleinste der drei und legt ihn zuerst an — **Ausgang:** offen; Architect (Vertrag, falls nötig ADR).
-- **Vorgabe ändert ein Verhalten:** ohne Angabe liest ein vorhandener Aufbau der Version `2.0` `+` als Leerzeichen; ein Client, der `+` wörtlich meint und nicht kodiert, sieht eine andere Antwort (Folge im Betrieb, `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`, 8×) — **Ausgang:** offen.
-- `+` als Vorzeichen einer Zahl in `$filter` (`eq +5`, Exponent `1e+3`): mit der Vorgabe wird daraus ein Leerzeichen; ob die Grammatik das trägt oder die Schreibweise abweist, entscheidet der Vertrag — **Ausgang:** offen; Architect.
-- Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Konfiguration lesen (Schlüssel, Feld, beide), Query lesen; Argumentarten: Wert fehlend, leer, unbekannt, in anderer Schreibweise, an einem Dienst der Version `4.0`, Schlüssel und Feld zugleich; `+` im Namen und im Wert einer Option, in einer Option außerhalb (`ODR-E6006`), neben `%2B` und `%20`, im Pfad, im Literal in Anführungszeichen, im Schlüssel in Klammern — **Ausgang:** offen; Architect.
+- **Mechanismus der Einstellung je Dienst:** die Sätze der Codecs stehen je Version, ohne Zustand (`SPEC-175` Nr. 3); eine Einstellung je Dienst am Leser verlangt einen Satz je Dienst oder ein Argument je Aufruf. Derselbe Mechanismus trägt `datetime_format` ([`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md)); `page_size` ([`slice-v2-paging`](slice-v2-paging.md)) wirkt im Mock, nicht im Codec. Dieser Slice ist der kleinste der drei und legt ihn zuerst an. **Entschieden** (Architect, 2026-12-02, `SPEC-175` Nr. 3 und 8): Satz je Service; der Root bildet ihn aus Version und Einstellungen des Service und gibt die Einstellung der Implementierung als Option ihres Konstruktors (`urlparserv2.WithPlusLeerzeichen`); kein Argument je Aufruf, kein Port ändert sich, der Satz der Version `4.0` bleibt. Eine Einstellung, die im Dienst wirkt (`page_size`), gibt der Root ebenso je Service beim Bau des Dienstes. **Keine neue ADR:** [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) übernimmt „Satz je Service, Wahl im Composition Root“ unverändert aus [ADR-0011](../../adr/README.md); die Tabelle Version → Satz ist eine Regel der Spezifikation (`SPEC-175` Nr. 3), nicht der ADR, und die Einstellung ist kein Element des Modells, die Bedingungen (a) bis (d) der ADR berührt sie nicht (der V4-Pfad bleibt, Q12). Die Rückführung `in-progress` → `next` in §4 bleibt als Grenze der Marke — **Ausgang:** offen bis zur Closure (Fänger Q4, Q5).
+- **Vorgabe ändert ein Verhalten:** ohne Angabe liest ein vorhandener Aufbau der Version `2.0` `+` als Leerzeichen; ein Client, der `+` wörtlich meint und nicht kodiert, sieht eine andere Antwort (Folge im Betrieb, `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`, 8×). Die Folge steht im Vertrag (`SPEC-110` Nr. 18, `SPEC-173` Nr. 8 d); ins Handbuch trägt sie Liefer-Punkt 3 — **Ausgang:** offen.
+- `+` als Vorzeichen einer Zahl in `$filter` (`eq +5`, Exponent `1e+3`). **Entschieden** (Architect, 2026-12-02, `SPEC-173` Nr. 8 c): die Grammatik bleibt, sie sieht das Leerzeichen; `eq +5` ist mit der Vorgabe die Zahl `5`, `1e+3` der Lauf `1e` und `literal`; wörtlich und als `%2B` gelten die bisherigen Ursachen — **Ausgang:** offen bis zur Closure (Fänger Q10).
+- Randformen (`AGENTS.md` §3.12, §3.16). **Entschieden** (Architect, 2026-12-02): Raster und Zusatztabellen unten, jede Zelle mit Ort — **Ausgang:** offen bis zur Closure.
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-02). Konfiguration; Orte in `SPEC-110`, wenn nicht anders genannt.
+
+| Operation | fehlend | leer oder nur Leerraum | unbekannt oder andere Schreibweise | Service der Version `4.0` | Version ungültig | Schlüssel und Datei zugleich | Abbruch | Wiederholung |
+|---|---|---|---|---|---|---|---|---|
+| Einzelschlüssel `SERVICE_QUERY_PLUS` lesen | ungesetzt; Version `2.0`: `space` (Nr. 18 a, c) | ungesetzt (Nr. 1, 18 a) | Verstoß `Wert nicht in der Aufzählung: space, literal` (Nr. 18 a) | gesetzt: `nur für Version 2.0`; ungesetzt: kein Verstoß (Nr. 18 b) | allein die Form (Nr. 18 b) | allein „zugleich mit SERVICES_FILE gesetzt“, Wert nicht gelesen (Nr. 9, 18 a) | gilt nicht: das Laden ist synchron ohne Kontext (Nr. 13) | dasselbe Ergebnis (Nr. 13) |
+| Feld `query_plus` lesen | fehlend oder `null`: ungesetzt (Nr. 18 a) | ungesetzt (Nr. 9, 18 a) | wie oben; falscher Typ allein „muss eine Zeichenkette sein“ (Nr. 9) | wie oben, am Schlüssel `SERVICES_FILE[<i>].query_plus` (Nr. 18 b) | wie oben (Nr. 18 b) | wie oben (Nr. 9) | wie oben | doppelt im Objekt: der letzte Wert (Nr. 9) |
+| `Build` mit Dienst von Hand | `space` an `2.0`, nichts an `4.0` (`SPEC-139` Nr. 2) | wie fehlend (`SPEC-139` Nr. 2) | `model.ErrUngueltig`, Ablage nicht geöffnet (`SPEC-139` Nr. 2) | nichtleer: `model.ErrUngueltig` (`SPEC-139` Nr. 2) | gilt nicht: die Version allein ist schon `model.ErrUngueltig` (`SPEC-139` Nr. 2) | gilt nicht: `Build` liest keine Umgebung | gilt nicht: die Prüfung liegt vor der Ablage, ohne Wartestelle (`SPEC-139` Nr. 2) | dasselbe Ergebnis (`SPEC-139` Nr. 2: Programmfehler, ohne Zustand) |
+| Satz je Service bilden (Root) | gilt nicht: der wirksame Wert ist an `2.0` nie leer (Nr. 18 c, `SPEC-139` Nr. 2) | wie fehlend | gilt nicht: vorher abgewiesen | Satz wie bisher (`SPEC-175` Nr. 8) | gilt nicht: vorher abgewiesen | gilt nicht | gilt nicht: einmal beim Start, ohne Kontext (`SPEC-175` Nr. 8) | je Service ein Satz, keiner liest den Wert eines anderen (`SPEC-175` Nr. 6, 8) |
+
+**Zusatztabelle Query lesen** (Lesart × Stelle des `+`; Orte in `SPEC-173` Nr. 8).
+
+| Stelle des `+` | Leerzeichen | wörtlich | Ort | Fänger |
+|---|---|---|---|---|
+| Wert einer der sieben Optionen im Umfang | wie `%20` | wie `%2B` | a, b | Q6, Q7 |
+| Wert eines Namens ohne `$` oder eines Alias (`Sonstige`) | wie `%20` | wie `%2B` | b | Q6, Q7 |
+| neben `%2B` oder `%2b` | das Escape bleibt `+` | `+` | a | Q8 |
+| neben `%20` | zwei Leerzeichen | Leerzeichen und `+` | a | Q6, Q7 |
+| Name einer Option | `option_name` | `option_name` | b | Q9 |
+| Wert einer Option außerhalb des Umfangs | `option` (nicht gelesen) | `option` | b, Nr. 4 | Q9 |
+| Pfad, Schlüssel in Klammern | bleibt `+` | bleibt `+` | b, `SPEC-161` Nr. 2 | Q9 |
+| Zeichenkette in `$filter` (`'a+b'`) | Inhalt `a b` | Inhalt `a+b` | c | Q10 |
+| Vorzeichen `eq +5`, Exponent `1e+3`, Anfang oder Ende des Werts | Zahl `5`; `literal`; `wert` | `literal`; `literal_typ`; wie `%2B` (Nr. 5) | c | Q10 |
+| Versatz `datetime'…+01:00'`, `allpages+`, `application/atom+xml`, `%+1` | `literal`, `wert`, `format`, `kodierung` | dieselben | c | Q10 |
+| Text an `LeseFilter` unmittelbar | gilt nicht: keine Lesart | `+` | b | Q11 |
+| Abbruch | gilt nicht: `ParseURL` hat keinen Kontext (`SPEC-160` Nr. 1) | ebenso | — | — |
+| Wiederholung einer Option | `option_doppelt` wie bisher (`SPEC-162` Nr. 3) | ebenso | — | vorhandene Fälle in `query_test.go` |
+
+**Zusatztabelle Version, Modus und Paare von Verstößen am selben Schlüssel.**
+
+| Zusatz | Entscheidung | Fänger |
+|---|---|---|
+| Leser der Version `4.0` | unverändert (`SPEC-162` Nr. 2) | Q12, Q13 |
+| Modus `mock` | die Lesart wirkt (`SPEC-110` Nr. 18 c) | Q5, Q13 |
+| Modi `record`, `replay`, Import | ohne Wirkung (`SPEC-110` Nr. 18 c) | N2 |
+| Modus `hybrid` | startet mit einem Service der Version `2.0` nicht (`SPEC-110` Nr. 17 b) | vorhandener Fall in `konfig_version_test.go` |
+| mehrere Services | je Service sein Satz (`SPEC-175` Nr. 6, 8) | Q5, Q13 |
+| ungültiger Wert und Version `4.0` | allein die Form (`SPEC-110` Nr. 18 b) | Q1 |
+| falscher Typ und Version `4.0` | allein „muss eine Zeichenkette sein“ (Nr. 9) | Q2 |
+| Doppelkonfiguration und fremder Wert oder Version `4.0` | allein „zugleich mit SERVICES_FILE gesetzt“ (Nr. 9, 18 a) | Q3 |
+| gültiger Wert und Version ungültig | kein Grund am Wert (Nr. 18 b) | Q1 |
 
 ## 7. Closure-Notiz
 
