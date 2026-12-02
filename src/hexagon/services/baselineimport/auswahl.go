@@ -174,9 +174,20 @@ func pfadSpur(pfad string, m model.ServiceModel) (spur, string) {
 	return spurEntity, name
 }
 
-// inhaltstypOK prüft den Header Content-Type (SPEC-127 Nr. 8 g): genau ein Wert, ein Medientyp
-// aus medien und, wenn ein charset genannt ist, utf-8; ohneKontext meldet odata.metadata=none.
-func inhaltstypOK(h map[string][]string, medien ...string) (ok, ohneKontext bool) {
+// medientypPasst prüft den Medientyp eines Werts von Content-Type (SPEC-127 Nr. 8 g): bei Metadaten
+// ein XML-Typ nach model.XMLTyp (SPEC-118 Nr. 3), sonst `application/json`.
+func medientypPasst(wert string, meta bool) bool {
+	if meta {
+		return model.XMLTyp(wert)
+	}
+	typ, _, _ := strings.Cut(wert, ";")
+	return asciiKlein(strings.Trim(typ, " \t")) == "application/json"
+}
+
+// inhaltstypOK prüft den Header Content-Type (SPEC-127 Nr. 8 g): genau ein Wert, bei Metadaten ein
+// XML-Typ nach model.XMLTyp (SPEC-118 Nr. 3), sonst `application/json`, und, wenn ein charset
+// genannt ist, utf-8; ohneKontext meldet odata.metadata=none.
+func inhaltstypOK(h map[string][]string, meta bool) (ok, ohneKontext bool) {
 	var werte []string
 	for n, w := range h {
 		if asciiKlein(n) == "content-type" {
@@ -186,8 +197,8 @@ func inhaltstypOK(h map[string][]string, medien ...string) (ok, ohneKontext bool
 	if len(werte) != 1 {
 		return false, false
 	}
-	typ, params, _ := strings.Cut(werte[0], ";")
-	if !slices.Contains(medien, asciiKlein(strings.Trim(typ, " \t"))) {
+	_, params, _ := strings.Cut(werte[0], ";")
+	if !medientypPasst(werte[0], meta) {
 		return false, false
 	}
 	for _, p := range strings.Split(params, ";") {
@@ -255,11 +266,7 @@ func grundDerAntwort(e model.Exchange, meta bool, os []option) string {
 // grundDesInhalts prüft den Content-Type und bei Collection und Entity die Auswahl des Schlüssels
 // (Nr. 8 g, h); m ist bei diesen Spuren gesetzt.
 func grundDesInhalts(e model.Exchange, meta bool, os []option, m *model.ServiceModel, set string) string {
-	medien := []string{"application/json"}
-	if meta {
-		medien = []string{"application/xml", "text/xml"}
-	}
-	ok, ohneKontext := inhaltstypOK(e.ResponseHeaders, medien...)
+	ok, ohneKontext := inhaltstypOK(e.ResponseHeaders, meta)
 	switch {
 	case !ok && meta:
 		return grundKeinXML

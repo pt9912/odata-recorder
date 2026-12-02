@@ -23,9 +23,10 @@ func VergleicheZeilen(a, b [3]string) int {
 	return vergleicheZeilen(zeile{a[0], a[1], a[2]}, zeile{b[0], b[1], b[2]})
 }
 
-// Inhaltstyp ist inhaltstypOK (SPEC-127 Nr. 8 g): h sind die Header der Antwort, medien die zulässigen Medientypen.
-func Inhaltstyp(h map[string][]string, medien ...string) (ok, ohneKontext bool) {
-	return inhaltstypOK(h, medien...)
+// Inhaltstyp ist inhaltstypOK (SPEC-127 Nr. 8 g): h sind die Header der Antwort; medium `application/json` prüft wie bei
+// Collection und Entity, jeder andere Wert wie bei Metadaten (ein XML-Typ nach model.XMLTyp).
+func Inhaltstyp(h map[string][]string, medium string) (ok, ohneKontext bool) {
+	return inhaltstypOK(h, medium != "application/json")
 }
 
 // ASCIIKlein ist asciiKlein (SPEC-127 Nr. 8 g, ASCII-klein).

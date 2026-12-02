@@ -2,6 +2,7 @@ package baselineimport_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -289,6 +290,44 @@ func TestZeileE3InhaltstypKlassen(t *testing.T) {
 	}
 	if fmt.Sprint(p.zaehl) != fmt.Sprint(soll) || gesamt != 5162 {
 		t.Errorf("Mengen %v, erwartet %v (gesamt 5162)", p.zaehl, soll)
+	}
+}
+
+// TestXMLTypImport (X10, SPEC-127 Nr. 7 a, 8 g, SPEC-118 Nr. 3): ein gespeichertes $metadata unter jedem positiven Typ ist
+// Kandidat, in drei Formen (Schreibweise, Rand, charset utf-8); unter jedem negativen Typ und unter einem positiven mit charset
+// außer utf-8 ist es kein_xml und wird nicht geöffnet. Die Listen sind die Elemente von X1 und X2 (5 mal 4 und 11).
+func TestXMLTypImport(t *testing.T) {
+	positiv := []string{"application/xml", "text/xml", "application/atom+xml", "text/a+xml", "application/x+xml"}
+	negativ := []string{"application/xml-dtd", "application/+xml", "text/+xml", "image/svg+xml", "+xml", "xml",
+		"application/xmlx", "application/a+xmlx", "text/plain", "application/json", ""}
+	keinXML := func(wert string) {
+		t.Helper()
+		w := neu(t)
+		e := w.standard().roh("/$metadata", "", ct(wert))
+		r := mustImport(t, w, anfrage())
+		if uebersprungen(t, r)["kein_xml"] != 1 || slices.ContainsFunc(w.p.argsVon("Blobs.Open"), func(a []any) bool { return a[0] == e.ResponseBlob }) {
+			t.Errorf("%q: %v", wert, uebersprungen(t, r))
+		}
+	}
+	n := 0
+	for _, mt := range positiv {
+		for _, wert := range []string{mt, " \t" + strings.ToUpper(mt) + "\t ;odata.metadata=full", mt + `;charset="UTF-8"`} {
+			n++
+			w := neu(t)
+			w.sitzung().metadaten("<edmx/>", ct(wert))
+			if _, err := w.importiere(anfrage()); err != nil {
+				t.Errorf("%q: kein Kandidat, %v", wert, err)
+			}
+		}
+		n++
+		keinXML(mt + ";charset=iso-8859-1")
+	}
+	for _, mt := range negativ {
+		n++
+		keinXML(mt)
+	}
+	if n != 5*4+11 {
+		t.Errorf("Menge %d, erwartet 31", n)
 	}
 }
 
