@@ -1,1 +1,1 @@
-**Stand:** offen
+**Stand:** offen, Schwelle erreicht (3 Dateien unter `evidence/`); der Ausgang (`verkörpert`, `geplant` oder `gestrichen`) fällt im Lese-Schritt der nächsten Welle-Closure, nicht in einer Slice-Closure.
