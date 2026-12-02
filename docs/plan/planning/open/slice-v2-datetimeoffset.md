@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../done/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
-**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13; Architect, 2026-12-02): der Leser der Client-Bodies liest die Werte allein nach `SPEC-172` Nr. 4 (`SPEC-172` Nr. 8 g). Liegt jener Slice beim Start in `done/`, gilt jede Änderung an Nr. 4 und an der Menge der Typen (`SPEC-170` Nr. 3, 4) auch für ihn: der Fänger der Werte führt diese Aufrufstelle mit, und eine Property aus V2-`Edm.DateTimeOffset` im Body ist danach kein `property_typ` mehr. Beide ändern `jsoncodecv2` und laufen nicht zugleich.
+**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../next/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13; Architect, 2026-12-02): der Leser der Client-Bodies liest die Werte allein nach `SPEC-172` Nr. 4 (`SPEC-172` Nr. 8 g). Liegt jener Slice beim Start in `done/`, gilt jede Änderung an Nr. 4 und an der Menge der Typen (`SPEC-170` Nr. 3, 4) auch für ihn: der Fänger der Werte führt diese Aufrufstelle mit, und eine Property aus V2-`Edm.DateTimeOffset` im Body ist danach kein `property_typ` mehr. Beide ändern `jsoncodecv2` und laufen nicht zugleich.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
