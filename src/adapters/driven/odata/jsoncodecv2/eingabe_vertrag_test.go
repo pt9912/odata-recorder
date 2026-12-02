@@ -138,48 +138,99 @@ func TestEingabeModellUnveraendert(t *testing.T) {
 // eGleichzeitigFall ist ein Zweig des Lesers: der Aufruf mit Modell m und der Art, mit frischem Strom je Aufruf.
 type eGleichzeitigFall struct {
 	name string
+	weg  string // der Weg, den der Aufruf nimmt (eWeg), bei jeder Art
 	bau  func(m model.ServiceModel, art model.EingabeArt) eAufruf
 }
 
-// eGleichzeitigFaelle sind die Zweige von E17: jede erreichbare Ursache, gültige Bodys mit und ohne Hülle und `__metadata`, der
-// beendete Kontext an zwei Stellen, Programmfehler und Fehler von `src` (der Test zählt die Ursachen).
-func eGleichzeitigFaelle() []eGleichzeitigFall {
-	mit := func(name, set, body string) eGleichzeitigFall {
-		return eGleichzeitigFall{name, func(m model.ServiceModel, art model.EingabeArt) eAufruf { return eAm(m, set, art, body) }}
+// eWeg ist der Weg eines Aufrufs: `ok`, die Ursache des EingabeFehler, `kontext` (der Fehler des Kontexts unverändert), `src` (der
+// Fehler von src unverändert) oder `programmfehler` (model.ErrUngueltig ohne EingabeFehler).
+func eWeg(err error) string {
+	var ef *model.EingabeFehler
+	switch {
+	case err == nil:
+		return "ok"
+	case errors.As(err, &ef):
+		return string(ef.Ursache)
+	case err == context.Canceled:
+		return "kontext"
+	case err == io.ErrUnexpectedEOF:
+		return "src"
+	case errors.Is(err, model.ErrUngueltig):
+		return "programmfehler"
 	}
-	mitAufruf := func(name string, aendere func(a *eAufruf)) eGleichzeitigFall {
-		return eGleichzeitigFall{name, func(m model.ServiceModel, art model.EingabeArt) eAufruf {
+	return "anderer Fehler " + err.Error()
+}
+
+// eGleichzeitigFaelle sind die 26 Zweige von E17 mit ihrem Weg: jede erreichbare Ursache, gültige Bodys mit und ohne Hülle und
+// `__metadata`, der beendete Kontext an zwei Stellen, Programmfehler und Fehler von `src`.
+func eGleichzeitigFaelle() []eGleichzeitigFall {
+	// mit baut einen Zweig mit fester Art; ohne Art (leer) gilt die Art des Aufrufs.
+	mit := func(name, weg, set, body string, fest model.EingabeArt) eGleichzeitigFall {
+		return eGleichzeitigFall{name, weg, func(m model.ServiceModel, art model.EingabeArt) eAufruf {
+			if fest != "" {
+				art = fest
+			}
+			return eAm(m, set, art, body)
+		}}
+	}
+	mitAufruf := func(name, weg string, aendere func(a *eAufruf)) eGleichzeitigFall {
+		return eGleichzeitigFall{name, weg, func(m model.ServiceModel, art model.EingabeArt) eAufruf {
 			a := eAm(m, "Ws", art, `{"Id":1}`)
 			aendere(&a)
 			return a
 		}}
 	}
 	out := []eGleichzeitigFall{
-		mit("gültig", "Ws", `{"Id":1,"S":"x","Dec":1.50,"T":"\/Date(1000)\/"}`), mit("gültig Hülle", "Ws", `{"d":{"Id":2,"S":"y"}}`),
-		mit("abgeleitet", "Mitten", `{"d":{"__metadata":{"uri":"x","type":"Ns.Blatt"},"Id":1,"Extra":"x"}}`),
-		mit("deferred", "Ms", `{"Id":1,"Einzel":{"__deferred":{"uri":"x"}}}`), mit("Hülle Typ d", "DP", `{"d":"x","Id":1}`),
-		mit("programmfehler", "Unbekannt", `{}`),
-		mitAufruf("content_type", func(a *eAufruf) { a.ct = []string{"application/atom+xml"} }),
-		mitAufruf("zu_gross", func(a *eAufruf) { a.grenze = 5 }),
-		mitAufruf("Kontext vor Content-Type", func(a *eAufruf) {
+		mit("gültig", "ok", "Ws", `{"Id":1,"S":"x","Dec":1.50,"T":"\/Date(1000)\/"}`, ""), mit("gültig Hülle", "ok", "Ws", `{"d":{"Id":2,"S":"y"}}`, ""),
+		mit("abgeleitet", "ok", "Mitten", `{"d":{"__metadata":{"uri":"x","type":"Ns.Blatt"},"Id":1,"Extra":"x"}}`, ""),
+		mit("deferred", "ok", "Ms", `{"Id":1,"Einzel":{"__deferred":{"uri":"x"}}}`, ""), mit("Hülle Typ d", "ok", "DP", `{"d":"x","Id":1}`, ""),
+		mit("programmfehler", "programmfehler", "Unbekannt", `{}`, ""),
+		mitAufruf("content_type", "content_type", func(a *eAufruf) { a.ct = []string{"application/atom+xml"} }),
+		mitAufruf("zu_gross", "zu_gross", func(a *eAufruf) { a.grenze = 5 }),
+		mitAufruf("Kontext vor Content-Type", "kontext", func(a *eAufruf) {
 			c, cancel := context.WithCancel(context.Background())
 			cancel()
-			a.ctx = c
+			a.ctx, a.ct = c, []string{"text/plain"} // der Kontext geht dem Content-Type vor
 		}),
-		mitAufruf("Kontext nach dem Lesen", func(a *eAufruf) {
+		mitAufruf("Kontext nach dem Lesen", "kontext", func(a *eAufruf) {
 			s := eNeuerStrom(eSchritt{daten: []byte(`{"Id":1}`), err: io.EOF})
 			a.src, a.ctx = s, &eKontext{log: s.log, err: context.Canceled, ab: 3}
 		}),
-		mitAufruf("Fehler von src", func(a *eAufruf) {
+		mitAufruf("Fehler von src", "src", func(a *eAufruf) {
 			a.src = eNeuerStrom(eSchritt{daten: []byte(`{"Id":`)}, eSchritt{err: io.ErrUnexpectedEOF})
 		}),
 	}
 	for _, f := range eNullwertFaelle() {
 		if f.ursache != model.EingabeContentType && f.ursache != model.EingabeZuGross {
-			out = append(out, mit(string(f.ursache), f.set, f.body))
+			out = append(out, mit(string(f.ursache), string(f.ursache), f.set, f.body, f.art))
 		}
 	}
 	return out
+}
+
+// TestEingabeGleichzeitigWege hält die Menge der Zweige von E17: jeder der 26 Zweige nimmt bei jeder Art seinen Weg, und die Wege
+// decken alle 17 erreichbaren Ursachen, beide Stellen des Kontexts, den Fehler von `src`, den Programmfehler und den Gutfall.
+func TestEingabeGleichzeitigWege(t *testing.T) {
+	m := eModell()
+	wege := map[string]int{}
+	for _, f := range eGleichzeitigFaelle() {
+		for _, art := range eArten() {
+			_, err := f.bau(m, art).los()
+			if got := eWeg(err); got != f.weg {
+				t.Errorf("Zweig %q %s: Weg %q, erwartet %q", f.name, art, got, f.weg)
+			}
+		}
+		wege[f.weg]++
+	}
+	soll := map[string]int{"ok": 5, "kontext": 2, "src": 1, "programmfehler": 1}
+	for _, u := range model.AlleEingabeUrsachen() {
+		if u != model.EingabeOffen && u != model.EingabeBind {
+			soll[string(u)] = 1
+		}
+	}
+	if !reflect.DeepEqual(wege, soll) {
+		t.Errorf("Wege der Zweige %v, erwartet %v", wege, soll)
+	}
 }
 
 // TestEingabeGleichzeitig hält E17: gleichzeitige Aufrufe auf einer Instanz und auf je einer Instanz pro Aufruf gleichen je dem
