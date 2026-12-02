@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-172` Nr. 8 (Vertrag dieses Lesers, *Stand:* nicht geliefert), Nr. 3 bis 5 (Bezug) · `SPEC-180` (Vertrag von `ODataEingabe`, Verweis) · `SPEC-181` (Leser der Version `4.0`, Bezugspunkt, unverändert) · `SPEC-170` Nr. 2 bis 4 · `SPEC-175` Nr. 3 (Satz je Version, unverändert) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-schreib-eingabe)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -60,7 +60,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Leser erfüllt den Port `ODataEingabe` für Version `2.0` nach `SPEC-172` Nr. 8 (Werte nach Nr. 4 dort, in der Fassung beim Start); Pflicht-Properties, unbekannte und doppelte Namen und ein Widerspruch der Typen ergeben die Fehlerklassen nach dem Vertrag (`LH-FA-07` Negative, `LH-QA-05`).
 - [ ] Test über die Klassen fremder Bytes des Rasters, mit Orakel ohne Code des Lesers; alles Nicht-Unterstützte (Navigation, Deep Insert, anderer Medientyp) wird abgewiesen und nie still übergangen (`LH-RB-01`).
-- [ ] Am Binary unverändert: ein Test belegt, dass `POST`, `MERGE`, `PUT` und `DELETE` eines V2-Service weiter `ODR-E6006` ergeben.
+- [ ] Am Binary unverändert: ein Test belegt, dass `POST`, `MERGE`, `PUT` und `DELETE` eines V2-Service weiter `ODR-E6006` ergeben. Handbuch: kein Satz, weil der Betreiber am Binary keine Folge sieht (der Leser ist nicht verdrahtet, `SPEC-172` Nr. 8 j); die Randformen des Lesers bekommen ihren Satz mit der Verdrahtung in [`slice-v2-mutationen`](../open/slice-v2-mutationen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,6 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/spezifikation.md` | update (Architect, liegt) | `SPEC-172` Nr. 8, Verweis in `SPEC-180`; den *Stand*-Satz entfernt der Implementer, wenn das Gelieferte ihn trägt (nicht im Block, `SPEC-128` Nr. 3 m) |
 
 **Leser des geänderten Verhaltens:** keine; der Leser ist nicht verdrahtet (`SPEC-172` Nr. 8 j), der Satz der Version `2.0` bleibt ohne `Eingabe` und mit `NurLesend` wahr.
+**Beim Start neu gesucht** (Planner, 2026-12-02, `main` `8a4b9941`, nach `jsoncodecv2`, `ODataEingabe`, `EingabeLeser` und `NurLesend` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`): kein Leser des neuen Lesers. Leser der Dateien, die der Block neben den neuen nennt (`leser.go`, `scan.go`, `wert.go`, Leser der Antworten): `jsoncodecv2/leser_test.go` mit der Suite `outboundtest.ODataCodecV2Vertrag` (`src/hexagon/ports/outbound/outboundtest/odata_codec_v2_lesen.go`), der Import über `jsoncodecv2.New()` in `src/bootstrap/version.go` und der Rundlauf unter `tests/integration`; sie laufen unverändert grün und kommen nicht in den Block. Leser des Satzes `2.0` ohne `Eingabe` und mit `NurLesend`: `src/bootstrap/version_wahl_test.go` (Erwartung `"Eingabe": ""`, `"NurLesend": "true"`; fängt eine Verdrahtung neben E19), `src/hexagon/services/mock/schreiben.go` (Abweisung bei `NurLesend`), `urlparserv2/einhaengung_test.go`; unberührt. `tests/integration/v2_referenzdienst_test.go` (`TestV2OrakelOhneCode`) verbietet den Import von `jsoncodecv2` in den Dateien des Orakels; die Tests dieses Slice liegen im Paket selbst und fallen nicht darunter. Kein Pfad kommt in den Block.
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-02). Mengen und Achsen: Art (`POST`, `PATCH` für `MERGE` und `PATCH`, `PUT`) × Hülle (ohne, mit) × Ort des Mitglieds (vor, hinter `__metadata`); Typ der sieben × Form (Zahl, String, `null`, Marker, Grenze beidseitig); Art des Mitglieds (Property unterstützt, nicht unterstützt, Navigation, anderer Name, `__metadata`). Keine Fixture gleicht dem Wert einer Mutation; die Erwartungen stehen als Tabelle, nicht aus dem Code des Lesers; Werte mit Escape-Folge oder jenseits von ASCII entstehen aus Bytewerten (`AGENTS.md` §3.18).
 
@@ -118,9 +119,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md) liegt in `done/`, S1 (§6) ist beantwortet, der Vertrag liegt auf `main`, und [`slice-v2-datetimeoffset`](../open/slice-v2-datetimeoffset.md) ist nicht zugleich in `in-progress/` (beide ändern `jsoncodecv2`). `slice-v2-datetimeoffset` in `done/` ist keine Bedingung (Architect, 2026-12-02, §6): die Werte folgen allein `SPEC-172` Nr. 4, `Edm.DateTimeOffset` kommt mit jenem Slice über dieselbe Stelle.
 
+**Eingetreten** (Planner, 2026-12-02): [welle-odata-v2](../done/welle-odata-v2.md) in `done/`, die Welle ist eröffnet; S1 beantwortet als Annahme A1 (§6, Architect nach der allgemeinen Genehmigung der Empfehlungen durch den User); Vertrag auf `main` seit `8a4b9941`; `slice-v2-datetimeoffset` liegt in `open/`; der Block nennt keine Datei der Gate-Kette (Übergangsregeln Nr. 7). Zweig `slice-v2-schreib-eingabe` im Worktree `/Development/odata-recorder-wt-eingabe`, von `main` nach dem Start-Commit.
+
 **Vertrag:** liegt (Architect, 2026-12-02): `SPEC-172` Nr. 8 und der Verweis in `SPEC-180`, *Stand:* nicht geliefert; Tabelle in §3, Raster in §6.
 
-**Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+**Marke und Schnitt** (Planner, Start 2026-12-02, `SPEC-128` Nr. 1): 20 Zeilen `andere` (E1 bis E16, E18 bis E20, N1), 1 `nebenläufig` (E17), `fakes` 0, `produktcode` 300; Schätzung 1985, Marke 2700; keine Schnittfrage, kein Schnitt. Basis `8a4b9941` (`main` vor dem Start; der Zweig entsteht nach dem Start-Commit, der keinen Pfad des Blocks berührt).
 
 **Größenmarke** (Teil des Architect, 2026-12-02; 20 Zeilen `andere`, eine `nebenläufig`):
 
@@ -141,6 +144,9 @@ pfad: src/adapters/driven/odata/jsoncodecv2/eingabe_vertrag_test.go
 pfad: src/adapters/driven/odata/jsoncodecv2/eingabe_helfer_test.go
 produktcode: 300
 fakes: 0
+basis: 8a4b9941
+schaetzung: 1985
+marke: 2700
 ```
 
 `produktcode` 300: am Leser der Version `4.0` gemessen (`jsoncodec/eingabe.go`, `eingabe_contenttype.go`, `eingabe_deuten.go`: 301 Zeilen); Hülle, `__metadata` und `__deferred` kommen hinzu, Annotationen, `bind` und `offen` fallen weg. Kein Teil ist für einen Schnitt beim Handoff benannt; `eingabe_contenttype.go` mit seinem Test teilt keinen Mechanismus mit dem Rest, ist aber zu klein für einen eigenen Slice.
@@ -170,6 +176,7 @@ dasteht.
 - **Abhängigkeit von [`slice-v2-datetimeoffset`](../open/slice-v2-datetimeoffset.md):** der Leser verlangte ihn in `done/`, weil die DoD `Edm.DateTimeOffset` nannte. **Entschieden** (Architect, 2026-12-02): keine Bedingung; der Leser liest die Werte über dieselbe Stelle wie der Leser der Antworten (`SPEC-172` Nr. 8 g), und `Edm.DateTimeOffset` aus V2 bleibt bis dahin `property_typ` (`SPEC-170` Nr. 3). Sendung an den Nehmer in dessen §1 eingetragen (`AGENTS.md` §3.13): liegt dieser Slice bei dessen Start in `done/`, führt er den Fänger der Werte auch an diesem Leser. Beide ändern `jsoncodecv2` und laufen nicht zugleich (§4) — **Ausgang:** offen bis zur Closure.
 - **Prüfung gegen [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)** (Folgepflicht dort, Architect, 2026-12-02): kein neues Element des Modells (`MERGE` ist `EingabePatch`, keine neue Ursache, `offen` und `bind` kommen nur nicht vor), kein Port ändert sich, der Satz der Version `2.0` bleibt ohne `Eingabe`; die Bedingungen (a) bis (d) berührt der Slice nicht, keine Folge-ADR (Fänger E20) — **Ausgang:** offen bis zur Closure.
 - Randformen (`AGENTS.md` §3.12, §3.16): **Entschieden** (Architect, 2026-12-02): Raster und Zusatztabellen unten; jede Zelle nennt eine Nummer des Vertrags — **Ausgang:** offen bis zur Closure.
+- **Kollision mit [`slice-v2-filter-funktionen-modell`](slice-v2-filter-funktionen-modell.md) und [`slice-v2-query-plus`](slice-v2-query-plus.md)** (Worktrees `-wt-filter` und `-wt-qplus`; Planner beim Start, gelesen am Diff `main...slice-v2-filter-funktionen-modell`, Spitze `9f22a25f`, und am Block von `slice-v2-query-plus`, dessen Zweig noch keinen Commit über `main` trägt): keiner nennt `jsoncodecv2` oder einen Pfad dieses Blocks. Die Spezifikation ändert der erste in `SPEC-165`, `SPEC-167`, `SPEC-191`, `SPEC-196`, der zweite in `SPEC-110`, `SPEC-139`, `SPEC-162`, `SPEC-173`, `SPEC-175`, dieser allein die *Stand*-Sätze in `SPEC-172` Nr. 8 und im Kopf von `SPEC-180` (Zeilen 4883 und 4973 am Stand `8a4b9941`; die nächsten Zeilen des zweiten sind `SPEC-173` Nr. 8 in Zeile 4928 und `SPEC-175` Nr. 8 in Zeile 4964, getrennt durch unveränderte Zeilen, kein Konflikt erwartet; der Merge zeigt es). Gemeinsam ist die Tabelle der Historie am Ende der Spezifikation: jeder hängt eine Zeile an derselben Stelle an, der später gemergte Zweig sieht einen Konflikt, aufzulösen durch alle Zeilen in der Folge der Daten. `slice-v2-query-plus` ändert `src/bootstrap/version_wahl_test.go` und `tests/integration/v2_rundlauf_test.go`, die Fänger der Verdrahtung neben E19 und E19 selbst (`TestV2Methoden`); dieser Slice ändert beide nicht, der Reviewer hält E19 nach dem Merge von `main` gegen die dann geltende Fassung. Wer zuerst nach `main` kommt, entscheidet der erste Verifier-Pass (Übergangsregeln Nr. 5) — **Ausgang:** offen; Adresse: Implementer des später gemergten Zweigs (`git merge main` vor dem Handoff).
 
 **Raster der Randformen** (Operation `LeseEntity` mit `art` `POST`, `PATCH` für `MERGE` und `PATCH`, `PUT`; dieselbe Zelle gilt für alle drei, wo die Zusatztabelle *Art* nichts anderes nennt; „8 x“ steht für `SPEC-172` Nr. 8 x):
 
@@ -253,7 +260,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) für S1. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Start nachgezogen (Planner, 2026-12-02, `main` `8a4b9941`). `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) ist verkörpert (`seit welle-odata-v2`) und wirkt über S1: die Annahme A1 trägt allein Format und Arten, die Liste der Entitäten bleibt offen. Offen und Risiko dieses Slice: `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×): der Leser ist nicht verdrahtet, die Bindung an `outbound.ODataEingabe` trägt allein die Zuweisung im Test (E1); `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (2×): die Prüfung des `Content-Type` steht als eigene Kopie neben der von `jsoncodec` (E1, E4), gleich hält sie allein die Tabelle der Erwartungen in E4; `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2×) für Ort und Ursache jedes `EingabeFehler` (E14, Schleife über die Ursachen); `BEO-REPO/tabelle-nennt-test-der-nicht-existiert` (2×): die Spalte *Fänger* nennt Dateien, die der Slice anlegt, und `TestV2Methoden`, das liegt — der Reviewer hält sie gegen den Quelltext; `BEO-REPO/fanger-endet-an-der-speichergrenze-des-containers` (1×) für die Zuteilung in E6; `BEO-REPO/sendeseite-der-marker-ohne-faenger` (1×) für `[REDACTED]` in E11 und E18 (die Fixture trägt den Marker, der Test prüft es). An der Schwelle offen und ohne Sub-Area dieses Slice: `BEO-REPO/schwerer-lauf-ohne-die-sperre` (3×; jeder schwere Lauf unter `flock`, Übergangsregeln Nr. 1). Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice, keiner erreicht durch ihn 3×.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
