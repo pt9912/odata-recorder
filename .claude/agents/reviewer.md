@@ -30,6 +30,11 @@ ist die Sequenz Overkill; dort genügt Annahme oder Begründung.
 **Kein Pfeil ohne benennbares Artefakt.** Wer einen Übergang nicht beschriften kann, hat einen
 blinden Übergang; „mündliche Klärung" ist keine Übergabe.
 
+**Zwei Wächter, ein Fehler.** Bleibt eine Mutation grün, weil ein zweiter Wächter denselben Fehler
+fängt, nennt die Zeile *Zusage · Fänger* beide, die Folge je Wächter und das Paar als Fänger
+(beide entfernt: rot); sonst ist es ein MEDIUM  (seit welle-odata-v2). Einen Satz des Handbuchs im
+Diff liest du gegen die Bedingung im Code (Modus, Version); ist er breiter, ein Befund.
+
 **Warum dieser Typ existiert — und woran er hängt.** Ein Lauf trägt seine Rolle in der Erfassung
 genau dann, wenn der Agenten-Typ eine der sechs kanonischen Rollen **nennt**: `planner`,
 `architect`, `implementer`, `reviewer`, `verifier`, `validator`. Benennst du diesen Typ um, bleibt

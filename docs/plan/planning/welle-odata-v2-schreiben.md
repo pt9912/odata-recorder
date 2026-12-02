@@ -46,7 +46,7 @@ Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähn
 werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
 dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
-- [welle-odata-v2](welle-odata-v2.md) liegt in `done/`: der Rundlauf V2, der Referenzdienst V2 und das Kapitel zu V2 im Handbuch sind der Bestand, den diese Welle erweitert.
+- [welle-odata-v2](done/welle-odata-v2.md) liegt in `done/`: der Rundlauf V2, der Referenzdienst V2 und das Kapitel zu V2 im Handbuch sind der Bestand, den diese Welle erweitert.
 
 **Trigger je Slice (Code-Abhängigkeit, Zusatz zum Trigger):** Der Trigger der Welle bleibt formal und gilt für den Abschluss. Eine Entscheidung, die ein Slice in §6 als *offen* führt, ist vor seinem ersten Code-Commit beantwortet. [welle-odata-v2-iam](welle-odata-v2-iam.md) muss nicht abgeschlossen sein.
 
@@ -85,7 +85,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links der Tabelle nennen es. Marken und Betriebsregeln setzt der Planner beim Start (`SPEC-128`). Die Zahl in Klammern ist die vorgeschlagene Reihenfolge.
 
-**Fehlerobjekt in der V2-Form, nicht in dieser Welle:** der User hat Nr. 43 der offenen Entscheidungen am 2026-12-01 mit *nachliefern* beantwortet. Der Träger ist [slice-v2-fehlerobjekt](done/slice-v2-fehlerobjekt.md) in [welle-odata-v2](welle-odata-v2.md), nicht in dieser Welle: dort ist die Form zugesagt, und er ist so vor jedem Slice dieser Welle, der den Trigger der Welle braucht. Mit dem Schreiben liest ein V2-Client den Grund eines abgewiesenen Schreibzugriffs in `error.message.value` (`LH-FA-07` Negative).
+**Fehlerobjekt in der V2-Form, nicht in dieser Welle:** der User hat Nr. 43 der offenen Entscheidungen am 2026-12-01 mit *nachliefern* beantwortet. Der Träger ist [slice-v2-fehlerobjekt](done/slice-v2-fehlerobjekt.md) in [welle-odata-v2](done/welle-odata-v2.md), nicht in dieser Welle: dort ist die Form zugesagt, und er ist so vor jedem Slice dieser Welle, der den Trigger der Welle braucht. Mit dem Schreiben liest ein V2-Client den Grund eines abgewiesenen Schreibzugriffs in `error.message.value` (`LH-FA-07` Negative).
 
 **Pflicht Handbuch:** Jeder Slice, dessen Ergebnis ein Anwender am Binary sieht, trägt in seiner DoD den Punkt zum Handbuch (Ist-Zustand, wo die Beispiel-Datei das Verhalten ausdrückt als gebundenes Beispiel, sonst Prosa und Tabelle unter der Ausnahme von `SPEC-200` Nr. 1); der Leser ohne Verhalten am Binary nicht.
 
@@ -95,10 +95,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Blockiert: keine Welle.
-- Wird blockiert von: [welle-odata-v2](welle-odata-v2.md) (Trigger) und, je Slice, [welle-odata-v2-iam](welle-odata-v2-iam.md) (`slice-v2-datetimeoffset` für den Leser der Bodies; `slice-v2-datenbasis-ohne-bedingung` und `slice-v2-expand-bausteine` und damit `slice-expand-bausteine` aus [welle-expand-batch](welle-expand-batch.md) für die Verknüpfungen).
+- Wird blockiert von: [welle-odata-v2](done/welle-odata-v2.md) (Trigger) und, je Slice, [welle-odata-v2-iam](welle-odata-v2-iam.md) (`slice-v2-datetimeoffset` für den Leser der Bodies; `slice-v2-datenbasis-ohne-bedingung` und `slice-v2-expand-bausteine` und damit `slice-expand-bausteine` aus [welle-expand-batch](welle-expand-batch.md) für die Verknüpfungen).
 - Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-links` → `slice-v2-upsert` → `slice-v2-mutationen` → `slice-v2-schreib-eingabe`; `slice-v2-schreib-replay` steht in keiner Reihenfolge zu ihnen.
-- Vorgänger [slice-v2-fehlerobjekt](done/slice-v2-fehlerobjekt.md): kein eigener Eintrag im Trigger je Slice. Er liegt in [welle-odata-v2](welle-odata-v2.md), deren `done/` der Trigger dieser Welle verlangt; die einzige Ausnahme davon, `slice-v2-schreib-replay`, ändert keine Fehlerantwort des Mock.
-- **Upsert ist ein Funktionsimport.** [slice-v2-funktionsimport](done/slice-v2-funktionsimport.md) in [welle-odata-v2](welle-odata-v2.md) weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab (`GET`, `HEAD`); er liegt durch den Trigger dieser Welle vorher in `done/`. Seine Sendungen: [slice-v2-mutationen](open/slice-v2-mutationen.md) hält die Abweisung für `POST`, `MERGE`, `PUT` und `DELETE`, wenn der Satz `2.0` nicht mehr nur liest; [slice-v2-upsert](open/slice-v2-upsert.md) nimmt `POST` auf `upsert` davon aus.
+- Vorgänger [slice-v2-fehlerobjekt](done/slice-v2-fehlerobjekt.md): kein eigener Eintrag im Trigger je Slice. Er liegt in [welle-odata-v2](done/welle-odata-v2.md), deren `done/` der Trigger dieser Welle verlangt; die einzige Ausnahme davon, `slice-v2-schreib-replay`, ändert keine Fehlerantwort des Mock.
+- **Upsert ist ein Funktionsimport.** [slice-v2-funktionsimport](done/slice-v2-funktionsimport.md) in [welle-odata-v2](done/welle-odata-v2.md) weist Funktionsimporte eines V2-Service mit einem Kompatibilitätsfehler ab (`GET`, `HEAD`); er liegt durch den Trigger dieser Welle vorher in `done/`. Seine Sendungen: [slice-v2-mutationen](open/slice-v2-mutationen.md) hält die Abweisung für `POST`, `MERGE`, `PUT` und `DELETE`, wenn der Satz `2.0` nicht mehr nur liest; [slice-v2-upsert](open/slice-v2-upsert.md) nimmt `POST` auf `upsert` davon aus.
 - Gemeinsame Dateien: `urlparserv2`, `jsoncodecv2`, Mock-Dienst, Referenzdienst V2 und Kapitel zu V2 ändern auch Slices von [welle-odata-v2-iam](welle-odata-v2-iam.md); zwei davon laufen nicht zugleich in getrennten Zweigen, ohne dass der Planner die Kollision beim Start prüft.
 - **Spec-Kennungen:** der Architect ändert die vorhandenen Verträge (`SPEC-116`, `SPEC-170` bis `SPEC-175`, `SPEC-180`, `SPEC-192` bis `SPEC-195`, `SPEC-280`). Braucht er eine neue Kennung, vergibt der Planner vorher den Bereich ([Übergangsregeln](README.md#parallelbetrieb-in-worktrees-übergangsregeln) Nr. 6).
 - **Lastenheft:** keine Änderung. Am Wortlaut geprüft:

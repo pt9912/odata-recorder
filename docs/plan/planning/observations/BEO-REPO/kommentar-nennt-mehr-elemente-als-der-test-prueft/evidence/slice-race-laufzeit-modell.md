@@ -1,0 +1,2 @@
+**Vorgang:** slice-race-laufzeit-modell
+**Fund:** Der Kopf von `TestLiesRueckgabeZeit` sagt, ein quadratisch lesender Leser liege in jeder Messung über der Grenze; das gilt nur ab einem quadratischen Anteil von rund 10,7 % bei der kleinen Länge, ein schwächerer war in 3 von 5 Läufen grün. Dieselbe Fassung trug Z6 im Plan (Verifikation V-2, LOW; offen, [offene Entscheidungen](../../../../offene-entscheidungen.md) Nr. 58). Beleg: Report `2026-12-02-slice-race-laufzeit-modell-verifikation` (V-2).
