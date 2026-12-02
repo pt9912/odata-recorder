@@ -438,7 +438,7 @@ func TestEdmxPraefixAlphabet(t *testing.T) {
 			{"letzte", "<ab" + c + ":Edmx>", false},
 		} {
 			n++
-			var soll model.UnsicherGrund = model.GrundMismatch
+			soll := model.GrundMismatch
 			if edmxPraefixErlaubt(byte(b), s.erstes) {
 				soll = ""
 				gezaehlt[s.stelle]++
@@ -461,7 +461,7 @@ func TestEdmxVorlaufAlphabet(t *testing.T) {
 		for b := 0; b < 256; b++ {
 			n++
 			doc := s + string([]byte{byte(b)}) + edmxDok
-			var soll model.UnsicherGrund = model.GrundMismatch
+			soll := model.GrundMismatch
 			if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
 				soll = ""
 				durch++
@@ -483,7 +483,7 @@ func TestEdmxBausteinEnde(t *testing.T) {
 		for _, inhalt := range []string{"", " x", "-", " a->b"} {
 			n++
 			doc := "<!--" + inhalt + strings.Repeat("-", k) + ">" + edmxDok
-			var soll model.UnsicherGrund = model.GrundMismatch
+			soll := model.GrundMismatch
 			if k >= 2 || inhalt == "-" && k >= 1 {
 				soll = ""
 			}
@@ -492,7 +492,7 @@ func TestEdmxBausteinEnde(t *testing.T) {
 		for _, inhalt := range []string{"", "p", "p a>b", "xml ?x"} {
 			n++
 			doc := "<?" + inhalt + strings.Repeat("?", k) + ">" + edmxDok
-			var soll model.UnsicherGrund = model.GrundMismatch
+			soll := model.GrundMismatch
 			if k >= 1 {
 				soll = ""
 			}
