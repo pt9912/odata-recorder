@@ -11,9 +11,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Punkt 2 des Auftrags, Teil 2.
 
-**Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-QA-04`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17`, `LH-FA-08`, `LH-QA-05`, `LH-QA-04`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (bestätigt vom Architect, 2026-12-02: der Leser liegt im Paket der Version `2.0`, der Pfad von `4.0` bleibt, Bedingung b; keine Folge-Entscheidung)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 5 · `SPEC-174` Nr. 2 · `LH-FA-17.a` · `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 5, 9 und *Ungeprüft* · `SPEC-170` Nr. 2, 3 · `SPEC-165` Nr. 4 · `SPEC-174` Nr. 2 · `SPEC-196` Nr. 4 e und `SPEC-191` *Ungeprüft* (Sendungen des Gebers) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -80,20 +80,69 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/urlparserv2` (Filter) | update | Grammatik der Funktionen (`LH-FA-17`) |
-| Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
+| `src/adapters/driven/odata/urlparserv2` (`filter.go`: Aufruf, Argumente, Trenner, Tiefe; `filter_token.go` nur, wenn der Trenner es verlangt) | update | `SPEC-173` Nr. 9 (`LH-FA-17`, `LH-FA-08`) |
+| Tests des Pakets (`fl_funktion_test.go` neu; `fl_konstrukte_test.go`, `fl_echt_test.go`, `fl_generator_test.go`, `fl_grenzen_test.go`, `nebenlaeufig_test.go`) | neu / update | Tabelle unten |
+| Rundlauf V2 und Referenzdienst V2 (`tests/integration/v2_rundlauf_test.go`, `v2_referenzdienst_test.go`) | update | Beleg am Binary, Probe von `LH-QA-04` |
 | `docs/user/benutzerhandbuch.md` | update | Kapitel zu V2 |
 
-**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `substringof`; der Planner sucht beim Start neu, auch im dann gemergten Rundlauf V2): `urlparserv2/fl_echt_test.go`, `urlparserv2/fl_konstrukte_test.go` (führt alle Funktionsnamen), `urlparserv2/fl_generator_test.go`, `src/bootstrap/version_wahl_test.go` (`substringof` als Beispiel außerhalb des Umfangs); `urlparser/filter_lexik_test.go` gehört zu Version `4.0` und bleibt.
+**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `substringof`; der Planner sucht beim Start neu, auch im dann gemergten Rundlauf V2): `urlparserv2/fl_echt_test.go`, `urlparserv2/fl_konstrukte_test.go` (führt alle Funktionsnamen), `urlparserv2/fl_generator_test.go`, `src/bootstrap/version_wahl_test.go` (`substringof` als Beispiel außerhalb des Umfangs); `urlparser/filter_lexik_test.go` gehört zu Version `4.0` und bleibt. **Ergänzt vom Architect** (2026-12-02, `main` `62aafdd2`, gelesen, nicht ausgeführt): `src/bootstrap/v2_ursache_test.go` (`substringof` als `filter`) und `tests/integration/v2_rundlauf_test.go` (`TestV2Kompat`, `substringof` als `filter`); beide nehmen statt dessen eine Funktion, die außerhalb bleibt (`length`). `flBibliothek` in `fl_konstrukte_test.go` führt die 22 Namen der alten Menge; die neue Menge von `SPEC-170` Nr. 3 hat 16.
+
+**Pflichten aus dem Vertrag des Gebers** (Architect, 2026-12-02, `AGENTS.md` §3.13; Sendung von [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md)): der Leser liefert jeden Knoten als Wert, nie als Zeiger, ohne Kind `nil` und ohne geteilten Speicher (`SPEC-165` Nr. 1, 2); `Name` ist eine der sechs Konstanten am Typ ihrer Stelligkeit, die Argumente stehen in der Folge des Textes (`SPEC-165` Nr. 4); sonst ist der Baum ein Programmfehler (`SPEC-167` Nr. 7, am Mock `ODR-E9001`) — Fänger F14. Die Probe von `LH-QA-04` am Binary (`SPEC-196` Nr. 4 e) — F19. Die ungeprüften Annahmen von `SPEC-191` *Ungeprüft* im Handbuch — N1.
+
+**Geprüft vom Architect** (2026-12-02, gelesen, nicht ausgeführt): `filter_token.go` liefert `,` schon als eigenes Token (`tokKomma`) und erkennt `vorKlammer`; ein Lauf endet an `,`, und eine Zeichenkette darf an `,` enden (`endeOK`). Keine Stufe unter `tests/integration/` redigiert heute einen Wert eines V2-Service, und der Referenzdienst V2 hat keine Property, die `REDACT_JSON_PATHS` in der Vorgabe trifft (`$..password`, `$..secret` und weitere, `SPEC-085`): F19 braucht eine, am einfachsten in einem eigenen Entity-Set, damit die Mengen der übrigen Stufen bleiben.
+
+**Zusage · Fänger** (`AGENTS.md` §3.15; Architect, 2026-12-02; Orte in `SPEC-173` Nr. 9, wenn nicht anders genannt). Mengen und Achsen: Name (die sechs; die 16 außerhalb von `SPEC-170` Nr. 3; die Namen von V4 aus `flV4Funktionen`; erfunden; Tippfehler; Buchstabe jenseits von ASCII, U+017F und U+212A, deren einfache Faltung ASCII ergibt; qualifiziert; Pfad) × Schreibweise (klein, groß, gemischt) × Stelligkeit (null, eins, zwei, drei Argumente, leeres Argument vorn und hinten) × Art des Arguments (Property, Zeichenkette, Zahl, Guid, `datetime`, `null`, Gruppe, `not`, Vergleich, Verknüpfung, Aufruf beider Typen) × Stelle des Arguments (`Argument`, `Erstes`, `Zweites`) × Stelle des Aufrufs (Wurzel, Operand links und rechts von `eq`, von `and` und `or`, unter `not`, in Gruppe, im Argument) × Leerraum (U+0020 vor und hinter `(`, `,`, `)`; vor `(`; U+0009 und U+00A0 neben `,`) × Lesart von `+` (Leerzeichen, wörtlich). Werte jenseits von ASCII entstehen aus Bytewerten (`AGENTS.md` §3.18).
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| F1 | Erkennung der sechs ohne Beachtung der ASCII-Schreibweise, Knotentyp nach Stelligkeit, `Name` die Konstante (a) | `fl_funktion_test.go`, Schleife Name × Schreibweise, Erwartung aus einer Tabelle des Wortlauts | `Name` aus dem Text; Schreibweise beachtet; `trim` als `FilterFunktion2` | andere |
+| F2 | Argumente in der Folge des Textes, `substringof` mit dem Suchtext als `Erstes` (b) | ebenda, je Funktion von `name2` zwei Argumente verschiedener Art, absolute Erwartung des Baums | Vertauschung nur bei `substringof` (Folge von `contains`); bei allen | andere |
+| F3 | Jedes Argument ist ein vollständiger Ausdruck, auch ein Aufruf (b) | ebenda, Schleife Art × Stelle des Arguments | Argument nur `primaer` (Vergleich im Argument `wert`); Aufruf im Argument `filter` | andere |
+| F4 | Ein Aufruf an jeder Stelle des Ausdrucks, als `primaer` stärker als jeder Operator (f) | ebenda, Schleife über die Stellen des Aufrufs; `not startswith(Name,'a') eq false` mit absolutem Baum | Aufruf nur an der Wurzel; Aufruf als Stufe unter `not` | andere |
+| F5 | Jeder andere Lauf vor `(` bleibt `filter`, Inhalt ungelesen (a, Nr. 5, *Ungeprüft*) | `fl_konstrukte_test.go`, Schleife über 16 Namen außerhalb, V4, erfunden, Tippfehler, U+017F und U+212A, `x.tolower(`, `a/trim(`; `length(,,)` ist `filter` | Präfixvergleich (`trimx(` gelesen); Vergleich mit `strings.EqualFold` | andere |
+| F6 | Leerraum: U+0020 um `(`, `,`, `)` frei und gleichwertig; vor `(` `wert`; anderer Leerraum neben `,` `wert` (c, a) | `fl_funktion_test.go`, Schleife über die Stellen, Vergleich mit der Form ohne Leerraum | Leerraum vor `(` überlesen; nach `,` kein Leerraum erlaubt | andere |
+| F7 | Andere Stelligkeit ist `wert`, je Funktion (d) | ebenda, Schleife Name × Stelligkeit | Stelligkeit ungeprüft (`tolower(Name,'a')` liest das erste); `filter` statt `wert` | andere |
+| F8 | `,` ist allein Trenner im Aufruf von `name2` nach dem ersten Argument, sonst `wert` (c) | ebenda, Fälle Wurzel, Gruppe, Gruppe im Argument, Argument von `name1`, zweites `,` | `,` beendet den Operanden in jeder offenen Klammer (`substringof(('a',Name))` gelesen) | andere |
+| F9 | `)` schließt die innerste Klammer; fehlende und überzählige `)` sind `wert` (c, d) | ebenda, je Typ am Textende und mit überzähliger `)`; `(tolower(Name) eq 'a')` gelesen | Zähler der Klammern ohne den Aufruf | andere |
+| F10 | Der erste Verstoß in der Lesefolge entscheidet, auch im Argument (f) | ebenda, Zusatztabelle *Paare* in §6 | Argumente ganz gelesen, Klasse `ungueltig` zuerst | andere |
+| F11 | Literale im Argument nach Nr. 3 und 5; Zeichenkette mit `,`, `(`, `)`, `''` (b) | ebenda, Schleife über die Formen mit Ursache | Zeichenkette endet an `,`; `endeOK` ohne `,` | andere |
+| F12 | Die `(` des Aufrufs zählt zur Tiefe bis zu ihrer `)` (e) | `fl_grenzen_test.go`, 32 gemischt lesbar, 33 `zu_viele` je Art an der 33. Stelle; 33 Aufrufe nacheinander lesbar | Aufruf zählt nicht; Aufruf gibt die Tiefe nicht frei | andere |
+| F13 | Wächter `SPEC-164` Nr. 7 b, c mit Aufrufen (e) | ebenda, Eingaben aus lauter `tolower(` und `substringof('',` bis 8192 Bytes | Verkettung der Argumente in einer Schleife | andere |
+| F14 | Pflichten des Gebers: Wert, kein Kind `nil`, nichts geteilt, `Name` am Typ seiner Stelligkeit; `PruefeFilter` gegen einen Typ mit Text-Properties nie `ErrUngueltig` (`SPEC-165` Nr. 1, 2, 4, `SPEC-167` Nr. 7) | `fl_generator_test.go`, über jeden Baum des Generators mit Aufrufen | Knoten als Zeiger; `FilterFunktion2` mit `trim` | andere |
+| F15 | Ohne Zustand: gleichzeitige Aufrufe mit Funktionen ergeben gleiche Bäume (`SPEC-164` Nr. 8) | `nebenlaeufig_test.go` mit Aufrufen, `make test-race`, `-test.count=1`, rot in jedem Prozesslauf | Puffer der Argumente als Variable des Pakets | nebenläufig |
+| F16 | `+` im Aufruf nach der Lesart (g) | `fl_funktion_test.go` über `ParseURL` mit `WithPlusLeerzeichen`, Zusatztabelle *Lesart* in §6 | Ersetzung im Leser von `$filter` statt im Parser | andere |
+| F17 | Version `4.0` unverändert: jeder Aufruf `filter` (h, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) b) | vorhandene Fälle in `urlparser/filter_lexik_test.go`, unverändert; `src/bootstrap/version_wahl_test.go`, Menge 4 mit den Fällen (`4.0`, `substringof('a',Name)`) als `filter` und (`2.0`, dieselbe) lesbar | Leser der Version `2.0` im Satz `4.0` | andere |
+| F18 | Am Binary im Modus `mock`: je Funktion die erwartete Menge, darunter `substringof('a',tolower(Name))`; eine Funktion außerhalb `501` mit `ODR-E6006`, falsche Stelligkeit `400` mit `ODR-E6005` | `tests/integration/v2_rundlauf_test.go`, Fall je Funktion; Fixture mit Namen länger als der Suchtext | Root ohne den neuen Leser; Vertauschung der Argumente | andere |
+| F19 | `LH-QA-04` am Binary: Funktion über einer redigierten Property ist `500` mit `ODR-E9001`, je Stelle (`Argument`, `Erstes`, `Zweites`), ohne Wert im Body (`SPEC-196` Nr. 4 e) | ebenda, Property nach `REDACT_JSON_PATHS` im Referenzdienst V2 | eigener Gang im Mock statt `FilterNamen`, ohne Argumente | andere |
+| N1 | Akzeptiertes Negativ: der Inhalt des Kapitels im Handbuch (die sechs im Umfang, andere außerhalb, die drei Annahmen von `SPEC-191` *Ungeprüft*, die Folge von a, `+` nach g) hat keinen Fänger. Grund: `make handbuch-check` prüft Beispiele, Kopf, Ziele und Kennungen, keine Prosa (`SPEC-200`). Folge: eine fehlende Aussage findet erst das Review. Maß: 5 von 5 Aussagen ohne Fänger | keiner | keine | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-filter-funktionen-modell` liegen in `done/`, der Vertrag der Grammatik liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-filter-funktionen-modell` liegen in `done/`, der Vertrag der Grammatik liegt auf `main` (Architect, 2026-12-02: `SPEC-173` Nr. 9, *Stand:* nicht geliefert); dazu [`slice-v2-query-plus`](../in-progress/slice-v2-query-plus.md) in `done/` (§6, Kollision; F16 braucht `WithPlusLeerzeichen`).
 
 **Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+
+**Größenmarke** (Teil des Architect, 2026-12-02; 19 Zeilen `andere`, eine `nebenläufig`). `produktcode` 80: Erkennung und Aufruf mit Argumenten und Stelligkeit rund 50, Trenner nach der innersten Klammer und Tiefe rund 20, Knoten rund 10. `spec/` und `docs/` stehen nicht im Block (`SPEC-128` Nr. 3 m).
+
+```groessenmarke
+pfad: src/adapters/driven/odata/urlparserv2/filter.go
+pfad: src/adapters/driven/odata/urlparserv2/filter_token.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_funktion_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_echt_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_generator_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_grenzen_test.go
+pfad: src/adapters/driven/odata/urlparserv2/nebenlaeufig_test.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: src/bootstrap/v2_ursache_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+produktcode: 80
+fakes: 0
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -116,8 +165,42 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bestehende Fänger führen die Funktionen als außerhalb; sie ändern sich allein für die entschiedene Menge und bleiben für den Rest scharf (§3, Leser) — **Ausgang:** offen.
-- Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
-- Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Aufruf lesen je Funktion; Argumentarten: Leerraum, Klammern, Schreibweise des Namens, Verschachtelung, Tiefe und Länge, Syntaxfehler hinter der Funktion (`SPEC-173` Nr. 5, *Rangfolge im Ausdruck*) — **Ausgang:** offen; Architect.
+- Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`): die Folgen von `SPEC-173` Nr. 9 a (`SubstringOf(` lesbar) und g (`+` vor `(`) und die drei Annahmen von `SPEC-191` *Ungeprüft* gehören in das Kapitel zu V2 (Liefer-Punkt 3, N1) — **Ausgang:** offen.
+- Randformen (`AGENTS.md` §3.12, §3.16). **Entschieden** (Architect, 2026-12-02, `SPEC-173` Nr. 9 a bis h): Raster und Zusatztabellen unten, jede Zelle mit Ort — **Ausgang:** offen bis zur Closure.
+- **Kollision mit [`slice-v2-query-plus`](../in-progress/slice-v2-query-plus.md)** (Architect, 2026-12-02, gelesen am Diff `main...slice-v2-query-plus`, Spitze `5ad388e0`): keine Datei des Lesers von `$filter` gemeinsam (dort `parser.go`, `query.go`, `plus_test.go`); gemeinsam sind `src/bootstrap/version_wahl_test.go`, `tests/integration/v2_rundlauf_test.go`, das Kapitel zu V2 im Handbuch und die Tabelle der Historie der Spezifikation, und F16 braucht `WithPlusLeerzeichen`. **Entschieden:** dieser Slice startet nach jenem (§4); dann zählt die Messung keine fremden Zeilen, und kein Merge-Konflikt entsteht außer in der Historie (beide Zeilen behalten) — **Ausgang:** offen.
+- Probe von `LH-QA-04` am Binary braucht eine redigierte Property eines V2-Service, die es in den Stufen noch nicht gibt (§3, *Geprüft vom Architect*). Erreicht der Import der Aufzeichnung keinen Wert der Art `redigiert`, ist das ein Fehler beim Geber, und der Slice hält an (§1) — **Ausgang:** offen.
+
+**Raster** (`AGENTS.md` §3.16; Architect, 2026-12-02). Orte in `SPEC-173` Nr. 9, wenn nicht anders genannt.
+
+| Operation | fehlend | leer | unbekannt oder fremd | Schreibweise | Leerraum | Tiefe und Länge | Abbruch | Wiederholung |
+|---|---|---|---|---|---|---|---|---|
+| Name vor `(` erkennen | kein Lauf vor `(`: Gruppe (`SPEC-164` Nr. 3) | gilt nicht: ein Lauf ist nie leer (`SPEC-164` Nr. 2) | `filter`, auch Buchstabe jenseits von ASCII, qualifiziert, Pfad, Tippfehler (a, *Ungeprüft*) | ASCII frei, `Name` die Konstante (a) | vor `(`: Name, dann `wert` (a) | ein Lauf vor `(` ist Aufruf in jeder Länge, außer den sechs `filter` (`SPEC-164` Nr. 4 c 1) | gilt nicht: kein `ctx` (`SPEC-164` Nr. 1) | gleicher Text, gleicher Baum (`SPEC-164` Nr. 8) |
+| Argument lesen | zu wenige: `wert` (d) | leeres Argument vorn oder hinten: `wert` (d) | Konstrukt außerhalb im Argument: sein Fehler, erster Verstoß (f); Nichttext lesbar, der Dienst prüft (b, `SPEC-167` Nr. 3 e) | Schlüsselwörter wie `SPEC-164` Nr. 3, Namen bytegleich | U+0020 frei, anderer `wert` (c) | Aufruf im Argument bis Tiefe 32 (e); Literal 512 Bytes (`SPEC-164` Nr. 7) | wie oben | zweites Argument nach `,` (c); drittes `wert` (d) |
+| Trenner und Schluss | `,` fehlt: `wert` an `)`; `)` fehlt: `wert` am Textende (d) | `,,`: `wert` am zweiten `,` (d) | `,` außerhalb des Aufrufs von `name2`: `wert`; überzählige `)`: `wert` (c, d) | gilt nicht: Zeichen ohne Schreibweise | frei vor und hinter (c) | `(` des Aufrufs zählt (e) | wie oben | zweites `,`: `wert` (c) |
+| `ParseURL` mit Lesart (`SPEC-173` Nr. 8) | ohne Option: wörtlich (Nr. 8) | gilt nicht: der Wert von `$filter` ist nie leer (`SPEC-164` Nr. 1) | `+` vor `(`: Leerzeichen `wert`, wörtlich `filter` (g) | gilt nicht | `+` wie U+0020 (g, Nr. 8 a) | Länge gleich in beiden Lesarten (Nr. 8 b) | gilt nicht: kein `ctx` (`SPEC-160` Nr. 1) | gleiches Ergebnis (`SPEC-160` Nr. 3) |
+| Mock wertet aus (Binary) | Property fehlt in einer Entity: `ODR-E6003` (`SPEC-191` Nr. 2 b) | leerer Text kommt in jedem vor (`SPEC-191` Nr. 2 d) | `redigiert`: `ODR-E9001` (`SPEC-196` Nr. 4 e); `null`: `SPEC-191` Nr. 2 d | zählt, keine Normalisierung (`SPEC-191` Nr. 2 d) | `trim` nach `White_Space` (`SPEC-191` Nr. 2 d) | wie Leser | gilt nicht: `FuehreAus` ohne `ctx` (`SPEC-195` Nr. 11, S14) | gleiche Bytes (`SPEC-195` Nr. 12) |
+
+**Zusatztabelle *Paare*** (zwei Verstöße im selben Ausdruck; F10).
+
+| Text | Ergebnis | Ort | Fänger |
+|---|---|---|---|
+| `substringof(,length(Name))` | `wert` | f | F10 |
+| `substringof(length(Name),)` | `filter` | f | F10 |
+| `tolower(Name,length(Name))` | `wert` am `,` | d, f | F10 |
+| `substringof('a',Name) and (` | `wert` | f | F10 |
+| `length(Name) eq 1 and (` | `filter` | Nr. 5 | F10 |
+| `tolower(X'AA'` | `literal_typ` (vor der fehlenden `)`) | f | F10 |
+| Zeichenkette über 512 Bytes im Argument, dahinter `length(` | `zu_lang` | f, `SPEC-164` Nr. 6 | F11 |
+| 33. offene Klammer als Aufruf, dahinter `length(` | `zu_viele` | e | F12 |
+
+**Zusatztabelle *Lesart*** (Stelle des `+` × Lesart; F16).
+
+| Text in der Query | Leerzeichen | wörtlich | Ort |
+|---|---|---|---|
+| `substringof('a',+Name)+eq+true` | wie mit `%20`, lesbar | `literal` (`+Name`) | g |
+| `substringof+('a',Name)` | `wert` | `filter` | g, a |
+| `substringof('a+b',Name)` | sucht `a b` | sucht `a+b` | g, Nr. 8 c |
+| `tolower(Name)+eq+'x'` | lesbar | `wert` (Lauf `+eq+` als Präfix der Zeichenkette am Platz eines Operators, `SPEC-164` Nr. 4) | g |
 
 ## 7. Closure-Notiz
 
