@@ -40,7 +40,7 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
 **Trigger je Slice (Code-Abhängigkeit, Zusatz zum Trigger):** Der Trigger der Welle bleibt formal und gilt für den Abschluss. Eine Entscheidung, die ein Slice in §6 als *offen* führt, ist vor seinem ersten Code-Commit beantwortet.
 
-- [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) darf **vor** dem Trigger der Welle starten: er ändert `src/hexagon/model` und den Gang über den Filter-Baum in `src/hexagon/services/mock/deuten.go`, keinen V2-Adapter, kein Handbuch und keine Antwort des Binary. Er braucht seine zwei Entscheidungen (§6 dort, beantwortet) und den Vertrag auf `main` (liegt).
+- [`slice-v2-filter-funktionen-modell`](next/slice-v2-filter-funktionen-modell.md) darf **vor** dem Trigger der Welle starten: er ändert `src/hexagon/model` und den Gang über den Filter-Baum in `src/hexagon/services/mock/deuten.go`, keinen V2-Adapter, kein Handbuch und keine Antwort des Binary. Er braucht seine zwei Entscheidungen (§6 dort, beantwortet) und den Vertrag auf `main` (liegt).
 - [`slice-v2-query-plus`](open/slice-v2-query-plus.md), [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md), [`slice-v2-paging-bausteine`](open/slice-v2-paging-bausteine.md) und [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) brauchen den Trigger der Welle und ihre Entscheidungen (§6 dort).
 - [`slice-v2-datenbasis-ohne-bedingung`](open/slice-v2-datenbasis-ohne-bedingung.md) braucht den Trigger und [`slice-expand-bausteine`](open/slice-expand-bausteine.md) in `done/` ([welle-expand-batch](welle-expand-batch.md)).
 - [`slice-v2-filter-funktionen`](open/slice-v2-filter-funktionen.md) braucht den Trigger und `slice-v2-filter-funktionen-modell` in `done/`; [`slice-v2-paging`](open/slice-v2-paging.md) braucht den Trigger und `slice-v2-paging-bausteine` in `done/`.
@@ -75,7 +75,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 |---|---|---|
 | [slice-v2-query-plus](open/slice-v2-query-plus.md) | (Toleranz d) `+` im Query nach einer Einstellung je Dienst, Vorgabe Leerzeichen | `LH-FA-17`, `LH-FA-08`; `SPEC-110`, `SPEC-162`, `SPEC-173`, `SPEC-175` |
 | [slice-v2-datetimeoffset](open/slice-v2-datetimeoffset.md) | (1) `Edm.DateTimeOffset` in V2: Metadaten, Antworten lesen und schreiben, Literale im Schlüssel und in `$filter` | `LH-FA-17`; `SPEC-170` bis `SPEC-173` |
-| [slice-v2-filter-funktionen-modell](open/slice-v2-filter-funktionen-modell.md) | (2) Funktionen im Filter-AST: Knoten, Typprüfung und Auswertung im Interpreter | `LH-FA-17`, `LH-QA-02`; `SPEC-165` bis `SPEC-167`, `SPEC-191` |
+| [slice-v2-filter-funktionen-modell](next/slice-v2-filter-funktionen-modell.md) | (2) Funktionen im Filter-AST: Knoten, Typprüfung und Auswertung im Interpreter | `LH-FA-17`, `LH-QA-02`; `SPEC-165` bis `SPEC-167`, `SPEC-191` |
 | [slice-v2-filter-funktionen](open/slice-v2-filter-funktionen.md) | (2) Leser von `$filter` V2 liest die Funktionen; sichtbar am Binary | `LH-FA-17`, `LH-QA-05`; `SPEC-170`, `SPEC-173`, `SPEC-174` |
 | [slice-v2-paging-bausteine](open/slice-v2-paging-bausteine.md) | (3) `$skiptoken` lesen (eingehängt, noch nicht verdrahtet) und `__next` schreiben | `LH-FA-17`; `SPEC-168`, `SPEC-172`, `SPEC-173` |
 | [slice-v2-paging](open/slice-v2-paging.md) | (3) Seitengröße und serverseitiges Blättern im Mock | `LH-FA-17`, `LH-FA-12`, `LH-QA-02`; `SPEC-170`, `SPEC-175` |
@@ -104,7 +104,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
   | Nr. | Frage in Kürze | Adresse | Ort |
   |---|---|---|---|
-  | W1 | Trägt die Annahme 1 von [ADR-0011](../adr/README.md) noch, wenn V2 neue Elemente des Modells braucht, oder braucht es eine neue ADR? | entschieden: [ADR-0014](../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) `Accepted` (User, 2026-12-01) | [`slice-v2-filter-funktionen-modell`](open/slice-v2-filter-funktionen-modell.md) §6 |
+  | W1 | Trägt die Annahme 1 von [ADR-0011](../adr/README.md) noch, wenn V2 neue Elemente des Modells braucht, oder braucht es eine neue ADR? | entschieden: [ADR-0014](../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) `Accepted` (User, 2026-12-01) | [`slice-v2-filter-funktionen-modell`](next/slice-v2-filter-funktionen-modell.md) §6 |
   | W2 | Welche Funktionen von `$filter`? | User | ebenda |
   | W3 | Form von `Edm.DateTimeOffset` in JSON und URL, Verbleib des Versatzes | teils entschieden (User, 2026-12-01): jede Form lesen, Schreibform je Dienst; offen der Verbleib des Versatzes und der Vertrag, Architect | [`slice-v2-datetimeoffset`](open/slice-v2-datetimeoffset.md) §6 |
   | W4 | Woher die Seitengröße, wie heißt der Schlüssel, was ist die Vorgabe? | entschieden (User, 2026-12-01): je Dienst, Vorgabe 1000; Grenzen im Vertrag, Architect | [`slice-v2-paging`](open/slice-v2-paging.md) §6 |
