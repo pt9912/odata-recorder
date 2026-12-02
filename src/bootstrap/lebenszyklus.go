@@ -147,6 +147,7 @@ func (h *Handle) starteListener(ctx context.Context) (err error) {
 	al = h.transport.umhuelle(al)
 	srv, err := h.b.NeuerServer(httpodata.Konfig{
 		Verarbeiten: h.verarbeiten, IDs: h.ids, Listener: l, Telemetrie: h.tel, Modus: h.k.Modus,
+		Fehlerform: fehlerform(ctx, h.k.Modus, h.k.Dienste, h.wahl.Dienste),
 	})
 	if err != nil {
 		return err

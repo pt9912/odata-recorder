@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-fehlerobjekt
+**Fund:** F-1 (Review, MEDIUM): `SPEC-136` Nr. 8 sagt der Funktion den Pfad „wie `Anfrage.Pfad`“ zu; `TestFehlerformPfad` führte nur Request-Targets in Pfadform, die Achse *Form des Request-Targets* (absolute Form, authority-form, `*`, rohes `#`, Prozentkodierung) fehlte. Die Mutation `r.URL.EscapedPath()` blieb grün. Geschlossen durch die Schleife über 17 Formen, gelesen wie beim Server (`73333321`). Beleg: Report `2026-12-01-slice-v2-fehlerobjekt-review` (F-1), Plan §3 Zeile G3.

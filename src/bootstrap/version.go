@@ -48,6 +48,12 @@ func etagFuerSatz(satz outbound.CodecSatz, an bool) bool {
 	return an && satz.Version == version4
 }
 
+// v2FormFuerSatz meldet, ob eine Fehlerantwort unter dem Root eines Dienstes mit diesem Satz die Form von V2 trägt: allein beim Satz
+// der Version 2.0 (SPEC-136 Nr. 8).
+func v2FormFuerSatz(satz outbound.CodecSatz) bool {
+	return satz.Version == version2
+}
+
 // wirksameDienste liefert die Dienste mit der wirksamen Version: eine leere gilt 4.0 (SPEC-139 Nr. 2); der Aufrufer bleibt unverändert.
 func wirksameDienste(dienste []Dienst) []Dienst {
 	aus := slices.Clone(dienste)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
@@ -13,7 +14,7 @@ import (
 // schreibeFehler liefert den Fehler des Dienstes aus (SPEC-136 Nr. 7): Kontextfehler vor
 // *inbound.Fehler vor jedem anderen; ein Fehler trägt keine Antwort, deren Body wird geschlossen.
 // Die Suche im Fehlerbaum ist finde: ein nil-Zeiger *inbound.Fehler gilt nicht und wird nicht entpackt.
-func schreibeFehler(w http.ResponseWriter, r *http.Request, id string, sp *anfrageSpan, antwort inbound.Antwort, err error) {
+func (s *Server) schreibeFehler(w http.ResponseWriter, r *http.Request, id string, sp *anfrageSpan, antwort inbound.Antwort, err error) {
 	if antwort.Body != nil {
 		_ = antwort.Body.Close()
 	}
@@ -28,7 +29,7 @@ func schreibeFehler(w http.ResponseWriter, r *http.Request, id string, sp *anfra
 	}) && f.Status >= 400 && f.Status <= 599 && f.Code.StatusErlaubt(f.Status) {
 		code, status = f.Code, f.Status
 	}
-	schreibeFehlerobjekt(w, r, id, sp, code, status)
+	s.schreibeFehlerobjekt(w, r, id, sp, code, status)
 }
 
 // istKontextfehler meldet, ob e context.Canceled oder context.DeadlineExceeded ist.
@@ -96,18 +97,24 @@ func brichAb() {
 
 // schreibeFehlerobjekt ist die eine Stelle, die das Fehlerobjekt des Codes schreibt und zählt
 // (SPEC-294 Nr. 5): Header aus SPEC-136 Nr. 8, dann in der Folge CountError, Status und Ende des
-// Spans, WriteHeader; bei HEAD entfällt der Body.
-func schreibeFehlerobjekt(w http.ResponseWriter, r *http.Request, id string, sp *anfrageSpan, code model.Code, status int) {
+// Spans, WriteHeader; bei HEAD entfällt der Body. Die Form wählt Fehlerform je Pfad, einmal je Antwort; ohne
+// sie oder mit ok falsch gilt die gemeinsame Form ohne Kennzeichen der Version (SPEC-136 Nr. 8).
+func (s *Server) schreibeFehlerobjekt(w http.ResponseWriter, r *http.Request, id string, sp *anfrageSpan, code model.Code, status int) {
 	obj, err := model.NeuesFehlerobjekt(code)
 	if err != nil {
 		brichAb()
 	}
-	body, err := json.Marshal(obj)
-	if err != nil {
-		brichAb()
-	}
 	h := w.Header()
-	h.Set("Content-Type", "application/json")
+	body, d, ok := s.form(r, obj)
+	if ok {
+		h.Set("Content-Type", d.ContentType)
+		h.Add(d.Kennzeichen.Name, d.Kennzeichen.Wert)
+	} else {
+		if body, err = json.Marshal(obj); err != nil {
+			brichAb()
+		}
+		h.Set("Content-Type", "application/json")
+	}
 	h.Set("Content-Length", strconv.Itoa(len(body)))
 	h.Set("X-Correlation-Id", id)
 	sp.zaehle(code)
@@ -116,4 +123,14 @@ func schreibeFehlerobjekt(w http.ResponseWriter, r *http.Request, id string, sp 
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(body)
 	}
+}
+
+// form ruft Fehlerform mit dem Pfad des Request-Targets vor dem ersten `?` (wie Anfrage.Pfad, SPEC-136 Nr. 4 b);
+// ohne Fehlerform ist ok falsch.
+func (s *Server) form(r *http.Request, obj model.Fehlerobjekt) ([]byte, model.Darstellung, bool) {
+	if s.fehlerform == nil {
+		return nil, model.Darstellung{}, false
+	}
+	pfad, _, _ := strings.Cut(r.RequestURI, "?")
+	return s.fehlerform(pfad, obj)
 }

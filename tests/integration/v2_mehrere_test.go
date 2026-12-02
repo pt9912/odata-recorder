@@ -124,8 +124,8 @@ func (g *v2Gemischt) antworten(dienste []string) map[string]map[string]antwort {
 	return aus
 }
 
-// TestV2NebenV4: neben einem Dienst der anderen Version antwortet jeder wie allein; die erfolgreichen Antworten tragen die
-// Kopfzeile ihrer Version, der Fehler keine, und nur die V4-Entity einen ETag.
+// TestV2NebenV4: neben einem Dienst der anderen Version antwortet jeder wie allein; die Antworten tragen die Kopfzeile ihrer Version,
+// der Fehler des V4-Service keine und die gemeinsame Form, der des V2-Service die Form von V2; nur die V4-Entity trägt einen ETag.
 func TestV2NebenV4(t *testing.T) {
 	g := v2GemischtAufbau(t)
 	beide := g.antworten([]string{"v4", "v2"})
@@ -142,7 +142,7 @@ func TestV2NebenV4(t *testing.T) {
 			k := kennzeichen[d]
 			status := 200
 			if a.art == "Fehler" {
-				k, status = [2]string{}, 404
+				k[0], status = "", 404
 			}
 			if got.status != status || got.header.Get("OData-Version") != k[0] || got.header.Get("DataServiceVersion") != k[1] {
 				t.Errorf("%s %s: %d, OData-Version %q, DataServiceVersion %q", d, a.art, got.status, got.header.Get("OData-Version"), got.header.Get("DataServiceVersion"))
@@ -150,9 +150,8 @@ func TestV2NebenV4(t *testing.T) {
 		}
 	}
 	v2Zaehle(t, "Antwortarten × Dienste", n, 6*2)
-	if !strings.Contains(string(beide["v4"]["Fehler"].body), "ODR-E6008") || !strings.Contains(string(beide["v2"]["Fehler"].body), "ODR-E6008") {
-		t.Errorf("Fehler: %s / %s", beide["v4"]["Fehler"].body, beide["v2"]["Fehler"].body)
-	}
+	v2GemeinsamesObjekt(t, "Fehler des V4-Service neben V2", beide["v4"]["Fehler"], 404, model.CodeE6008)
+	v2Fehlerobjekt(t, "Fehler des V2-Service neben V4", beide["v2"]["Fehler"], 404, "ODR-E6008")
 	if e := beide["v4"]["Entity"].header.Values("Etag"); !slices.Equal(e, []string{`W/"0"`}) {
 		t.Errorf("ETag der V4-Entity: %v", e)
 	}
