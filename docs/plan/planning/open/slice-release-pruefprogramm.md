@@ -42,7 +42,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks.
 ## 2. Definition of Done
 
 - [ ] **Programm:** `tools/release/` mit den Kommandos `vorpruefung`, `index`, `digest`, `release-text`, `stand` nach `SPEC-218` Nr. 13; jede Zeile der Tabelle *Zusage · Fänger* (§3) hat eine vom Implementer rot gesehene Mutation (`AGENTS.md` §3.10, §3.15).
-- [ ] **Gate:** `release-check` im Fragment `release.mk`, an `GATE_CHECKS`, eine Stufe des `Dockerfile` nach dem Muster `katalog-bin`, die Fälle der Gegenproben nach Nr. 14 (roter Test, nicht formatiert, `go vet`), Zeile in der Sensors-Tabelle von `harness/README.md` mit Bindung ADR-0034.
+- [ ] **Gate:** `release-check` im Fragment `release.mk`, an `GATE_CHECKS`, eine Stufe des `Dockerfile` nach dem Muster `katalog-bin`, die Fälle der Gegenproben nach Nr. 14 (roter Test, nicht formatiert, `go vet`), Zeile in der Sensors-Tabelle von `harness/README.md` mit Bindung [ADR-0034](../../adr/0034-release-bei-tag-push-image-binaries-homebrew.md).
 - [ ] **Nachzug:** *Stand* in `SPEC-218` (Nr. 13 a bis e und 14 geliefert, der Treiber nicht), `SPEC-102` (Fälle), `harness/vertraege/README.md`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
