@@ -34,7 +34,7 @@ Ein Lauf der CI auf `main`, dessen Stand [slice-race-laufzeit-modell](../plannin
 
 | Datei | Zeile/Section | Wert |
 |---|---|---|
-| keine | — | Nichts ist ausgenommen oder gesenkt; das Gate nennt die Kennung deshalb nicht in seiner Ausgabe. Offen: der Verweis in [`harness/README.md`](../../../harness/README.md) §Sensors (Zeile „Rote Gates“ und Spalte *Bindung* von `make test-race`) steht noch aus; Adresse Integrationsschritt (Planner) beim nächsten Stand, der diese Datei ändert. |
+| keine | — | Nichts ist ausgenommen oder gesenkt; das Gate nennt die Kennung deshalb nicht in seiner Ausgabe. Der Verweis steht in [`harness/README.md`](../../../harness/README.md) §Sensors (Zeile „Rote Gates“ und Spalte *Bindung* von `make test-race`). |
 
 ## Verifikation (nach Auflösung)
 
