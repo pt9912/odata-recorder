@@ -53,25 +53,60 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; Mutation je Zeile vom Implementer selbst rot zu sehen; Ort der Zusage in Klammern):
 
-| Zusage | Fänger |
-|---|---|
-| Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | Test über Schleife der Positionen und beider Formen; Mutation „letzter Wert nicht geprüft“ |
-| 1000 Werte gehen, 1001 nicht (`SPEC-173` Nr. 10 d), geklammert und ohne Klammer | Test 1000 / 1001 je Form; Mutation „Grenze 1001“ |
-| 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | Test an der Grenze der Query in Bytes, beide Seiten |
-| Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | Test `reflect.DeepEqual` über die Schreibweisen |
-| `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | Test Verknüpfung; Mutation „`and` als `or`“ |
-| Doppelter Wert in der Liste liefert jede Entität einmal (`SPEC-191` Nr. 2 e) | Test mit `('a','a')` |
-| `null` der Property trifft nie, `not (Name in …)` trifft sie (`SPEC-191` Nr. 2 e) | Test mit einer Entity `null`; Mutation „unbekannt statt falsch“ |
-| Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | Test Schleife über die acht Typen und alle sechs Literalarten; Mutation „nur der erste Wert geprüft“ |
-| Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | Test je Ursache; Mutation „`FilterNamen` überspringt `FilterIn`“ |
-| Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | Test je Operand (Literal, `null`, Aufruf, `not Name`, Vergleich, zweites `in`, Pfad) |
-| `null`, Property, Aufruf als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | Test je Form des Rasters |
-| Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | Test an V4-Dienst: Antwort wie vor dem Slice |
-| Kein Treffer ist gültig leer | Test leere Menge, V2-Format |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| I1 | Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | Test über Schleife der Positionen und beider Formen | letzter Wert nicht geprüft | andere |
+| I2 | 1000 Werte gehen, 1001 nicht (`SPEC-173` Nr. 10 d), geklammert und ohne Klammer | Test 1000 / 1001 je Form | Grenze 1001 | andere |
+| I3 | 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | Test an der Grenze der Query in Bytes, beide Seiten | Grenze 8192 für V2 belassen; Grenze 32769 | andere |
+| I4 | Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | Test `reflect.DeepEqual` über die Schreibweisen | `IN` nicht lesbar; Leerraum um `,` nicht erlaubt | andere |
+| I5 | `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | Test Verknüpfung | `and` als `or` | andere |
+| I6 | Doppelter Wert in der Liste liefert jede Entität einmal (`SPEC-191` Nr. 2 e) | Test mit `('a','a')` | Treffer je Wert statt je Entität | andere |
+| I7 | `null` der Property trifft nie, `not (Name in …)` trifft sie (`SPEC-191` Nr. 2 e) | Test mit einer Entity `null` | unbekannt statt falsch | andere |
+| I8 | Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | Test Schleife über die acht Typen und alle sechs Literalarten | nur der erste Wert geprüft | andere |
+| I9 | Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | Test je Ursache | `FilterNamen` überspringt `FilterIn` | andere |
+| I10 | Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | Test je Operand (Literal, `null`, Aufruf, `not Name`, Vergleich, zweites `in`, Pfad) | Aufruf links zugelassen | andere |
+| I11 | `null`, Property, Aufruf als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | Test je Form des Rasters | Property als Wert zugelassen; `,` am Ende zugelassen | andere |
+| I12 | Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | Test an V4-Dienst: Antwort wie vor dem Slice | Leser der Version 4 liest `in` | andere |
+| I13 | Kein Treffer ist gültig leer | Test leere Menge, V2-Format | leere Menge als Fehler | andere |
+| I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | Test mit beiden Formen und beiden Einstellungen | `in` liest `+` stets als Leerzeichen | andere |
+| I15 | `/$count` zählt die Treffer (`SPEC-196` Nr. 1) | Test Anzahl bei `in` | zählt vor dem Filter | andere |
+| I16 | Einzel-Entity mit `$filter=… in …` ist `501` mit `ODR-E6001` wie jedes `$filter` (`SPEC-196` Nr. 1) | Test an Einzel-Entity | Einzel-Entity wertet `in` aus | andere |
+| I17 | Record, Replay: die Query mit `in` bleibt unverändert aufgezeichnet (`SPEC-173` Nr. 10 g) | vorhandener Test, ein Fall mit `in` | Aufzeichnung normalisiert `in` | andere |
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): `slice-v2-filter-funktionen` liegt in `done/` (erfüllt; derselbe Leser und Filter-Baum, die Kollision prüft der Planner beim Start), der Vertrag liegt auf `main`. **Marke:** setzt der Planner vor dem ersten Code-Commit nach `SPEC-128` Nr. 1 (Metrik wie `AGENTS.md` §3.14). Rückführung `in-progress` → `open`: eine Randform ohne Ort.
+**Start** (`next` → `in-progress`): `slice-v2-filter-funktionen` liegt in `done/` (erfüllt; derselbe Leser und Filter-Baum, die Kollision prüft der Planner beim Start), der Vertrag liegt auf `main`.
+
+**Marke und Schnitt** (Planner, Start 2026-12-03, [SPEC-128](../../../../harness/vertraege/SPEC-128-groessenmarke.md) Nr. 1): 17 Zeilen `andere` (I1 bis I17), keine `nebenläufig` (der Leser bleibt zustandslos, der Fänger `nebenlaeufig_test.go` bekommt einen Fall mit `in`, ohne neue Zusage), `fakes` 0, `produktcode` 250 (Knoten `FilterIn` mit `FilterNamen` rund 30, Typprüfung je Wert rund 45, Auswertung rund 40, Leser beider Formen mit Liste, Grenze 1000 und Fehlerformen rund 120, Grenze der Query für V2 rund 15); Schätzung 1610, Marke 2200; keine Schnittfrage, kein Schnitt. Basis `54e4f963` (reiner Move-Commit; der Zweig entsteht nach dem Start-Commit). Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 54e4f963..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen; `docs/` (Handbuch, Beispiele) zählt nicht (`SPEC-128` Nr. 3 m). Die Pfade sind Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a): `parser.go` ändert auch [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (Einhängestelle `WithBlaettern`), in anderen Zeilen; hat einer der zwei Slices den anderen vor dem Ende nach `main` gebracht, zählt die Messung des späteren dessen Zeilen an dieser Datei mit (`SPEC-128` Nr. 10 g): der Eintrag `ueberschreitung` nennt es dann als Grund. Eine Testdatei, die der Implementer zusätzlich anlegt oder ändert, trägt er dem Planner als Pfad nach.
+
+```groessenmarke
+pfad: src/adapters/driven/odata/urlparserv2/filter.go
+pfad: src/adapters/driven/odata/urlparserv2/filter_token.go
+pfad: src/adapters/driven/odata/urlparserv2/parser.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_in_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_grenzen_test.go
+pfad: src/adapters/driven/odata/urlparserv2/argumente_test.go
+pfad: src/adapters/driven/odata/urlparserv2/nebenlaeufig_test.go
+pfad: src/hexagon/model/filter_ast.go
+pfad: src/hexagon/model/filter_typ.go
+pfad: src/hexagon/model/abfrage_filter.go
+pfad: src/hexagon/model/filter_in_test.go
+pfad: src/hexagon/model/filter_ast_test.go
+pfad: src/hexagon/services/mock/filter_namen_test.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+produktcode: 250
+fakes: 0
+basis: 54e4f963
+schaetzung: 1610
+marke: 2200
+```
+
+**Rückführungen — vorab benannt:**
+
+- `in-progress` → `next`: die Marke ist überschritten; der vorab benannte Schnitt ist die Länge der Query für V2 (I3, `parser.go`, `argumente_test.go`, `fl_grenzen_test.go`), zuletzt in eigenem Commit geschrieben; sie teilt keinen Mechanismus mit dem Knoten `in`. Bei Überschreitung zählt der Planner neu.
+- `in-progress` → `open`: eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
 
@@ -102,15 +137,19 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Record, Replay | Query unverändert aufgezeichnet | `SPEC-173` Nr. 10 g | vorhandener Test, ein Fall mit `in` |
 | Modus `hybrid` | nicht zulässig für V2 | `SPEC-175` Nr. 5 | — (gilt nicht, Grund dort) |
 
-- Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main`, der Planner prüft den Stand beim Start.
+- Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main` (Stand `48b6cb35`, am Start geprüft).
+- Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
+- Die Messung zählt nach einem Merge von `main` Zeilen des anderen Slice an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Implementer merged `main` nicht vor dem Handoff, es sei denn, der Planner verlangt es.
 - Die Länge der Query für V2 (32768) ändert Fälle im Leser, die 8192 nennen — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 e); der Implementer zieht die Tests des Lesers von V2 nach.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
 - Folge im Betrieb im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 
 ## 7. Closure-Notiz
 
-*Wird bei der Closure gefüllt.*
+**Start-Notiz** (Planner, 2026-12-03): Zustand `in-progress` auf `main` (Move-Commit `54e4f963`), Marke 2200 gesetzt (Schätzung 1610), Roadmap *In Arbeit*; der Zweig `slice-v2-filter-in` im Arbeitsbaum `/Development/odata-recorder-wt-filterin` entsteht danach aus `main`. §1 *Ausdrücklich NICHT* und DoD der Nehmer gelesen (`AGENTS.md` §3.13): dieser Slice weist keinem anderen eine Sendung zu. Die Tabelle *Zusage · Fänger* trägt die fünf Köpfe nach `SPEC-128` Nr. 3 a; die Zeilen I14 bis I17 sind aus dem Raster in §6 nachgetragen (je Zeile mit Ort und Fänger dort), die Spalte *Mutation* nennt die geplante Mutation, die der Implementer rot sieht und mit dem roten Test einträgt (`AGENTS.md` §3.10).
+
+*Die Closure-Notiz wird bei der Closure gefüllt.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus `harness/conventions.md`. **Vorgelagert — offene Beobachtungen sichten:** der Planner sichtet das Register beim Start. Alle berührten Sub-Areas GF.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus `harness/conventions.md`. **Vorgelagert — offene Beobachtungen sichten:** Register am Start gesichtet (2026-12-03): `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (9 Dateien, schon Lücke: das Handbuch-Kapitel trägt die Folge `in` ohne Klammer, Obergrenze 1000 und Länge 32768, §6), `BEO-REPO/filter-an-einer-einzelnen-entity-eines-v2-dienstes-ergibt-501` (1×, Zeile I16), `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7×, §6), `BEO-REPO/fixture-gleicht-dem-wert-der-mutation` (18×, Fixtures der Zeilen I1 bis I8 unterscheiden sich vom Wert der Mutation); kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice. Alle berührten Sub-Areas GF.
