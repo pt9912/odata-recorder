@@ -68,7 +68,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-- **F2 (Owner):** Soll der Endpunkt die Signatur der Assertion gegen ein konfiguriertes Zertifikat prüfen? Der Bedarf nennt es für die eigene Emulation von open-iam (SPEC-508), verlangt es aber nicht vom Recorder. **Empfehlung:** nein im ersten Schritt (vorhanden, nicht leer, base64), `LH-FA-17` schließt es aus; open-iam prüft die Signatur weiter in seiner eigenen Testumgebung. Ein Ja ist ein eigener Slice (XML-DSig, Zertifikatskonfiguration, Fänger). **Ausgang:** offen; Owner, über den Orchestrator.
+- **F2 (Owner):** Soll der Endpunkt die Signatur der Assertion gegen ein konfiguriertes Zertifikat prüfen? Der Bedarf nennt es für die eigene Emulation von open-iam (SPEC-508), verlangt es aber nicht vom Recorder. **Empfehlung:** nein im ersten Schritt (vorhanden, nicht leer, base64), `LH-FA-17` schließt es aus; open-iam prüft die Signatur weiter in seiner eigenen Testumgebung. Ein Ja ist ein eigener Slice (XML-DSig, Zertifikatskonfiguration, Fänger). **Ausgang:** entschieden (Entscheidung des Owners, 2026-12-03, „Deine Empfehlungen“): die Signatur der SAML-Assertion beim Token-Abruf wird **nicht** geprüft; der Endpunkt prüft Vorhandensein, base64 und die vier Parameter; eine Signaturprüfung wäre ein eigener Slice mit XML-DSig und Zertifikatskonfiguration.
 - Die Assertion trägt Personenbezug: sie steht nie im Klartext in Journal, Log, Audit — **Ausgang:** entschieden (Zusage j, `LH-QA-04`), Fänger oben.
 
 **Raster Operation × Argumentart** (`AGENTS.md` §3.16; Ort: der Architect schreibt den Vertragstext vor dem Start; Entscheidungen in §1):
