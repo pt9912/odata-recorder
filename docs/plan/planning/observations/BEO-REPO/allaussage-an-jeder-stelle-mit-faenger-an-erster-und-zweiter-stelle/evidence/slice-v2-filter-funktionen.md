@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-filter-funktionen
+**Fund:** V-1 (Verifikation, MEDIUM): `SPEC-173` Nr. 9 e sagt zu, die 33. offene Klammer sei `zu_viele`, „gleich ob Gruppe, Aufruf oder `not`“; der Fänger der Tiefe führte von den sechs Namen der Achse nur `tolower` und `startswith`. Drei eigene Mutationen an `trim`, `toupper` und `substringof` blieben grün. Umgesetzt: der Fänger `TestFlTiefeAufruf` führt alle sechs Namen (137 Elemente), je Name eine Mutation rot (Plan `slice-v2-filter-funktionen` §3, Zeile F12). Beleg: Report `2026-12-03-slice-v2-filter-funktionen-verifikation` (V-1).

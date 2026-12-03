@@ -570,7 +570,7 @@ Die Version liest der Dienst nicht aus einem Dokument oder einer Anfrage ab, sie
 
 ### Betriebsarten
 
-`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet nicht, solange ein Service die Version `2.0` hat, wie das Beispiel zeigt:
+`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet für einen Service der Version `2.0` nicht, wie das Beispiel zeigt:
 
 Datei: [beispiele/hybrid-start-mit-version-2.txt](beispiele/hybrid-start-mit-version-2.txt)
 ```
@@ -627,11 +627,24 @@ Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohn
 | Methoden | `GET` und `HEAD` | `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` und andere; der Mock liest den Body nicht und ändert nichts |
 | Ressourcen | `$metadata`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;` | `$expand`, `$skiptoken`, `$callback`, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
-| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften und Literale | Rechen-Operatoren, Funktionen wie `substringof`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
+| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften, Literale und die Funktionen `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim` | Rechen-Operatoren, jede andere Funktion wie `length`, `concat` oder `year`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
 
 Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument weder als Entity-Set noch als Funktionsimport führt, ist `ODR-E6008` (404).
 
 Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf `/<Name>`, `/<Name>(1)` und `/<Name>/$count` mit dem Namen eines Funktionsimports, auch mit Parametern in der Query, sind HTTP 501 mit `ODR-E6001`. Was schon an der URL abgewiesen wird, behält seinen Code: `/<Name>()` und `/<Name>(1.5f)` sind `ODR-E6006`, `/<Name>(abc)` ist `ODR-E6005` (HTTP 400). Die Schreibweise des Namens zählt, und führt das Dokument ein Entity-Set desselben Namens, antwortet der Mock mit dem Entity-Set.
+
+### Funktionen in `$filter`
+
+Der Mock liest sechs Funktionen über Text: `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim`. Sie stehen an jeder Stelle des Ausdrucks, auch verschachtelt und mit `and`, `or` und `not`, etwa `$filter=substringof('a',tolower(Name))` oder `$filter=not startswith(Name,'An')`.
+
+- Die Folge der Argumente ist die von OData V2: `substringof('nv',Name)` fragt, ob `nv` in `Name` vorkommt, der Suchtext steht zuerst; `startswith(Name,'An')` und `endswith(Name,'lt')` nennen die Eigenschaft zuerst. `contains` gibt es in OData V2 nicht, es ist außerhalb des Umfangs.
+- Der Name gilt ohne Beachtung der Groß- und Kleinschreibung der ASCII-Buchstaben: `SubstringOf(` und `STARTSWITH(` sind lesbar, auch wo ein strenger Dienst sie abweist. Zwischen dem Namen und `(` darf kein Leerzeichen stehen, vor und hinter `(`, `,` und `)` darf eines stehen. Ein `+` zwischen Name und `(` ist mit der Vorgabe ein Leerzeichen und damit `400` mit `ODR-E6005`; mit `SERVICE_QUERY_PLUS=literal` gehört es zum Namen, und die Anfrage ist `ODR-E6006`.
+- Ein Argument ist ein beliebiger Ausdruck, auch ein Aufruf; ob er Text ist, prüft der Mock erst beim Auswerten: `tolower(Id) eq 'a'` auf einer Zahl ist `400` mit `ODR-E6005`. Die falsche Zahl der Argumente und eine fehlende `)` sind ebenfalls `400` mit `ODR-E6005`.
+- Jede andere Funktion ist `ODR-E6006` (HTTP 501), auch ein Tippfehler im Namen wie `substringf(` oder ein Name mit Pfad wie `x.tolower(`; der Mock liest ihre Argumente nicht. Folge: ein Ausdruck mit einer solchen Funktion und einem Syntaxfehler dahinter ist `501`, nicht `400`.
+- Ist ein Wert `null`, ist das Ergebnis unbekannt: Eine Entity, deren `Name` `null` ist, besteht weder `startswith(Name,'a')` noch `not startswith(Name,'a')`; `startswith(Name,'a') ne true` lässt sie durch.
+- `substringof`, `startswith` und `endswith` vergleichen Byte für Byte, die Schreibweise zählt: `substringof('a',Name)` findet `Anvil` nicht. `tolower` und `toupper` bilden jedes Zeichen einzeln mit der einfachen Fallabbildung von Unicode ab, ohne Locale und ohne Sonderfälle (`ß` bleibt `ß`); `trim` entfernt am Rand jedes Zeichen mit der Unicode-Eigenschaft Leerraum, darunter Tabulator, Zeilenumbruch und das geschützte Leerzeichen U+00A0, im Inneren nichts.
+
+Drei Annahmen über deinen Dienst sind an keiner Instanz gemessen, der Mock hat sie aus der Beschreibung des Herstellers gelesen: ob dein Dienst bei `substringof` die Schreibweise beachtet, welchen Leerraum `trim` am Rand entfernt und welche Tabelle der Fallabbildung er führt (Locale, Sonderfälle wie `ß` zu `SS`). Ein Dienst, der ohne Beachtung der Schreibweise vergleicht, liefert mehr Treffer als der Mock; bei Werten mit Zeichen jenseits von ASCII, mit anderem Leerraum am Rand oder mit abweichender Schreibweise kann der Mock eine andere Menge liefern als dein Dienst. Wer unabhängig von der Schreibweise fragen will, schreibt `substringof('a',tolower(Name))`.
 
 ### Fehlerantworten
 

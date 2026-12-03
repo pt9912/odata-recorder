@@ -362,7 +362,8 @@ func TestWahlSatz(t *testing.T) {
 }
 
 // TestWahlFilterLeser fängt A17: der URL-Leser beider Sätze trägt den Leser von `$filter` (SPEC-139 Nr. 11 b, SPEC-160 Nr. 8,
-// SPEC-173 Nr. 5). Menge 4: (4.0, Id eq 1), (4.0, Name eq 'a' and Id gt 1), (2.0, Id eq 1), (2.0, substringof, außerhalb des Umfangs von V2).
+// SPEC-173 Nr. 5 und 9). Menge 6: (4.0, Id eq 1), (4.0, Name eq 'a' and Id gt 1), (4.0, substringof: Aufruf, `filter`), (2.0, Id eq 1),
+// (2.0, substringof: gelesen als Knoten `FilterFunktion2`), (2.0, length: außerhalb des Umfangs von V2).
 func TestWahlFilterLeser(t *testing.T) {
 	v, _ := versionBau(t, "mock", []string{"4.0", "2.0"}, false)
 	dienste := v.mock[0].Dienste
@@ -371,21 +372,31 @@ func TestWahlFilterLeser(t *testing.T) {
 		t.Fatal("ein Dienst des Mock ohne Satz")
 	}
 	faelle := []struct {
-		dienst int
-		filter string
-		kompat bool
+		dienst   int
+		filter   string
+		kompat   bool // Version 2.0: KompatFehler `filter`
+		url      bool // Version 4.0: URLFehler `filter` der Klasse nicht_unterstuetzt
+		funktion bool
 	}{
-		{0, "Id eq 1", false}, {0, "Name eq 'a' and Id gt 1", false}, {1, "Id eq 1", false}, {1, "substringof('a',Name)", true},
+		{0, "Id eq 1", false, false, false}, {0, "Name eq 'a' and Id gt 1", false, false, false}, {0, "substringof('a',Name)", false, true, false},
+		{1, "Id eq 1", false, false, false}, {1, "substringof('a',Name)", false, false, true}, {1, "length(Name)%20eq%201", true, false, false},
 	}
-	zaehle(t, "Fälle", len(faelle), 4)
+	zaehle(t, "Fälle", len(faelle), 6)
 	for _, f := range faelle {
 		u, err := dienste[f.dienst].Codecs.URL.ParseURL("/Products", "$filter="+f.filter)
 		var kf *model.KompatFehler
+		var uf *model.URLFehler
 		switch {
+		case f.url && (!errors.As(err, &uf) || uf.Ursache != model.URLFilter || errors.As(err, &kf)):
+			t.Errorf("Version %s, %s: Fehler %v, erwartet URLFehler mit Ursache filter", dienste[f.dienst].Codecs.Version, f.filter, err)
 		case f.kompat && (!errors.As(err, &kf) || kf.Ursache != model.KompatFilter):
 			t.Errorf("Version %s, %s: Fehler %v, erwartet KompatFehler mit Ursache filter", dienste[f.dienst].Codecs.Version, f.filter, err)
-		case !f.kompat && (err != nil || u.Optionen.Filter == nil):
+		case !f.kompat && !f.url && (err != nil || u.Optionen.Filter == nil):
 			t.Errorf("Version %s, %s: Ergebnis %+v, Fehler %v, erwartet einen Ausdruck", dienste[f.dienst].Codecs.Version, f.filter, u, err)
+		case f.funktion:
+			if _, ok := u.Optionen.Filter.Ausdruck.(model.FilterFunktion2); !ok {
+				t.Errorf("Version %s, %s: Ausdruck %#v, erwartet den Knoten FilterFunktion2", dienste[f.dienst].Codecs.Version, f.filter, u.Optionen.Filter.Ausdruck)
+			}
 		}
 	}
 }

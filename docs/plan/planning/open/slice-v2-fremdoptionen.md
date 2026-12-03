@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4 · `SPEC-174` Nr. 2, 4 · `SPEC-162` Nr. 3 e (Regel der Version `4.0` und ihre Begründung) · `LH-FA-17.a` · `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 11 (Menge der verarbeiteten Namen, Abweisung jedes anderen Namens ohne `$`, Einhängestelle `WithFremdoptionen()`; der Vertrag entscheidet W5 (a), (b), (c) mit der Menge `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging`, dazu Namen mit `sap-` und Aliase ohne Wirkung) · `SPEC-177` Nr. 1, `SPEC-178` Nr. 1 (Werte der fünf Namen) · `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4 · `SPEC-174` Nr. 2, 4 · `SPEC-162` Nr. 3 e (Regel der Version `4.0` und ihre Begründung) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Eine Wirkung der Optionen (Stichtag, Cursor, Momentaufnahme) — Out-of-Scope der Welle; der Auftrag nennt sie nicht (das Lastenheft schließt eine einzelne Funktion von SAP nicht aus, §6 der Welle).
+- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging-modi`](slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist allein jeden *anderen* Namen ohne `$` ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes), nicht mehr die genannten fünf.
 - Dienste der Version `4.0` — unverändert, solange W5 nichts anderes entscheidet.
 - Record, Replay und Import — die Aufzeichnung und der Match-Key führen die Query unverändert, und der Import liest den URL-Leser nie.
 
@@ -119,6 +119,9 @@ dasteht.
 - **W5 (c), vertragsgemäß:** ein Name ohne `$` ist in OData eine herstellerspezifische Option, deren Bedeutung der Dienst bestimmt. `SPEC-162` Nr. 3 e begründet das Ignorieren mit „OData: Server ignorieren sie“; der Architect prüft am Standard, ob ein V2-Dienst abweisen darf, und fasst die Begründung entsprechend. Lastenheft: **Lesart** des Planners: gedeckt durch `LH-FA-17` Negative und `LH-RB-01` (still ignoriert erscheint die Einschränkung als unterstützt), keine Änderung; `LH-FA-17` Out-of-Scope schließt allein die Zusage der Kompatibilität aus. Hält der Architect die Option für keine „V2-Eigenschaft“, geht die Frage an den User. Ob eine ADR nötig ist, entscheidet der Architect (Planner: Regel der Spezifikation, keine ADR) — **Ausgang:** offen; Architect.
 - Ein aufgezeichneter Abruf mit `asOfDate` wird beim Import als Beobachtung übernommen (kein Vollständigkeitsnachweis, `LH-FA-18.a`); widersprechen seine Werte dem heutigen Stand desselben Schlüssels, scheitert der Import (`ODR-E6101`). Für Daten mit Gültigkeitszeitraum ist das erreichbar und nicht Teil dieses Slice — **Ausgang:** offen; Planner, bei der Closure als Frage an den User.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Query lesen je Ressource; Argumentarten: Name in anderer Schreibweise oder kodiert, ohne `=`, leerer Wert, doppelt, zusammen mit ungültiger oder anderer nicht unterstützter Option — **Ausgang:** offen; Architect.
+- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage e und Happy Path e, Boundary e, Negative e):** Optionen ohne `$`, die der dokumentierte Umfang nennt (`asOfDate`, `fromDate`, `toDate` und weitere), werden **verarbeitet**, nicht allein abgewiesen; nur eine nicht genannte Option, die das Ergebnis ändern würde, ist ein Kompatibilitätsfehler. Dieser Slice plante allein das Abweisen; die Verarbeitung (Wirkung je Name auf die Datenbasis des Mock, Import nach `LH-FA-18.a`) ist Umfang, den der Planner neu schneidet — **Ausgang:** offen; User (Menge und Wirkung je Name, Empfehlung in W5 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5), Architect (Vertrag).
+
+- **Bedarf von open-iam (Architect, 2026-12-03):** **W5 entschieden:** die Menge der verarbeiteten Namen ist `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging` (Beleg SPEC-505 Nr. 5, 6); `sap-client` und Aliase bleiben ohne Wirkung; jeder andere Name ohne `$` ist `ODR-E6006` (Negative e). Der Ausgang oben „asOfDate am V2-Mock ergibt `501`“ gilt damit nur noch bis [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md); der Start dieses Slice folgt auf `slice-v2-zeitscheiben` und `slice-v2-paging-modi` in `done/` (derselbe Leser, die Menge ist erst dann bekannt) — **Ausgang:** entschieden (Architect); der Planner zieht §1, §2, Start und Test-Bezug beim Start nach.
 
 ## 7. Closure-Notiz
 

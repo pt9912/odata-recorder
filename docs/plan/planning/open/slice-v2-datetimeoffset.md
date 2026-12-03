@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Die übrigen Typen außerhalb (`Edm.Time`, `Edm.Double` und die anderen der Menge) — nicht im Auftrag.
 - Delta-Verhalten um `lastModifiedDateTime` und Stichtagsparameter — SAP-Erweiterung, Out-of-Scope der Welle (§6 dort); eine solche Property ist hier eine gewöhnliche Property.
-- Funktionen in `$filter` — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md).
+- Funktionen in `$filter` — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), [`slice-v2-filter-funktionen`](../done/slice-v2-filter-funktionen.md).
 - Dienste der Version `4.0` — ihre Zeitpunkte sind geliefert und bleiben.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -130,6 +130,9 @@ dasteht.
 - Der Versatz an `Edm.DateTime` ist heute `wert` (`SPEC-172` *Ungeprüft* a); die Entscheidung zum neuen Typ ändert das nicht still — **Ausgang:** offen.
 - Eine Folge im Betrieb steht im Vertrag und fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster *Operation × Argumentart* samt Zusatztabelle schreibt der Architect vor dem ersten Code-Commit; Operationen: Metadaten lesen, Antwort lesen, schreiben, URL-Literal lesen, vergleichen; Argumentarten: `null`, redigiert, fehlend, Grenzen des Bereichs, Versatz fehlend oder ungültig, falscher JSON-Typ, Wiederholung und Abbruch — **Ausgang:** offen; Architect.
+- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage f und Happy Path f, Boundary f, Negative f):** der Versatz von `Edm.DateTimeOffset` bleibt erhalten (Aufzeichnen, Importieren, Lesen, Schreiben, Filtern). Das ersetzt die offene Frage nach dem Verbleib des Versatzes (W3) durch die Zusage; offen ist der Vertrag, wie das Modell den Versatz neben dem Zeitpunkt trägt (Empfehlung in W3 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5) und was der Vergleich zweier Werte mit gleichem Zeitpunkt und verschiedenem Versatz ist — **Ausgang:** offen; Architect, bei Änderung des Modells nach [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) mit User.
+
+- **Reihenfolge nach Bedarf (Architect, 2026-12-03):** der Verbraucher open-iam nutzt weder `Edm.DateTimeOffset` noch `datetime`-Literale; Datumswerte sind `/Date(ms)/` (Edm.DateTime, geliefert) und Kalendertage in `fromDate`/`toDate`. Der Slice bleibt Zusage f, folgt aber erst nach Schritt 7 der Reihenfolge (nach `slice-v2-bedarf-rundlauf`); **W3 verliert Dringlichkeit** (die Frage zum Speicher des Versatzes bleibt offen, ohne Frist) — **Ausgang:** weiter offen, zurückgestellt.
 
 ## 7. Closure-Notiz
 

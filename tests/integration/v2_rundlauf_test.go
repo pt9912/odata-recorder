@@ -88,8 +88,14 @@ type v2Welt struct {
 // v2Aufnahme fährt den Modus record hoch und schickt die 13 Austausche; der Handle läuft noch.
 func v2Aufnahme(t *testing.T) (*v2Welt, *bootstrap.Handle) {
 	t.Helper()
+	return v2AufnahmeVon(t, neuerV2Dienst(t), v2Austausche())
+}
+
+// v2AufnahmeVon fährt den Modus record gegen den Dienst ref hoch und schickt die Austausche; der Handle läuft noch.
+func v2AufnahmeVon(t *testing.T, ref *v2Dienst, austausche []v2Austausch) (*v2Welt, *bootstrap.Handle) {
+	t.Helper()
 	ctx := context.Background()
-	w := &v2Welt{t: t, dir: t.TempDir(), ref: neuerV2Dienst(t)}
+	w := &v2Welt{t: t, dir: t.TempDir(), ref: ref}
 	rec := hochgefahren(ctx, t, konfig(t, "record", w.dir, w.ref.URL()+"/odata", v2Version))
 	sessions, err := rec.Sessions().List(ctx)
 	if err != nil || len(sessions) != 1 {
@@ -97,7 +103,7 @@ func v2Aufnahme(t *testing.T) (*v2Welt, *bootstrap.Handle) {
 	}
 	w.sessionID = sessions[0].ID
 	c := neuerClient(t, rec.Adresse())
-	for _, a := range v2Austausche() {
+	for _, a := range austausche {
 		kopfzeilen := map[string]string{}
 		if a.accept != "" {
 			kopfzeilen["Accept"] = a.accept
@@ -110,15 +116,21 @@ func v2Aufnahme(t *testing.T) (*v2Welt, *bootstrap.Handle) {
 // v2Aufbau nimmt auf, beendet die Session, importiert, legt einen Workspace an und beendet den Recorder und den Referenzdienst.
 func v2Aufbau(t *testing.T) *v2Welt {
 	t.Helper()
+	return v2AufbauVon(t, neuerV2Dienst(t), v2Austausche(), v2MetadatenHash())
+}
+
+// v2AufbauVon ist v2Aufbau für den Dienst ref mit den Austauschen und dem Hash seiner Metadaten.
+func v2AufbauVon(t *testing.T, ref *v2Dienst, austausche []v2Austausch, metadatenHash string) *v2Welt {
+	t.Helper()
 	ctx := context.Background()
-	w, rec := v2Aufnahme(t)
+	w, rec := v2AufnahmeVon(t, ref, austausche)
 	beendet, err := rec.Sessions().Beenden(ctx, w.sessionID)
 	if err != nil {
 		t.Fatalf("Beenden: %v", err)
 	}
 	w.status = beendet.Status
 	erg, err := rec.Import().Import(ctx, inbound.ImportAnfrage{
-		ImportID: "v2-import", ServiceID: serviceID, SourceSessionIDs: []string{w.sessionID}, MetadataHash: v2MetadatenHash(),
+		ImportID: "v2-import", ServiceID: serviceID, SourceSessionIDs: []string{w.sessionID}, MetadataHash: metadatenHash,
 	})
 	if err != nil {
 		t.Fatalf("Import: %v", err)
@@ -741,6 +753,101 @@ func TestV2LiteralFormen(t *testing.T) {
 	v2Zaehle(t, "ungültige Literale", len(ungueltig), 9)
 }
 
+// v2Funktionsfaelle sind Ausdrücke mit den sechs Funktionen und die Ids ihres Ergebnisses über `Products` (Name: `Anvil`, `Bolt`,
+// `null`); der Suchtext ist kürzer als der Name, damit eine Vertauschung der Argumente ein anderes Ergebnis ergibt.
+func v2Funktionsfaelle() []v2Vergleichsfall {
+	return []v2Vergleichsfall{
+		{"substringof('nv',Name)", "1"}, {"substringof('o',Name)", "2"}, {"substringof('l',Name)", "1,2"}, {"substringof('',Name)", "1,2"},
+		{"substringof('Anvil',Name)", "1"}, {"substringof(Name,'Anvil')", "1"}, {"substringof('a,b)',Name)", ""},
+		{"startswith(Name,'An')", "1"}, {"startswith(Name,'Bo')", "2"}, {"startswith('An',Name)", ""}, {"startswith(Name,'Anvil')", "1"},
+		{"endswith(Name,'lt')", "2"}, {"endswith(Name,'il')", "1"}, {"endswith('lt',Name)", ""},
+		{"tolower(Name) eq 'anvil'", "1"}, {"toupper(Name) eq 'BOLT'", "2"}, {"trim('  Bolt ') eq Name", "2"}, {"trim(Name) eq 'Bolt'", "2"},
+		{"substringof('a',tolower(Name))", "1"}, {"substringof('B',tolower(Name))", ""}, {"substringof('b',tolower(Name))", "2"},
+		{"startswith(toupper(trim(Name)),'AN')", "1"}, {"tolower(toupper(Name)) eq 'bolt'", "2"},
+		{"SUBSTRINGOF('nv',Name)", "1"}, {"StartsWith(Name,'An')", "1"}, {"STARTSWITH(Name,'An')", "1"}, {"EndsWith(Name,'lt')", "2"},
+		{"ToLower(Name) eq 'anvil'", "1"}, {"substringof( 'o' , Name )", "2"},
+		{"not startswith(Name,'An')", "2"}, {"startswith(Name,'An') ne true", "2,3"}, {"startswith(Name,'An') eq false", "2"},
+		{"startswith(Name,'An') or endswith(Name,'lt')", "1,2"}, {"startswith(Name,'An') and Id gt 1", ""},
+		{"tolower(Name) eq 'bolt' and Id eq 2", "2"}, {"(substringof('n',Name))", "1"}, {"Id eq 3 or substringof('o',Name)", "2,3"},
+	}
+}
+
+// TestV2Funktionen (F18): am Prozess im Modus mock filtert ein V2-Service mit jeder der sechs Funktionen die erwartete Menge, auch
+// verschachtelt, mit `not`, `and`, `or`, in jeder ASCII-Schreibweise des Namens und mit Leerraum; `Name` `null` besteht keine
+// Funktion (SPEC-191 Nr. 2 d). Eine Funktion außerhalb ist 501 `ODR-E6006`, eine falsche Zahl der Argumente und ein Fehler der Typen
+// sind 400 `ODR-E6005`. Menge 37 Ausdrücke, 6 außerhalb, 7 falsch.
+func TestV2Funktionen(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	filter := func(ausdruck string) antwort {
+		return frage("GET", "/odata/Products?$filter="+url.PathEscape(ausdruck))
+	}
+	faelle := v2Funktionsfaelle()
+	v2Zaehle(t, "Ausdrücke mit Funktionen", len(faelle), 37)
+	for _, f := range faelle {
+		r := filter(f.ausdruck)
+		if r.status != 200 {
+			t.Errorf("%s: %d %s", f.ausdruck, r.status, r.body)
+			continue
+		}
+		es, _ := v2Elemente(t, r.body)
+		if got := v2Ids(t, es); got != f.ids {
+			t.Errorf("%s: Ids %q, erwartet %q", f.ausdruck, got, f.ids)
+		}
+	}
+	ausserhalb := []struct{ ausdruck, wort string }{
+		{"length(Name) eq 5", "length"}, {"contains(Name,'a')", "contains"}, {"indexof(Name,'a') eq 1", "indexof"},
+		{"substring(Name,1) eq 'n'", "substring"}, {"concat(Name,'a') eq 'x'", "concat"}, {"x.tolower(Name) eq 'a'", "x.tolower"},
+	}
+	for _, a := range ausserhalb {
+		v2Fehlerobjekt(t, a.ausdruck, filter(a.ausdruck), 501, "ODR-E6006", a.wort)
+	}
+	falsch := []string{"substringof('a')", "tolower(Name,'a')", "substringof(,Name)", "startswith(Name,'a'", "tolower()", "tolower(Id) eq 'a'",
+		"substringof(1,Name)"}
+	for _, ausdruck := range falsch {
+		v2Fehlerobjekt(t, ausdruck, filter(ausdruck), 400, "ODR-E6005", "Name")
+	}
+	v2Zaehle(t, "Funktionen außerhalb", len(ausserhalb), 6)
+	v2Zaehle(t, "falsche Formen", len(falsch), 7)
+}
+
+// TestV2FunktionMaskiert (LH-QA-04): eine Funktion über einer Property, deren Wert die Aufnahme redigiert hat, ist am Mock 422
+// `ODR-E6003` (die Property ist nicht beobachtet: der Import übernimmt keinen redigierten Wert, SPEC-127), je Stelle des Arguments
+// (`Argument`, `Erstes`, `Zweites`) und je Funktion, auch hinter einem `and`, dessen linke Seite nie wahr ist; kein Wert der Property
+// steht im Body. Der Dienst der Konten trägt `password` (`$..password`); die Property ohne Funktion ist die Kontrolle. Der Fall `500`
+// `ODR-E9001` für einen Wert der Art `redigiert` (SPEC-196 Nr. 4 e) ist über den Import nicht erreichbar und hier nicht belegt.
+// Menge 12 Formen (9 mit einer Funktion an einer der drei Stellen, 2 verschachtelt oder unter `not`, 1 Kontrolle) × 2 (allein,
+// hinter `and`), dazu 2 Anfragen ohne die Property.
+func TestV2FunktionMaskiert(t *testing.T) {
+	w := v2AufbauVon(t, neuerV2DienstMit(t, v2KontenAntwort), v2KontenAustausche(), v2HashVon(v2KontenMetadaten))
+	frage := w.mock()
+	filter := func(ausdruck string) antwort {
+		return frage("GET", "/odata/Konten?$filter="+url.PathEscape(ausdruck))
+	}
+	formen := []string{"tolower(password) eq 'x'", "toupper(password) eq 'x'", "trim(password) eq 'x'"}
+	for _, f := range []string{"substringof", "startswith", "endswith"} {
+		formen = append(formen, f+"(password,'x')", f+"('x',password)")
+	}
+	formen = append(formen, "tolower(Name) eq 'x' or substringof('x',tolower(password))", "not startswith(password,'x')", "password eq 'x'")
+	n := 0
+	for _, f := range formen {
+		for _, ausdruck := range []string{f, "Id eq 99 and " + f} {
+			n++
+			v2Fehlerobjekt(t, ausdruck, filter(ausdruck), 422, "ODR-E6003", v2Geheimnis1, v2Geheimnis2, "REDACTED")
+		}
+	}
+	v2Zaehle(t, "Ausdrücke über `password`", n, 2*len(formen))
+	v2Zaehle(t, "Formen", len(formen), 12)
+	// ohne die Property bleibt das Lesen möglich, und kein Geheimnis steht in der Antwort
+	for _, a := range []struct{ ausdruck, ids string }{{"startswith(Name,'An')", "1"}, {"substringof('o',Name)", "2"}} {
+		r := filter(a.ausdruck)
+		es, _ := v2Elemente(t, r.body)
+		if r.status != 200 || v2Ids(t, es) != a.ids || strings.Contains(string(r.body), "S3CR3T") || strings.Contains(string(r.body), "REDACTED") {
+			t.Errorf("%s: %d %s", a.ausdruck, r.status, r.body)
+		}
+	}
+}
+
 // TestV2Abdeckung: eine Collection und ihre Anzahl über ein Entity-Set, das partial ist, sind ohne Angabe ODR-E6003, mit
 // STRICT_COVERAGE=false die bekannten Entities; `X-Recorder-Coverage` nennt den Zustand.
 func TestV2Abdeckung(t *testing.T) {
@@ -861,7 +968,7 @@ func TestV2Kompat(t *testing.T) {
 		"methode":     {{"POST", "/odata/Products", []string{"POST"}}, {"MERGE", "/odata/Products(1)", []string{"MERGE"}}},
 		"pfad":        {{"GET", "/odata/", nil}, {"GET", "/odata/Products(1)/Category", []string{"Category"}}},
 		"option":      {{"GET", "/odata/Products?$expand=Category", []string{"Category", "expand"}}, {"GET", "/odata/Products?$skiptoken=x", []string{"skiptoken"}}},
-		"filter":      {{"GET", "/odata/Products?$filter=substringof('a',Name)", []string{"substringof"}}, {"GET", "/odata/Products?$filter=Price%20add%201%20gt%202", []string{"Price"}}},
+		"filter":      {{"GET", "/odata/Products?$filter=length(Name)%20eq%201", []string{"length"}}, {"GET", "/odata/Products?$filter=Price%20add%201%20gt%202", []string{"Price"}}},
 		"literal_typ": {{"GET", "/odata/Products?$filter=Price%20gt%201.5f", []string{"1.5f"}}, {"GET", "/odata/Products?$filter=Id%20eq%20X'AA'", []string{"X'AA'"}}},
 	}
 	v2Zaehle(t, "Ursachen", len(faelle), 6)

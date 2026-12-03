@@ -1,6 +1,7 @@
 package urlparserv2_test
 
 import (
+	"errors"
 	"math/rand/v2"
 	"reflect"
 	"strings"
@@ -10,6 +11,15 @@ import (
 )
 
 const flLaeufe = 2000
+
+// flTextTyp ist ein Entity-Typ, dessen Properties alle Namen der erzeugten Bäume tragen, alle als `Edm.String`.
+func flTextTyp() model.EntityType {
+	typ := model.EntityType{Name: "T"}
+	for _, n := range []string{"Id", "Name", "x_1", "and", "has", "eq", "in", "Nullx", flRune(0xE4) + "b"} {
+		typ.Properties = append(typ.Properties, model.Property{Name: n, EdmType: "Edm.String"})
+	}
+	return typ
+}
 
 // flGUIDZufall ist die Guid der erzeugten Bäume (kleingeschrieben, der Text des Literals).
 const flGUIDZufall = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"
@@ -56,8 +66,19 @@ func (z *flZufall) atom() interface{ IstFilterAusdruck() } {
 	return flLit(model.LiteralZeitpunkt, "2020-01-02T03:04:05Z")
 }
 
+// funktion wählt eine der sechs Funktionen mit der Zahl der Argumente.
+func (z *flZufall) funktion(stellig int) model.FunktionName {
+	var namen []model.FunktionName
+	for _, n := range flFunktionsfolge() {
+		if flStellig(n) == stellig {
+			namen = append(namen, n)
+		}
+	}
+	return namen[z.r.IntN(len(namen))]
+}
+
 func (z *flZufall) baum(tiefe int) interface{ IstFilterAusdruck() } {
-	k := z.r.IntN(5)
+	k := z.r.IntN(7)
 	if tiefe == 0 || k == 0 {
 		return z.atom()
 	}
@@ -68,6 +89,14 @@ func (z *flZufall) baum(tiefe int) interface{ IstFilterAusdruck() } {
 	case 2:
 		z.arten["verknuepfung"]++
 		return flBin(z.wahl("and", "or"), z.baum(tiefe-1), z.baum(tiefe-1))
+	case 5:
+		z.arten["funktion1"]++
+		return flF1(z.funktion(1), z.baum(tiefe-1))
+	case 6:
+		z.arten["funktion2"]++
+		name := z.funktion(2)
+		erstes := z.baum(tiefe - 1)
+		return flF2(name, erstes, z.baum(tiefe-1))
 	}
 	z.arten["vergleich"]++
 	return flBin(z.wahl("eq", "ne", "gt", "ge", "lt", "le"), z.baum(tiefe-1), z.baum(tiefe-1))
@@ -98,7 +127,7 @@ func flEinsprengsel() map[string]struct {
 		v      flV
 	}{
 		"operator": {[]string{"add", "sub", "mul", "div", "mod", "has", "in", "divby"}, f},
-		"funktion": {[]string{"foo(1)", "substringof(Name)", "contains(Id,1)", "Items/any(x)"}, f},
+		"funktion": {[]string{"foo(1)", "length(Name)", "contains(Id,1)", "Items/any(x)"}, f},
 		"pfad":     {[]string{"a/b", "a/b/c", "Ns.Typ"}, f},
 		"minus":    {[]string{"-Id", "-(1)", "$it"}, f},
 		"typ":      {[]string{"X'a'", "1e3", "1.5d", "binary'AA'"}, flK(model.KompatLiteralTyp)},
@@ -150,6 +179,10 @@ func (z *flZufall) render(a flBaum) (string, int) {
 			s = klammer(s)
 		}
 		return sw + s, 5
+	case model.FilterFunktion1:
+		return z.aufruf(n.Name, n.Argument), 5
+	case model.FilterFunktion2:
+		return z.aufruf(n.Name, n.Erstes, n.Zweites), 5
 	case model.FilterVergleich:
 		return z.binaer(string(n.Op), n.Links, n.Rechts)
 	case model.FilterVerknuepfung:
@@ -167,6 +200,20 @@ func (z *flZufall) render(a flBaum) (string, int) {
 		return z.literalText(n.Literal), 5
 	}
 	panic("Knoten ohne Darstellung")
+}
+
+// aufruf schreibt `name(a,b)` in zufälliger Schreibweise des Namens, mit 0 bis 3 Leerzeichen vor und hinter `(`, `,` und `)`; die
+// Argumente stehen ohne Klammer, ein `,` darin gehört nur dem Aufruf.
+func (z *flZufall) aufruf(name model.FunktionName, args ...flBaum) string {
+	s := z.schreibweise(string(name)) + "(" + z.leer(0, 3)
+	for i, a := range args {
+		if i > 0 {
+			s += z.leer(0, 3) + "," + z.leer(0, 3)
+		}
+		t, _ := z.render(a)
+		s += t
+	}
+	return s + z.leer(0, 3) + ")"
 }
 
 func (z *flZufall) binaer(op string, l, r flBaum) (string, int) {
@@ -204,6 +251,12 @@ func TestFlGenerator(t *testing.T) {
 			if v != (flV{}) || !reflect.DeepEqual(a, baum) {
 				t.Fatalf("Saat %d: %q\n  ist  %#v %v\n  soll %#v", saat, text, a, v, baum)
 			}
+			// Pflichten gegenüber dem Modell (SPEC-165 Nr. 1, 2, 4): nur Werte, kein Kind nil, Name am Typ seiner Stelligkeit; der Baum
+			// ist kein Programmfehler des Aufrufers, auch gegen einen Typ, dessen Properties Text sind (SPEC-167 Nr. 7)
+			flZaehleKnoten(t, a)
+			if err := model.PruefeFilter(flTextTyp(), a, nil); errors.Is(err, model.ErrUngueltig) {
+				t.Fatalf("Saat %d: %q: PruefeFilter meldet einen Programmfehler: %v", saat, text, err)
+			}
 			continue
 		}
 		ersteKlassen[z.verstoesse[0].klasse]++
@@ -211,7 +264,8 @@ func TestFlGenerator(t *testing.T) {
 			t.Fatalf("Saat %d: %q: %v, erwartet %v (%s)", saat, text, v, z.verstoesse[0].v, z.verstoesse[0].klasse)
 		}
 	}
-	for _, art := range []string{"eigenschaft", "null", "zahl", "zeichenkette", "wahrheitswert", "guid", "zeitpunkt", "nicht", "verknuepfung", "vergleich"} {
+	for _, art := range []string{"eigenschaft", "null", "zahl", "zeichenkette", "wahrheitswert", "guid", "zeitpunkt", "nicht", "verknuepfung", "vergleich",
+		"funktion1", "funktion2"} {
 		if z.arten[art] < flLaeufe/10 {
 			t.Errorf("Art %s nur %d-mal erzeugt", art, z.arten[art])
 		}

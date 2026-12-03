@@ -1,0 +1,5 @@
+# Eine Zusage soll am Binary geprobt werden, und kein Weg des Bestands erzeugt den Zustand, den die Probe braucht
+
+**Sub-Area:** `*` (gesamtes Repo, Kürzel `REPO`)
+
+Ein Vertrag nennt eine Wirkung am Binary (hier `500` mit `ODR-E9001` für eine Funktion über einer redigierten Property, `SPEC-196` Nr. 4 e), und die Sendung an den Nehmer führt die Probe am Binary als Liefer-Punkt. Eine andere Stelle der Spezifikation (`SPEC-127` Nr. 10: der Import übernimmt keinen redigierten Wert) schließt den Zustand aus, den die Probe braucht; die Planung hat den Weg dahin nicht an den Stellen des Bestands gelesen, sondern als „noch nicht in den Stufen“ vermerkt. Der Implementer findet den Widerspruch erst am Code und hält an. Nahe an `sendung-nennt-nicht-alle-pflichten-des-vertrags` (dort fehlt eine Pflicht in der Sendung, hier ist die genannte nicht herstellbar) und an `negativ-nennt-nicht-herstellbar-ohne-versuch` (dort ist der Grund „nicht herstellbar“ falsch, hier stimmt er). Die Frage vor der Sendung: Auf welchem Weg erreicht der Bestand den Zustand der Probe, und welche Stelle der Spezifikation sagt das?

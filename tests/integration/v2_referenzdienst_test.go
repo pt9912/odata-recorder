@@ -130,8 +130,11 @@ func v2Austausche() []v2Austausch {
 }
 
 // v2MetadatenHash ist das Orakel für MetadataHash: SHA-256 der Bytes der Fixture.
-func v2MetadatenHash() string {
-	s := sha256.Sum256([]byte(v2Metadaten))
+func v2MetadatenHash() string { return v2HashVon(v2Metadaten) }
+
+// v2HashVon ist SHA-256 der Bytes von dokument, in der Schreibweise von MetadataHash.
+func v2HashVon(dokument string) string {
+	s := sha256.Sum256([]byte(dokument))
 	return "sha256:" + hex.EncodeToString(s[:])
 }
 
@@ -149,11 +152,15 @@ type v2Dienst struct {
 	requests     atomic.Int64
 	mu           sync.Mutex
 	gesehen      []v2Gesehen
+	antwort      func(pfad, query string, json bool) (typ, body string, ok bool)
 }
 
-func neuerV2Dienst(t *testing.T) *v2Dienst {
+func neuerV2Dienst(t *testing.T) *v2Dienst { return neuerV2DienstMit(t, v2Antwort) }
+
+// neuerV2DienstMit ist der Referenzdienst V2 mit den Antworten, die antwort je Pfad liefert.
+func neuerV2DienstMit(t *testing.T, antwort func(pfad, query string, json bool) (typ, body string, ok bool)) *v2Dienst {
 	t.Helper()
-	d := &v2Dienst{}
+	d := &v2Dienst{antwort: antwort}
 	d.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		d.requests.Add(1)
 		b, _ := io.ReadAll(req.Body)
@@ -205,7 +212,7 @@ func v2Antwort(pfad, query string, json bool) (typ, body string, ok bool) {
 
 func (d *v2Dienst) bediene(w http.ResponseWriter, req *http.Request) {
 	json := strings.Contains(req.Header.Get("Accept"), acceptJSON) || strings.Contains(req.URL.RawQuery, "$format=json")
-	typ, body, ok := v2Antwort(req.URL.Path, req.URL.RawQuery, json)
+	typ, body, ok := d.antwort(req.URL.Path, req.URL.RawQuery, json)
 	if !ok || req.Method != http.MethodGet {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -215,6 +222,55 @@ func (d *v2Dienst) bediene(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Content-Type", typ)
 	w.Header().Set("DataServiceVersion", "2.0")
 	_, _ = w.Write([]byte(body))
+}
+
+// Der Dienst der Konten trägt eine Property `password`, die `REDACT_JSON_PATHS` in der Vorgabe (`$..password`) trifft: die Aufnahme
+// ersetzt ihren Wert, der Import hält ihn als Wert der Art `redigiert`. Er ist ein eigener Dienst mit einem eigenen Entity-Set, damit
+// die Mengen der übrigen Stufen von `v2Metadaten` unberührt bleiben.
+const v2KontenMetadaten = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx">
+  <edmx:DataServices m:DataServiceVersion="2.0" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
+    <Schema Namespace="Ref" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+      <EntityType Name="Konto">
+        <Key><PropertyRef Name="Id"/></Key>
+        <Property Name="Id" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="Name" Type="Edm.String"/>
+        <Property Name="password" Type="Edm.String"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Konten" EntityType="Ref.Konto"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>
+`
+
+// Die Geheimnisse der zwei Konten; keines darf in einer Antwort des Mock stehen.
+const (
+	v2Geheimnis1 = "S3CR3T-EINS"
+	v2Geheimnis2 = "S3CR3T-ZWEI"
+)
+
+const v2KontenCollection = `{"d":{"results":[` +
+	`{"__metadata":{"uri":"http://ref.example/odata/Konten(1)","type":"Ref.Konto"},"Id":1,"Name":"Anvil","password":"` + v2Geheimnis1 + `"},` +
+	`{"__metadata":{"uri":"http://ref.example/odata/Konten(2)","type":"Ref.Konto"},"Id":2,"Name":"Bolt","password":"` + v2Geheimnis2 + `"}]}}`
+
+// v2KontenAustausche sind die zwei Austausche der Aufnahme des Dienstes der Konten.
+func v2KontenAustausche() []v2Austausch {
+	return []v2Austausch{
+		{"K1", "/odata/$metadata", "application/xml", v2TypXML, v2KontenMetadaten},
+		{"K2", "/odata/Konten", acceptJSON, v2TypJSON, v2KontenCollection},
+	}
+}
+
+// v2KontenAntwort ist die Antwort des Dienstes der Konten auf einen Pfad.
+func v2KontenAntwort(pfad, _ string, _ bool) (typ, body string, ok bool) {
+	for _, a := range v2KontenAustausche() {
+		if pfad == a.pfad {
+			return a.typ, a.body, true
+		}
+	}
+	return "", "", false
 }
 
 // TestV2OrakelOhneCode: die Dateien des Referenzdienstes und der Erwartungen importieren keines der Pakete der V2-Codecs, gleich

@@ -1,4 +1,4 @@
-# Planning — <Projektname>
+# Planning — odata-recorder
 
 Slice-Lifecycle: `open/` → `next/` → `in-progress/` → `done/`.
 
