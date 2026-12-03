@@ -81,7 +81,7 @@ Unter Docker Compose gelten dieselben Angaben: Einstellungen als Umgebungsvariab
 
 Bezug des veröffentlichten Image: Zu jeder Version gibt es ein Image auf `ghcr.io/pt9912/odata-recorder` und auf `docker.io/pt9912/odata-recorder`, jeweils für die Plattformen `linux/amd64` und `linux/arm64`; Docker wählt die Plattform des Rechners. Das Tag `latest` zeigt allein auf eine stabile Version. Wer das Image in einer Pipeline nutzt, pinnt den Digest des Index, den der Text des Release nennt, statt eines Tags.
 
-Homebrew: Für eine stabile Version gibt es ein Paket im Tap `pt9912/odata-recorder`; installiere es mit `brew install pt9912/odata-recorder/odata-recorder`. Es liefert das Programm für Linux und macOS, je `amd64` und `arm64`. Das Programm auf macOS ist nicht geprüft.
+Homebrew: Für eine stabile Version gibt es ein Paket im Tap `pt9912/odata-recorder`; installiere es mit `brew install pt9912/odata-recorder/odata-recorder`. Wer den Tap zuerst mit `brew tap pt9912/odata-recorder` einbindet und die Formel mit dem Kurznamen installiert, gibt ihn vorher mit `brew trust pt9912/odata-recorder` frei; sonst lehnt Homebrew die Formel ab (`untrusted tap`). Es liefert das Programm für Linux und macOS, je `amd64` und `arm64`. Das Programm auf macOS ist nicht geprüft.
 
 ## Kommandos
 
@@ -543,7 +543,7 @@ Die Version liest der Dienst nicht aus einem Dokument oder einer Anfrage ab, sie
 
 ### Betriebsarten
 
-`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet nicht, solange ein Service die Version `2.0` hat, wie das Beispiel zeigt:
+`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet für einen Service der Version `2.0` nicht, wie das Beispiel zeigt:
 
 Datei: [beispiele/hybrid-start-mit-version-2.txt](beispiele/hybrid-start-mit-version-2.txt)
 ```

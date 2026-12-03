@@ -17,10 +17,11 @@ Testserver. Es richtet sich an Entwickler, Tester und CI-Systeme. Der erste
 Abnahmeumfang ist OData V4 mit JSON und XML-Metadaten. Die Anforderungen stehen im
 [Lastenheft](spec/lastenheft.md).
 
-## Was kann ich heute tun?
+## Was kann ich damit tun?
 
-Sie können das Binary mit `make build` aus dem Quellstand bauen (Image
-`odata-recorder:build`) und mit dem Kommando `start` starten. Es bietet:
+Sie können eine veröffentlichte Version installieren (siehe unten) oder das
+Binary mit `make build` aus dem Quellstand bauen (Image `odata-recorder:build`)
+und mit dem Kommando `start` starten; `version` gibt die Version aus. Es bietet:
 
 - die Betriebsarten `record` (an den Upstream weiterleiten und aufzeichnen),
   `replay` (aus den Aufzeichnungen antworten), `mock` (CRUD und Abfrageoptionen
@@ -29,10 +30,39 @@ Sie können das Binary mit `make build` aus dem Quellstand bauen (Image
 - eine Admin-Schnittstelle für Sessions, Imports, Workspaces und Snapshots;
 - HTTPS für den Dienst und für die Admin-Schnittstelle.
 
-Die Bedienung beschreibt das [Benutzerhandbuch](docs/user/benutzerhandbuch.md).
-Es gibt noch kein Release, und die Erstabnahme gegen die Anforderungen ist offen.
+OData V4 ist der volle Umfang. Für OData V2 laufen die Modi `record`, `replay`
+und `mock` lesend, mit Grenzen: Der Mock weist Schreibzugriffe mit `ODR-E6006`
+(HTTP 501) ab, der Modus `hybrid` startet bei einem Service der Version 2.0
+nicht, und `$expand`, die Ausführung von Funktionsimporten und Folgeseiten des
+Paging liegen außerhalb des Umfangs. Die Einzelheiten nennt das Kapitel
+„OData V2“ des Benutzerhandbuchs.
 
-Das [Lastenheft](spec/lastenheft.md) (Entwurf) legt die Anforderungen mit
+Die Bedienung beschreibt das [Benutzerhandbuch](docs/user/benutzerhandbuch.md).
+Die Erstabnahme gegen die Anforderungen ist erteilt.
+
+Installation mit Homebrew (Linux und macOS):
+
+```sh
+brew install pt9912/odata-recorder/odata-recorder
+```
+
+Wer den Tap zuerst einbindet und die Formel mit dem Kurznamen installiert,
+muss ihn vorher freigeben; sonst lehnt Homebrew die Formel ab (`untrusted tap`):
+
+```sh
+brew tap pt9912/odata-recorder
+brew trust pt9912/odata-recorder
+brew install odata-recorder
+```
+
+Das Image gibt es auf `ghcr.io/pt9912/odata-recorder` und
+`docker.io/pt9912/odata-recorder`, je Version mit dem Tag `vX.Y.Z` (zum Beispiel
+`v1.0.0`); `latest` zeigt auf eine stabile Version. Binaries für Linux und macOS
+(`amd64`, `arm64`) mit `SHA256SUMS` hängen an den
+[GitHub-Releases](https://github.com/pt9912/odata-recorder/releases). Wie ein
+Release entsteht: [`docs/maintainer/releasing.md`](docs/maintainer/releasing.md).
+
+Das [Lastenheft](spec/lastenheft.md) (abgenommen) legt die Anforderungen mit
 Akzeptanzkriterien fest, die [Spezifikation](spec/spezifikation.md) die
 technischen Details und die [Architektur](spec/architecture.md) die Komponenten.
 `make help` zeigt alle Targets.

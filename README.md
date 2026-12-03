@@ -16,10 +16,11 @@ server. It is aimed at developers, testers and CI systems. The first acceptance
 scope is OData V4 with JSON and XML metadata. The requirements are in the
 [Lastenheft](spec/lastenheft.md) (requirements specification, in German).
 
-## What can I do today?
+## What can I do with it?
 
-You can build the binary from source with `make build` (image
-`odata-recorder:build`) and start it with the command `start`. It offers:
+You can install a released version (see below) or build the binary from source
+with `make build` (image `odata-recorder:build`), and start it with the command
+`start`; `version` prints the version. It offers:
 
 - the modes `record` (forward to the upstream and record), `replay` (answer from
   the recordings), `mock` (CRUD and query options on imported data) and `hybrid`
@@ -27,9 +28,36 @@ You can build the binary from source with `make build` (image
 - an admin interface for sessions, imports, workspaces and snapshots;
 - HTTPS for the service and for the admin interface.
 
+OData V4 is the full scope. For OData V2 the modes `record`, `replay` and `mock`
+work for reading, with limits: the mock rejects writes with `ODR-E6006`
+(HTTP 501), the mode `hybrid` does not start for a service of version 2.0, and
+`$expand`, the execution of function imports and following paging links are
+outside the scope. The chapter "OData V2" of the user manual lists the details.
+
 How to use it is described in the [user manual](docs/user/benutzerhandbuch.md)
-(in German). There is no release yet; the first acceptance against the
-requirements is granted.
+(in German). The first acceptance against the requirements is granted.
+
+Install with Homebrew (Linux and macOS):
+
+```sh
+brew install pt9912/odata-recorder/odata-recorder
+```
+
+If you add the tap first and install the formula by its short name, trust the
+tap before; otherwise Homebrew refuses the formula (`untrusted tap`):
+
+```sh
+brew tap pt9912/odata-recorder
+brew trust pt9912/odata-recorder
+brew install odata-recorder
+```
+
+The image is published as `ghcr.io/pt9912/odata-recorder` and
+`docker.io/pt9912/odata-recorder`, tagged `vX.Y.Z` (for example `v1.0.0`) for
+every version; `latest` points to a stable version. Binaries for Linux and macOS
+(`amd64`, `arm64`) with `SHA256SUMS` are attached to the
+[GitHub releases](https://github.com/pt9912/odata-recorder/releases). How a
+release is made: [`docs/maintainer/releasing.md`](docs/maintainer/releasing.md).
 
 The [Lastenheft](spec/lastenheft.md) (accepted) defines the requirements with
 acceptance criteria, the [specification](spec/spezifikation.md) the technical
