@@ -65,7 +65,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   - `$expand` liefert über beide Navigationen die verknüpften Entities, eine leere Navigation ist leer;
   - ein `$filter` in der Schreibweise mit `+` als Leerzeichen liefert dieselbe Menge wie mit `%20` (Vorgabe von [`slice-v2-query-plus`](done/slice-v2-query-plus.md));
   - eine Anfrage mit `asOfDate`, `fromDate` oder `toDate` liefert nach [`slice-v2-zeitscheiben`](open/slice-v2-zeitscheiben.md) den Stand des Tages beziehungsweise des Zeitraums, ein Name ohne `$` außerhalb der Menge ergibt den Kompatibilitätsfehler `ODR-E6006`, `sap-client` bleibt ohne Wirkung (nach der Entscheidung in [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6);
-  - `$filter` mit `in` und mit `paging=snapshot` samt Kopf `X-SF-Paging` (Träger: [`slice-v2-filter-in`](open/slice-v2-filter-in.md), [`slice-v2-paging-modi`](open/slice-v2-paging-modi.md)); den Beleg am Binary für den Bedarf von open-iam trägt [`slice-v2-bedarf-rundlauf`](open/slice-v2-bedarf-rundlauf.md).
+  - `$filter` mit `in` und mit `paging=snapshot` samt Kopf `X-SF-Paging` (Träger: [`slice-v2-filter-in`](in-progress/slice-v2-filter-in.md), [`slice-v2-paging-modi`](open/slice-v2-paging-modi.md)); den Beleg am Binary für den Bedarf von open-iam trägt [`slice-v2-bedarf-rundlauf`](open/slice-v2-bedarf-rundlauf.md).
 - Ein Dienst der Version `4.0` verhält sich wie vorher: die Tests von `welle-mock` und von [welle-expand-batch](welle-expand-batch.md) zur Version `4.0` laufen unverändert grün.
 - Das Handbuch deckt ab, was das Binary dieser Welle kann; `make handbuch-check` und `make katalog-check` sind grün.
 - Die Closure-Notiz liegt als `welle-odata-v2-iam-results.md` im Ruheort `done/`.
@@ -79,7 +79,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-v2-query-plus](done/slice-v2-query-plus.md) | (Toleranz d) `+` im Query nach einer Einstellung je Dienst, Vorgabe Leerzeichen | `LH-FA-17`, `LH-FA-08`; `SPEC-110`, `SPEC-162`, `SPEC-173`, `SPEC-175` |
-| [slice-v2-filter-in](open/slice-v2-filter-in.md) | (B1) Operator `in` in `$filter` (Bedarf von open-iam) | `LH-FA-17` Zusage i; `SPEC-173`, `SPEC-165` bis `SPEC-167` |
+| [slice-v2-filter-in](in-progress/slice-v2-filter-in.md) | (B1) Operator `in` in `$filter` (Bedarf von open-iam) | `LH-FA-17` Zusage i; `SPEC-173`, `SPEC-165` bis `SPEC-167` |
 | [slice-v2-paging-modi](open/slice-v2-paging-modi.md) | (B2) `paging=snapshot` und `paging=cursor`, Kopf `X-SF-Paging` | `LH-FA-17` Zusage d; `SPEC-168`, `SPEC-173` |
 | [slice-v2-zeitscheiben](open/slice-v2-zeitscheiben.md) | (B3) `fromDate`, `toDate`, `asOfDate` an zeitlich gestaffelten Entitäten | `LH-FA-17` Zusage e; `SPEC-173` |
 | [slice-v2-datetimeoffset](open/slice-v2-datetimeoffset.md) | (nach B7) `Edm.DateTimeOffset` in V2: Metadaten, Antworten lesen und schreiben, Literale im Schlüssel und in `$filter` | `LH-FA-17`; `SPEC-170` bis `SPEC-173` |
