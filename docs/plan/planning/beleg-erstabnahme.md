@@ -178,6 +178,6 @@ Die Bedingungen stehen in der [Roadmap](in-progress/roadmap.md), Zeile M7.
 **Nicht Teil der Erstabnahme, aber offen**
 
 - `LH-FA-15` und `LH-FA-16` (Soll) gehören nicht dazu; ihre Wellen laufen teils noch.
-- `LH-FA-17` (OData V2) war zum Beleg-Stand Kann und gehörte nicht dazu. Seit Lastenheft 1.1.0 (2026-12-03, Change Request nach Entscheidung des Owners) ist es Muss und abnahmebindend; die Erstabnahme zu 1.0.0 hat es nicht erfasst, und dieser Beleg-Stand deckt es nicht. Die Abnahme folgt einem eigenen Beleg-Stand (Roadmap, M8).
+- `LH-FA-17` (OData V2) war zum Beleg-Stand Kann und gehörte nicht dazu. Seit Lastenheft 1.1.0 (2026-12-03, Change Request nach Entscheidung des Owners) ist es Muss und abnahmebindend (Version 1.2.0 ergänzt die Zusagen i bis l); die Erstabnahme zu 1.0.0 hat es nicht erfasst, und dieser Beleg-Stand deckt es nicht. Die Abnahme folgt einem eigenen Beleg-Stand (Roadmap, M8).
 - Das Handbuch hat noch kein Kapitel zu den Logzeilen, der Durchlauf eines Lesers ohne Vorwissen steht aus (`welle-benutzerhandbuch`), und es beschreibt nicht, welche Vorgänge `audit.jsonl` festhält; keine Bedingung von M7.
 - Weitere Fragen ohne Bezug zum Lastenheft stehen im [Beobachtungs-Register](observations/README.md), Punkte an den Architect in der [Ergebnisnotiz von welle-admin-api](done/welle-admin-api-results.md).
