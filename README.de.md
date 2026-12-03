@@ -30,7 +30,25 @@ Sie können das Binary mit `make build` aus dem Quellstand bauen (Image
 - HTTPS für den Dienst und für die Admin-Schnittstelle.
 
 Die Bedienung beschreibt das [Benutzerhandbuch](docs/user/benutzerhandbuch.md).
-Es gibt noch kein Release, und die Erstabnahme gegen die Anforderungen ist offen.
+Die Erstabnahme gegen die Anforderungen ist offen.
+
+Installation mit Homebrew (Linux und macOS):
+
+```sh
+brew install pt9912/odata-recorder/odata-recorder
+```
+
+Wer den Tap zuerst einbindet und die Formel mit dem Kurznamen installiert,
+muss ihn vorher freigeben; sonst lehnt Homebrew die Formel ab (`untrusted tap`):
+
+```sh
+brew tap pt9912/odata-recorder
+brew trust pt9912/odata-recorder
+brew install odata-recorder
+```
+
+Das Image gibt es auf `ghcr.io/pt9912/odata-recorder` und
+`docker.io/pt9912/odata-recorder`.
 
 Das [Lastenheft](spec/lastenheft.md) (Entwurf) legt die Anforderungen mit
 Akzeptanzkriterien fest, die [Spezifikation](spec/spezifikation.md) die
