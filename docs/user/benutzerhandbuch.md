@@ -2,7 +2,7 @@
 
 Software-Version: dev
 Gültigkeitsbereich: das Binary, das `make build` erzeugt
-Stand: 2026-12-01
+Stand: 2026-12-03
 
 ## Einleitung
 
@@ -25,9 +25,11 @@ Ergebnis: Das Image `odata-recorder:build` enthält das Binary unter `/out/odata
 
 ## Aufruf und Version
 
-Aufgabe: das Binary aufrufen und die Software-Version lesen.
+Aufgabe: das Binary aufrufen, die Kurzhilfe lesen und die Software-Version lesen.
 
 Das Binary läuft im Image. Der Aufruf lautet `docker run --rm odata-recorder:build /out/odata-recorder`, danach steht das Kommando.
+
+Ohne Argument zeigt das Binary die Kurzhilfe; dasselbe zeigen das Kommando `help` und die Schalter `--help` und `-h`. Die Kurzhilfe beginnt mit der Zeile der Software-Version, nennt die Kommandos und eine Auswahl der Einstellungen mit ihren Standardwerten und verweist für alle Einstellungen auf dieses Handbuch. Die Einstellungen sind Umgebungsvariablen; für Adresse und Port gibt es keine Option. Das Kommando `version` gibt allein die Zeile der Software-Version aus.
 
 Das erste Beispiel ruft das Binary ohne Argument auf, das zweite mit dem Kommando `version`. Beide zeigen die Standardausgabe, die Fehlerausgabe und den Ausgangswert.
 
@@ -36,6 +38,29 @@ Datei: [beispiele/aufruf-ohne-argument.txt](beispiele/aufruf-ohne-argument.txt)
 $ docker run --rm odata-recorder:build /out/odata-recorder
 --- Standardausgabe
 odata-recorder dev
+
+Aufruf: odata-recorder [Kommando]
+
+Kommandos:
+  start    Startet den Dienst mit den Einstellungen aus den Umgebungsvariablen.
+  version  Gibt die Software-Version aus.
+  help     Zeigt diese Hilfe; ebenso --help und -h.
+Ohne Argument zeigt der Aufruf diese Hilfe. Hinter einem Kommando steht kein weiteres Argument.
+
+Einstellungen (Umgebungsvariablen, Auswahl):
+Es gibt keine Optionen für Adresse oder Port; sie kommen aus diesen Variablen.
+  MODE                   Betriebsart: record, replay, mock oder hybrid. Standard: mock
+  UPSTREAM_URL           URL des Upstreams; Pflicht in record.
+  LISTEN                 Adresse und Port des OData-Listeners. Standard: 127.0.0.1:8080
+  ADMIN_LISTEN           Adresse und Port der Verwaltungsschnittstelle. Standard: 127.0.0.1:8081
+  ADMIN_TLS_CERT         PEM-Datei mit dem Zertifikat der Verwaltungsschnittstelle.
+  ADMIN_TLS_KEY          PEM-Datei mit dem privaten Schlüssel dazu.
+  ADMIN_ALLOW_PLAINTEXT  Erlaubt ADMIN_LISTEN außerhalb von Loopback ohne TLS. Standard: false
+  DATA_DIR               Verzeichnis der Daten. Standard: data
+  PUBLIC_BASE_URL        Öffentliche Basis der Links; Pflicht in mock und hybrid bei einem LISTEN außerhalb von Loopback.
+
+Beispiel: LISTEN=127.0.0.1:9000 odata-recorder start
+Alle Einstellungen: docs/user/benutzerhandbuch.md
 --- Fehlerausgabe
 --- Ausgangswert
 0
@@ -91,6 +116,7 @@ Dieser Abschnitt führt die Kommandos des Binary.
 |---|---|
 | `start` | Startet den Dienst mit den Einstellungen aus den Umgebungsvariablen. |
 | `version` | Gibt die Software-Version aus. |
+| `help` | Zeigt die Kurzhilfe; ebenso die Schalter `--help` und `-h`. |
 
 ## Einstellungen
 
@@ -166,6 +192,7 @@ $ docker run --rm odata-recorder:build /out/odata-recorder start x
 --- Standardausgabe
 --- Fehlerausgabe
 Unbekanntes Kommando: start
+Hilfe: odata-recorder help
 --- Ausgangswert
 2
 ```
@@ -846,9 +873,9 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 
 ### Unbekanntes Kommando
 
-Meldung: `Unbekanntes Kommando: <Argument>`
+Meldung: `Unbekanntes Kommando: <Argument>`, dazu in der zweiten Zeile `Hilfe: odata-recorder help`
 
-Lösung: Rufe das Binary ohne Argument, nur mit `version` oder, um den Dienst zu starten, nur mit `start` auf.
+Lösung: Rufe `odata-recorder help` auf, um die Kurzhilfe zu lesen. Rufe das Binary sonst ohne Argument, nur mit `help`, `--help`, `-h` oder `version` oder, um den Dienst zu starten, nur mit `start` auf; hinter einem Kommando steht kein weiteres Argument.
 
 Das erste Beispiel zeigt ein Argument, das kein Kommando ist, das zweite `version` mit einem weiteren Argument; `<Argument>` in der Meldung steht im ersten Beispiel für `foo`, im zweiten für `version`.
 
@@ -858,6 +885,7 @@ $ docker run --rm odata-recorder:build /out/odata-recorder foo
 --- Standardausgabe
 --- Fehlerausgabe
 Unbekanntes Kommando: foo
+Hilfe: odata-recorder help
 --- Ausgangswert
 2
 ```
@@ -868,6 +896,7 @@ $ docker run --rm odata-recorder:build /out/odata-recorder version x
 --- Standardausgabe
 --- Fehlerausgabe
 Unbekanntes Kommando: version
+Hilfe: odata-recorder help
 --- Ausgangswert
 2
 ```

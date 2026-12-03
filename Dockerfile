@@ -18,10 +18,12 @@ ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 COPY go.mod go.sum* ./
 RUN go mod download && go mod verify && mkdir -p /go/pkg/mod
 
-# --- source: der Quellstand aus src/ und tests/ (go.mod liegt aus deps schon da).
+# --- source: der Quellstand aus src/ und tests/ (go.mod liegt aus deps schon da) und das Benutzerhandbuch,
+# das der Test der Kurzhilfe in src/bootstrap liest (SPEC-138 Nr. 12 a).
 FROM deps AS source
 COPY src ./src
 COPY tests ./tests
+COPY docs/user/benutzerhandbuch.md ./docs/user/benutzerhandbuch.md
 
 # --- pruefung: das Programm aus tools/pruefung trägt die Prüfungen der Stufen test, build, race und
 # handbuch (SPEC-036, SPEC-122, SPEC-200). Es wird geprüft (gofmt, vet, Test) und gebaut.

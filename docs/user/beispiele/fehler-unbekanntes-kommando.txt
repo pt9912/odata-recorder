@@ -2,5 +2,6 @@ $ docker run --rm odata-recorder:build /out/odata-recorder foo
 --- Standardausgabe
 --- Fehlerausgabe
 Unbekanntes Kommando: foo
+Hilfe: odata-recorder help
 --- Ausgangswert
 2
