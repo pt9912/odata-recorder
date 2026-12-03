@@ -21,7 +21,7 @@ Der Verweis zeigt **aufwärts**: die Spezifikation nennt diesen Slice nie.
 
 **Entscheidung (Architect):** Ausweg A (Datei mitkopieren) statt B (Test in ein eigenes Unterpaket). B löste nichts: ein Unterpaket von `src` oder `tests` bliebe im selben Modul, die Kopie fehlte weiter die Datei; B verlangte, den Test aus der Nähe des Composition Root zu lösen, wo `SPEC-138` Nr. 12 a ihn will. A kostet eine Zeile im Vertrag und im Skript.
 
-**Ausdrücklich NICHT in diesem Slice:** weitere Dateien unter `docs/` (nur die eine; `SPEC-210` Nr. 4 a nennt die Regel für eine neue); die Gate-Kette (ADR-0005).
+**Ausdrücklich NICHT in diesem Slice:** weitere Dateien unter `docs/` (nur die eine; `SPEC-210` Nr. 4 a nennt die Regel für eine neue); die Gate-Kette ([ADR-0005](../../adr/0005-gegenproben-ausserhalb-der-gate-kette.md)).
 
 ## 2. Definition of Done
 
