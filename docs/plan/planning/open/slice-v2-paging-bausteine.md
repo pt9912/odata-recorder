@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-168` (Folge-Link der Collection) · `SPEC-169` (Version `4.0` unverändert) · `SPEC-172` Nr. 6 · `SPEC-173` Nr. 4 · `SPEC-160` Nr. 8 (Einhängestelle) · `ARC-004`, `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 1 bis 3 und 7 (Leser, Folge-Link, Schreiber, Token) · `SPEC-173` Nr. 4 und 11 (`$skiptoken`, Menge der Optionen) · `SPEC-172` Nr. 6 b und 7 (Schreiben, Gegenstück) · `SPEC-168` (Folge-Link der Collection) · `SPEC-169` (Version `4.0` unverändert) · `SPEC-160` Nr. 8 (Einhängestelle) · `ARC-004`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -83,6 +83,23 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/jsoncodec` | update | nur, falls der Vertrag dort eine Abweisung des Feldes verlangt |
 | Tests der Pakete | neu / update | Happy, Boundary, Negative nach `LH-FA-17` |
 
+**Zusage · Fänger** (`AGENTS.md` §3.15; je Zeile eine Mutation, vom Implementer rot gesehen; Ort in Klammern):
+
+| Zusage | Fänger |
+|---|---|
+| `$skiptoken`: 1 bis 16384 Zeichen aus dem Alphabet, jedes andere Zeichen `wert`, 16385 `zu_lang` (`SPEC-177` Nr. 1 a) | Test: Schleife über jedes Zeichen von ASCII außer dem Alphabet, Länge 1 / 16384 / 16385 / leer; Mutation „Alphabet zu weit (`=`, `+`, `/`)“ |
+| `paging`: genau drei Werte, alles andere `wert` (`SPEC-177` Nr. 1 b) | Test Schleife über die drei und `Snapshot`, `SNAPSHOT`, leer, `offset `, `x` |
+| `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | Test beider Seiten beider Grenzen und je Form |
+| Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | Test je Name |
+| Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | Test je Paar in beiden Reihenfolgen im Text; Mutation „Ort die frühere“ |
+| `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | Test: ungültiges Token und `snapshot`+`$top` zugleich |
+| Der Leser deutet das Token nicht (Nr. 1 a) | Test: zwei Tokens gleicher Form, nur Alphabet und Länge entscheiden |
+| `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | vorhandener Test, je ein Fall |
+| Folge-Link: nichtleer, beginnt mit `Wurzel/Set?`, gültiges UTF-8, kein Zeichen unter U+0020, sonst `ErrUngueltig` (Nr. 3) | Test Schleife über Wurzel anderer Host, anderes Set, leer, `\n`; Mutation „Host nicht geprüft“ |
+| `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | Test Bytes mit und ohne `__count`, mit leerem `results` |
+| Rundlauf Schreiber, Leser (`SPEC-172` Nr. 7) | Test: `FolgeLink` gleich dem geschriebenen Link |
+| Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | Test |
+
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `skiptoken`; der Planner sucht beim Start neu): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
 
 ## 4. Trigger
@@ -114,9 +131,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Form und Inhalt des Tokens (Vorschlag des Planners: ohne Zustand im Dienst, aus der Position in der geordneten Ergebnisfolge) und sein Verhalten nach Reset und Restore — **Ausgang:** offen; Architect.
+- Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](slice-v2-paging-modi.md).
 - Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das und braucht einen Fänger am Binary-Stand dieses Slice — **Ausgang:** offen.
-- Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Token lesen, Link schreiben; Argumentarten: fehlend, leer, ungültig, fremd (anderes Set), doppelt, hinter dem Ende, Schreibweise der Kodierung — **Ausgang:** offen; Architect.
+- Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](slice-v2-paging.md), [`slice-v2-paging-modi`](slice-v2-paging-modi.md)), nicht dem Leser.
+
+**Raster Operation × Argumentart** (`AGENTS.md` §3.16; Operationen: Token lesen, Optionen lesen, Link schreiben):
+
+| Operation × Argumentart | Entscheidung | Ort | Fänger |
+|---|---|---|---|
+| `$skiptoken` fehlend / leer / nur Leerraum | nichts gesetzt / `wert` / `wert` | `SPEC-177` Nr. 1 a | Test je Form |
+| `$skiptoken` Zeichen außerhalb des Alphabets (`=`, `+`, `/`, `%`-kodiertes Fremdzeichen, NBSP) | `wert` | `SPEC-177` Nr. 1 a | Schleife über Zeichen |
+| `$skiptoken` 16384 / 16385 Zeichen | gültig / `zu_lang` | `SPEC-177` Nr. 1 a | Test beide Seiten |
+| `$skiptoken` zweimal | `option_doppelt` | `SPEC-177` Nr. 1 d | Test |
+| `$skiptoken` zugleich mit `paging` | lesbar (der Mock prüft die Übereinstimmung) | `SPEC-177` Nr. 1 e | Test |
+| Token fremd, abgeschnitten, hinter dem Ende, verfallen | im Leser gültig (Form), im Mock `wert` | `SPEC-177` Nr. 7 c | der Mock-Slice; hier: Test, dass der Leser sie annimmt |
+| `$skiptoken` in Version `4.0` | `option_nicht_unterstuetzt` wie bisher | `SPEC-177` Nr. 1 | vorhandener Test |
+| Link schreiben: fremder Host, fremdes Set, leer, Steuerzeichen | `ErrUngueltig` / kein `__next` bei leer | `SPEC-177` Nr. 3 | Test je Form |
+| Link schreiben: Abbruch (`ctx` beendet), Fehler von `dst` | wie `SPEC-168` Nr. 1 und 6 | `SPEC-168` Nr. 1, 6 | vorhandene Tests, ein Fall mit Link |
+| Link schreiben: Wiederholung | gleiche Bytes | `SPEC-168` Nr. 9 | Test |
+| Version `4.0` mit Link | `ErrUngueltig` | `SPEC-177` Nr. 3 | Test |
 
 - **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
 

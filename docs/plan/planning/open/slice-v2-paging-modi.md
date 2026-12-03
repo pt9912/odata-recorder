@@ -6,7 +6,7 @@
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage d, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-168` (Folge-Link) · `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4 (Optionen) · `SPEC-174` · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-110` und Defaults · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 1 e, 5 bis 8 (Verträglichkeit, `cursor`, `snapshot`, Token, Kopf) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-168` (Folge-Link) · `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4, 11 (Optionen) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
 
 **Verantwortlich:** —
 
@@ -20,7 +20,7 @@
 
 **Bedarf** (Beleg, `/Development/open-iam/spec/specification.md`): SPEC-505 Nr. 5 (`paging=snapshot`, bei `User` `paging=cursor`; `__next` unverändert folgen; „außer bei `User` muss jede erste Antwort `X-SF-Paging: snapshot` tragen; fehlt der Kopf oder nennt er `offset`, gilt die Entität als nicht lesbar“; fehlende, doppelte, fremde Folgeseite verwirft das Ergebnis), SF-E2E-003 und SF-E2E-004.
 
-**Entscheidungen des Architect** (der Bedarf entscheidet die Form, kein Owner-Entscheid): **W7 entschieden:** `paging` kennt `snapshot`, `cursor` und `offset` (Vorgabe, Verhalten von `slice-v2-paging`); jeder andere Wert ist ein Fehler. `__next` ist absolut (öffentliche Basis-URL, wie der Bedarf es verlangt: „unverändert gefolgt“, Fremdhost verworfen) und trägt `paging`, `customPageSize` und alle übrigen Optionen sowie ein undurchsichtiges `$skiptoken`. Kopf `X-SF-Paging`: Wert des angewandten Modus, bei jeder Collection-Antwort einer Version `2.0` (ohne Parameter `offset`); Einzel-Entity und `/$count` tragen ihn nicht. `snapshot`: die erste Seite hält die Ergebnisfolge im Speicher; Folgeseiten kommen aus ihr, auch wenn der Workspace sich ändert; sie verfällt mit dem Ende der Folge, mit `reset` und `restore` und nach einer Obergrenze offener Folgen je Dienst (Vorgabe 8, die älteste verfällt); ein verfallenes Token ist ein Fehler. `cursor`: die Position ist der Schlüssel der letzten Entität; Änderungen hinter der Position erscheinen auf Folgeseiten. `snapshot` mit `$top` oder `$skip` und `cursor` mit `$orderby`, `$top` oder `$skip` sind Kompatibilitätsfehler (der Bedarf nennt keine dieser Optionen).
+**Entscheidungen des Architect** (der Bedarf entscheidet die Form, kein Owner-Entscheid): **W7 entschieden:** `paging` kennt `snapshot`, `cursor` und `offset` (Vorgabe, Verhalten von `slice-v2-paging`); jeder andere Wert ist ein Fehler. `__next` ist absolut (öffentliche Basis-URL, wie der Bedarf es verlangt: „unverändert gefolgt“, Fremdhost verworfen) und trägt `paging`, `customPageSize` und alle übrigen Optionen sowie ein undurchsichtiges `$skiptoken`. Kopf `X-SF-Paging`: Wert des angewandten Modus, bei jeder Collection-Antwort einer Version `2.0` (ohne Parameter `offset`); Einzel-Entity und `/$count` tragen ihn nicht. `snapshot`: die erste Seite hält die Ergebnisfolge im Speicher; Folgeseiten kommen aus ihr, auch wenn der Workspace sich ändert; sie verfällt mit `reset` und `restore` und nach einer Obergrenze offener Folgen je Dienst (fest 8, nicht einstellbar; die älteste verfällt); ein verfallenes Token ist ein Fehler. **Abweichung vom Plan der Anlage** (Architect, 2026-12-03, `SPEC-177` Nr. 6): die Folge verfällt *nicht* mit dem Ende der Folge: ein Client, der die letzte Seite wiederholt (Abbruch der Verbindung), erhält sonst einen Fehler für eine Seite, die er gelesen haben könnte; dazu höchstens 300000 Entities je Folge (ein größeres Ergebnis ist Kompatibilitätsfehler `option`) und kein Zeitablauf. `cursor`: die Position ist der Schlüssel der letzten Entität; Änderungen hinter der Position erscheinen auf Folgeseiten. `snapshot` mit `$top` oder `$skip` und `cursor` mit `$orderby`, `$top` oder `$skip` sind Kompatibilitätsfehler (der Bedarf nennt keine dieser Optionen).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -67,7 +67,9 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-**Raster Operation × Argumentart** (`AGENTS.md` §3.16). Ort: der Architect schreibt den Vertragstext vor dem Start in `SPEC-168` und `SPEC-173`; die Entscheidungen stehen in §1.
+**Vertrag:** `SPEC-177` Nr. 1 e, 5 bis 8 (der Architect hat ihn vor dem Start geschrieben; `SPEC-168` und `SPEC-173` sind nicht der Ort, sie tragen Folge-Link und Leser). Orte der Zeilen unten: `paging` lesen `SPEC-177` Nr. 1 b; Token `SPEC-177` Nr. 7; Verträglichkeit `SPEC-177` Nr. 1 e; Kopf Nr. 8; Folgen Nr. 6; Ressourcen Nr. 9.
+
+**Raster Operation × Argumentart** (`AGENTS.md` §3.16); die Entscheidungen stehen in §1 und im Vertrag, die Zeilen haben je den Fänger der letzten Spalte:
 
 | Operation × Argumentart | Entscheidung | Fänger |
 |---|---|---|
@@ -81,7 +83,29 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Wiederholung der ersten Seite | `snapshot` erzeugt eine neue Folge; die alte verfällt nach Obergrenze | Test |
 | Record, Replay, Hybrid | Aufzeichnung unverändert (Match-Key trägt die Query); Hybrid mit V2 liegt hinter `welle-odata-v2-hybrid-funktionen` ([Roadmap](../in-progress/roadmap.md)) | vorhandene Tests |
 
-- Speicher einer großen Folge (300 000 Sätze) — akzeptiertes Negativ nur mit Grund und Maß im Vertrag; **Ausgang:** offen (Architect beim Vertrag).
+**Zusatztabelle** (`AGENTS.md` §3.16, Zusagen, die vom Modus abhängen; je Modus und je Paar von Verstößen eine Zeile mit Fänger):
+
+| Zusage (Ort) | `offset` | `snapshot` | `cursor` | Fänger |
+|---|---|---|---|---|
+| Kopf `X-SF-Paging` auf erster Seite, Folgeseite, leerem Ergebnis (`SPEC-177` Nr. 8) | `offset` | `snapshot` | `cursor` | Test Schleife Modus × Seite; Mutation „Kopf nur auf der ersten Seite“ |
+| Folgeseite sieht ein Schreiben zwischen zwei Seiten (Nr. 4 bis 6) | ja (liest neu) | nein (gehaltene Folge) | ja hinter der Position, nein davor | Test je Modus mit Anlegen vor und hinter der Position und Löschen |
+| `$top`, `$skip`, `$orderby` (Nr. 1 e) | gültig | `$top`/`$skip` `option` | `$orderby`/`$top`/`$skip` `option` | Test je Paar |
+| `__count` auf jeder Seite (Nr. 4 bis 6) | Treffer des Filters | Länge von W (gehalten) | Treffer des Filters zur Zeit der Anfrage | Test auf Seite 1 und 2 |
+| Token eines anderen Modus (Nr. 7 c) | `ODR-E6005` | `ODR-E6005` | `ODR-E6005` | Schleife über alle Paare (3 mal 2) |
+
+| Zusage zu `snapshot` (`SPEC-177` Nr. 6) | Fänger |
+|---|---|
+| Höchstens 8 Folgen je Service; die 9. verdrängt die älteste, die jüngeren bleiben lesbar | Test: 9 erste Anfragen, Seite 2 der ersten ist `ODR-E6005`, die der zweiten bis neunten gelingt; Mutation „9. wird verworfen statt der ersten“ |
+| `reset` und `restore` verfallen alle Folgen des Service | Test je Operation; Mutation „`restore` vergessen“ |
+| Die Folge verfällt nicht mit der letzten Seite; jede Seite lässt sich wiederholen | Test: letzte Seite zweimal; Mutation „Folge am Ende freigegeben“ |
+| Ein Schreiben (POST, PUT, DELETE) ändert eine gehaltene Folge nicht | Test: Entity vor dem Abruf von Seite 2 gelöscht, Seite 2 trägt sie noch |
+| Höchstens 300000 Entities je Folge; mehr ist `option` | Test 300000 / 300001 an Mengen (Fake-Port mit der Zahl) |
+| Wiederholung der ersten Anfrage erzeugt eine zweite Folge | Test: zwei erste Anfragen, zwei verschiedene Token |
+| Folgenkennung unvorhersagbar (128 Bit aus dem Zufall des Betriebssystems) | Test: Kennungen zweier Folgen verschieden; Zufallsquelle als Fake am Konstruktor |
+| `snapshot` hält Kopien nach der Projektion von `$select` | Test: Änderung der Entity ändert die Seite nicht (Mutation „hält Verweis statt Kopie“) |
+| Nebenläufigkeit: gleichzeitige erste Anfragen und Seiten | Test mit `-race` und Wirkungs-Fänger (zählt Folgen: nie über 8, nie eine Seite aus fremder Folge) — Datenrennen fängt `make test-race` je Prozess (`AGENTS.md` §3.10) |
+
+- Speicher einer großen Folge (300 000 Sätze) — **Ausgang:** entschieden (Architect, 2026-12-03): akzeptiertes Negativ mit Maß in `SPEC-177` *Ungeprüft* (c): höchstens 8 mal 300000 Entities, ein größeres Ergebnis ist `option` (`SPEC-177` Nr. 6).
 - Folge im Betrieb im Handbuch — **Ausgang:** offen.
 
 ## 7. Closure-Notiz

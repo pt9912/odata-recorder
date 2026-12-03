@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4 · `SPEC-174` Nr. 2, 4 · `SPEC-162` Nr. 3 e (Regel der Version `4.0` und ihre Begründung) · `LH-FA-17.a` · `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 11 (Menge der verarbeiteten Namen, Abweisung jedes anderen Namens ohne `$`, Einhängestelle `WithFremdoptionen()`; der Vertrag entscheidet W5 (a), (b), (c) mit der Menge `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging`, dazu Namen mit `sap-` und Aliase ohne Wirkung) · `SPEC-177` Nr. 1, `SPEC-178` Nr. 1 (Werte der fünf Namen) · `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 4 · `SPEC-174` Nr. 2, 4 · `SPEC-162` Nr. 3 e (Regel der Version `4.0` und ihre Begründung) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
