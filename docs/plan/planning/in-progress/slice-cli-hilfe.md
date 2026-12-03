@@ -42,7 +42,7 @@ Drei Liefer-Punkte:
 - [x] **L1** `src/adapters/driving/cli/cli.go`: Kommando `help`, Schalter, Kurzhilfe, zweite Zeile der Ablehnung nach `SPEC-138` Nr. 2 bis 5, 10; Tests nach dem Raster von Nr. 11, Zeile für Zeile; kein Wert der Form `^[a-z]+$` außer den drei Kommandos als Konstante.
 - [x] **L2** Test in `src/bootstrap` nach `SPEC-138` Nr. 12 a: jeder Name der Einstellungen der Hilfe ist ein Schlüssel der Konfiguration, jeder `Standard:` gleicht dem Wert der Konfiguration bei leerer Umgebung und dem Text der Handbuch-Zeile des Schlüssels, das Beispiel lädt, der Pfad der Schlusszeile liegt im Repo.
 - [x] **L3** Handbuch nach `SPEC-138` Nr. 12 b: Beispiel `aufruf-ohne-argument.txt` mit der ganzen Kurzhilfe, Abschnitt `Aufruf und Version`, Zeile `help` in `Kommandos`, jeder `Standard:` der Hilfe als Text in der Handbuch-Zeile des Schlüssels (`Einstellungen`), zweite Zeile in den drei Fehler-Beispielen und im Beispiel `start x`, Lösung im Abschnitt `Unbekanntes Kommando`.
-- [ ] `make gates` grün (insbesondere `make test`, `make a-check`, `make lint`, `make handbuch-check`, `make katalog-check`, `make test-security` unverändert).
+- [x] `make gates` grün (insbesondere `make test`, `make a-check`, `make lint`, `make handbuch-check`, `make katalog-check`, `make test-security` unverändert).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register fortgeschrieben oder „keine Beobachtung angefallen“ in §7.
@@ -120,7 +120,43 @@ Randformen: sie stehen als Raster in `SPEC-138` Nr. 11, jede Zeile mit Ort und F
 
 ## 7. Closure-Notiz
 
-*(bei Closure)*
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+**Closure** (Planner, 2026-12-03, Zweig `slice-cli-hilfe`; geprüfter Code-Stand `908f0acb` (Fixrunde), danach allein Plan, Register und der Merge von `main` `6a80cd5b`; `git merge main` bei der Closure war ohne Wirkung, `main` ist Vorfahr des Zweigs). Geliefert ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--bedienbarkeit-und-fehlerdiagnose)): `odata-recorder` ohne Argument, mit `help`, `--help` und `-h` zeigt die Kurzhilfe (Versionszeile, Kommandos, neun Einstellungen mit den Standards, Beispiel, Verweis aufs Handbuch) mit Exit 0; ein unbekanntes Kommando nennt in einer zweiten Zeile `help` (Exit 2); `src/bootstrap/hilfe_test.go` hält Namen, Standards und Beispiel der Hilfe gegen Konfiguration und Handbuch; das Handbuch trägt Beispiel, Abschnitt und Zeile `help`.
+
+**Prüfrunden** (je einmal): Review `2026-12-03-slice-cli-hilfe-review` (2 MEDIUM F-1 und F-2, LOW F-3 bis F-5, INFO F-6 und F-7); F-1, F-2, F-4 und F-5 in der Fixrunde behoben (`0159831c`, `908f0acb`), F-3 vom Architect entschieden (`SPEC-138` Nr. 12 a), F-6 übergeben, F-7 ohne Handlung. Verifikation `2026-12-03-slice-cli-hilfe-verifikation` auf `6a80cd5b`: bestanden mit offenen Adressen (V-1 LOW an den Planner, behoben bei dieser Closure: Zeile H9 in §3, Mutation vom Planner rot gesehen; V-2 LOW und V-3 INFO an den Architect).
+
+**Gates:** `make gates` Exit 0 im Arbeitsbaum am Stand `27a613fe` (Commit mit H9, Marke und Register; Stempel auf dem Hash des Baums, nicht committet); die Stufen `test` (306 s), `race` (392 s), `lint` und `handbuch` liefen frisch, keine kam aus dem Cache. `make groessenmarke` grün (siehe Größe), `make docs-check` grün im selben Lauf. Nicht gefahren: ein Lauf der CI, Merge nach `main` und Push (Integrationsschritt).
+
+**Größe** (`SPEC-128` Nr. 9): Messung 629 von Marke 1200 (`git diff --numstat 76046ee4..HEAD` über die Pfade des Blocks, gleich `make groessenmarke`); 629 ÷ 1200 = 0,52, im Band von 0,45 bis 1,00, keine Meldung an den Architect; Ende ÷ *S* = 0,77. Messpunkt: `zeilen=9 nebenlaeufig=0 fakes=0 produktcode=100 schaetzung=820 marke=1200 messung=629`; Stand `Ende`, Produktcode von Hand gemessen 53 Zeilen in `cli.go` (50 Einfügungen, 3 Löschungen) gegen erwartete 100. Die Marke 1000 des Starts ist bei der Closure ersetzt (§4, `ersetzt`): H9 stand nicht in der Tabelle.
+
+**Lerneintrag** (`modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln; keine Regel ist verkörpert, darum kein Anker; kein Eintrag des Registers erreicht mit diesem Slice die Schwelle von 3×, ohne verkörpert zu sein):
+
+- Neu, 1×, nicht verkörpert: ein Test belegt „der Name wird gelesen“ mit der Meldung eines Verstoßes statt mit der Wirkung, und ein zweiter Weg der Konfiguration (Prüfung auf nicht gelesene Namen mit dem Präfix `ADMIN_`) meldet denselben Verstoß unter demselben Namen; für vier von neun Namen blieb die Mutation „unter anderem Namen lesen“ grün (F-1). Die Frage „welcher andere Weg erzeugt die Beobachtung, die der Test als Beleg nimmt?“ gehört vor den Beleg; der Fix liest die Wirkung (Wert im Feld). `BEO-REPO/beleg-ueber-verstoss-den-ein-zweiter-weg-ebenfalls-meldet` steht bei 1×.
+- Neu, 1×, nicht verkörpert: ein Test liest eine Datei außerhalb von `src` und `tests`, und die Wegwerfkopie des Mutationslaufs enthält sie nicht (F-6); die Adresse `slice-mutationslauf-handbuch` liegt in `open/`. `BEO-REPO/test-liest-datei-ausserhalb-der-kopie-des-mutationslaufs` steht bei 1×.
+- Gezählt, bereits verkörpert, keine neue Regel: F-1 und F-4 (Allaussage mit Fänger an einem Teil der Menge, jetzt 9×: `BEO-REPO/allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle`, verkörpert in `AGENTS.md` §3.15); F-2, V-1 und V-2 (Zusage, Raster-Zeile oder Satz ohne Fänger bzw. ohne Zeile, jetzt 105×: `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`); V-3 (Aussage berichtigt, eine tragende Stelle bleibt, jetzt 74×: `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`, `AGENTS.md` §3.9). Die Regeln stehen und trafen den Implementer trotzdem; ein Sensor ist nicht möglich: welche Menge „jeder Name“ meint und welche Stelle eine Aussage trägt, steht allein im Wortlaut des Vertrags.
+- Gezählt, 2×, nicht verkörpert: `BEO-REPO/marke-nach-dem-ersten-code-commit-ersetzt` (Marke bei der Closure ersetzt, weil eine Zeile der Tabelle fehlte); unter der Schwelle.
+- Benannte Spec-Lücken: `SPEC-138` Nr. 12 a verlangte „als Text“, der Test band strenger (F-3), vom Architect berichtigt; `SPEC-138` *Ungeprüft* nennt die Prosa von Nr. 12 b nicht (V-2) und `SPEC-122` Nr. 2 den Quellstand der Stufe `source` nicht mehr genau (V-3), beide beim Architect.
+
+**Register:** je eine Datei `evidence/slice-cli-hilfe.md` in `BEO-REPO/beleg-ueber-verstoss-den-ein-zweiter-weg-ebenfalls-meldet` (neu, 1×), `BEO-REPO/test-liest-datei-ausserhalb-der-kopie-des-mutationslaufs` (neu, 1×), `BEO-REPO/allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle`, `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft`, `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle` und `BEO-REPO/marke-nach-dem-ersten-code-commit-ersetzt`. Ohne Eintrag: F-5 und F-7 (einmalige Nachführung, ohne Handlung).
+
+**Risiko-Ausgänge** (§6): entfallen: Ausgabe ohne Argument, Drift der Hilfe hinter die Schlüssel, neue Konstante `^[a-z]+$`, Stufe `source` kopiert das Handbuch. Weiter offen: keines. Übergeben (Ausgang der Zeilen mit eigener Adresse, kein Wert des Dreiers): F-6 an `slice-mutationslauf-handbuch`; V-2 und V-3 an den Architect.
+
+**Sendung** (`AGENTS.md` §3.13): F-6 geht an `slice-mutationslauf-handbuch` (`open/`): dessen §1 schließt die Sendung nicht aus („weitere Dateien unter `docs/` (nur die eine)“ meint die Handbuch-Datei), seine DoD trägt sie (Datei kopieren, Nullprobe von `src/bootstrap` besteht) und sein Start verlangt `done/` dieses Slice; keine neue Sendung. V-2 und V-3 gehen an den Architect, kein Slice, kein Nehmer.
+
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: `slice-mutationslauf-handbuch` besteht als Datei in `open/`. Register: jede genannte Kennung besteht als Verzeichnis mit nicht leerem `evidence/`.
+
+**Abweichung zu §5:** keine; Merge, Push und der Lauf der CI gehören dem Integrationsschritt. **Roadmap:** der Eintrag unter *In Arbeit* entfällt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
