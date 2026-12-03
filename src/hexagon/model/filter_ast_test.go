@@ -22,8 +22,9 @@ func flGestalt(t *testing.T, typ reflect.Type, pfad string) {
 	}
 }
 
-// TestFilterNurWerte (SPEC-165 Nr. 2 und 4, Zeile 33, F1): die acht Knotentypen enthalten keine Slice, keine Map, keinen Zeiger,
-// keinen Kanal, keine Funktion und kein Array, auch nicht verschachtelt. Menge 8 Typen.
+// TestFilterNurWerte (SPEC-165 Nr. 2, 4 und 6, Zeile 33, F1): die acht Knotentypen enthalten keine Slice, keine Map, keinen Zeiger,
+// keinen Kanal, keine Funktion und kein Array, auch nicht verschachtelt; der neunte, FilterIn, trägt allein in `Werte` einen
+// Slice, dessen Elemente Literale ohne diese Formen sind, und hat sonst nur `Eigenschaft`. Menge 8 Typen und 1 Knoten mit Slice.
 func TestFilterNurWerte(t *testing.T) {
 	typen := []reflect.Type{reflect.TypeOf(model.FilterVergleich{}), reflect.TypeOf(model.FilterVerknuepfung{}),
 		reflect.TypeOf(model.FilterNicht{}), reflect.TypeOf(model.FilterEigenschaft{}), reflect.TypeOf(model.FilterLiteral{}),
@@ -34,13 +35,32 @@ func TestFilterNurWerte(t *testing.T) {
 	if len(typen) != 8 {
 		t.Fatal(len(typen))
 	}
+	in := reflect.TypeOf(model.FilterIn{})
+	if in.NumField() != 2 {
+		t.Fatalf("FilterIn hat %d Felder, erwartet 2", in.NumField())
+	}
+	for i := range in.NumField() {
+		f := in.Field(i)
+		switch f.Name {
+		case "Eigenschaft":
+			flGestalt(t, f.Type, "FilterIn.Eigenschaft")
+		case "Werte":
+			if f.Type.Kind() != reflect.Slice {
+				t.Errorf("FilterIn.Werte ist %s, erwartet eine Slice", f.Type.Kind())
+				continue
+			}
+			flGestalt(t, f.Type.Elem(), "FilterIn.Werte[]")
+		default:
+			t.Errorf("FilterIn hat das Feld %s", f.Name)
+		}
+	}
 }
 
-// TestFilterKnoten (Zeile 33, F1): acht Wertetypen erfüllen FilterAusdruck, die acht Operatoren und die sechs Namen der Funktionen
-// tragen ihren Text in Kleinbuchstaben. Menge 22.
+// TestFilterKnoten (Zeile 33, F1): neun Wertetypen erfüllen FilterAusdruck, die acht Operatoren und die sechs Namen der Funktionen
+// tragen ihren Text in Kleinbuchstaben. Menge 23.
 func TestFilterKnoten(t *testing.T) {
 	knoten := []model.FilterAusdruck{model.FilterVergleich{}, model.FilterVerknuepfung{}, model.FilterNicht{}, model.FilterEigenschaft{},
-		model.FilterLiteral{}, model.FilterNull{}, model.FilterFunktion1{}, model.FilterFunktion2{}}
+		model.FilterLiteral{}, model.FilterNull{}, model.FilterFunktion1{}, model.FilterFunktion2{}, model.FilterIn{}}
 	for _, k := range knoten {
 		if k == nil {
 			t.Error("Knoten nil")
@@ -72,7 +92,7 @@ func TestFilterKnoten(t *testing.T) {
 			t.Errorf("Funktion %q statt %q", n, text)
 		}
 	}
-	if len(knoten)+len(vergleich)+len(verknuepfung)+len(funktionen) != 22 {
+	if len(knoten)+len(vergleich)+len(verknuepfung)+len(funktionen) != 23 {
 		t.Fatal("Menge")
 	}
 }
@@ -165,11 +185,12 @@ type fnBaum struct {
 	namen []string
 }
 
-// fnBlaetter sind die Blätter des Generators: zwei Namen, ein Literal, null, ein Kind nil, ein Zeiger und ein fremder Knoten
-// (die letzten drei tragen keinen Namen bei, SPEC-165 Nr. 5).
+// fnBlaetter sind die Blätter des Generators: zwei Namen, ein FilterIn über einem Namen mit Werten (die Werte tragen keinen Namen
+// bei), ein Literal, null, ein Kind nil, ein Zeiger und ein fremder Knoten (die letzten drei tragen keinen Namen bei, SPEC-165
+// Nr. 5).
 func fnBlaetter() []fnBaum {
-	return []fnBaum{{prop("A"), []string{"A"}}, {prop("B"), []string{"B"}}, {litText(), nil}, {nul(), nil}, {nil, nil},
-		{&model.FilterEigenschaft{Name: "Z"}, nil}, {fremderKnoten{}, nil}}
+	return []fnBaum{{prop("A"), []string{"A"}}, {prop("B"), []string{"B"}}, {inK("I", inZk("A"), inZk("B")), []string{"I"}},
+		{litText(), nil}, {nul(), nil}, {nil, nil}, {&model.FilterEigenschaft{Name: "Z"}, nil}, {fremderKnoten{}, nil}}
 }
 
 // fnInnere bildet aus der Menge der Teilbäume jeden Knoten mit Kind: not (Operand), FilterFunktion1 (Argument), Vergleich und
@@ -194,11 +215,12 @@ func fnGenerator() []fnBaum {
 	return append(append([]fnBaum{}, s2...), fnInnere(s2)...)
 }
 
-// fnGeneratorMenge ist die Zählprüfung: |S1| = 7, |S2| = 7 + 7·2 + 7²·3 = 168, |S3| = 168 + 168·2 + 168²·3 = 85176.
-const fnGeneratorMenge = 85176
+// fnGeneratorMenge ist die Zählprüfung: |S1| = 8, |S2| = 8 + 8·2 + 8²·3 = 216, |S3| = 216 + 216·2 + 216²·3 = 140616.
+const fnGeneratorMenge = 140616
 
 // TestFilterNamen (F2, SPEC-165 Nr. 5): FilterNamen liefert für jeden erzeugten Baum bis Tiefe 3 über alle Kindstellen der acht
-// Typen (Links, Rechts, Operand, Argument, Erstes, Zweites) die Namen in der Folge des Textes mit Wiederholung; nil, Zeiger und
+// Typen mit Kindern (Links, Rechts, Operand, Argument, Erstes, Zweites) und mit FilterIn als Blatt die Namen in der Folge des
+// Textes mit Wiederholung; nil, Zeiger und
 // fremder Knoten tragen nichts bei. Dazu Goldens: ein Name zweimal, ohne Eigenschaft leer.
 func TestFilterNamen(t *testing.T) {
 	baeume := fnGenerator()
