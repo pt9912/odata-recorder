@@ -245,6 +245,30 @@ func TestFlFunktionKomma(t *testing.T) {
 	}
 }
 
+// TestFlFunktionKommaFehlt (F7, F8): fehlt das `,` (oder steht dort ein anderes Token) und folgt danach noch ein lesbares Argument
+// oder Operand, ist es `wert` am Token, das statt des `,` steht (SPEC-173 Nr. 9 d). Menge 96 = 6 Funktionen × 4 Stellen (Wurzel,
+// Argument von `tolower`, `Erstes` und `Zweites` von `substringof`) × 4 Fortsetzungen (Literal, Name, Klammer, Leerraum und Literal).
+func TestFlFunktionKommaFehlt(t *testing.T) {
+	stellen := []func(string) string{
+		func(s string) string { return s },
+		func(s string) string { return "tolower(" + s + ")" },
+		func(s string) string { return "substringof(" + s + ",'z')" },
+		func(s string) string { return "substringof('z'," + s + ")" },
+	}
+	n := 0
+	for _, name := range flFunktionsfolge() {
+		for _, cont := range []string{"'b'", " Name", "(Id)", "   'b'"} {
+			for _, stelle := range stellen {
+				flFehler(t, stelle(string(name)+"('a')"+cont+")"), flU(model.URLWert))
+				n++
+			}
+		}
+	}
+	if n != 96 {
+		t.Fatalf("%d Fälle", n)
+	}
+}
+
 // TestFlFunktionKlammer (F9): `)` schließt die innerste Klammer; eine fehlende und eine überzählige `)` sind `wert`, je Funktion.
 // Menge 4 + 24 = 28 Fälle.
 func TestFlFunktionKlammer(t *testing.T) {
