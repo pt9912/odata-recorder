@@ -2827,6 +2827,7 @@ Konfig{Version string; Start func(ctx context.Context, stdout, stderr io.Writer)
 
 Ungeprüft bleibt:
 - Die Bedeutung der Sätze der Kurzhilfe über die Namen der Schlüssel hinaus. Grund: ein Satz ist Prosa; `make handbuch-check` prüft den Beispiel-Text gegen das Binary, nicht gegen die Bedeutung. Folge: ein Satz kann hinter einer Änderung zurückbleiben; die Namen bleiben durch Nr. 12 a richtig.
+- Die Prosa des Handbuchs zu `help` (Nr. 12 b): der Satz im Abschnitt `Aufruf und Version`, der `help` und die Schalter nennt, und die Lösung `help` im Abschnitt `Unbekanntes Kommando`; 2 von 2 Prosa-Aussagen der Nr. 12 b ohne Fänger. Grund: Prosa ist nicht maschinell prüfbar (`SPEC-201` Nr. 9 d); ein Fänger, der Wörter sucht, hielte den Wortlaut, nicht die Aussage. Folge: ein Satz kann hinter `help` zurückbleiben, ohne dass ein Gate rot wird; die Zeile in `Kommandos` und die Beispiele hält `make handbuch-check`.
 - Die Auswahl der Schlüssel. Grund: die Hilfe ist eine Auswahl, das Handbuch die vollständige Liste (Nr. 3 b). Folge: ein weiterer wichtiger Schlüssel fehlt in der Hilfe, nichts bricht.
 - Die Standardwerte von Schlüsseln, die die Auswahl ohne `Standard:` führt (Pflicht oder keiner). Grund: kein Wert, der driften könnte. Folge: keine.
 - Ein Signal zwischen Prozessstart und Anmeldung, und jedes Signal bei `version` oder einem Verstoß. Grund: Es ist nichts zu beenden, und die Laufzeit-Voreinstellung beendet den Prozess. Folge: Der Prozess endet ohne Meldung durch das Signal, nichts ist offen.
