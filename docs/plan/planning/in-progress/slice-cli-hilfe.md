@@ -61,7 +61,7 @@ Nicht anzufassen, aber zu prüfen: `tools/gegenproben/handbuch.go` (das Ersatz-B
 
 **Zusage · Fänger** (Mutation und roter Test trägt der Implementer nach dem Lauf ein, `AGENTS.md` §3.10; die Randformen stehen in `SPEC-138` Nr. 11, die Zeilen dort sind die Zusagen):
 
-| Nr. | Zusage | Fänger | Mutation (vom Implementer zu fahren) | Klasse |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | H1 | ohne Argument, `help`, `--help`, `-h`: gleiche Kurzhilfe, Exit 0, stderr leer, `Start` und `Signale` nicht gerufen | Schleife über 4 Aufrufe × `Start` gesetzt und `nil` | je Wort aus der Wahl streichen; ohne Argument zurück auf `version` | andere |
 | H2 | Text der Hilfe Zeile für Zeile (Nr. 3 b (1) bis (6)) | Soll-Text-Vergleich, eine Zeile je Prüfung | je Zeile ändern oder entfernen | andere |
