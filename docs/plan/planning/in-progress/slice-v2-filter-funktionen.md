@@ -123,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-filter-funktionen-modell` liegen in `done/`, der Vertrag der Grammatik liegt auf `main` (Architect, 2026-12-02: `SPEC-173` Nr. 9, *Stand:* nicht geliefert); dazu [`slice-v2-query-plus`](../done/slice-v2-query-plus.md) in `done/` (§6, Kollision; F16 braucht `WithPlusLeerzeichen`).
 
-**Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+**Marke und Schnitt** (Planner, Start 2026-12-03, `SPEC-128` Nr. 1): 19 Zeilen `andere` (F1 bis F14, F16 bis F19, N1), 1 `nebenläufig` (F15), `fakes` 0, `produktcode` 80; Schätzung 1685, Marke 2300; keine Schnittfrage, kein Schnitt. Basis `6247f16a` (`main` vor dem Start-Commit; der Zweig entsteht nach ihm).
 
 **Größenmarke** (Teil des Architect, 2026-12-02; 19 Zeilen `andere`, eine `nebenläufig`). `produktcode` 80: Erkennung und Aufruf mit Argumenten und Stelligkeit rund 50, Trenner nach der innersten Klammer und Tiefe rund 20, Knoten rund 10. `spec/` und `docs/` stehen nicht im Block (`SPEC-128` Nr. 3 m).
 
@@ -142,6 +142,9 @@ pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
 produktcode: 80
 fakes: 0
+basis: 6247f16a
+schaetzung: 1685
+marke: 2300
 ```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -215,6 +218,8 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
+
+Start 2026-12-03 (Planner): Trigger von §4 erfüllt (`welle-odata-v2`, `slice-metadata-xml-typen`, `slice-v2-filter-funktionen-modell` und `slice-v2-query-plus` in `done/`, Vertrag `SPEC-173` Nr. 9 auf `main`); kein anderer Slice in `in-progress/`, die Kollision mit `slice-v2-query-plus` ist mit dessen Merge erledigt. Zweig `slice-v2-filter-funktionen`, Arbeitsbaum `/Development/odata-recorder-wt-filter`. Register am Start gesichtet: `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (9 Dateien), `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (3 Dateien), `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2 Dateien); kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 *Wird bei der Closure gefüllt.*
 
