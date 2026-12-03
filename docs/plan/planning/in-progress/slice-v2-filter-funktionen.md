@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Knoten, Typprüfung, Interpreter — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md); findet dieser Slice dort einen Fehler, hält er an.
 - Funktionen für Version `4.0` und in `$orderby` — Out-of-Scope der Welle.
-- Literale von `Edm.DateTimeOffset` — [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md).
+- Literale von `Edm.DateTimeOffset` — [`slice-v2-datetimeoffset`](../open/slice-v2-datetimeoffset.md).
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine

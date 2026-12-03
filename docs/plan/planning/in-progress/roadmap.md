@@ -20,7 +20,7 @@ Nichts in Arbeit.
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
-- [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](../done/slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor geschlossen; [slice-v2-query-plus](../done/slice-v2-query-plus.md) geschlossen, die Bedingung von [slice-v2-filter-funktionen](../open/slice-v2-filter-funktionen.md) (`done/` beider) ist damit erfüllt, sobald der Zweig auf `main` liegt.
+- [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](../done/slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor geschlossen; [slice-v2-query-plus](../done/slice-v2-query-plus.md) geschlossen, die Bedingung von [slice-v2-filter-funktionen](../in-progress/slice-v2-filter-funktionen.md) (`done/` beider) ist damit erfüllt, sobald der Zweig auf `main` liegt.
 - [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice davor geschlossen; [slice-v2-schreib-eingabe](../done/slice-v2-schreib-eingabe.md) geschlossen, der Start-Trigger von [slice-v2-mutationen](../open/slice-v2-mutationen.md) (`done/` von `slice-v2-schreib-eingabe`) ist damit erfüllt, sobald der Zweig auf `main` liegt.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 

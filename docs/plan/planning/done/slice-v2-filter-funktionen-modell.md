@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Leser von `$filter` der Version `2.0`, Verdrahtung, Handbuch — [`slice-v2-filter-funktionen`](../open/slice-v2-filter-funktionen.md) (dessen §1 nimmt sie an).
+- Leser von `$filter` der Version `2.0`, Verdrahtung, Handbuch — [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md) (dessen §1 nimmt sie an).
 - Funktionen für Version `4.0` — `LH-FA-08` schließt die Funktionsbibliothek für die erste Version aus; der Leser `4.0` bleibt, wie er ist.
 - Funktionen außerhalb der entschiedenen Menge und Funktionen in `$orderby` — Out-of-Scope der Welle.
 
@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | F14 | Verschachtelung und Ergebnis als Operand: `substringof('a',tolower(Name)) eq true`, `tolower(tolower(Name))`, `tolower(A) eq toupper(B)`; jedes Argument ausgewertet, auch nach `null` (`SPEC-191` Nr. 2 c, 2 d) | ebenda, Fälle je Form; ein Argument mit `redigiert` nach einem `null` ergibt `ErrUngueltig` | Auswertung endet am ersten `null` | andere |
 | F15 | Gleichzeitige Aufrufe der Auswertung und von `FilterNamen` beeinflussen sich nicht; kein Zustand des Pakets (`SPEC-190` Nr. 6, `SPEC-166` Nr. 8) | `filter_funktion_test.go`, 8 Goroutinen auf demselben Baum und denselben Entities unter `make test-race`, je Prozess `-test.count=1` | Cache der Fallabbildung in einer Map des Pakets | nebenläufig |
 | F16 | Keine Antwort des Binary ändert sich; der Leser der Version `4.0` liefert für jeden Aufruf weiter `filter` (`SPEC-165` Nr. 4, `SPEC-170`) | die bestehenden Tests der Leser, des Interpreters und von `tests/integration` laufen unverändert | keine (Bestand) | andere |
-| N1 | Akzeptiertes Negativ: die Regeln des fremden Dienstes (Schreibweise, Leerraum von `trim`, Locale und Sonderfälle der Fallabbildung) sind nicht gemessen. Grund und Folge: `SPEC-191` *Ungeprüft*. Maß: 3 von 3 Annahmen ungemessen; das Handbuch nennt sie mit [`slice-v2-filter-funktionen`](../open/slice-v2-filter-funktionen.md) | keiner | keine | andere |
+| N1 | Akzeptiertes Negativ: die Regeln des fremden Dienstes (Schreibweise, Leerraum von `trim`, Locale und Sonderfälle der Fallabbildung) sind nicht gemessen. Grund und Folge: `SPEC-191` *Ungeprüft*. Maß: 3 von 3 Annahmen ungemessen; das Handbuch nennt sie mit [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md) | keiner | keine | andere |
 | N2 | Akzeptiertes Negativ: ein Text, der kein gültiges UTF-8 ist, in einer Funktion. Grund: die Leser liefern gültiges UTF-8. Maß: jede ungültige Bytefolge, 0 Fälle geprüft (`SPEC-191` *Ungeprüft*) | keiner | keine | andere |
 
 **Handoff (Implementer, 2026-12-02): Mutation je Zusage** (`AGENTS.md` §3.10, §3.15). Je Zeile eine Änderung am Produktcode, angewandt auf eine Kopie im Container (Image `golang:1.27.1-trixie` aus dem Pin von `RACE_IMAGE`, 4 CPUs, 4 GiB, ohne Netz, ohne Mount), danach `go test -count=1 -run <Test>` über das Paket; *rot* heißt: der Test schlägt mit der genannten Meldung fehl, nicht der Bau. Jede Mutation: 1 Lauf, rot in 1 von 1 (die Mengen sind erschöpfend und ohne Zufall); F15 je Prozess unter dem Detektor wie unten. Messender: Implementer.
@@ -276,9 +276,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Risiko-Ausgänge** (§6): eingetreten: W1 (die abgelöste ADR trug nicht, Folge-ADR [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)), Startausnahme (Wortlaut der Welle nachgezogen), Pfad nachgetragen, Lesart des Namens (`SPEC-167` Nr. 7), Wortlaut von `SPEC-165` Nr. 4, Allaussage (F-2, akzeptiertes Negativ 0 von 1 mit Folge über Bedingung d), Maß der Prüfgrenze (1). Entfallen: W2 und seine Änderung (Menge vor dem Code entschieden), Verhalten je Funktion, gemeinsame Dateien beim Start, Laufzeit des Pakets `model`, Randformen. Weiter offen: keines.
 
-**Sendung** (`AGENTS.md` §3.13, V-2): [`slice-v2-filter-funktionen`](../open/slice-v2-filter-funktionen.md) führt in §1 und DoD die Probe von `LH-QA-04` am Binary (`ODR-E9001`) und die ungeprüften Annahmen von N1 im Handbuch; kein Ausschluss dort trifft sie, der Nehmer liegt in `open/`.
+**Sendung** (`AGENTS.md` §3.13, V-2): [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md) führt in §1 und DoD die Probe von `LH-QA-04` am Binary (`ODR-E9001`) und die ungeprüften Annahmen von N1 im Handbuch; kein Ausschluss dort trifft sie, der Nehmer liegt in `open/`.
 
-**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [`slice-v2-filter-funktionen`](../open/slice-v2-filter-funktionen.md) besteht. Register: jede genannte Kennung besteht als Verzeichnis mit nicht leerem `evidence/`.
+**Paarungen:** Anker: kein Feld `liegt in`, nichts zu paaren. Folge-Slice: [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md) besteht. Register: jede genannte Kennung besteht als Verzeichnis mit nicht leerem `evidence/`.
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md) §2 trägt, dass die Bedingung von `slice-v2-filter-funktionen` mit dem Merge dieses Zweigs erfüllt ist; die Roadmap führt den Slice nicht mehr unter *In Arbeit*.
 

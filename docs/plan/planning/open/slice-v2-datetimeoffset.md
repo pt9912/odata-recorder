@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Die übrigen Typen außerhalb (`Edm.Time`, `Edm.Double` und die anderen der Menge) — nicht im Auftrag.
 - Delta-Verhalten um `lastModifiedDateTime` und Stichtagsparameter — SAP-Erweiterung, Out-of-Scope der Welle (§6 dort); eine solche Property ist hier eine gewöhnliche Property.
-- Funktionen in `$filter` — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), [`slice-v2-filter-funktionen`](slice-v2-filter-funktionen.md).
+- Funktionen in `$filter` — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), [`slice-v2-filter-funktionen`](../in-progress/slice-v2-filter-funktionen.md).
 - Dienste der Version `4.0` — ihre Zeitpunkte sind geliefert und bleiben.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
