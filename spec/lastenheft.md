@@ -1,9 +1,9 @@
 # Lastenheft — OData Recorder
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Status:** Accepted  
 **Autor:** Projektentwurf  
-**Datum:** 2026-12-02
+**Datum:** 2026-12-03
 
 ---
 
@@ -17,7 +17,7 @@ Das System darf nicht voraussetzen, dass eine Aufzeichnung einen vollständigen 
 Unvollständige Abdeckung muss erkennbar bleiben.
 
 Primäres Einsatzszenario ist die lokale Entwicklung und automatisierte CI-Testausführung.
-Der erste Abnahmeumfang umfasst OData V4 mit JSON und XML-Metadaten; OData V2 ist eine mögliche spätere Erweiterung.
+Der erste Abnahmeumfang umfasst OData V4 mit JSON und XML-Metadaten; OData V2 gehört seit Version 1.1.0 zum verbindlichen Umfang (`LH-FA-17`, Muss); die Erstabnahme zu Version 1.0.0 betraf allein V4.
 Eine vollständige Simulation beliebiger Geschäftslogik wird nicht verlangt.
 
 **Priorisierung:** Anforderungen in diesem Entwurf sind mit **Muss** (erste abnahmefähige Version), **Soll** (geplanter Ausbau) oder **Kann** (optional) gekennzeichnet.
@@ -295,20 +295,61 @@ Ebenfalls nicht verlangt ist, ein Geheimnis an den folgenden Stellen zu entferne
 
 ---
 
-### LH-FA-17 — Weitere OData-Versionen (Kann)
+<a id="lh-fa-17--weitere-odata-versionen-kann"></a>
 
-**Beschreibung:** OData V2 soll optional als eigener unterstützter Kompatibilitätsumfang ergänzt werden können.
+### LH-FA-17 — Weitere OData-Versionen (Muss)
+
+**Beschreibung:** Das System unterstützt OData V2 (JSON, Metadaten als EDMX) als eigenen, verbindlich dokumentierten Umfang neben OData V4.
+Die Version wird je Dienst deklariert; ein Dienst hat genau eine, und sie wird nicht aus dem Verkehr erraten.
+Ein als V2 deklarierter Dienst steht in allen Betriebsarten (Record, Replay, Mock, Hybrid) zur Verfügung, mit Metadaten, Entitäten, Collections und Anzahl, mit `$filter` (einschließlich der dokumentierten Funktionen), `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; seine aufgezeichneten Antworten lassen sich nach `LH-FA-18` importieren.
+Dienste der Version V4 verhalten sich unverändert.
+Ausdrücklich zugesagt sind (Entscheidung des Owners, 2026-12-03):
+- **a Hybrid:** Die Betriebsart Hybrid arbeitet mit einem V2-Dienst nach den Regeln von `LH-FA-12` (zuerst lokal, Fallback nur nach ausdrücklicher Freigabe, schreibende Anfragen nie implizit); die Besonderheiten von V2, der Methoden-Tunnel über den Header `x-http-method` und das V2-Fehlerobjekt, ändern diese Regeln nicht.
+- **b Funktionsimporte:** Der Aufruf eines Funktionsimports (lesend wie schreibend, darunter der Upsert) wird aufgezeichnet, abgespielt und im Mock ausgeführt; welche Funktionsimporte der Mock ausführt und mit welcher Wirkung, legt die Spezifikation fest.
+- **c SAP-Erweiterungen:** Annotationen der Metadaten mit dem Präfix `sap:` werden gelesen und bei der Bereitstellung der Metadaten erhalten; welche der Mock zusätzlich durchsetzt, legt die Spezifikation fest.
+- **d Blättern:** Serverseitiges Blättern (`__next`, `$skiptoken`) und die Modi `paging=cursor` und `paging=snapshot` werden angenommen und bedient, nicht abgewiesen; die Form der Folgeverweise legt die Spezifikation fest.
+- **e Optionen ohne `$`:** Optionen ohne `$`, die der dokumentierte Umfang nennt (etwa die Stichtags-Parameter `asOfDate`, `fromDate`, `toDate`), werden verarbeitet und nicht still ignoriert.
+- **f Datumswerte mit Versatz:** `Edm.DateTimeOffset` behält Zeitpunkt und Versatz beim Aufzeichnen, Importieren, Lesen, Schreiben und Filtern.
+- **g `$expand`:** `$expand` über Navigationen der Metadaten liefert die verknüpften Daten im Mock; aufgezeichnete Antworten mit `$expand` lassen sich importieren, und ihre Vollständigkeit bleibt nach `LH-FA-11` ausgewiesen.
+- **h Schreiben im Mock:** `POST`, `PUT`, `PATCH`, `MERGE` und `DELETE`, der Upsert und das Setzen von Verknüpfungen (Navigation im Body und `$links`) wirken im Workspace; die Statuscodes und die Regeln zu Teilfehlern und zeitlich gültigen Datensätzen legt die Spezifikation fest.
 
 **Akzeptanzkriterien:**
 - **Happy Path:** Given ein als V2 unterstützt deklarierter Dienst, when seine Metadaten und eine Standardabfrage verarbeitet werden, then erfolgt die Verarbeitung gemäß dokumentiertem V2-Umfang.
 - **Boundary:** Given ein V2-Dienst mit leeren Ergebnissen, when er abgefragt wird, then bleibt das V2-Antwortformat konsistent.
 - **Negative:** Given eine nicht unterstützte V2-Eigenschaft, when sie verwendet wird, then erfolgt ein expliziter Kompatibilitätsfehler.
 
-**Out-of-Scope:** Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen.
+**Zusätzliche verbindliche Abnahmeregeln** (je Zusage a bis h ein Fall je Art; Maßstab ist der dokumentierte V2-Umfang):
+- **Happy Path a:** Given Hybrid mit V2-Dienst und ein lokal fehlender, für den Fallback freigegebener `GET`, when er eingeht, then antwortet der Upstream im V2-Format und der Austausch wird nach `LH-FA-12` behandelt.
+- **Happy Path b:** Given ein in den Metadaten beschriebener Funktionsimport, when er in Record, Replay und Mock aufgerufen wird, then wird der Austausch aufgezeichnet, ohne Upstream abgespielt und im Mock ausgeführt, und die Wirkung ist im nächsten Lesezugriff sichtbar.
+- **Happy Path c:** Given Metadaten mit `sap:`-Annotationen, when sie importiert und im Mock bereitgestellt werden, then enthält das gelieferte Dokument jede Annotation unverändert.
+- **Happy Path d:** Given eine Collection über mehr als eine Seite, when sie ohne Modus, mit `paging=cursor` und mit `paging=snapshot` gelesen und jedem Folgeverweis bis zum Ende gefolgt wird, then erscheint jede Entität genau einmal in der Reihenfolge der Abfrage.
+- **Happy Path e:** Given ein Dienst mit zeitlich gültigen Daten, when die Abfrage `asOfDate` trägt, then entspricht das Ergebnis der dokumentierten Wirkung und unterscheidet sich vom Ergebnis ohne die Option.
+- **Happy Path f:** Given ein Wert vom Typ `Edm.DateTimeOffset` mit Versatz `+02:00`, when er aufgezeichnet, importiert und im Mock gelesen wird, then liefert der Mock Zeitpunkt und Versatz unverändert.
+- **Happy Path g:** Given eine Navigation der Metadaten, when `$expand` auf ihr abgefragt wird, then sind die verknüpften Entitäten eingebettet; given eine importierte Aufzeichnung mit `$expand`, then liefert der Mock dieselben Daten.
+- **Happy Path h:** Given ein Workspace, when eine Entität angelegt, per `MERGE` und `PATCH` geändert, per `PUT` ersetzt und gelöscht, ein Upsert ausgeführt und eine Verknüpfung per Body und per `$links` gesetzt wird, then sind die Wirkungen im nächsten Lesezugriff sichtbar und `reset` stellt die Baseline her.
+- **Boundary a:** Given Hybrid mit V2-Dienst und ein `POST` mit `x-http-method: MERGE`, when der lokale Modus ihn nicht beantworten kann und der schreibende Fallback nicht freigegeben ist, then wird er als schreibend behandelt und nicht an den Upstream gesendet.
+- **Boundary b:** Given ein lesender Funktionsimport ohne Ergebnis, when er aufgerufen wird, then bleibt die Antwort im V2-Format gültig und leer.
+- **Boundary c:** Given ein Typ oder eine Property ohne `sap:`-Annotation, when die Metadaten bereitgestellt werden, then erscheint keine hinzugefügte Annotation.
+- **Boundary d:** Given eine Collection, die genau eine Seite füllt, und eine leere Collection, when sie gelesen werden, then trägt die letzte Seite keinen Folgeverweis.
+- **Boundary e:** Given eine Option ohne `$` mit leerem Wert oder abweichender Schreibweise des Namens, when sie angegeben wird, then wird sie wie dokumentiert verarbeitet oder mit einem Kompatibilitätsfehler abgewiesen, nie still ignoriert.
+- **Boundary f:** Given zwei Werte mit demselben Zeitpunkt und verschiedenem Versatz, when nach ihnen gefiltert und sortiert wird, then werden sie als derselbe Zeitpunkt verglichen und jeder behält seinen Versatz.
+- **Boundary g:** Given eine Navigation ohne verknüpfte Entität, when `$expand` auf ihr abgefragt wird, then ist die Antwort gültig und die Navigation leer.
+- **Boundary h:** Given eine Collection mit einer Entität, when sie gelöscht wird, then ist die Collection gültig leer; given ein Upsert mit mehreren Sätzen, then weist die Antwort je Satz sein Ergebnis aus.
+- **Negative a:** Given ein `POST` ohne ausdrückliche Freigabe für schreibenden Fallback, when der lokale Modus keine Antwort liefern kann, then wird er nicht an den Upstream gesendet und mit dem Fehlerobjekt von V2 beantwortet.
+- **Negative b:** Given ein Funktionsimport, den die Metadaten nicht beschreiben oder den der Mock nicht ausführt, when er aufgerufen wird, then erfolgt ein expliziter Kompatibilitätsfehler und der Zustand bleibt unverändert.
+- **Negative c:** Given eine `sap:`-Annotation, die der Mock nicht durchsetzt, when eine Anfrage sie verletzt, then nennt die Spezifikation sie als nicht durchgesetzt, und der Mock führt sie nicht als durchgesetzt aus.
+- **Negative d:** Given ein unbekannter oder nicht mehr gültiger Folgeverweis oder ein unbekannter Wert von `paging`, when er verwendet wird, then erfolgt ein expliziter Fehler und keine Seite.
+- **Negative e:** Given eine Option ohne `$`, die der dokumentierte Umfang nicht nennt, when sie die Antwort ändern würde, then erfolgt ein expliziter Kompatibilitätsfehler statt einer ungefilterten Antwort.
+- **Negative f:** Given ein ungültiger Wert oder Versatz von `Edm.DateTimeOffset`, when er geschrieben oder abgefragt wird, then erfolgt ein expliziter Fehler und der Zustand bleibt unverändert.
+- **Negative g:** Given `$expand` auf einer unbekannten oder nicht unterstützten Navigation, when es abgefragt wird, then erfolgt ein expliziter Fehler beziehungsweise Kompatibilitätsfehler.
+- **Negative h:** Given ein Schreibvorgang mit ungültigem Schlüssel, fehlender Pflicht-Property oder fehlerhaftem Satz eines Upsert, when er ausgeführt wird, then wird er im V2-Fehlerobjekt abgewiesen und der Zustand ändert sich nur so, wie die dokumentierte Regel zu Teilfehlern es sagt.
+
+**Out-of-Scope:** Zusicherung vollständiger Kompatibilität zu allen SAP-spezifischen Erweiterungen; zugesagt ist allein, was a bis h nennen.
+Nicht zugesagt, weil der Owner es nicht entschieden hat (offen, keine Zusage bis zu seiner Entscheidung): Atom/XML als Format von Anfragen und Antworten eines V2-Dienstes; `$batch` und bedingte Änderungen mit `If-Match` für V2 (sie folgen `LH-FA-16` und `LH-FA-15`, beide Soll); Anmeldung und Token-Abruf des fremden Dienstes.
 
 ### LH-FA-18 — Recording-Daten in Mock-Baseline importieren (Muss)
 
-**Beschreibung:** Der Nutzer kann geeignete aufgezeichnete OData-V4-Entity- und Collection-Antworten ausdrücklich in eine neue, unveränderliche Mock-Baseline importieren.
+**Beschreibung:** Der Nutzer kann geeignete aufgezeichnete OData-V4-Entity- und Collection-Antworten ausdrücklich in eine neue, unveränderliche Mock-Baseline importieren; für einen als V2 deklarierten Dienst gilt dasselbe mit den V2-Antworten (`LH-FA-17`).
 Die Übernahme ist anhand der zugehörigen Metadaten typisiert, nachvollziehbar und atomar; Konflikte und unvollständige Daten werden ausgewiesen.
 Ein Import geschieht nicht stillschweigend während des Recordings.
 
@@ -394,7 +435,7 @@ Ein Import geschieht nicht stillschweigend während des Recordings.
 ### LH-RB-01 — OData-Kompatibilität (Muss)
 
 - **Art:** Technisch
-- **Vorgabe:** Der erste Abnahmeumfang orientiert sich an OData V4.0.
+- **Vorgabe:** Der erste Abnahmeumfang orientiert sich an OData V4.0; für Dienste der Version V2 gilt der Umfang von `LH-FA-17`, mit derselben Pflicht zur Dokumentation.
   Der konkret unterstützte Teilumfang ist verbindlich zu dokumentieren; nicht unterstützte Funktionen dürfen nicht stillschweigend als unterstützt erscheinen.
 - **Nachweis:** Konformitätsorientierte Tests mit Referenzanfragen und Negativfällen.
 
@@ -425,14 +466,15 @@ Ein Import geschieht nicht stillschweigend während des Recordings.
 - **Nachweis:** Dokumentierte Schutzmaßnahmen, Konfigurationsprüfung und Test auf Geheimnisoffenlegung.
 
 **Erstabnahme:** Muss-Anforderungen sind abnahmebindend; Soll- und Kann-Anforderungen sind dokumentierter Ausbau und nicht Teil der Erstabnahme.
+`LH-FA-17` ist seit Version 1.1.0 eine Muss-Anforderung und damit abnahmebindend; die Erstabnahme zu Version 1.0.0 hat sie nicht erfasst, ihre Abnahme steht aus und folgt einem eigenen Beleg-Stand.
 Die QA-Grenzwerte müssen vor Freigabe des Lastenhefts bestätigt werden.
 
 ## 5. Globale Out-of-Scope-Punkte
 
 - Kein vollwertiger Ersatz für einen beliebigen produktiven OData-Server.
 - Keine Garantie auf fachlich vollständige Antworten aus unvollständigen Aufzeichnungen.
-- Keine automatische Ausführung unbekannter Geschäftslogik, Actions oder Functions im ersten Abnahmeumfang.
-- Keine vollständige OData-V2-Unterstützung im ersten Abnahmeumfang.
+- Keine automatische Ausführung unbekannter Geschäftslogik, Actions oder Functions im ersten Abnahmeumfang; ausgenommen sind die Funktionsimporte, die `LH-FA-17` Zusage b nennt.
+- Keine vollständige OData-V2-Unterstützung; zugesagt ist allein der Umfang von `LH-FA-17`, was dort unter Out-of-Scope steht, bleibt außerhalb.
 - Keine verteilte Hochverfügbarkeits- oder Multi-Node-Architektur.
 - Keine grafische Administrationsoberfläche im ersten Abnahmeumfang.
 - Kein impliziter schreibender Fallback auf reale Backend-Systeme.
@@ -488,3 +530,4 @@ Tatsachenberichtigungen ohne Anforderungsänderung sind ausdrücklich als solche
 | 0.17.0 | 2026-11-30 | Entwurf vor Accepted, weitere Entscheidungen des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich Leerraum, auch kodiert, im Namen eines Abfrageparameters einer Adresse in Body-Inhalten und im reinen Wert, `%20` oder `+` in einem Namen in der Abfrage einer Anfrage und weitere Formen des Fragments mit zusätzlichem `/`, `!` oder Pfad vor dem Namen; die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert. `LH-FA-18` (Import-Autorisierung) sagt, dass „nicht autorisiert“ „ohne gültiges Token“ heißt und Rollen nicht verlangt werden. Status bleibt `Draft` | — |
 | 0.18.0 | 2026-12-01 | Entwurf vor Accepted, weitere Entscheidung des fachlichen Owners: die Aufzählung unter Out-of-Scope von `LH-FA-14` nennt zusätzlich `%20` oder `+` im Namen eines Abfrageparameters in einer Adresse in Kopfzeilen, gepackte Inhalte und Chunk-Rahmen ohne passende Kopfzeile und Adressen im reinen Wert (`$value`) in UTF-16, UTF-32 oder UTF-7 ohne zutreffende Angabe; die Formen des Fragments sind statt einzeln als Klasse genannt (genannter Name nicht unmittelbar hinter den aufgezählten Zeichen). Die Anforderungen `LH-FA-14` und `LH-QA-04` sind damit enger als zuvor, der Wortlaut von `LH-QA-04` ist unverändert, Status bleibt `Draft` | — |
 | 1.0.0 | 2026-12-02 | Status `Accepted`, Entscheidung des fachlichen Owners am Beleg-Stand zur Erstabnahme (je abnahmebindender Anforderung Beleg und Grenze; Lasttest `abnahme` nach `LH-QA-01.a` auf `951b1798` bestanden; `make gates` in der CI grün). Anforderungen unverändert gegenüber 0.18.0; ab hier gilt die Change-Request-Regel dieses Abschnitts | Entscheidung des fachlichen Owners, 2026-12-02 |
+| 1.1.0 | 2026-12-03 | Change Request nach `Accepted`, Entscheidung des fachlichen Owners: `LH-FA-17` (OData V2) wird von Kann zu **Muss**, der Wortlaut „optional“ entfällt; der Umfang ist mit den Zusagen a bis h (Hybrid, Funktionsimporte, SAP-Erweiterungen, Blättern, Optionen ohne `$`, Datumswerte mit Versatz, `$expand`, Schreiben im Mock) und je einem Akzeptanzkriterium zu Happy Path, Boundary und Negative bestimmt; `LH-FA-18` und `LH-RB-01` nennen V2, die Einleitung, die Erstabnahme-Regel und die globalen Out-of-Scope-Punkte sind angepasst. Der Anforderungsumfang ist damit größer als zuvor; Status bleibt `Accepted`; die Abnahme von `LH-FA-17` steht aus | Entscheidung des Owners (User), 2026-12-03: „§OData V2 ‚soll optional als …‘ jetzt nicht mehr optional -- jetzt ein Muss“; zum Umfang: „hybrid mit V2, Ausführung von Funktionsimporten, SAP-Erweiterungen, paging=cursor/snapshot (W7), Optionen ohne $ (W5), Datumsversatz (W3), $expand-Aufnahme (W8) und der volle Umfang beim Schreiben. ja, sonst können wir damit nicht viel anfangen“ |

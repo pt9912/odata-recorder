@@ -68,7 +68,7 @@ Ort des Admin-Clients: im Paket `cli` (gewählt) gegen ein neues Paket unter `sr
 
 ## Vorschlag für das Lastenheft (Entwurf, nicht eingetragen)
 
-Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist seit 2026-12-02 `Accepted` (Version 1.0.0) und kennt weder Kommandozeile noch Umgebung; ein Client der Verwaltung und die Schalter sind ein **neuer Anforderungsumfang**, keine Tatsachenberichtigung. Nach `Accepted` ist das ein **Change Request** (`spec/lastenheft.md` §Historie): Versionssprung auf `1.1.0` und Verweis auf den Change Request. Dieser Text steht hier und wird **erst nach der Freigabe des Change Requests durch den Owner** ins Lastenheft eingetragen:
+Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist seit 2026-12-02 `Accepted` (Version 1.0.0) und kennt weder Kommandozeile noch Umgebung; ein Client der Verwaltung und die Schalter sind ein **neuer Anforderungsumfang**, keine Tatsachenberichtigung. Nach `Accepted` ist das ein **Change Request** (`spec/lastenheft.md` §Historie): Versionssprung auf `1.2.0` (`1.1.0` trägt der Change Request zu `LH-FA-17`) und Verweis auf den Change Request. Dieser Text steht hier und wird **erst nach der Freigabe des Change Requests durch den Owner** ins Lastenheft eingetragen:
 
 > **LH-FA-19 — Bedienung per Kommandozeile (Muss)**
 >
@@ -81,7 +81,7 @@ Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist seit 2026-12
 >
 > **Out-of-Scope:** Interaktive Eingabe, Shell-Vervollständigung, Konfigurationsdatei, Laufzeit-Modusumschaltung (`LH-FA-13`).
 >
-> Historie: `1.1.0` · 2026-12-03 · Change Request nach Accepted, Entscheidung des fachlichen Owners: neue Anforderung `LH-FA-19`; der Anforderungsumfang ist damit größer als zuvor; Status bleibt `Accepted`; Verweis: dieser Change Request (Kennung vergibt der Owner).
+> Historie: `1.2.0` · 2026-12-03 · Change Request nach Accepted, Entscheidung des fachlichen Owners: neue Anforderung `LH-FA-19`; der Anforderungsumfang ist damit größer als zuvor; Status bleibt `Accepted`; Verweis: dieser Change Request (Kennung vergibt der Owner).
 
 **Entschieden vom Owner** (Wortlaut 2026-12-03: „alles muss auch mit commands und optionen gehen“): „alles“ heißt alle 17 Endpunkte hinter Token **und** `GET /healthz` (18 Kommandos); die zerstörenden Vorgänge (`session delete`, `workspace delete`, `workspace reset`, `snapshot restore`) laufen nur mit `--yes`, ohne Rückfrage am Terminal.
 
@@ -105,6 +105,6 @@ Ein Schlüssel, dessen Wert ein Geheimnis ist (Regel 3 wird dann Tabelle statt V
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-03 | Proposed | Wortlaut des Owners (Kontext); Umfang und `--yes` entschieden; Change Request `LH-FA-19` (Lastenheft 1.1.0) wartet auf die Freigabe des Owners |
+| 2026-12-03 | Proposed | Wortlaut des Owners (Kontext); Umfang und `--yes` entschieden; Change Request `LH-FA-19` (Lastenheft 1.2.0) wartet auf die Freigabe des Owners |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.

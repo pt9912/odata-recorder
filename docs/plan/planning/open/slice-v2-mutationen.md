@@ -133,6 +133,7 @@ dasteht.
 - Der Client erwartet einen vom Dienst vergebenen Schlüssel oder berechnete Felder in der Antwort auf Insert; der Mock vergibt nichts (`SPEC-193` Nr. 1) — **Ausgang:** offen.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Insert, `MERGE`, `PUT`, `DELETE`, Lesen danach; Argumentarten: unbekanntes Set, fehlende Entity, doppelter Schlüssel, Schlüssel im Body gegen URL, `__metadata.uri` gegen URL, `x-http-method` mit unbekanntem Wert, an `GET`, doppelt, Systemoption an der Mutation, leerer Body; Modus je Betriebsart — **Ausgang:** offen; Architect.
+- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage h):** `POST`, `PUT`, `PATCH`, `MERGE` und `DELETE` im Workspace sind Zusage; der Slice trägt `PATCH` und `MERGE` gleichermaßen und den Methoden-Tunnel `x-http-method`. S4 (Statuscodes), S10 (Ort von Methode und Statuscode je Version, `If-Match`) und S11 (Parameter ohne `$` an den Schreibvorgängen) sind Entwurfsentscheidungen unter der Zusage, Empfehlung in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) §5 — **Ausgang:** offen; User (S4, S11), Architect (S10).
 
 ## 7. Closure-Notiz
 

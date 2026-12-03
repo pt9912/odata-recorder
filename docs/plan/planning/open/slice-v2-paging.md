@@ -124,6 +124,7 @@ dasteht.
 - Eine Änderung des Bestands zwischen zwei Seiten (Reset, Restore) — **Ausgang:** offen.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: konfigurieren, Collection lesen, Folgeseite lesen, `/$count`, Einzel-Entity; Argumentarten: Seitengröße fehlend, `0`, negativ, zu groß; leeres Ergebnis; `$top` kleiner, gleich, größer als die Seite; Modus je Betriebsart — **Ausgang:** offen; Architect.
+- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage d und Happy Path d, Negative d):** `paging=cursor` und `paging=snapshot` werden angenommen und bedient; ein Plan, der sie abweist (W7, Vorschlag), ist überholt. Offen bleiben die Form des Folgeverweises und der Token (Empfehlung in W7 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5) und das Verhalten bei fremdem oder abgelaufenem Token — **Ausgang:** offen; Architect (Vertrag), User (Bestätigung); der Planner schneidet den Slice vor dem Start neu (§1, §2, §3 nachziehen).
 
 ## 7. Closure-Notiz
 

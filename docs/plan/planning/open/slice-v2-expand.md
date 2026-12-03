@@ -122,6 +122,7 @@ dasteht.
 - **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md); §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
+- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage g, Happy Path g, Boundary g, Negative g):** die Aufnahme von `$expand` und der Import ihrer Antworten (W9) sind Zusage; das Rezept steht als Empfehlung in W9 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5, der Vertrag ist Entwurfsentscheidung des Architect; die Coverage der eingebetteten Navigation bleibt nach `LH-FA-11` ausgewiesen — **Ausgang:** offen; Architect, User bestätigt das Rezept.
 
 ## 7. Closure-Notiz
 
