@@ -3,6 +3,7 @@ package bootstrap_test
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/pt9912/odata-recorder/src/adapters/driving/cli"
 	"github.com/pt9912/odata-recorder/src/bootstrap"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/tlstest"
 )
 
 // Die Kurzhilfe gegen Konfiguration und Handbuch (SPEC-138 Nr. 12 a). Der Adapter liest keine Konfiguration; dieser Test
@@ -101,44 +103,92 @@ func handbuchZeile(t *testing.T, text, name string) string {
 }
 
 // TestHilfeNamenSindSchluessel: jeder Name der Einstellungen der Hilfe ist ein Schlüssel der Konfiguration. Der Beleg ist
-// das Verhalten der Konfiguration: mit einem ungültigen Wert unter diesem Namen meldet sie einen Verstoß, der den Namen nennt;
-// ein Name, den die Konfiguration nicht liest, meldet keinen. Elemente: die neun Namen der Auswahl.
+// die Wirkung: die Konfiguration, mit einem gültigen Wert unter genau diesem Namen geladen, meldet keinen Verstoß und
+// liefert den Wert im Feld des Schlüssels. Ein Verstoß unter dem Namen belegt nichts, denn die Konfiguration meldet auch
+// jeden nicht gelesenen Namen mit dem Präfix ADMIN_ unter seinem eigenen Namen. Elemente: die neun Namen der Auswahl.
 func TestHilfeNamenSindSchluessel(t *testing.T) {
-	// Die neun Namen der Auswahl in der Reihenfolge von SPEC-138 Nr. 3 b (5).
-	auswahl := []string{
-		"MODE", "UPSTREAM_URL", "LISTEN", "ADMIN_LISTEN", "ADMIN_TLS_CERT", "ADMIN_TLS_KEY", "ADMIN_ALLOW_PLAINTEXT",
-		"DATA_DIR", "PUBLIC_BASE_URL",
-	}
-	ungueltig := map[string][]string{
-		"MODE":                  {"MODE=x"},
-		"UPSTREAM_URL":          {"UPSTREAM_URL=x"},
-		"LISTEN":                {"LISTEN=x"},
-		"ADMIN_LISTEN":          {"ADMIN_LISTEN=x"},
-		"ADMIN_TLS_CERT":        {"ADMIN_TLS_CERT=/nicht/da.pem", "ADMIN_TLS_KEY=/nicht/da.pem"},
-		"ADMIN_TLS_KEY":         {"ADMIN_TLS_CERT=/nicht/da.pem", "ADMIN_TLS_KEY=/nicht/da.pem"},
-		"ADMIN_ALLOW_PLAINTEXT": {"ADMIN_ALLOW_PLAINTEXT=x"},
-		"DATA_DIR":              {"DATA_DIR=a\x00b"},
-		"PUBLIC_BASE_URL":       {"MODE=mock", "PUBLIC_BASE_URL=x"},
+	w := neueWerkstatt(t)
+	cert, key, _ := w.tlsPaar(w.wurzel, tlstest.Optionen{})
+	daten := filepath.Join(t.TempDir(), "d")
+	const upstream = "https://upstream.example.test/odata"
+	const basisURL = "https://pub.example.test/base"
+	// Je Name der Auswahl in der Reihenfolge von SPEC-138 Nr. 3 b (5): Umgebung, das Feld und sein Sollwert.
+	faelle := []struct {
+		name string
+		env  []string
+		feld func(bootstrap.Konfiguration) string
+		soll string
+	}{
+		{"MODE", []string{"MODE=record", "UPSTREAM_URL=" + upstream}, func(k bootstrap.Konfiguration) string { return k.Modus }, "record"},
+		{"UPSTREAM_URL", []string{"MODE=record", "UPSTREAM_URL=" + upstream}, func(k bootstrap.Konfiguration) string { return k.Dienste[0].UpstreamURL }, upstream},
+		{"LISTEN", []string{"LISTEN=127.0.0.1:9100"}, func(k bootstrap.Konfiguration) string { return k.Listen }, "127.0.0.1:9100"},
+		{"ADMIN_LISTEN", []string{"ADMIN_LISTEN=127.0.0.1:9101"}, func(k bootstrap.Konfiguration) string { return k.AdminListen }, "127.0.0.1:9101"},
+		{"ADMIN_TLS_CERT", []string{"ADMIN_TLS_CERT=" + cert, "ADMIN_TLS_KEY=" + key}, func(k bootstrap.Konfiguration) string { return k.AdminTLSCert }, cert},
+		{"ADMIN_TLS_KEY", []string{"ADMIN_TLS_CERT=" + cert, "ADMIN_TLS_KEY=" + key}, func(k bootstrap.Konfiguration) string { return k.AdminTLSKey }, key},
+		{"ADMIN_ALLOW_PLAINTEXT", []string{"ADMIN_ALLOW_PLAINTEXT=true"}, func(k bootstrap.Konfiguration) string { return strconv.FormatBool(k.AdminAllowPlaintext) }, "true"},
+		{"DATA_DIR", []string{"DATA_DIR=" + daten}, func(k bootstrap.Konfiguration) string { return k.DataDir }, daten},
+		{"PUBLIC_BASE_URL", []string{"PUBLIC_BASE_URL=" + basisURL}, func(k bootstrap.Konfiguration) string { return k.PublicBaseURL }, basisURL},
 	}
 	eintraege := einstellungen(t, kurzhilfe(t))
-	if len(eintraege) != len(auswahl) {
-		t.Fatalf("Die Hilfe führt %d Einstellungen, erwartet %d", len(eintraege), len(auswahl))
+	if len(eintraege) != len(faelle) {
+		t.Fatalf("Die Hilfe führt %d Einstellungen, erwartet %d", len(eintraege), len(faelle))
 	}
-	for i, e := range eintraege {
-		if e.name != auswahl[i] {
-			t.Errorf("Eintrag %d heißt %q, erwartet %q", i, e.name, auswahl[i])
+	for i, f := range faelle {
+		if eintraege[i].name != f.name {
+			t.Errorf("Eintrag %d heißt %q, erwartet %q", i, eintraege[i].name, f.name)
 		}
-		env, ok := ungueltig[e.name]
-		if !ok {
-			t.Errorf("%s: kein Schlüssel der Konfiguration (keine Probe)", e.name)
+		env := append([]string{"DATA_DIR=" + filepath.Join(t.TempDir(), "d")}, f.env...)
+		k, zeilen := lade(t, env...)
+		if len(zeilen) != 0 {
+			t.Errorf("%s: die Konfiguration meldet bei gültigem Wert Verstöße: %q", f.name, zeilen)
 			continue
 		}
-		_, zeilen := lade(t, append(basis(t), env...)...)
-		if !slices.ContainsFunc(zeilen, func(z string) bool { return strings.HasPrefix(z, "ODR-E2001 "+e.name+": ") }) {
-			t.Errorf("%s: die Konfiguration meldet keinen Verstoß unter diesem Namen: %q", e.name, zeilen)
+		if got := f.feld(k); got != f.soll {
+			t.Errorf("%s: das Feld des Schlüssels trägt %q, erwartet %q", f.name, got, f.soll)
 		}
 	}
 }
+
+// TestHilfeOhneUmgebungswerte: die Hilfe und die Ablehnung tragen keinen Wert aus der Umgebung. Die Menge ist jeder Schlüssel
+// der Tabelle Einstellungen des Handbuchs, je auf einen eigenen Marker gesetzt; kein Marker steht in stdout oder stderr von
+// `help`, `--help`, `-h`, ohne Argument und einer Ablehnung.
+func TestHilfeOhneUmgebungswerte(t *testing.T) {
+	schluessel := handbuchSchluessel(t, handbuch(t))
+	if len(schluessel) < 40 || !slices.Contains(schluessel, "ADMIN_TOKEN_FILE") || !slices.Contains(schluessel, "ADMIN_TLS_KEY") {
+		t.Fatalf("Die Tabelle Einstellungen nennt %d Schlüssel, darunter nicht alle erwarteten: %q", len(schluessel), schluessel)
+	}
+	for _, s := range schluessel {
+		t.Setenv(s, "MARKER-"+s+"-4711")
+	}
+	for _, args := range [][]string{nil, {"help"}, {"--help"}, {"-h"}, {"foo"}, {"help", "x"}} {
+		var out, errw bytes.Buffer
+		cli.Run(args, cli.Konfig{Version: "dev", Stdout: &out, Stderr: &errw})
+		for _, s := range schluessel {
+			if strings.Contains(out.String()+errw.String(), "MARKER-"+s+"-4711") {
+				t.Errorf("Aufruf %q: die Ausgabe trägt den Wert von %s", args, s)
+			}
+		}
+	}
+}
+
+// handbuchSchluessel liefert die Schlüssel der Tabelle des Abschnitts Einstellungen: der erste Name in Backticks je Zeile.
+func handbuchSchluessel(t *testing.T, text string) []string {
+	t.Helper()
+	_, rest, ok := strings.Cut(text, "\n## Einstellungen\n")
+	if !ok {
+		t.Fatal("Abschnitt Einstellungen fehlt im Handbuch")
+	}
+	abschnitt, _, _ := strings.Cut(rest, "\n## ")
+	var liste []string
+	for _, z := range strings.Split(abschnitt, "\n") {
+		if m := tabellenSchluessel.FindStringSubmatch(z); m != nil {
+			liste = append(liste, m[1])
+		}
+	}
+	return liste
+}
+
+var tabellenSchluessel = regexp.MustCompile("^\\| `([A-Z][A-Z0-9_]*)` \\|")
 
 // TestHilfeStandardGleichKonfigurationUndHandbuch: jede Angabe `Standard: <Wert>` der Hilfe gleicht dem Wert der Konfiguration
 // bei leerer Umgebung und steht in der Zeile des Schlüssels im Handbuch hinter dem Wort gilt in Backticks; genau die fünf

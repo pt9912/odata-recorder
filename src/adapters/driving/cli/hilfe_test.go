@@ -170,6 +170,38 @@ func TestHilfeSchreibweisen(t *testing.T) {
 	}
 }
 
+// H5 Zeile 5 als Klasse: jede Schreibweise der drei Hilfe-Wörter mit anderer Groß- und Kleinschreibung (jeder Buchstabe
+// groß oder klein, ohne die geltende Form: 15 für help, 15 für --help, 1 für -h = 31) und die Fragezeichen-Formen
+// (?, /?, -?, --?: 4) werden abgelehnt = 35. Prüfgrenze: andere Zeichenfolgen ohne Bezug zu einem Hilfe-Wort trägt die
+// Klasse des Bestands (TestAblehnungKlasse: jedes Byte vor, hinter und neben dem Wort, echte Präfixe).
+func TestHilfeGrossKlein(t *testing.T) {
+	var formen []string
+	for _, w := range []string{"help", "--help", "-h"} {
+		var buchstaben []int
+		for i := range w {
+			if strings.ToUpper(w[i:i+1]) != w[i:i+1] {
+				buchstaben = append(buchstaben, i)
+			}
+		}
+		for maske := 1; maske < 1<<len(buchstaben); maske++ {
+			b := []byte(w)
+			for j, i := range buchstaben {
+				if maske&(1<<j) != 0 {
+					b[i] = strings.ToUpper(w[i : i+1])[0]
+				}
+			}
+			formen = append(formen, string(b))
+		}
+	}
+	formen = append(formen, "?", "/?", "-?", "--?")
+	if len(formen) != 35 {
+		t.Fatalf("Klasse hat %d Elemente, erwartet 35", len(formen))
+	}
+	for _, f := range formen {
+		ablehnung(t, []string{f}, f)
+	}
+}
+
 // H5 Zeile 7: Hilfe-Wort hinter start, version oder x: 3 × 3 = 9.
 func TestHilfeHinterKommando(t *testing.T) {
 	n := 0
