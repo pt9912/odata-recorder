@@ -118,6 +118,8 @@ dasteht.
 - Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das und braucht einen Fänger am Binary-Stand dieses Slice — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Token lesen, Link schreiben; Argumentarten: fehlend, leer, ungültig, fremd (anderes Set), doppelt, hinter dem Ende, Schreibweise der Kodierung — **Ausgang:** offen; Architect.
 
+- **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`

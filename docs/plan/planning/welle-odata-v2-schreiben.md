@@ -85,7 +85,8 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | [slice-v2-schreib-eingabe](done/slice-v2-schreib-eingabe.md) | (2) Leser der Client-Bodies der Version `2.0`, noch nicht verdrahtet | `LH-FA-17`, `LH-FA-07`, `LH-QA-05`; `SPEC-180`, `SPEC-172` |
 | [slice-v2-mutationen](open/slice-v2-mutationen.md) | (3) Insert, `MERGE`, `PUT` und `DELETE` im Mock-Workspace | `LH-FA-17`, `LH-FA-07`, `LH-FA-09`; `SPEC-175`, `SPEC-192` bis `SPEC-195` |
 | [slice-v2-upsert](open/slice-v2-upsert.md) | (4) Upsert (`POST /upsert`) mit Ergebnis je Satz | `LH-FA-17`, `LH-FA-07`, `LH-QA-05`; `SPEC-173`, `SPEC-172` |
-| [slice-v2-links](open/slice-v2-links.md) | (5) Verknüpfungen setzen: Navigation im Body und `$links` | `LH-FA-16`, `LH-FA-17`, `LH-FA-07`; `SPEC-264`, `SPEC-173` |
+| [slice-v2-sichtbarkeitsfenster](open/slice-v2-sichtbarkeitsfenster.md) | (B4) Verzögerte Sichtbarkeit von Schreibvorgängen je Dienst, abschaltbar | `LH-FA-17` Zusage h; `SPEC-192` bis `SPEC-195` |
+| [slice-v2-links](open/slice-v2-links.md) | (nach B7) Verknüpfungen setzen: Navigation im Body und `$links` | `LH-FA-16`, `LH-FA-17`, `LH-FA-07`; `SPEC-264`, `SPEC-173` |
 
 Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links der Tabelle nennen es. Marken und Betriebsregeln setzt der Planner beim Start (`SPEC-128`). Die Zahl in Klammern ist die vorgeschlagene Reihenfolge.
 
@@ -98,6 +99,7 @@ Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
+- **Reihenfolge nach Bedarf** (Architect, 2026-12-03; Beleg `/Development/open-iam/spec/specification.md` SPEC-507 Nr. 7): B4 ist `slice-v2-mutationen` (für den Bedarf: `MERGE` mit `X-HTTP-METHOD`), dann `slice-v2-upsert` (Antwort immer HTTP 200, Ergebnis je Satz), dann `slice-v2-sichtbarkeitsfenster`; `slice-v2-links` folgt erst nach B7 (kein Bedarf). Entschieden mit dem Bedarf: S1 (JSON; `MERGE` getunnelt; Upsert mit einem Satz), S2 (`purgeType` ist ein Kompatibilitätsfehler), S5 (nicht durchgesetzt, [`slice-v2-sap-annotationen`](open/slice-v2-sap-annotationen.md)), S7 (`$batch` nein), S8 (kein Token zum Schreiben), S11 (abweisen), S12 (abweisen); offen bleiben S3, S4, S9, S10 ohne Frist für den Bedarf.
 - Blockiert: keine Welle.
 - Wird blockiert von: [welle-odata-v2](done/welle-odata-v2.md) (Trigger) und, je Slice, [welle-odata-v2-iam](welle-odata-v2-iam.md) (`slice-v2-datenbasis-ohne-bedingung` und `slice-v2-expand-bausteine` und damit `slice-expand-bausteine` aus [welle-expand-batch](welle-expand-batch.md) für die Verknüpfungen).
 - Reihenfolge der Slices (Pfeil heißt: braucht): `slice-v2-links` → `slice-v2-upsert` → `slice-v2-mutationen` → `slice-v2-schreib-eingabe`; `slice-v2-schreib-replay` steht in keiner Reihenfolge zu ihnen.

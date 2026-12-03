@@ -124,6 +124,8 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
 - **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage g, Happy Path g, Boundary g, Negative g):** die Aufnahme von `$expand` und der Import ihrer Antworten (W9) sind Zusage; das Rezept steht als Empfehlung in W9 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5, der Vertrag ist Entwurfsentscheidung des Architect; die Coverage der eingebetteten Navigation bleibt nach `LH-FA-11` ausgewiesen — **Ausgang:** offen; Architect, User bestätigt das Rezept.
 
+- **Reihenfolge nach Bedarf (Architect, 2026-12-03):** der Verbraucher open-iam nutzt kein `$expand` und keine Navigation (Beleg: open-iam SPEC-505 Nr. 3 „Adressiert werden einfache Eigenschaften, nie Navigationen“). Der Slice bleibt Zusage g, folgt aber erst nach Schritt 7 der Reihenfolge (nach `slice-v2-bedarf-rundlauf`); **W8 und W9 verlieren Dringlichkeit** (Fragen bleiben offen, ohne Frist) — **Ausgang:** weiter offen, zurückgestellt.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`

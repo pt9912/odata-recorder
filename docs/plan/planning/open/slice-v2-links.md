@@ -124,6 +124,8 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Navigation im Body, `$links` anlegen, ersetzen, löschen; Argumentarten: Navigation unbekannt, nicht beschrieben, `null`, Array bei 1:1, Ziel fehlt oder gelöscht, Verknüpfung schon vorhanden, Schlüssel in der URL bei 1:1 und 1:n, leerer Body — **Ausgang:** offen; Architect.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 
+- **Reihenfolge nach Bedarf (Architect, 2026-12-03):** kein Bedarf von open-iam (kein `$links`, keine Navigation im Body); der Slice folgt erst nach Schritt 7 der Reihenfolge (nach `slice-v2-bedarf-rundlauf`); **S6 verliert Dringlichkeit** — **Ausgang:** weiter offen, zurückgestellt.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`

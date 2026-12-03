@@ -64,7 +64,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   - wer `__next` folgt, bis es fehlt, erhält jede Entity genau einmal, bei Wiederholung in derselben Folge (`LH-QA-02`);
   - `$expand` liefert über beide Navigationen die verknüpften Entities, eine leere Navigation ist leer;
   - ein `$filter` in der Schreibweise mit `+` als Leerzeichen liefert dieselbe Menge wie mit `%20` (Vorgabe von [`slice-v2-query-plus`](done/slice-v2-query-plus.md));
-  - eine Anfrage mit `asOfDate` ergibt den Kompatibilitätsfehler `ODR-E6006`, `sap-client` bleibt ohne Wirkung (nach der Entscheidung in [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6).
+  - eine Anfrage mit `asOfDate`, `fromDate` oder `toDate` liefert nach [`slice-v2-zeitscheiben`](open/slice-v2-zeitscheiben.md) den Stand des Tages beziehungsweise des Zeitraums, ein Name ohne `$` außerhalb der Menge ergibt den Kompatibilitätsfehler `ODR-E6006`, `sap-client` bleibt ohne Wirkung (nach der Entscheidung in [`slice-v2-fremdoptionen`](open/slice-v2-fremdoptionen.md) §6);
+  - `$filter` mit `in` und mit `paging=snapshot` samt Kopf `X-SF-Paging` (Träger: [`slice-v2-filter-in`](open/slice-v2-filter-in.md), [`slice-v2-paging-modi`](open/slice-v2-paging-modi.md)); den Beleg am Binary für den Bedarf von open-iam trägt [`slice-v2-bedarf-rundlauf`](open/slice-v2-bedarf-rundlauf.md).
 - Ein Dienst der Version `4.0` verhält sich wie vorher: die Tests von `welle-mock` und von [welle-expand-batch](welle-expand-batch.md) zur Version `4.0` laufen unverändert grün.
 - Das Handbuch deckt ab, was das Binary dieser Welle kann; `make handbuch-check` und `make katalog-check` sind grün.
 - Die Closure-Notiz liegt als `welle-odata-v2-iam-results.md` im Ruheort `done/`.
@@ -78,7 +79,10 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-v2-query-plus](done/slice-v2-query-plus.md) | (Toleranz d) `+` im Query nach einer Einstellung je Dienst, Vorgabe Leerzeichen | `LH-FA-17`, `LH-FA-08`; `SPEC-110`, `SPEC-162`, `SPEC-173`, `SPEC-175` |
-| [slice-v2-datetimeoffset](open/slice-v2-datetimeoffset.md) | (1) `Edm.DateTimeOffset` in V2: Metadaten, Antworten lesen und schreiben, Literale im Schlüssel und in `$filter` | `LH-FA-17`; `SPEC-170` bis `SPEC-173` |
+| [slice-v2-filter-in](open/slice-v2-filter-in.md) | (B1) Operator `in` in `$filter` (Bedarf von open-iam) | `LH-FA-17` Zusage i; `SPEC-173`, `SPEC-165` bis `SPEC-167` |
+| [slice-v2-paging-modi](open/slice-v2-paging-modi.md) | (B2) `paging=snapshot` und `paging=cursor`, Kopf `X-SF-Paging` | `LH-FA-17` Zusage d; `SPEC-168`, `SPEC-173` |
+| [slice-v2-zeitscheiben](open/slice-v2-zeitscheiben.md) | (B3) `fromDate`, `toDate`, `asOfDate` an zeitlich gestaffelten Entitäten | `LH-FA-17` Zusage e; `SPEC-173` |
+| [slice-v2-datetimeoffset](open/slice-v2-datetimeoffset.md) | (nach B7) `Edm.DateTimeOffset` in V2: Metadaten, Antworten lesen und schreiben, Literale im Schlüssel und in `$filter` | `LH-FA-17`; `SPEC-170` bis `SPEC-173` |
 | [slice-v2-filter-funktionen-modell](done/slice-v2-filter-funktionen-modell.md) | (2) Funktionen im Filter-AST: Knoten, Typprüfung und Auswertung im Interpreter | `LH-FA-17`, `LH-QA-02`; `SPEC-165` bis `SPEC-167`, `SPEC-191` |
 | [slice-v2-filter-funktionen](in-progress/slice-v2-filter-funktionen.md) | (2) Leser von `$filter` V2 liest die Funktionen; sichtbar am Binary | `LH-FA-17`, `LH-QA-05`; `SPEC-170`, `SPEC-173`, `SPEC-174` |
 | [slice-v2-paging-bausteine](open/slice-v2-paging-bausteine.md) | (3) `$skiptoken` lesen (eingehängt, noch nicht verdrahtet) und `__next` schreiben | `LH-FA-17`; `SPEC-168`, `SPEC-172`, `SPEC-173` |
@@ -97,6 +101,7 @@ Der Zustand eines Slice ist das Verzeichnis, in dem seine Datei liegt; die Links
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
+- **Reihenfolge nach Bedarf** (Architect, 2026-12-03, nach dem Bedarf des Verbrauchers open-iam; Beleg `/Development/open-iam/spec/specification.md` SPEC-505 bis SPEC-508): B1 `slice-v2-filter-in` (nach `slice-v2-filter-funktionen` in `done/`), B2 `slice-v2-paging-bausteine`, `slice-v2-paging`, `slice-v2-paging-modi`, B3 `slice-v2-zeitscheiben`, dann `slice-v2-fremdoptionen`; B4 bis B7 (Schreiben, Metadaten, Anmeldung, Fehler und Journal) stehen in [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) und der Roadmap; **erst danach** `slice-v2-datetimeoffset`, `slice-v2-datenbasis-ohne-bedingung`, `slice-v2-expand-bausteine`, `slice-v2-expand`. W2, W3, W6, W8 und W9 verlieren damit Dringlichkeit (der Bedarf nutzt keine Funktionen, kein `DateTimeOffset`, keine Navigation); W4, W5 und W7 sind durch den Bedarf entschieden (§6 der Slices). Die Tabelle *Offene Entscheidungen* bleibt, ohne Frist für die zurückgestellten.
 - Blockiert: [welle-odata-v2-schreiben](welle-odata-v2-schreiben.md) je Slice, nicht als Welle (`slice-v2-expand-bausteine` für die Verknüpfungen); `slice-v2-datetimeoffset` und `slice-v2-schreib-eingabe` laufen nicht zugleich (beide ändern `jsoncodecv2`), keiner wartet auf den anderen.
 - Wird blockiert von: [welle-odata-v2](done/welle-odata-v2.md) (Trigger) und, allein für die zwei Slices zu `$expand`, [welle-expand-batch](welle-expand-batch.md) ([`slice-expand-bausteine`](open/slice-expand-bausteine.md), [`slice-expand-ausfuehrung`](open/slice-expand-ausfuehrung.md)).
 - Reihenfolge der Slices (Pfeil heißt: braucht): jeder Slice mit Wirkung am Binary → `slice-metadata-xml-typen` (ohne Welle; über den Trigger); `slice-v2-filter-funktionen` → `slice-v2-filter-funktionen-modell`; `slice-v2-paging` → `slice-v2-paging-bausteine`; `slice-v2-expand-bausteine` → `slice-v2-datenbasis-ohne-bedingung`; `slice-v2-expand` → `slice-v2-expand-bausteine` und alle übrigen.
