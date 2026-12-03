@@ -1,0 +1,40 @@
+# Docker-Hub-Seite nach harness/vertraege/SPEC-218-release.md Nr. 15 (LH-RB-03, ADR-0034): setzt Kurzbeschreibung und Übersicht von
+# `pt9912/odata-recorder` aus packaging/dockerhub/ — bei einer Änderung dort auf `main` und von Hand (`workflow_dispatch`, nur auf `main`).
+# Der Workflow berührt kein Image und ist vom Workflow `release` unabhängig; ein Rot meldet nur, dass der Text nicht gesetzt oder nicht gegengelesen ist.
+# Kopplung: `make workflow-check` prüft allein die Pins; Auslöser, Rechte, Geheimnisse und die Shell unter tools/harness/hub-beschreibung.sh
+# prüft kein Gate (SPEC-218 Nr. 11 p), das Review liest bei jeder Änderung die ganze Datei.
+name: hub-description
+
+on:
+  push:
+    branches: [main]
+    paths: ['packaging/dockerhub/**']
+  workflow_dispatch:
+
+permissions: {}
+
+# Ein zweiter Lauf wartet auf den ersten und bricht ihn nicht ab; der spätere schreibt den späteren Stand.
+concurrency:
+  group: hub-description
+  cancel-in-progress: false
+
+jobs:
+  setzen:
+    # Ein Lauf von Hand auf einem anderen Zweig schriebe unvereinten Text auf die öffentliche Seite.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Kurzbeschreibung und Übersicht setzen
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tools/harness/hub-beschreibung.sh
