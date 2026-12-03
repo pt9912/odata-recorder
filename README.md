@@ -16,7 +16,7 @@ server. It is aimed at developers, testers and CI systems. The first acceptance
 scope is OData V4 with JSON and XML metadata. The requirements are in the
 [Lastenheft](spec/lastenheft.md) (requirements specification, in German).
 
-## What can I do today?
+## What can I do with it?
 
 You can install a released version (see below) or build the binary from source
 with `make build` (image `odata-recorder:build`), and start it with the command

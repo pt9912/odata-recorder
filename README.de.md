@@ -17,7 +17,7 @@ Testserver. Es richtet sich an Entwickler, Tester und CI-Systeme. Der erste
 Abnahmeumfang ist OData V4 mit JSON und XML-Metadaten. Die Anforderungen stehen im
 [Lastenheft](spec/lastenheft.md).
 
-## Was kann ich heute tun?
+## Was kann ich damit tun?
 
 Sie können eine veröffentlichte Version installieren (siehe unten) oder das
 Binary mit `make build` aus dem Quellstand bauen (Image `odata-recorder:build`)
