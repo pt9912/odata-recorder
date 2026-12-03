@@ -117,11 +117,11 @@ func TestHilfeZeilen(t *testing.T) {
 }
 
 // H3 als Klasse: Die Version steht unverändert in der ersten Zeile der Kurzhilfe, der Rest ist gleich dem Text mit 1.2.3.
-// Elemente: die Klasse von TestVersionKlasse (1035), darunter die leere Version und Leerraum.
+// Elemente: die Klasse von TestVersionKlasse (1035, darunter Leerraum an jeder Stelle) und die leere Version: 1036.
 func TestHilfeVersionKlasse(t *testing.T) {
-	versionen := versionenKlasse()
-	if len(versionen) != 1035 {
-		t.Fatalf("Klasse hat %d Elemente, erwartet 1035", len(versionen))
+	versionen := append(versionenKlasse(), "")
+	if len(versionen) != 1036 {
+		t.Fatalf("Klasse hat %d Elemente, erwartet 1036", len(versionen))
 	}
 	_, rest, _ := strings.Cut(sollHilfe("1.2.3"), "\n")
 	for _, v := range versionen {
