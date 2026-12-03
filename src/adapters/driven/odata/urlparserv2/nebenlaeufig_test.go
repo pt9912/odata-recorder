@@ -102,6 +102,78 @@ func TestGleichzeitig(t *testing.T) {
 	}
 }
 
+// eingabenFunktionen sind 15 Werte von `$filter` mit Aufrufen: 8 Erfolge, 4 Verstöße der Klasse `ungueltig`, 3
+// Kompatibilitätsfehler.
+func eingabenFunktionen() [][2]string {
+	texte := []string{
+		"substringof('a',tolower(Name))", "startswith(Name,'a') and endswith(Name,'b')", "tolower(trim(Name)) eq 'x'",
+		"toupper(Name) eq 'A' or substringof('b,c',Name)", "substringof( 'a' , Name )", "not endswith(Name,'a')",
+		"trim(Name) eq tolower(Name)", "substringof('x',Name) and (startswith(Name,'y') or endswith(Name,'z'))",
+		"substringof('a')", "tolower(Name,'a')", "substringof(,Name)", "startswith(Name,'a'",
+		"length(Name) eq 1", "substringof(length(Name),'a')", "tolower(X'AA')",
+	}
+	out := make([][2]string, len(texte))
+	for i, t := range texte {
+		out[i] = [2]string{"/S", flQ(t)}
+	}
+	return out
+}
+
+// TestGleichzeitigFunktionen (F15): gleichzeitige Aufrufe des Lesers mit Aufrufen von Funktionen ergeben dieselben Bäume und
+// Fehler wie ein einzelner Aufruf; der Leser hält keinen Zustand (SPEC-164 Nr. 8). Menge: 16 Goroutinen × 15 Eingaben × 10
+// Runden, auf einer und auf zwei Instanzen; der Fänger zählt die abweichenden Ergebnisse (Wirkung), `make test-race` meldet
+// das Datenrennen.
+func TestGleichzeitigFunktionen(t *testing.T) {
+	eingaben := eingabenFunktionen()
+	bezug := flMitLeser()
+	soll := make([]ergebnis, len(eingaben))
+	arten := map[string]int{}
+	for i, e := range eingaben {
+		soll[i] = rufe(bezug, e[0], e[1])
+		switch {
+		case soll[i].err == "":
+			arten["erfolg"]++
+		case strings.HasPrefix(soll[i].err, "*model.URLFehler"):
+			arten["ungueltig"]++
+		default:
+			arten["kompat"]++
+		}
+	}
+	if arten["erfolg"] != 8 || arten["ungueltig"] != 4 || arten["kompat"] != 3 {
+		t.Fatalf("Arten der Eingaben %v, erwartet 8, 4, 3", arten)
+	}
+	for _, instanzen := range []int{1, 2} {
+		ps := make([]*urlparserv2.Parser, instanzen)
+		for i := range ps {
+			ps[i] = flMitLeser()
+		}
+		var abweichend atomic.Int64
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for g := range 16 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				p := ps[g%instanzen]
+				<-start
+				for range 10 {
+					for k := range eingaben {
+						i := (k + g*7) % len(eingaben)
+						if got := rufe(p, eingaben[i][0], eingaben[i][1]); !reflect.DeepEqual(got, soll[i]) {
+							abweichend.Add(1)
+						}
+					}
+				}
+			}()
+		}
+		close(start)
+		wg.Wait()
+		if abweichend.Load() != 0 {
+			t.Errorf("%d Instanzen: %d von %d Ergebnissen weichen vom einzelnen Aufruf ab", instanzen, abweichend.Load(), 16*15*10)
+		}
+	}
+}
+
 // TestEinhaengungGleichzeitig (Zeile 18): der eingehängte FilterLeser wird aus mehreren Goroutinen gerufen, der Parser verändert
 // nichts an ihm. Menge: 16 Goroutinen × 4 Eingaben (mit Wert, leer, doppelt, `ungueltig` davor) × 10 Runden; die Summe der
 // Aufrufe des Zähl-Fakes ist gleich der Zahl der Eingaben, die ihn erreichen (320).

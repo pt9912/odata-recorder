@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-filter-funktionen
+**Fund:** M10 (Review, MEDIUM): Die Zusage „fehlendes `,` nach dem ersten Argument ist `wert`“ hatte nur Fälle, die auch ohne die Prüfung `wert` ergaben (`substringof('a')`: dahinter ist nichts mehr zu lesen); ohne die Prüfung blieb das ganze Paket grün. Umgesetzt: `TestFlFunktionKommaFehlt`, Menge 96 (6 Funktionen × 4 Stellen × 4 Fortsetzungen), darunter Texte mit einem Operanden hinter der `)` (`6b8a2678`). Beleg: Report `2026-12-03-slice-v2-filter-funktionen-review` (M10).

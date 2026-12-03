@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-filter-funktionen
+**Fund:** Auslastung 0,42 (Messung 976 von Marke 2300, Schätzung 1685, Ende ÷ *S* 0,58), unter der Schwelle 0,45 von `SPEC-128` Nr. 9; der Slice lieferte einen Leser (Produktcode 80 laut Block) mit 20 Zeilen der Tabelle *Zusage · Fänger*, deren Fänger zum Teil Schleifen über eine Menge sind und wenige Zeilen kosten. Gemeldet an den Architect in der Closure. Beleg: Plan `slice-v2-filter-funktionen` §7 (Größe).

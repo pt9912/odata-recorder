@@ -194,11 +194,29 @@ func flZaehleKnoten(t *testing.T, a flBaum) int {
 		return 1 + flZaehleKnoten(t, n.Links) + flZaehleKnoten(t, n.Rechts)
 	case model.FilterNicht:
 		return 1 + flZaehleKnoten(t, n.Operand)
+	case model.FilterFunktion1:
+		if n.Name != model.FunktionTolower && n.Name != model.FunktionToupper && n.Name != model.FunktionTrim {
+			t.Errorf("FilterFunktion1 mit dem Namen %q", n.Name)
+		}
+		return 1 + flZaehleKnoten(t, n.Argument)
+	case model.FilterFunktion2:
+		if n.Name != model.FunktionSubstringof && n.Name != model.FunktionStartswith && n.Name != model.FunktionEndswith {
+			t.Errorf("FilterFunktion2 mit dem Namen %q", n.Name)
+		}
+		return 1 + flZaehleKnoten(t, n.Erstes) + flZaehleKnoten(t, n.Zweites)
 	case model.FilterEigenschaft, model.FilterLiteral, model.FilterNull:
 		return 1
 	}
 	t.Errorf("Knoten %#v ist kein Wertetyp des Filter-AST (nil oder Zeiger)", a)
 	return 0
+}
+
+// flF1 und flF2 bauen den Knoten eines Aufrufs mit der Konstanten des Namens, unabhängig vom Leser.
+func flF1(name model.FunktionName, arg flBaum) interface{ IstFilterAusdruck() } {
+	return model.FilterFunktion1{Name: name, Argument: arg}
+}
+func flF2(name model.FunktionName, erstes, zweites flBaum) interface{ IstFilterAusdruck() } {
+	return model.FilterFunktion2{Name: name, Erstes: erstes, Zweites: zweites}
 }
 
 // flWiederholt bildet n Mal einheit.
