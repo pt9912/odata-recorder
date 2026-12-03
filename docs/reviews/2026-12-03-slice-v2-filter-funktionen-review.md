@@ -70,14 +70,14 @@ Elemente, die die Tabelle des Plans nicht nennt: M1, M2, M4 bis M10, M13, M14, M
 
 - `kategorie`: LOW
 - `quelle`: `AGENTS.md` §3.13 (offene Entscheidung steht in §6 mit Ausgang *offen* und Adresse), §3.12
-- `pfad`: `docs/plan/planning/in-progress/slice-v2-filter-funktionen.md` · `F6: hinter einer Zeichenkette ist anderer Leerraum neben`
+- `pfad`: `docs/plan/planning/done/slice-v2-filter-funktionen.md` · `F6: hinter einer Zeichenkette ist anderer Leerraum neben`
 - `befund`: Die Abweichung zwischen `SPEC-173` Nr. 9 c („anderer Leerraum neben `,` ist `wert`“) und dem Code (hinter einer Zeichenkette `literal`, nach `SPEC-164` Nr. 4 a) steht nur als Zeile unter den akzeptierten Negativen in §3; §6 trägt weder Zeile noch Ausgang *offen* noch Adresse. Die Aussage selbst stimmt: der Fänger (`TestFlFunktionLeerraum`) führt beide Formen (`wert` hinter `Id`, `literal` hinter `'a'`, je Tab und U+00A0, 3 Namen × 2 Zeichen × 3 Stellen).
 - `verifizierbar`: nein (Plan-Befund)
 - `klasse`: Offene Spec-Ungenauigkeit ohne Adresse in §6
 
 - `kategorie`: LOW
 - `quelle`: `AGENTS.md` §3.15 (akzeptiertes Negativ nennt das Maß), §3.9
-- `pfad`: `docs/plan/planning/in-progress/slice-v2-filter-funktionen.md` · `N1 | Akzeptiertes Negativ: der Inhalt des Kapitels im Handbuch`
+- `pfad`: `docs/plan/planning/done/slice-v2-filter-funktionen.md` · `N1 | Akzeptiertes Negativ: der Inhalt des Kapitels im Handbuch`
 - `befund`: Das Maß „5 von 5 Aussagen ohne Fänger“ zählt fünf Gruppen; das Kapitel führt darüber hinaus Aussagen, die N1 nicht nennt (Folge der Argumente und `contains` außerhalb, Typprüfung erst beim Auswerten mit `400`, Folge eines Syntaxfehlers hinter einer unbekannten Funktion, Fehlerklasse bei falscher Stelligkeit, Byte-Vergleich, `trim` auf `White_Space`, `ß`). Der Review las diese gegen Code und Spezifikation: sie stimmen, und mehrere haben am Binary oder im Paket einen Fänger (zum Beispiel `ne true` in `TestV2Funktionen`, falsche Formen mit `400`); N1 sagt also zu wenig über die Menge, nicht zu viel über die Fänger.
 - `verifizierbar`: nein
 - `klasse`: Maß eines akzeptierten Negativs zählt eine Teilmenge
