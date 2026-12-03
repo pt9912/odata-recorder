@@ -26,6 +26,7 @@
 | [ADR-0034](0034-release-bei-tag-push-image-binaries-homebrew.md) | Release bei Tag-Push: eigener Workflow prüft und veröffentlicht Image (ghcr.io, Docker Hub), Binaries und Homebrew-Formel | Accepted; die Prüfung durch ein Programm mit Gate ersetzt [ADR-0035](0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md), die Emulation von `arm64` ersetzt [ADR-0036](0036-release-baut-jede-plattform-nativ-ohne-qemu.md) | `LH-RB-03`, `LH-QA-06` |
 | [ADR-0035](0035-release-vorpruefung-als-shell-ohne-programm-und-gate.md) | Vorprüfung des Release als Shell im Workflow, ohne eigenes Programm und Gate (ersetzt [ADR-0034](0034-release-bei-tag-push-image-binaries-homebrew.md) allein in diesem Punkt) | Accepted | `LH-RB-03` |
 | [ADR-0036](0036-release-baut-jede-plattform-nativ-ohne-qemu.md) | Das Release baut und prüft jede Plattform nativ auf einem Runner ihrer Architektur, ohne QEMU (ersetzt [ADR-0034](0034-release-bei-tag-push-image-binaries-homebrew.md) allein in der Emulation von `arm64`) | Accepted | `LH-RB-03`, `LH-QA-06` |
+| [ADR-0037](0037-einstellungen-und-verwaltung-auch-per-kommandozeile.md) | Jede Einstellung und jeder Verwaltungsvorgang gehen auch über Kommandos und Optionen (Tabelle, Eigenbau-Parser, Admin-Client im Paket cli; Lastenheft-Vorschlag offen) | Proposed | `LH-FA-13`, `LH-QA-05`, `LH-QA-04`, `LH-RB-04` |
 
 ## Konventionen
 
