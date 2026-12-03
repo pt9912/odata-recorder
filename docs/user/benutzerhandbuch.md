@@ -543,7 +543,7 @@ Die Version liest der Dienst nicht aus einem Dokument oder einer Anfrage ab, sie
 
 ### Betriebsarten
 
-`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet nicht, solange ein Service die Version `2.0` hat, wie das Beispiel zeigt:
+`record`, `replay` und `mock` gibt es für einen Service der Version `2.0`. Der Modus `hybrid` startet für einen Service der Version `2.0` nicht, wie das Beispiel zeigt:
 
 Datei: [beispiele/hybrid-start-mit-version-2.txt](beispiele/hybrid-start-mit-version-2.txt)
 ```
