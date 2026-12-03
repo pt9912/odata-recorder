@@ -274,6 +274,9 @@ jobs:
         run: |
           set -euo pipefail
           brew tap pt9912/odata-recorder
+          if brew trust --help >/dev/null 2>&1; then
+            brew trust pt9912/odata-recorder
+          fi
           brew install odata-recorder
           ist="$(odata-recorder version)"
           if [ "$ist" != "odata-recorder $VERSION" ]; then
