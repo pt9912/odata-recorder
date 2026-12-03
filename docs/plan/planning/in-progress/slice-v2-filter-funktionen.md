@@ -153,7 +153,7 @@ Aussagen-Berührung steht hier gar nicht.
 - Testanpassungen (was vorher rot war, bleibt rot): `TestFlAufruf` und `TestFlAusserhalbAllaussage` führen 16 statt 22 Namen (die sechs sind seit `SPEC-170` Nr. 3 im Umfang; ihre Fälle führen `fl_funktion_test.go` und `TestFlAufrufAndereNamen`), das Einsprengsel `funktion` des Generators nimmt `length(Name)` statt `substringof(Name)`, `TestFlEchteV2Filter` liest `substringof` und `startswith` als Bäume und führt `length` als `filter`, `TestV2Ursache` und `TestV2Kompat` nehmen `length`. Gegen die Mutation „jeder Aufruf `filter`“ sind alle rot geblieben.
 - F6: hinter einer Zeichenkette ist anderer Leerraum neben `,` (`'a'<Tab>,`) `literal` nach `SPEC-164` Nr. 4 a, nicht `wert`; der Satz „anderer Leerraum neben `,` ist `wert`“ in `SPEC-173` Nr. 9 c gilt für einen Lauf, der Fänger führt beide Formen.
 
-*Messung der Marke* (`SPEC-128` Nr. 1; Summe aus Einfügungen und Löschungen von `git diff --numstat 6247f16a` über die Pfade des Blocks, dazu `fl_hilfe_test.go`, den der Plan nicht nannte und der jetzt im Block steht): 951 Zeilen (`make groessenmarke`: Messung 951 von Marke 2300), die Marke ist nicht erreicht; kein Schnitt.
+*Messung der Marke* (`SPEC-128` Nr. 1; Summe aus Einfügungen und Löschungen von `git diff --numstat 6247f16a` über die Pfade des Blocks, dazu `fl_hilfe_test.go`, den der Plan nicht nannte und der jetzt im Block steht): 976 Zeilen (`make groessenmarke`: Messung 976 von Marke 2300), die Marke ist nicht erreicht; kein Schnitt.
 
 ## 4. Trigger
 
