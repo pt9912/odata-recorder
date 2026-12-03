@@ -56,6 +56,67 @@ func TestFlTiefe(t *testing.T) {
 	}
 }
 
+// flKlammerArt ist eine Art offener Klammer oder `not` mit dem Text davor und dahinter (ein Aufruf mit zwei Argumenten schließt
+// hinter dem ersten).
+type flKlammerArt struct{ vor, nach string }
+
+func flKlammerArten() []flKlammerArt {
+	return []flKlammerArt{{"(", ")"}, {"tolower(", ")"}, {"startswith(", ",'a')"}, {"not ", ""}}
+}
+
+// flVerschachtelt öffnet je Element von arten eine Klammer um den Operanden a.
+func flVerschachtelt(arten []flKlammerArt) string {
+	var s strings.Builder
+	for _, k := range arten {
+		s.WriteString(k.vor)
+	}
+	s.WriteString("a")
+	for i := len(arten) - 1; i >= 0; i-- {
+		s.WriteString(arten[i].nach)
+	}
+	return s.String()
+}
+
+// flWiederholtArt bildet n Elemente der Art k, das letzte als Art ende.
+func flWiederholtArt(n int, k, ende flKlammerArt) []flKlammerArt {
+	out := make([]flKlammerArt, n)
+	for i := range out {
+		out[i] = k
+	}
+	out[n-1] = ende
+	return out
+}
+
+// TestFlTiefeAufruf (F12): die `(` eines Aufrufs zählt zur Tiefe bis zu ihrer `)`, wie die einer Gruppe und ein `not`: 32 offene
+// sind lesbar, die 33. ist `zu_viele`, gleich welche Art die 33. und welche die 32 davor haben; 33 Aufrufe nacheinander sind
+// lesbar (40 flache Teile je Art); die 33. offene Klammer entscheidet vor dem nächsten Aufruf. Menge 37 = 16 Paare der Arten mit
+// 32 und mit 33 offenen + 4 Folgen + 1.
+func TestFlTiefeAufruf(t *testing.T) {
+	n := 0
+	for _, k := range flKlammerArten() {
+		for _, ende := range flKlammerArten() {
+			if a, err := flLies(flVerschachtelt(flWiederholtArt(32, k, ende))); err != nil || flZaehleKnoten(t, a) < 1 {
+				t.Errorf("32 offene (%q, letzte %q): %v", k.vor, ende.vor, err)
+			}
+			flFehler(t, flVerschachtelt(flWiederholtArt(33, k, ende)), flU(model.URLZuViele))
+			n += 2
+		}
+	}
+	for _, e := range []string{"tolower(a)", "startswith(a,'a')", "(a)", "not a"} {
+		text := strings.TrimSuffix(flWiederholt(e+" and ", 40), " and ")
+		if a, err := flLies(text); err != nil || flZaehleKnoten(t, a) < 40 {
+			t.Errorf("40 flache Teile %q: %v", e, err)
+		}
+		n++
+	}
+	// hinter der 33. offenen Klammer entscheidet sie vor dem nächsten Aufruf
+	flFehler(t, flWiederholt("(", 32)+"tolower(length(a", flU(model.URLZuViele))
+	n++
+	if n != 37 {
+		t.Fatalf("%d Fälle", n)
+	}
+}
+
 // TestFlRangImAusdruck (Zeile 26): der erste Verstoß in der Lesefolge entscheidet, gleich welcher Klasse. Menge 49 = 7 × 7 Paare
 // (A vor B) über die sieben Verstoßformen: 42 verschiedene und 7 gleiche.
 func TestFlRangImAusdruck(t *testing.T) {
@@ -90,18 +151,19 @@ func flAlloc(text string) uint64 {
 }
 
 // TestFlWaechter (Zeile 34): die Knoten des Baums sind höchstens die Länge des Textes, die Zuteilung eines Aufrufs höchstens
-// 64 · n + 65536, auch für den Kompatibilitätsfehler. Menge 40 = 8 Familien × n = 8192 und 4096 + 24 Eingaben aus Bruchstücken
-// mit rohen Bytes; die Knoten werden an den 40 Gutfällen gezählt.
+// 64 · n + 65536, auch für den Kompatibilitätsfehler. Menge 48 = 12 Familien × n = 8192 und 4096 + 24 Eingaben aus Bruchstücken
+// mit rohen Bytes (darunter Aufrufe); die Knoten werden an den 40 Gutfällen gezählt. Die Familien mit Aufrufen sind die Eingaben
+// aus lauter `tolower(` und `substringof(` mit leerer Zeichenkette und zwei Folgen von Aufrufen, deren Zahl die Tiefe übersteigt.
 func TestFlWaechter(t *testing.T) {
 	familien := []struct{ einheit, ende string }{{"(", ""}, {"not ", "a"}, {"'", ""}, {"''", ""}, {"a and ", "a"}, {"a eq 1 or ", "a"},
-		{"-", ""}, {"x'", ""}}
+		{"-", ""}, {"x'", ""}, {"tolower(", ""}, {"substringof('',", ""}, {"tolower(a) and ", "tolower(a)"}, {"startswith(a,'') or ", "a"}}
 	var texte []string
 	for _, f := range familien {
 		for _, n := range []int{8192, 4096} {
 			texte = append(texte, flWiederholt(f.einheit, (n-len(f.ende))/len(f.einheit))+f.ende)
 		}
 	}
-	stuecke := []string{"(", ")", "not ", "'", "''", " and ", " or ", "a", "1", "\xff", "%", "\x00", "-", ",", " eq ", "x'", "\xef\xbb\xbf"}
+	stuecke := []string{"(", ")", "not ", "'", "''", " and ", " or ", "a", "1", "\xff", "%", "\x00", "-", ",", " eq ", "x'", "\xef\xbb\xbf", "tolower(", "substringof(", "startswith("}
 	for saat := uint64(1); saat <= 24; saat++ {
 		r := flRng(saat)
 		var b strings.Builder
@@ -110,7 +172,7 @@ func TestFlWaechter(t *testing.T) {
 		}
 		texte = append(texte, b.String())
 	}
-	if len(texte) != 40 {
+	if len(texte) != 48 {
 		t.Fatalf("%d Eingaben", len(texte))
 	}
 	flAlloc("a") // Aufwärmen: erste Aufrufe teilen Tabellen zu

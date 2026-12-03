@@ -28,10 +28,15 @@ func TestFlPfad(t *testing.T) {
 	pruefe(t, p, "/S", "$orderby=a/b", kmp(model.KompatOption, "query/1"))
 }
 
-// flBibliothek sind die 22 Funktionen der Menge außerhalb des Umfangs (SPEC-170 Nr. 3), aus dem Wortlaut der Spezifikation.
+// flBibliothek sind die 16 Funktionen der Menge außerhalb des Umfangs (SPEC-170 Nr. 3), aus dem Wortlaut der Spezifikation.
 func flBibliothek() []string {
-	return strings.Fields("substringof endswith startswith length indexof replace substring tolower toupper trim concat year month " +
-		"day hour minute second round floor ceiling isof cast")
+	return strings.Fields("length indexof replace substring concat year month day hour minute second round floor ceiling isof cast")
+}
+
+// flSechs sind die sechs Funktionen im Umfang (SPEC-173 Nr. 9) mit der Zahl ihrer Argumente, aus dem Wortlaut der Spezifikation.
+func flSechs() map[model.FunktionName]int {
+	return map[model.FunktionName]int{model.FunktionTolower: 1, model.FunktionToupper: 1, model.FunktionTrim: 1,
+		model.FunktionSubstringof: 2, model.FunktionStartswith: 2, model.FunktionEndswith: 2}
 }
 
 // flV4Funktionen sind die fünf Namen von V4 und `geo.distance`, die V2 nicht kennt (SPEC-173 Nr. 5).
@@ -40,10 +45,10 @@ func flV4Funktionen() []string {
 }
 
 // TestFlAufruf (Zeile 23): jeder Name unmittelbar vor `(` ist ein Aufruf, `filter`, auch ein erfundener; mit Leerraum davor ist es
-// keiner. Menge 168 = 33 Namen × 5 Formen + 3.
+// keiner. Menge 138 = 27 Namen × 5 Formen + 3.
 func TestFlAufruf(t *testing.T) {
 	namen := append(append(flBibliothek(), flV4Funktionen()...), "foo", "Ns.foo", "a/any", "true", "x1")
-	if len(flBibliothek()) != 22 || len(namen) != 33 {
+	if len(flBibliothek()) != 16 || len(namen) != 27 {
 		t.Fatalf("%d Funktionen, %d Namen", len(flBibliothek()), len(namen))
 	}
 	n := 0
@@ -56,7 +61,7 @@ func TestFlAufruf(t *testing.T) {
 	flFehler(t, "Name (Id)", flU(model.URLWert))
 	flGut(t, "not(Id)", flNicht(flEig("Id")))
 	flGut(t, "not (Id)", flNicht(flEig("Id")))
-	if n != 165 {
+	if n != 135 {
 		t.Fatalf("%d Fälle", n)
 	}
 }
@@ -92,12 +97,12 @@ func TestFlNichtUnterstuetzt(t *testing.T) {
 }
 
 // TestFlAusserhalbAllaussage (Zeile 35): jeder Operator und jede Funktion außerhalb des Umfangs ist `filter`; die Listen stehen
-// im Test aus dem Wortlaut von SPEC-170 Nr. 3, nicht aus dem Code. Menge 99 = 33 Namen (5 Operatoren, 28 Funktionen) × 3
-// Einbettungen (Wurzel, Operand eines Vergleichs, hinter `and`).
+// im Test aus dem Wortlaut von SPEC-170 Nr. 3, nicht aus dem Code. Menge 81 = 27 Namen (5 Operatoren, 22 Funktionen) × 3
+// Einbettungen (Wurzel, Operand eines Vergleichs, hinter `and`); die sechs Funktionen im Umfang stehen in fl_funktion_test.go.
 func TestFlAusserhalbAllaussage(t *testing.T) {
 	operatoren := []string{"add", "sub", "mul", "div", "mod"}
 	funktionen := append(flBibliothek(), flV4Funktionen()...)
-	if len(operatoren) != 5 || len(funktionen) != 28 {
+	if len(operatoren) != 5 || len(funktionen) != 22 {
 		t.Fatalf("%d Operatoren, %d Funktionen", len(operatoren), len(funktionen))
 	}
 	n := 0
@@ -113,7 +118,37 @@ func TestFlAusserhalbAllaussage(t *testing.T) {
 			n++
 		}
 	}
-	if n != 99 {
+	if n != 81 {
 		t.Fatalf("%d Fälle", n)
+	}
+}
+
+// flAndereNamen sind die Läufe vor `(`, die keine der sechs Funktionen sind und dem Namen einer von ihnen gleichen: Anhang und
+// Kürzung, Tippfehler, ein Buchstabe jenseits von ASCII, dessen einfache Faltung ASCII ergibt (U+017F zu `s`, U+212A zu `k`; aus
+// Bytewerten gebaut, `AGENTS.md` §3.18), ein qualifizierter Name und ein Pfad.
+func flAndereNamen() []string {
+	langS, kelvin := flRune(0x17F), flRune(0x212A)
+	return []string{"trimx", "xtrim", "tolowe", "toupperr", "substringf", "substringofx", "starts", "endswit", "startswith1", "endswith_",
+		langS + "ubstringof", "sub" + langS + "tringof", langS + "tartswith", "start" + langS + "with", "end" + langS + "with",
+		"trim" + kelvin, "tolower" + langS, "x.tolower", "a/trim", "Ns.substringof"}
+}
+
+// TestFlAufrufAndereNamen (F5): jeder andere Lauf unmittelbar vor `(` bleibt `filter`, sein Inhalt wird nicht gelesen, auch einer,
+// der als Aufruf der sechs ein Verstoß wäre (`(,,)`); dazu die 16 Namen außerhalb und die von V4. Menge 142 = 20 Läufe × 6 Inhalte
+// + 22 Namen mit `(,,)`.
+func TestFlAufrufAndereNamen(t *testing.T) {
+	n := 0
+	for _, name := range flAndereNamen() {
+		for _, inhalt := range []string{"()", "(Id)", "(Id,1)", "(,,)", "(Id", "(f(Id),'a')"} {
+			flFehler(t, name+inhalt, flK(model.KompatFilter))
+			n++
+		}
+	}
+	for _, name := range append(flBibliothek(), flV4Funktionen()...) {
+		flFehler(t, name+"(,,)", flK(model.KompatFilter))
+		n++
+	}
+	if n != 142 || len(flAndereNamen()) != 20 || len(flSechs()) != 6 {
+		t.Fatalf("%d Fälle, %d Namen", n, len(flAndereNamen()))
 	}
 }

@@ -42,8 +42,9 @@ func kompatFehler(u model.KompatUrsache) error { return &model.KompatFehler{Ursa
 // filterLauf ist der Zustand eines Aufrufs; er lebt auf dem Stapel des Aufrufs.
 type filterLauf struct {
 	z        zerleger
-	tiefe    int // offene `(` und `not` ohne gelesenen Operand
-	klammern int // offene `(`
+	tiefe    int  // offene `(` und `not` ohne gelesenen Operand
+	klammern int  // offene `(`
+	komma    bool // das erste Argument eines Aufrufs von `name2` wird gelesen: ein `,` beendet den Operanden; einer Gruppe dazwischen fehlt dann die `)`
 }
 
 // Die Stufen der Rangfolge von schwach nach stark (SPEC-164 Nr. 3).
@@ -113,6 +114,10 @@ func (p *filterLauf) operator() (string, error) {
 		if p.klammern > 0 {
 			return "", nil
 		}
+	case tokKomma:
+		if p.komma {
+			return "", nil
+		}
 	case tokLauf:
 		switch t.klein {
 		case "eq", "ne", "gt", "ge", "lt", "le", "and", "or":
@@ -159,10 +164,75 @@ func (p *filterLauf) primaer() (interface{ IstFilterAusdruck() }, error) {
 		p.z.weiter()
 		return zeichenketteOperand(t)
 	case tokLauf:
+		if name, ok := funktionsname(t); ok {
+			return p.aufruf(name)
+		}
 		p.z.weiter()
 		return laufOperand(t)
 	}
 	return nil, fehler(model.URLWert, "")
+}
+
+// maxFunktionsname ist die Länge des längsten der sechs Namen (`substringof`).
+const maxFunktionsname = 11
+
+// funktionsname erkennt den Lauf unmittelbar vor `(` als eine der sechs Funktionen, ohne Beachtung der ASCII-Schreibweise
+// (SPEC-173 Nr. 9 a); jeder andere Lauf ist kein Aufruf der Menge.
+func funktionsname(t token) (model.FunktionName, bool) {
+	if !t.vorKlammer || len(t.text) > maxFunktionsname {
+		return "", false
+	}
+	switch n := model.FunktionName(asciiKlein(t.text)); n {
+	case model.FunktionTolower, model.FunktionToupper, model.FunktionTrim,
+		model.FunktionSubstringof, model.FunktionStartswith, model.FunktionEndswith:
+		return n, true
+	}
+	return "", false
+}
+
+// aufruf liest `name(…)` mit einem Argument (tolower, toupper, trim) oder zwei, durch `,` getrennt (SPEC-173 Nr. 9). Jedes
+// Argument ist ein vollständiger Ausdruck; die `(` zählt zur Tiefe bis zu ihrer `)`.
+func (p *filterLauf) aufruf(name model.FunktionName) (interface{ IstFilterAusdruck() }, error) {
+	p.z.weiter() // der Name
+	p.z.weiter() // die `(`, die unmittelbar folgt
+	if err := p.betrete(); err != nil {
+		return nil, err
+	}
+	p.klammern++
+	altes := p.komma
+	var knotenWert interface{ IstFilterAusdruck() }
+	switch name {
+	case model.FunktionSubstringof, model.FunktionStartswith, model.FunktionEndswith:
+		p.komma = true
+		erstes, err := p.stufe(stufeOder)
+		if err != nil {
+			return nil, err
+		}
+		if p.z.peek().art != tokKomma {
+			return nil, fehler(model.URLWert, "")
+		}
+		p.z.weiter()
+		p.komma = false
+		zweites, err := p.stufe(stufeOder)
+		if err != nil {
+			return nil, err
+		}
+		knotenWert = model.FilterFunktion2{Name: name, Erstes: erstes, Zweites: zweites}
+	default:
+		p.komma = false
+		argument, err := p.stufe(stufeOder)
+		if err != nil {
+			return nil, err
+		}
+		knotenWert = model.FilterFunktion1{Name: name, Argument: argument}
+	}
+	if p.z.peek().art != tokKlammerZu {
+		return nil, fehler(model.URLWert, "")
+	}
+	p.z.weiter()
+	p.komma, p.klammern = altes, p.klammern-1
+	p.tiefe--
+	return knotenWert, nil
 }
 
 // gruppe liest `(` oder `)`; die Klammer ist kein Knoten (SPEC-164 Nr. 3).
