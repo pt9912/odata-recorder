@@ -600,7 +600,7 @@ Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohn
 | Methoden | `GET` und `HEAD` | `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` und andere; der Mock liest den Body nicht und ändert nichts |
 | Ressourcen | `$metadata`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;` | `$expand`, `$skiptoken`, `$callback`, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
-| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften, Literale und die Funktionen `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim` | Rechen-Operatoren, jede andere Funktion wie `length`, `concat` oder `year`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
+| `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften, Literale, die Funktionen `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim` und `in` mit einer Liste von Literalen | Rechen-Operatoren, jede andere Funktion wie `length`, `concat` oder `year`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
 
 Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E6001`): `$filter` an einer einzelnen Entity; `$filter`, `$orderby` und `$select` mit einer Eigenschaft eines nicht unterstützten Typs oder mit dem Namen einer Navigation; `gt`, `ge`, `lt`, `le` und `$orderby` auf `Edm.Guid`. Ein Name im Pfad, den das Dokument weder als Entity-Set noch als Funktionsimport führt, ist `ODR-E6008` (404).
 
@@ -618,6 +618,21 @@ Der Mock liest sechs Funktionen über Text: `substringof`, `startswith`, `endswi
 - `substringof`, `startswith` und `endswith` vergleichen Byte für Byte, die Schreibweise zählt: `substringof('a',Name)` findet `Anvil` nicht. `tolower` und `toupper` bilden jedes Zeichen einzeln mit der einfachen Fallabbildung von Unicode ab, ohne Locale und ohne Sonderfälle (`ß` bleibt `ß`); `trim` entfernt am Rand jedes Zeichen mit der Unicode-Eigenschaft Leerraum, darunter Tabulator, Zeilenumbruch und das geschützte Leerzeichen U+00A0, im Inneren nichts.
 
 Drei Annahmen über deinen Dienst sind an keiner Instanz gemessen, der Mock hat sie aus der Beschreibung des Herstellers gelesen: ob dein Dienst bei `substringof` die Schreibweise beachtet, welchen Leerraum `trim` am Rand entfernt und welche Tabelle der Fallabbildung er führt (Locale, Sonderfälle wie `ß` zu `SS`). Ein Dienst, der ohne Beachtung der Schreibweise vergleicht, liefert mehr Treffer als der Mock; bei Werten mit Zeichen jenseits von ASCII, mit anderem Leerraum am Rand oder mit abweichender Schreibweise kann der Mock eine andere Menge liefern als dein Dienst. Wer unabhängig von der Schreibweise fragen will, schreibt `substringof('a',tolower(Name))`.
+
+### Operator `in` in `$filter`
+
+Der Mock liest `in` mit einer Liste von Literalen in zwei Formen, mit und ohne Klammer: `$filter=Name in ('Anvil','Bolt')` und `$filter=status in 't','f','T','F'`. Beide Formen ergeben dieselbe Abfrage. `IN` und `In` sind lesbar, auch wo ein strenger Dienst sie abweist, vor und hinter `(`, `,` und `)` darf ein Leerzeichen stehen, und `in` steht neben `eq`, `and`, `or` und `not`: `$filter=Name in 'Anvil','Bolt' and Id eq 2`, `$filter=not (Name in 'Anvil')`. Die Liste ohne Klammer endet am ersten Wort, das kein `,` ist.
+
+- Links steht eine Eigenschaft. Jeder andere Operand (ein Literal, `null`, ein Aufruf, `not Name`, ein Vergleich, ein zweites `in`) ist `ODR-E6006` (HTTP 501).
+- Die Werte sind Literale wie bei `eq`; jeder muss zum Typ der Eigenschaft passen, sonst ist es `400` mit `ODR-E6005`, auch eine Zahl außerhalb des Bereichs von `Edm.Int32` oder `Edm.Int64`. `null`, eine Eigenschaft und ein Aufruf in der Liste sind `ODR-E6006`; für `null` schreibst du `Name eq null`. Die Liste hat mindestens einen Wert; eine leere Liste, ein `,` am Anfang, am Ende oder doppelt, eine fehlende `)` und ein Rest hinter der Liste sind `400` mit `ODR-E6005`.
+- Die Liste hat höchstens 1000 Werte, ein Duplikat zählt mit; der 1001. Wert ist `400` mit `ODR-E6005`. Ein Client, der in Blöcken zu 1000 Werten fragt, passt hinein.
+- Der Mock liefert jede Entity einmal, deren Wert einem der Werte gleich ist, so wie `eq` ihn vergleichen würde; ohne Treffer ist die Liste leer, kein Fehler. `/$count` zählt die Treffer; an einer einzelnen Entity ist `$filter` wie sonst `ODR-E6001`.
+- Eine Entity, deren Eigenschaft `null` ist, trifft nie. Sie besteht `not (Name in 'Anvil')`, ebenso `Name in 'Anvil' ne true`: Der Mock behandelt `in` als Kurzform von `eq` mit `or` und kennt kein unbekannt wie `NOT IN` in SQL. Ein Dienst mit SQL-Verhalten liefert für `not (Name in 'a')` weniger Entities.
+- Im Argument einer Funktion beendet ein `,` die Liste ohne Klammer: `startswith(Name in 'a','b')` ist der Aufruf mit `Name in 'a'` und `'b'`. Wer dort mehrere Werte meint, schreibt die Klammer.
+- Eine Eigenschaft, deren Wert die Aufnahme geschwärzt hat, ist nicht beobachtet: `in` über sie ist `ODR-E6003` (HTTP 422), und der Wert steht nie in der Antwort.
+- Die Laufzeit wächst mit der Zahl der Werte mal der Zahl der Entities der Collection; der Mock liest ohnehin jede Entity des Sets.
+
+Folge im Betrieb: Wer `Name in 'a'` ohne Klammer schreibt, wird gelesen, wo ein strenger Dienst die Anfrage abwiese. Ein Service der Version `4.0` liest `in` weiter nicht und antwortet `ODR-E6001`.
 
 ### Fehlerantworten
 

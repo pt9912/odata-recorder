@@ -109,6 +109,16 @@ func flNicht(x flBaum) interface{ IstFilterAusdruck() } {
 }
 func flNull() interface{ IstFilterAusdruck() } { return model.FilterNull{} }
 
+// flIn baut `name in werte`, flLiteral ein Literal (nicht den Knoten), unabhängig vom Leser.
+func flIn(name string, werte ...model.Literal) interface{ IstFilterAusdruck() } {
+	return model.FilterIn{Eigenschaft: model.FilterEigenschaft{Name: name}, Werte: werte}
+}
+func flLiteral(a model.LiteralArt, text string) model.Literal {
+	return model.Literal{Art: a, Text: text}
+}
+func flZahlLit(s string) model.Literal { return flLiteral(model.LiteralZahl, s) }
+func flZkLit(s string) model.Literal   { return flLiteral(model.LiteralZeichenkette, s) }
+
 // flBin baut den Knoten eines der acht binären Operatoren.
 func flBin(op string, l, r flBaum) interface{ IstFilterAusdruck() } {
 	switch op {
@@ -204,6 +214,11 @@ func flZaehleKnoten(t *testing.T, a flBaum) int {
 			t.Errorf("FilterFunktion2 mit dem Namen %q", n.Name)
 		}
 		return 1 + flZaehleKnoten(t, n.Erstes) + flZaehleKnoten(t, n.Zweites)
+	case model.FilterIn:
+		if len(n.Werte) < 1 || len(n.Werte) > model.MaxFilterInWerte {
+			t.Errorf("FilterIn mit %d Werten", len(n.Werte))
+		}
+		return 1
 	case model.FilterEigenschaft, model.FilterLiteral, model.FilterNull:
 		return 1
 	}

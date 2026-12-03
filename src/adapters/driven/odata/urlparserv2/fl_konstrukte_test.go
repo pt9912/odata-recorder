@@ -67,15 +67,20 @@ func TestFlAufruf(t *testing.T) {
 }
 
 // TestFlNichtUnterstuetzt (Zeile 24): Operatoren und weitere Konstrukte, die V2 nicht kennt, sind `filter`. Menge 49 = 24
-// (8 Operatorwörter × 3 Einbettungen) + 25.
+// (7 Operatorwörter × 3 Einbettungen + 3 Formen von `in` ohne Property links) + 25.
 func TestFlNichtUnterstuetzt(t *testing.T) {
 	f, w, l := flK(model.KompatFilter), flU(model.URLWert), flU(model.URLLiteral)
 	n := 0
-	for _, op := range []string{"add", "sub", "mul", "div", "mod", "has", "in", "divby"} {
+	for _, op := range []string{"add", "sub", "mul", "div", "mod", "has", "divby"} {
 		for _, text := range []string{"1 " + op + " 2 eq 3", "Id " + op + " 1", "(Id " + op + " 1)"} {
 			flFehler(t, text, f)
 			n++
 		}
+	}
+	// `in` ist lesbar (SPEC-173 Nr. 10); `filter` bleibt es, wo links keine Property steht
+	for _, text := range []string{"1 in 2 eq 3", "Id eq 1 in 2", "(Id eq 1) in 2"} {
+		flFehler(t, text, f)
+		n++
 	}
 	faelle := []struct {
 		text string
@@ -85,7 +90,7 @@ func TestFlNichtUnterstuetzt(t *testing.T) {
 		{"$it", f}, {"$root", f}, {"$this", f}, {"$it/Id", f}, {"$this/Id", f}, {"$root/Id", f}, {"$x", w},
 		{"@p", f}, {"@", w}, {"@1", w},
 		{"Ns.Typ", f}, {"a.b", f}, {"a.b.c", f}, {"a.", w}, {".a", l}, {"a..b", w},
-		{"Id in (1,2)", f}, {"Id in [1]", f}, {"Items/any(x: x eq 1)", f}, {"isof('Ns.T')", f},
+		{"Id in (1,2) in 3", f}, {"Id in [1]", w}, {"Items/any(x: x eq 1)", f}, {"isof('Ns.T')", f},
 	}
 	for _, c := range faelle {
 		flFehler(t, c.text, c.v)

@@ -848,6 +848,225 @@ func TestV2FunktionMaskiert(t *testing.T) {
 	}
 }
 
+// v2InFaelle sind Ausdrücke mit `in` und die Ids ihres Ergebnisses über `Products` (Name `Anvil`, `Bolt`, `null`; die übrigen
+// Properties tragen die Werte der Fixture, die dritte Entity überall `null`); der Treffer steht an jeder Stelle der Liste, beide Formen.
+func v2InFaelle() []v2Vergleichsfall {
+	g1, g2 := "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d", "11111111-2222-3333-4444-555555555555"
+	var f []v2Vergleichsfall
+	for _, treffer := range []struct{ name, ids string }{{"Anvil", "1"}, {"Bolt", "2"}} {
+		for _, werte := range [][]string{{treffer.name, "x", "y"}, {"x", treffer.name, "y"}, {"x", "y", treffer.name}} {
+			liste := "'" + strings.Join(werte, "','") + "'"
+			f = append(f, v2Vergleichsfall{"Name in (" + liste + ")", treffer.ids}, v2Vergleichsfall{"Name in " + liste, treffer.ids})
+		}
+	}
+	return append(f,
+		// beide Treffer, jede Folge; ein Duplikat liefert die Entity einmal; die Schreibweise des Werts zählt
+		v2Vergleichsfall{"Name in ('Anvil','Bolt')", "1,2"}, v2Vergleichsfall{"Name in 'Anvil','Bolt'", "1,2"}, v2Vergleichsfall{"Name in 'Bolt','Anvil'", "1,2"},
+		v2Vergleichsfall{"Name in ('Anvil','Anvil')", "1"}, v2Vergleichsfall{"Name in 'Bolt','Anvil','Bolt'", "1,2"},
+		v2Vergleichsfall{"Name in 'anvil'", ""}, v2Vergleichsfall{"Name in ('x')", ""},
+		// die Schreibweisen des Operators und der Leerraum
+		v2Vergleichsfall{"Name IN 'Bolt'", "2"}, v2Vergleichsfall{"Name In ('Bolt')", "2"}, v2Vergleichsfall{"Name in('Bolt')", "2"},
+		v2Vergleichsfall{"Name in ( 'Anvil' , 'Bolt' )", "1,2"},
+		// ein Literal je Typ der Properties
+		v2Vergleichsfall{"Id in 1,3", "1,3"}, v2Vergleichsfall{"Id in (2)", "2"}, v2Vergleichsfall{"Stock in 10,-3", "1,2"}, v2Vergleichsfall{"Stock in (-3)", "2"},
+		v2Vergleichsfall{"Active in true", "1"}, v2Vergleichsfall{"Active in (false)", "2"}, v2Vergleichsfall{"Active in TRUE,False", "1,2"},
+		v2Vergleichsfall{"Qty in 7L,9007199254740993L", "1,2"}, v2Vergleichsfall{"Qty in 9007199254740993", "2"}, v2Vergleichsfall{"Qty in 9007199254740992", ""},
+		v2Vergleichsfall{"Price in 1.5M,12.25M", "1,2"}, v2Vergleichsfall{"Price in (12.250)", "2"}, v2Vergleichsfall{"Price in 1.5", "1"},
+		v2Vergleichsfall{"Ref in guid'" + g1 + "'", "1"}, v2Vergleichsfall{"Ref in (guid'" + g2 + "',guid'" + g1 + "')", "1,2"},
+		v2Vergleichsfall{"Created in datetime'2020-01-02T03:04:05'", "1"},
+		v2Vergleichsfall{"Created in (datetime'2021-01-01T00:00:00.123',datetime'2020-01-02T03:04:05')", "1,2"},
+		// verknüpft mit `eq`, `and`, `or`, `not`
+		v2Vergleichsfall{"Name in 'Anvil','Bolt' and Id eq 2", "2"}, v2Vergleichsfall{"Id eq 2 and Name in ('Anvil','Bolt')", "2"},
+		v2Vergleichsfall{"Name in 'Anvil','Bolt' and Id gt 5", ""}, v2Vergleichsfall{"Id eq 3 or Name in 'Anvil'", "1,3"},
+		v2Vergleichsfall{"Name in 'Anvil' or Name in 'Bolt'", "1,2"}, v2Vergleichsfall{"(Name in 'Anvil','Bolt') and Id in 1,2", "1,2"},
+		v2Vergleichsfall{"Name in 'Anvil','Bolt' and not (Id in 1)", "2"},
+		// `null` trifft nie; `not`, `eq false` und `ne true` treffen die Entity ohne Wert
+		v2Vergleichsfall{"not (Name in 'Anvil')", "2,3"}, v2Vergleichsfall{"not (Name in 'Anvil','Bolt')", "3"},
+		v2Vergleichsfall{"Name in 'Anvil' eq false", "2,3"}, v2Vergleichsfall{"Stock in 10 ne true", "2,3"},
+	)
+}
+
+// TestV2In (I1, I2, I5 bis I8, I13, I15, I16; LH-FA-17 Zusage i): am Prozess im Modus mock filtert ein V2-Service mit `in` in beiden
+// Formen die erwartete Menge, mit einem Literal je Typ der Properties, verknüpft und mit `not`; ein Wert ohne Treffer ist die leere
+// Liste, `/$count` zählt die Treffer, an einer einzelnen Entity ist es 501 `ODR-E6001`. 1000 Werte sind lesbar, 1001 sind 400.
+func TestV2In(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	filter := func(ausdruck string) antwort {
+		return frage("GET", "/odata/Products?$filter="+url.PathEscape(ausdruck))
+	}
+	faelle := v2InFaelle()
+	v2Zaehle(t, "Ausdrücke mit in", len(faelle), 12+7+4+17+7+4)
+	for _, f := range faelle {
+		r := filter(f.ausdruck)
+		if r.status != 200 {
+			t.Errorf("%s: %d %s", f.ausdruck, r.status, r.body)
+			continue
+		}
+		es, _ := v2Elemente(t, r.body)
+		if got := v2Ids(t, es); got != f.ids {
+			t.Errorf("%s: Ids %q, erwartet %q", f.ausdruck, got, f.ids)
+		}
+	}
+	// die Grenze: 1000 Werte (roh, unter 8192 Bytes) in beiden Formen, der 1001. ist 400 `ODR-E6005`
+	werte := func(n int) string {
+		var teile []string
+		for i := range n {
+			teile = append(teile, "'v"+strconv.Itoa(i)+"'")
+		}
+		teile[n-1] = "'Bolt'"
+		return strings.Join(teile, ",")
+	}
+	for _, form := range []string{"Name%%20in%%20(%s)", "Name%%20in%%20%s"} {
+		r := frage("GET", "/odata/Products?$filter="+fmt.Sprintf(form, werte(1000)))
+		es, _ := v2Elemente(t, r.body)
+		if r.status != 200 || v2Ids(t, es) != "2" {
+			t.Errorf("1000 Werte: %d, Ids %q", r.status, v2Ids(t, es))
+		}
+		v2Fehlerobjekt(t, "1001 Werte", frage("GET", "/odata/Products?$filter="+fmt.Sprintf(form, werte(1001))), 400, "ODR-E6005", "Bolt")
+	}
+	// `/$count` zählt die Treffer; an einer einzelnen Entity ist `$filter` 501
+	if r := frage("GET", "/odata/Products/$count?$filter="+url.PathEscape("Name in 'Anvil','Bolt'")); r.status != 200 || string(r.body) != "2" {
+		t.Errorf("$count mit in: %d %s", r.status, r.body)
+	}
+	if r := frage("GET", "/odata/Products/$count?$filter="+url.PathEscape("Name in 'Nichts'")); r.status != 200 || string(r.body) != "0" {
+		t.Errorf("$count ohne Treffer: %d %s", r.status, r.body)
+	}
+	v2Fehlerobjekt(t, "Einzel-Entity", frage("GET", "/odata/Products(1)?$filter="+url.PathEscape("Name in 'Anvil'")), 501, "ODR-E6001")
+}
+
+// TestV2InPlus (I14; SPEC-173 Nr. 8 und 10 g): ein `+` statt `%20` im Query liest `in` wie jedes Wort: mit der Vorgabe gleicht die
+// Anfrage der mit `%20`, mit `SERVICE_QUERY_PLUS=literal` ist sie nicht 200, die mit `%20` antwortet unverändert. Menge 4 Anfragen ×
+// 2 Lesarten.
+func TestV2InPlus(t *testing.T) {
+	w := v2Aufbau(t)
+	anfragen := []struct{ query, ids string }{
+		{"$filter=Name+in+('Anvil','Bolt')", "1,2"}, {"$filter=Name+in+'Bolt'", "2"}, {"$filter=Name+in+('Bolt')+and+Id+eq+2", "2"},
+		{"$filter=Id+in+1,3", "1,3"},
+	}
+	v2Zaehle(t, "Anfragen", len(anfragen), 4)
+	for _, lesart := range []string{"", "literal"} {
+		var extra []string
+		if lesart != "" {
+			extra = []string{"SERVICE_QUERY_PLUS=" + lesart}
+		}
+		h, c := w.start("mock", extra...)
+		frage := w.anfrageAn(c)
+		for _, a := range anfragen {
+			mitPlus := frage("GET", "/odata/Products?"+a.query)
+			mitEscape := frage("GET", "/odata/Products?"+strings.ReplaceAll(a.query, "+", "%20"))
+			was := fmt.Sprintf("Lesart %q, %s", lesart, a.query)
+			es, _ := v2Elemente(t, mitEscape.body)
+			if mitEscape.status != 200 || v2Ids(t, es) != a.ids {
+				t.Errorf("%s mit %%20: %d %s", was, mitEscape.status, mitEscape.body)
+			}
+			switch {
+			case lesart == "literal" && mitPlus.status == 200:
+				t.Errorf("%s: %d %s, erwartet einen Fehler (das `+` gehört zum Wort)", was, mitPlus.status, mitPlus.body)
+			case lesart == "" && !v2GleicheAntwort(mitPlus, mitEscape):
+				t.Errorf("%s: %d %s, mit %%20 %d %s", was, mitPlus.status, mitPlus.body, mitEscape.status, mitEscape.body)
+			}
+		}
+		if err := h.Herunterfahren(context.Background()); err != nil {
+			t.Fatalf("Herunterfahren: %v", err)
+		}
+	}
+}
+
+// TestV2InFehler (I8 bis I11): ein Wert anderen Typs, eine Zahl außerhalb des Bereichs, eine unbekannte Property und eine ungültige
+// Form der Liste sind 400 `ODR-E6005`; `null`, eine Property und ein Aufruf als Wert und ein anderer Operand links sind 501 `ODR-E6006`;
+// eine Property eines nicht unterstützten Typs ist 501 `ODR-E6001`. Menge 17 + 9 + 1.
+func TestV2InFehler(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	filter := func(ausdruck string) antwort {
+		return frage("GET", "/odata/Products?$filter="+url.PathEscape(ausdruck))
+	}
+	ungueltig := []string{"Id in 'a'", "Name in 1", "Active in 1", "Ref in 'x'", "Created in 1", "Price in 'x'", "Name in 'a',1", "Stock in 2147483648",
+		"Stock in (1,2147483648)", "Id in 1.5", "Unbekannt in 1", "Name in ()", "Name in", "Name in 'a',", "Name in ('a'", "Name in ('a'),'b'", "Name in 'a' 'b'"}
+	for _, ausdruck := range ungueltig {
+		v2Fehlerobjekt(t, ausdruck, filter(ausdruck), 400, "ODR-E6005")
+	}
+	ausserhalb := []string{"Name in null", "Name in ('a',null)", "Name in Id", "Name in tolower('A')", "tolower(Name) in 'a'", "1 in 'a'",
+		"Name eq 1 in 'a'", "not Name in 'a'", "Name in 'a' in 'b'"}
+	for _, ausdruck := range ausserhalb {
+		v2Fehlerobjekt(t, ausdruck, filter(ausdruck), 501, "ODR-E6006")
+	}
+	v2Fehlerobjekt(t, "Weight in 1.5", filter("Weight in 1.5"), 501, "ODR-E6001")
+	v2Zaehle(t, "ungültig", len(ungueltig), 17)
+	v2Zaehle(t, "außerhalb", len(ausserhalb), 9)
+}
+
+// TestV2InMaskiert (LH-QA-04): `in` über einer Property, deren Wert die Aufnahme redigiert hat, ist am Mock 422 `ODR-E6003` (die
+// Property ist nicht beobachtet), in beiden Formen und mit einem oder mehreren Werten, auch hinter einem `and`, dessen linke Seite nie wahr
+// ist; kein Wert der Property steht im Body. Die Property ohne `in` und `in` über `Name` sind die Kontrollen. Menge 3 Formen × 2 + 1.
+func TestV2InMaskiert(t *testing.T) {
+	w := v2AufbauVon(t, neuerV2DienstMit(t, v2KontenAntwort), v2KontenAustausche(), v2HashVon(v2KontenMetadaten))
+	frage := w.mock()
+	filter := func(ausdruck string) antwort {
+		return frage("GET", "/odata/Konten?$filter="+url.PathEscape(ausdruck))
+	}
+	formen := []string{"password in 'x'", "password in ('x','y')", "password in 'x','y'"}
+	n := 0
+	for _, f := range formen {
+		for _, ausdruck := range []string{f, "Id eq 99 and " + f} {
+			n++
+			v2Fehlerobjekt(t, ausdruck, filter(ausdruck), 422, "ODR-E6003", v2Geheimnis1, v2Geheimnis2, "REDACTED")
+		}
+	}
+	v2Zaehle(t, "Ausdrücke über `password`", n, 2*len(formen))
+	r := filter("Name in 'Anvil'")
+	es, _ := v2Elemente(t, r.body)
+	if r.status != 200 || v2Ids(t, es) != "1" || strings.Contains(string(r.body), "S3CR3T") || strings.Contains(string(r.body), "REDACTED") {
+		t.Errorf("Name in 'Anvil': %d %s", r.status, r.body)
+	}
+}
+
+// TestV2InAufzeichnung (I17; `LH-FA-17`): im Modus record erreicht die Query mit `in` den Dienst und die Ablage unverändert, in beiden
+// Formen und mit `+` (SPEC-173 Nr. 10 g: Aufzeichnung und Match-Key ändern sich nicht).
+func TestV2InAufzeichnung(t *testing.T) {
+	ctx := context.Background()
+	queries := []string{"$filter=Name%20in%20('Anvil','Bolt')", "$filter=Name%20in%20'Anvil','Bolt'", "$filter=Name+in+('Anvil','Bolt')", "$filter=Name%20IN%20'Bolt'"}
+	var austausche []v2Austausch
+	for i, q := range queries {
+		austausche = append(austausche, v2Austausch{"I" + strconv.Itoa(i+1), "/odata/Products?" + q, acceptJSON, v2TypJSON, v2RefProducts})
+	}
+	w, rec := v2AufnahmeVon(t, neuerV2Dienst(t), austausche)
+	for i, got := range w.aufgenommen {
+		if got.status != 200 || string(got.body) != v2RefProducts {
+			t.Errorf("%s: Client %d %s", queries[i], got.status, got.body)
+		}
+	}
+	gesehen := w.ref.alle()
+	v2Zaehle(t, "Requests am Referenzdienst", len(gesehen), len(queries))
+	for i, g := range gesehen {
+		if g.query != queries[i] {
+			t.Errorf("Referenzdienst: Query %q, erwartet %q", g.query, queries[i])
+		}
+	}
+	if _, err := rec.Sessions().Beenden(ctx, w.sessionID); err != nil {
+		t.Fatalf("Beenden: %v", err)
+	}
+	if err := rec.Herunterfahren(ctx); err != nil {
+		t.Fatalf("Herunterfahren: %v", err)
+	}
+	db, err := sqlite.Open(ctx, filepath.Join(w.dir, "odata-recorder.db"), sqlite.Options{})
+	if err != nil {
+		t.Fatalf("Ablage öffnen: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+	exs, err := db.Recording().ListBySession(ctx, w.sessionID)
+	if err != nil {
+		t.Fatalf("Exchanges: %v", err)
+	}
+	v2Zaehle(t, "Exchanges", len(exs), len(queries))
+	for i, e := range exs {
+		if e.RawQuery != queries[i] {
+			t.Errorf("Ablage: RawQuery %q, erwartet %q", e.RawQuery, queries[i])
+		}
+	}
+}
+
 // TestV2Abdeckung: eine Collection und ihre Anzahl über ein Entity-Set, das partial ist, sind ohne Angabe ODR-E6003, mit
 // STRICT_COVERAGE=false die bekannten Entities; `X-Recorder-Coverage` nennt den Zustand.
 func TestV2Abdeckung(t *testing.T) {

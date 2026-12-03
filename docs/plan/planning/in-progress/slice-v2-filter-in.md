@@ -87,6 +87,10 @@ pfad: src/adapters/driven/odata/urlparserv2/fl_in_test.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_grenzen_test.go
 pfad: src/adapters/driven/odata/urlparserv2/argumente_test.go
 pfad: src/adapters/driven/odata/urlparserv2/nebenlaeufig_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_hilfe_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_generator_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_konstrukte_test.go
+pfad: src/adapters/driven/odata/urlparserv2/fl_lexik_test.go
 pfad: src/hexagon/model/filter_ast.go
 pfad: src/hexagon/model/filter_typ.go
 pfad: src/hexagon/model/abfrage_filter.go
