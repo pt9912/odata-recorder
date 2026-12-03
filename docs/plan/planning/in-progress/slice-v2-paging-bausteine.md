@@ -85,22 +85,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; je Zeile eine Mutation, vom Implementer rot gesehen; Ort in Klammern):
 
-| Zusage | Fänger |
-|---|---|
-| `$skiptoken`: 1 bis 16384 Zeichen aus dem Alphabet, jedes andere Zeichen `wert`, 16385 `zu_lang` (`SPEC-177` Nr. 1 a) | Test: Schleife über jedes Zeichen von ASCII außer dem Alphabet, Länge 1 / 16384 / 16385 / leer; Mutation „Alphabet zu weit (`=`, `+`, `/`)“ |
-| `paging`: genau drei Werte, alles andere `wert` (`SPEC-177` Nr. 1 b) | Test Schleife über die drei und `Snapshot`, `SNAPSHOT`, leer, `offset `, `x` |
-| `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | Test beider Seiten beider Grenzen und je Form |
-| Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | Test je Name |
-| Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | Test je Paar in beiden Reihenfolgen im Text; Mutation „Ort die frühere“ |
-| `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | Test: ungültiges Token und `snapshot`+`$top` zugleich |
-| Der Leser deutet das Token nicht (Nr. 1 a) | Test: zwei Tokens gleicher Form, nur Alphabet und Länge entscheiden |
-| `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | vorhandener Test, je ein Fall |
-| Folge-Link: nichtleer, beginnt mit `Wurzel/Set?`, gültiges UTF-8, kein Zeichen unter U+0020, sonst `ErrUngueltig` (Nr. 3) | Test Schleife über Wurzel anderer Host, anderes Set, leer, `\n`; Mutation „Host nicht geprüft“ |
-| `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | Test Bytes mit und ohne `__count`, mit leerem `results` |
-| Rundlauf Schreiber, Leser (`SPEC-172` Nr. 7) | Test: `FolgeLink` gleich dem geschriebenen Link |
-| Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | Test |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| B1 | `$skiptoken`: 1 bis 16384 Zeichen aus dem Alphabet, jedes andere Zeichen `wert`, 16385 `zu_lang` (`SPEC-177` Nr. 1 a) | Test: Schleife über jedes Zeichen von ASCII außer dem Alphabet, Länge 1 / 16384 / 16385 | Alphabet zu weit (`=`, `+`, `/`); Grenze 16385 | andere |
+| B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | Test Schleife über die drei und `Snapshot`, `SNAPSHOT`, leer, `offset `, `x` | Vergleich ohne Beachtung der Schreibweise | andere |
+| B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | Test beider Seiten beider Grenzen und je Form | Obergrenze 1001; führende Null zugelassen | andere |
+| B4 | Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | Test je Name | zweiter Wert gilt still | andere |
+| B5 | Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | Test je Paar in beiden Reihenfolgen im Text | Ort die frühere | andere |
+| B6 | `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | Test: ungültiges Token und `snapshot`+`$top` zugleich | Rangfolge vertauscht | andere |
+| B7 | Der Leser deutet das Token nicht (Nr. 1 a); fremd, abgeschnitten, hinter dem Ende und verfallen liest er als gültige Form (Nr. 7 c) | Test: zwei Tokens gleicher Form, nur Alphabet und Länge entscheiden | Leser dekodiert das Token | andere |
+| B8 | `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | vorhandener Test, je ein Fall | Leser der Version 4 liest `$skiptoken` | andere |
+| B9 | Folge-Link: nichtleer, beginnt mit `Wurzel/Set?`, gültiges UTF-8, kein Zeichen unter U+0020, sonst `ErrUngueltig` (Nr. 3) | Test Schleife über Wurzel anderer Host, anderes Set, leer, `\n` | Host nicht geprüft | andere |
+| B10 | `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | Test Bytes mit und ohne `__count`, mit leerem `results` | `__next` vor `__count` | andere |
+| B11 | Rundlauf Schreiber, Leser (`SPEC-172` Nr. 7) | Test: `FolgeLink` gleich dem geschriebenen Link | Leser kürzt den Link | andere |
+| B12 | Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | Test | Version 4 schreibt `__next` | andere |
+| B13 | `$skiptoken` fehlend setzt nichts; leer und nur Leerraum sind `wert` (Nr. 1 a) | Test je Form | leerer Wert als nicht gesetzt | andere |
+| B14 | `$skiptoken` zugleich mit `paging` ist lesbar, der Mock prüft die Übereinstimmung (Nr. 1 e) | Test mit allen drei Werten von `paging` | Verbindung als `option` abgewiesen | andere |
+| B15 | Einhängestelle: ohne `WithBlaettern` bleibt `$skiptoken` `option`, `paging` und `customPageSize` bleiben in `Sonstige`; mit ihr gelesen (`SPEC-173` Nr. 11); das Binary liest `$skiptoken` weiter als `ODR-E6006` | Test je Name mit und ohne die Einhängestelle; ein Fall am Binary-Stand der V2-Dienste | Einhängestelle fest eingeschaltet | andere |
+| B16 | Link schreiben: `ctx` beendet und Fehler von `dst` wie ohne Link (`SPEC-168` Nr. 1, 6) | vorhandene Tests, je ein Fall mit Link | Link vor der Prüfung von `ctx` geschrieben | andere |
+| B17 | Link schreiben: Wiederholung gibt gleiche Bytes (`SPEC-168` Nr. 9) | Test zwei Aufrufe | Link aus Uhr oder Zähler | andere |
 
-**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `skiptoken`; der Planner sucht beim Start neu): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
+**Leser des geänderten Verhaltens** (gesucht am Start, 2026-12-03, `grep` nach `skiptoken` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Treffer außerhalb des Blocks, die der Implementer prüft und bei Änderung als Pfad nachträgt: `src/bootstrap/v2_ursache_test.go` (Ursache `$skiptoken` am V2-Dienst), `src/hexagon/ports/outbound/outboundtest/odata_codec_v2_huelle.go` und `odata_codec_v2_entity.go`/`odata_codec_v2_lesen.go` (Suite des Ports: `__next` im Leser; ein Schreiber mit Link ist dort kein Fall), `src/hexagon/services/baselineimport/` und `record/capture/parameter_test.go` (Version 4, unverändert); in `docs/user/` kein Treffer): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
 
 ## 4. Trigger
 
@@ -109,11 +114,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) liegen in `done/`, W1 ist beantwortet ([`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md) §6) und der Vertrag samt Form des Tokens liegt auf `main`.
 
-**Marke:** setzt der Planner beim Start (`SPEC-128` Nr. 1).
+**Marke und Schnitt** (Planner, Start 2026-12-03, [SPEC-128](../../../../harness/vertraege/SPEC-128-groessenmarke.md) Nr. 1): 17 Zeilen `andere` (B1 bis B17), keine `nebenläufig` (Leser und Schreiber bleiben zustandslos), `fakes` 0, `produktcode` 280 (Typ `Blaettern` und Feld des Folge-Links im Modell rund 45, Leser der drei Optionen mit Verträglichkeit rund 130, Einhängestelle `WithBlaettern` rund 15, `__next` im Schreiber der Version 2 rund 40, Prüfung des Links rund 35, Abweisung im Schreiber der Version 4 rund 15); Schätzung 1640, Marke 2300; keine Schnittfrage, kein Schnitt. Basis `d91cc5d1` (reiner Move-Commit; der Zweig entsteht nach dem Start-Commit). Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat d91cc5d1..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen; `docs/` zählt nicht (`SPEC-128` Nr. 3 m). Die Pfade sind Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a): `urlparserv2/parser.go` ändert auch [`slice-v2-filter-in`](slice-v2-filter-in.md) (`maxQuery`), in anderen Zeilen; hat einer der zwei Slices den anderen vor dem Ende nach `main` gebracht, zählt die Messung des späteren dessen Zeilen an dieser Datei mit (`SPEC-128` Nr. 10 g): der Eintrag `ueberschreitung` nennt es dann als Grund. Eine Testdatei, die der Implementer zusätzlich anlegt oder ändert, trägt er dem Planner als Pfad nach.
+
+```groessenmarke
+pfad: src/hexagon/model/url_ast.go
+pfad: src/hexagon/model/schreiben.go
+pfad: src/hexagon/model/blaettern_test.go
+pfad: src/adapters/driven/odata/urlparserv2/parser.go
+pfad: src/adapters/driven/odata/urlparserv2/query.go
+pfad: src/adapters/driven/odata/urlparserv2/blaettern_test.go
+pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
+pfad: src/adapters/driven/odata/urlparserv2/query_test.go
+pfad: src/adapters/driven/odata/urlparserv2/orakel_test.go
+pfad: src/adapters/driven/odata/urlparserv2/helfer_test.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_bau.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_folge_test.go
+pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_rundlauf_test.go
+pfad: src/adapters/driven/odata/jsoncodec/schreiber_bau.go
+pfad: src/adapters/driven/odata/jsoncodec/schreiber_folge_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+produktcode: 280
+fakes: 0
+basis: d91cc5d1
+schaetzung: 1640
+marke: 2300
+```
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Formel stellt beim Start die Schnittfrage; die Naht ist dann Leser gegen Schreiber.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist überschritten; die Naht ist Leser gegen Schreiber, der vorab benannte Schnitt der Schreiber (B9 bis B12, B16, B17: `jsoncodecv2/schreiber*.go`, `jsoncodec/schreiber_bau.go`, `model/schreiben.go` und ihre Tests), zuletzt in eigenem Commit geschrieben; er teilt keinen Mechanismus mit dem Leser, allein die Rundlauf-Zeile B11 braucht beide. Bei Überschreitung zählt der Planner neu.
 - `in-progress` → `open` (blockiert): eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
@@ -132,7 +162,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
-- Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das und braucht einen Fänger am Binary-Stand dieses Slice — **Ausgang:** offen.
+- Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das; ihr Fänger am Binary-Stand dieses Slice ist die Zeile B15 der Tabelle in §3 — **Ausgang:** weiter offen (bis zur Closure: der Fall am Binary muss rot werden, wenn die Einhängestelle fest eingeschaltet ist).
+- Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](slice-v2-filter-in.md) läuft zugleich in eigenem Zweig und Arbeitsbaum und ändert dort `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf — **Ausgang:** weiter offen (bis zum Merge des zweiten).
+- Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
 
 **Raster Operation × Argumentart** (`AGENTS.md` §3.16; Operationen: Token lesen, Optionen lesen, Link schreiben):
@@ -167,7 +199,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Start-Notiz** (Planner, 2026-12-03): Zustand `in-progress` auf `main` (Move-Commit `d91cc5d1`), Marke 2300 gesetzt (Schätzung 1640), Roadmap *In Arbeit*; der Zweig `slice-v2-paging-bausteine` im Arbeitsbaum `/Development/odata-recorder-wt-paging` entsteht danach aus `main`. Der Trigger des Starts (§4) ist erfüllt: `welle-odata-v2`, `slice-metadata-xml-typen` und W1 liegen in `done/`, der Vertrag samt Token liegt auf `main`, die Reihenfolge nach Bedarf (Schritt 2) lässt diesen Slice neben `slice-v2-filter-in` zu (Datei-Überschneidung allein `parser.go`, §6). Nehmer gelesen (`AGENTS.md` §3.13): [`slice-v2-paging`](slice-v2-paging.md) §1 *Übernimmt* nennt Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße und Handbuch mit diesem Slice als Geber; [`slice-v2-paging-modi`](slice-v2-paging-modi.md) §1 führt Seitengröße, `customPageSize` und den Leser `$skiptoken` als Voraussetzung; beide liegen in `open/`, kein Ausschluss trifft die Sendung. Die Tabelle *Zusage · Fänger* trägt die fünf Köpfe nach `SPEC-128` Nr. 3 a; die Zeilen B13 bis B17 sind aus dem Raster in §6 nachgetragen, die Spalte *Mutation* nennt die geplante Mutation, die der Implementer rot sieht und mit dem roten Test einträgt (`AGENTS.md` §3.10).
+
+*Die Closure-Notiz wird bei der Closure gefüllt.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -185,7 +219,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×) für die erweiterte Schreib-Schnittstelle; `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2×). Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); am Start nachgezogen (2026-12-03): `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (9 Dateien; das Handbuch trägt dieser Slice nicht, der Nehmer `slice-v2-paging`), `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7×, §6), `BEO-REPO/unbeschraenkte-menge-ohne-benannte-pruefgrenze` (Alphabet des Tokens: Schleife über jedes ASCII-Zeichen, B1). `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×) für die erweiterte Schreib-Schnittstelle; `BEO-REPO/fehlertext-nennt-ort-und-wert-ohne-faenger` (2×). Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
