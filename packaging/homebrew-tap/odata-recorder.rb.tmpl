@@ -1,10 +1,11 @@
 # odata-recorder.rb — Vorlage der Homebrew-Formel (SPEC-218 Nr. 5 e). Tag und vier Digests setzt
 # tools/harness/homebrew-formel-fuellen.sh aus SHA256SUMS des Release; diese Vorlage bleibt unverändert.
-# Die Version steht allein in den URLs, Homebrew liest sie von dort.
+# Die Version steht in `version`: aus dem Namen der Assets (`...-arm64`) läse Homebrew `64`, und der Test unten bliebe rot.
 class OdataRecorder < Formula
   desc "Recorder, replay and mock server for OData V4 services"
   homepage "https://github.com/pt9912/odata-recorder"
   license "MIT"
+  version "__VERSION__"
 
   on_macos do
     on_arm do

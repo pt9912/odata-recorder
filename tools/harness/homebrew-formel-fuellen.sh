@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/harness/homebrew-formel-fuellen.sh — füllt die Vorlage der Formel aus Tag und den vier Digests von SHA256SUMS (SPEC-218 Nr. 5 e).
+# tools/harness/homebrew-formel-fuellen.sh — füllt die Vorlage der Formel aus Tag, Version (Tag ohne `v`) und den vier Digests von SHA256SUMS (SPEC-218 Nr. 5 e).
 # Fehlt ein Digest oder ist er kein Hex aus 64 Zeichen, bricht es ab, bevor es schreibt.
 # Aufruf: homebrew-formel-fuellen.sh <Tag> <SHA256SUMS> <Vorlage> <Ziel>
 set -euo pipefail
@@ -25,6 +25,7 @@ for p in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do
 done
 
 sed \
+	-e "s/__VERSION__/${tag#v}/g" \
 	-e "s/__TAG__/$tag/g" \
 	-e "s/__SHA256_DARWIN_AMD64__/$(digest darwin-amd64)/g" \
 	-e "s/__SHA256_DARWIN_ARM64__/$(digest darwin-arm64)/g" \
