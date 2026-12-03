@@ -39,14 +39,14 @@ Der Vertrag ist vor dem Code in `SPEC-138` Nr. 2 bis 5 und 10 bis 12 entschieden
 
 Drei Liefer-Punkte:
 
-- [ ] **L1** `src/adapters/driving/cli/cli.go`: Kommando `help`, Schalter, Kurzhilfe, zweite Zeile der Ablehnung nach `SPEC-138` Nr. 2 bis 5, 10; Tests nach dem Raster von Nr. 11, Zeile für Zeile; kein Wert der Form `^[a-z]+$` außer den drei Kommandos als Konstante.
-- [ ] **L2** Test in `src/bootstrap` nach `SPEC-138` Nr. 12 a: jeder Name der Einstellungen der Hilfe ist ein Schlüssel der Konfiguration, jeder `Standard:` gleicht dem Wert der Konfiguration bei leerer Umgebung und dem Text der Handbuch-Zeile des Schlüssels, das Beispiel lädt, der Pfad der Schlusszeile liegt im Repo.
-- [ ] **L3** Handbuch nach `SPEC-138` Nr. 12 b: Beispiel `aufruf-ohne-argument.txt` mit der ganzen Kurzhilfe, Abschnitt `Aufruf und Version`, Zeile `help` in `Kommandos`, jeder `Standard:` der Hilfe als Text in der Handbuch-Zeile des Schlüssels (`Einstellungen`), zweite Zeile in den drei Fehler-Beispielen und im Beispiel `start x`, Lösung im Abschnitt `Unbekanntes Kommando`.
+- [x] **L1** `src/adapters/driving/cli/cli.go`: Kommando `help`, Schalter, Kurzhilfe, zweite Zeile der Ablehnung nach `SPEC-138` Nr. 2 bis 5, 10; Tests nach dem Raster von Nr. 11, Zeile für Zeile; kein Wert der Form `^[a-z]+$` außer den drei Kommandos als Konstante.
+- [x] **L2** Test in `src/bootstrap` nach `SPEC-138` Nr. 12 a: jeder Name der Einstellungen der Hilfe ist ein Schlüssel der Konfiguration, jeder `Standard:` gleicht dem Wert der Konfiguration bei leerer Umgebung und dem Text der Handbuch-Zeile des Schlüssels, das Beispiel lädt, der Pfad der Schlusszeile liegt im Repo.
+- [x] **L3** Handbuch nach `SPEC-138` Nr. 12 b: Beispiel `aufruf-ohne-argument.txt` mit der ganzen Kurzhilfe, Abschnitt `Aufruf und Version`, Zeile `help` in `Kommandos`, jeder `Standard:` der Hilfe als Text in der Handbuch-Zeile des Schlüssels (`Einstellungen`), zweite Zeile in den drei Fehler-Beispielen und im Beispiel `start x`, Lösung im Abschnitt `Unbekanntes Kommando`.
 - [ ] `make gates` grün (insbesondere `make test`, `make a-check`, `make lint`, `make handbuch-check`, `make katalog-check`, `make test-security` unverändert).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder „keine Beobachtung angefallen“ in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder „keine Beobachtung angefallen“ in §7.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -72,6 +72,7 @@ Nicht anzufassen, aber zu prüfen: `tools/gegenproben/handbuch.go` (das Ersatz-B
 | H6 | `nil`-Writer und Schreibfehler ändern den Exit-Code nicht | `TestWriterRandformen` (Writer {nil, Fehler} × Seite × Kommando {version, help, foo, start} = 24) | Exit-Code der Hilfe und der Ablehnung vom Schreibfehler abhängig machen; `nil`-Writer ohne Ersatz: 3 von 3 rot | andere |
 | H7 | keine Konstante mit Wert `^[a-z]+$` außer `start`, `version`, `help` | `make katalog-check` (neue Konstante ohne Zeile: Art 7) | Konstante `record` in `cli.go` anlegen: rot, Ausgabe `katalog: Kommandos: record fehlt im Handbuch` | andere |
 | H8 | Handbuch trägt Hilfe, Fehlerzeilen und `help` | `make handbuch-check` am gebauten Binary, `make katalog-check` | Zeile `Aufruf: odata-recorder [Kommando]` im Beispiel ändern: rot, `Standardausgabe weicht ab`; Zeile `help` aus der Tabelle `Kommandos` entfernen: rot, `katalog: Kommandos: help fehlt im Handbuch` | andere |
+| H9 | zwei Aufrufe nacheinander im selben Prozess sind unabhängig, gleiche Ausgabe (Nr. 9, Nr. 11 Zeile „zwei Aufrufe nacheinander“): `help` zweimal, dann `version` | `TestHilfeWiederholung` (3 Aufrufe: die Ausgaben des ersten und zweiten `help` gleich dem Soll-Text, die von `version` gleich der Versionszeile; nach der Closure ergänzt, der Test liegt seit dem Code im Slice) | Paketvariable, die den zweiten Aufruf der Hilfe leer lässt: rot in `TestHilfeWiederholung` (1 von 1, Planner, Closure, ein Prozess in `odata-recorder:test` ohne Netz, `--memory=3g`, unter `flock`, keine Rate: deterministisch); dieselbe Mutation fing der Reviewer auch in `TestHilfeAufrufe`, `TestHilfeZeilen` und `TestHilfeVersionKlasse`; „`help` bei `Start` gleich `nil` verwirft die Ausgabe“ (Reviewer): rot in `TestHilfeAufrufe` und `TestHilfeWiederholung` | andere |
 
 **Bericht zu H1 bis H8** (Implementer, 2026-12-03): Mutationen H1, H2, H3, H5 und H6 fuhr `sh tools/harness/mutationslauf.sh` (Image `odata-recorder:test`, `MUTATIONSLAUF_SPEICHER=3g`, unter `flock`; Klasse `andere`, 1 Prozess je Mutation, kein Detektor, daher keine Rate: jede Mutation ist ein deterministischer Test, kein Fänger fängt mit Wahrscheinlichkeit): 61 Mutationen, 61 rot (60 im ersten Lauf, davon 59 rot und eine grün: „leere `Version` zu `dev`“, weil `""` nicht in der Klasse stand; nach der Aufnahme von `""` rot, zusammen mit „Leerraum am Ende trimmen“). Mutationen H4 (16 am Code von `cli.go` und der Konfiguration, 6 am Handbuch) fuhr ein Skript im Container ohne Netz, mit `--memory 3g`, Baum schreibgeschützt eingehängt, je Fall frische Kopie und ein `sed` (Grund: der Mutationslauf kopiert je Modul nur `go.mod`, `go.sum`, `src` und `tests`, das Handbuch fehlt, die Nullprobe von `src/bootstrap` meldet `Ausgangsstand rot`): 22 von 22 rot im benannten Test. Die `COPY`-Mutation im `Dockerfile` fuhr `make test`: rot mit `Handbuch: open ../../docs/user/benutzerhandbuch.md: no such file or directory`. H7 und H8 fuhren `make katalog-check` und `make handbuch-check`: rot wie oben. Klassen: Aufrufe der Hilfe (10), Ablehnung (97 + 3880 + 12 + 12 + 9), `Version` (1036), Schreibweisen (Elemente je Wort: 768 Bytefolgen, 4 bis 7 umgeschaltete Buchstaben, echte Präfixe), Standards (5 Schlüssel), Namen (9). Eine Mutation am Datenrennen gibt es nicht (keine Nebenläufigkeit im Vertrag).
 
@@ -89,9 +90,12 @@ pfad: src/bootstrap/hilfe_test.go
 produktcode: 100
 fakes: 0
 basis: 76046ee4
-schaetzung: 740
-marke: 1000
+schaetzung: 820
+marke: 1200
+ersetzt: 1000 | Zeile H9 (zwei Aufrufe nacheinander, SPEC-138 Nr. 11) bei der Closure in die Tabelle aufgenommen: 9 Zeilen `andere` statt 8, Schätzung 820 statt 740; der Fänger lag seit dem Code im Slice, die Zeile fehlte in §3; die ältere Marke rechnete die kleinere Tabelle, gesetzt nach dem ersten Code-Commit; die Messung (629) liegt unter beiden Marken
 ```
+
+**Ersetzung der Marke** (Planner, Closure 2026-12-03): die Verifikation fand die Zeile „zwei Aufrufe nacheinander“ des Rasters (`SPEC-138` Nr. 11) ohne Zeile in §3 (V-1); mit H9 hat die Tabelle 9 Zeilen `andere`, *S* = 80·9 + 100 = 820, Marke 100 · ⌈135·820 / 10000⌉ = 1200. Der Block trägt die neue Marke mit `ersetzt` und Grund; der Schnitt bleibt entfallen (keine Schnittfrage).
 
 **Rückführungen — vorab benannt:**
 
@@ -112,6 +116,7 @@ Randformen: sie stehen als Raster in `SPEC-138` Nr. 11, jede Zeile mit Ort und F
 - Die Stufe `source` des `Dockerfile` kopiert `docs/user/benutzerhandbuch.md`, damit der Test von `SPEC-138` Nr. 12 a das Handbuch liest; im Plan stand die Datei nicht, der Vertrag nennt die Handbuch-Zeile als Quelle. Eine Änderung des Handbuchs baut dadurch die Stufen `test`, `build`, `race` und `lint` neu — **Ausgang:** entfallen: Folge benannt, Fänger gesehen (H4, `COPY` entfernen: rot).
 - Der Mutationslauf (`SPEC-210` Nr. 4 a) kopiert je Modul nur `go.mod`, `go.sum`, `src` und `tests`; `src/bootstrap/hilfe_test.go` liest `docs/user/benutzerhandbuch.md` und bricht dort: die Nullprobe jeder Liste mit einem Paket `src/bootstrap` meldet `Ausgangsstand rot` und Exit 2 — **Ausgang (F-6):** übergeben, Adresse `slice-mutationslauf-handbuch` (der Architect wählte die Kopie der Datei durch den Mutationslauf; der Nehmer führt die Sendung in seiner DoD, sein §1 schließt sie nicht aus). Bis dahin fährt man Mutationen in `src/bootstrap` von Hand im Container mit dem Handbuch in der Kopie.
 - **Review `2026-12-03-slice-cli-hilfe-review`** (Reviewer, 2026-12-03): F-1 (MEDIUM, der Beleg der Namen gilt nicht für die vier Schlüssel `ADMIN_*`), F-2 (MEDIUM, keine Prüfung gegen einen Umgebungswert in der Hilfe; H4 nennt „kein Token-Wert" mit falschem Fänger), F-3 bis F-5 (LOW), F-6 und F-7 (INFO) — **Ausgang:** F-1, F-2, F-4, F-5 behoben in der Fixrunde (Mutationen in H4 und H5 rot gesehen, §3); F-3 entschieden (der Architect berichtigt `SPEC-138` Nr. 12 a: die Handbuch-Zeile trägt den Standard als `gilt`, Leerzeichen, Wert in Backticks; der Test ist damit gedeckt; Quelle: Commits 935ca305 und def04e16 auf dem Zweig `v2-vertraege-1`, auf main nach dem Merge); F-6 übergeben (siehe oben); F-7 (INFO) ohne Handlung.
+- **Verifikation `2026-12-03-slice-cli-hilfe-verifikation`** (Verifier, 2026-12-03; bestanden mit offenen Adressen, kein HIGH, kein MEDIUM): V-1 (LOW, Zeile „zwei Aufrufe nacheinander“ ohne Zeile in §3) — **Ausgang:** behoben bei der Closure: Zeile H9 in §3, Marke in §4 mit Grund ersetzt. V-2 (LOW, Prosa von Nr. 12 b ohne Fänger und ohne Negativ) und V-3 (INFO, `SPEC-122` Nr. 2 nennt den Quellstand der Stufe `source` nicht mehr genau) — **Ausgang:** übergeben, Adresse Architect (kein Slice; beide Punkte betreffen die Spezifikation, `SPEC-138` *Ungeprüft* bzw. `SPEC-122` Nr. 2).
 
 ## 7. Closure-Notiz
 
