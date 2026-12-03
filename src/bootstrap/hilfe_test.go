@@ -100,16 +100,15 @@ func handbuchZeile(t *testing.T, text, name string) string {
 	return treffer[0]
 }
 
-// Die neun Namen der Auswahl (SPEC-138 Nr. 3 b (5)).
-var auswahl = []string{
-	"MODE", "UPSTREAM_URL", "LISTEN", "ADMIN_LISTEN", "ADMIN_TLS_CERT", "ADMIN_TLS_KEY", "ADMIN_ALLOW_PLAINTEXT",
-	"DATA_DIR", "PUBLIC_BASE_URL",
-}
-
 // TestHilfeNamenSindSchluessel: jeder Name der Einstellungen der Hilfe ist ein Schlüssel der Konfiguration. Der Beleg ist
 // das Verhalten der Konfiguration: mit einem ungültigen Wert unter diesem Namen meldet sie einen Verstoß, der den Namen nennt;
 // ein Name, den die Konfiguration nicht liest, meldet keinen. Elemente: die neun Namen der Auswahl.
 func TestHilfeNamenSindSchluessel(t *testing.T) {
+	// Die neun Namen der Auswahl in der Reihenfolge von SPEC-138 Nr. 3 b (5).
+	auswahl := []string{
+		"MODE", "UPSTREAM_URL", "LISTEN", "ADMIN_LISTEN", "ADMIN_TLS_CERT", "ADMIN_TLS_KEY", "ADMIN_ALLOW_PLAINTEXT",
+		"DATA_DIR", "PUBLIC_BASE_URL",
+	}
 	ungueltig := map[string][]string{
 		"MODE":                  {"MODE=x"},
 		"UPSTREAM_URL":          {"UPSTREAM_URL=x"},
