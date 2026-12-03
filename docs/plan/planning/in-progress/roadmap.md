@@ -17,6 +17,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit: [slice-v2-filter-funktionen](slice-v2-filter-funktionen.md) ([welle-odata-v2-iam](../welle-odata-v2-iam.md); Zweig `slice-v2-filter-funktionen`; kein Kettenslice).
+In Arbeit: [slice-cli-hilfe](slice-cli-hilfe.md) (ohne Welle; Zweig `slice-cli-hilfe`; kein Kettenslice).
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.

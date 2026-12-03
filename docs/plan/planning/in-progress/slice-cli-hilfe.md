@@ -32,6 +32,7 @@ Der Vertrag ist vor dem Code in `SPEC-138` Nr. 2 bis 5 und 10 bis 12 entschieden
 - Weitere Schalter oder Optionen (`--version`, `-v`, `help <Kommando>`) — der Anlass ist die fehlende Hilfe; jede weitere Option ändert `SPEC-110` und `SPEC-201` Nr. 5 b erneut.
 - Vollständige Liste der Einstellungen in der Hilfe (aus dem Katalog erzeugt) — der Adapter liest keine Konfiguration (`SPEC-138` Kopf), rund 50 Schlüssel verfehlten die Kurzhilfe, das Handbuch führt die Liste und `make katalog-check` hält sie; die Auswahl hält der Test von L2.
 - Änderung des Standardarguments `start` im Image und des Verhaltens von `start` — die Hilfe berührt `SPEC-322` nicht (der Eintrittspunkt bleibt, `docker run <Image> help` wirkt über das ersetzte Standardargument).
+- Eine URL im Binary — Entscheidung des Orchestrators (2026-12-03): der Verweis auf `docs/user/benutzerhandbuch.md` genügt; die Beispielzeile bleibt `LISTEN=127.0.0.1:9000 odata-recorder start`. Beide Fragen sind damit entschieden, keine steht offen.
 - Der Hinweis in `README.md` und im Release-Text — Bestand, kein Vertrag; eine Zeile bei Gelegenheit, kein Gate hängt daran.
 
 ## 2. Definition of Done
@@ -60,22 +61,34 @@ Nicht anzufassen, aber zu prüfen: `tools/gegenproben/handbuch.go` (das Ersatz-B
 
 **Zusage · Fänger** (Mutation und roter Test trägt der Implementer nach dem Lauf ein, `AGENTS.md` §3.10; die Randformen stehen in `SPEC-138` Nr. 11, die Zeilen dort sind die Zusagen):
 
-| Zusage | Fänger | Mutation (vom Implementer zu fahren) |
-|---|---|---|
-| ohne Argument, `help`, `--help`, `-h`: gleiche Kurzhilfe, Exit 0, stderr leer, `Start` und `Signale` nicht gerufen | Schleife über 4 Aufrufe × `Start` gesetzt und `nil` | je Wort aus der Wahl streichen; ohne Argument zurück auf `version` |
-| Text der Hilfe Zeile für Zeile (Nr. 3 b (1) bis (6)) | Soll-Text-Vergleich, eine Zeile je Prüfung | je Zeile ändern oder entfernen |
-| erste Zeile = Zeile von `version`, `Version` unverändert (leer, Leerraum) | zwei Werte, Rest des Textes gleich | `Version` trimmen |
-| Namen der Einstellungen sind Schlüssel; `Standard:` gleich Konfiguration und Handbuch-Zeile; Beispiel lädt; Pfad gültig; kein Token-Wert | Test in `src/bootstrap` (dreiseitiger Vergleich Hilfe · Konfiguration · Handbuch) | `MODE` umbenennen; `Standard:` von `LISTEN` auf `:8080`; Handbuch-Zeile ändern; Beispiel auf `0.0.0.0` |
-| Ablehnung: erste Zeile nennt das erste Argument, zweite `Hilfe: odata-recorder help`, stdout leer, Exit 2, für jede Zelle von Nr. 11 | Schleifen: 12 + 12 + 9 Fälle, die Fälle des Bestands | zweite Zeile entfernen; `--help x` als Hilfe annehmen; Präfix- oder Groß-/Kleinvergleich statt bytegleich |
-| `nil`-Writer und Schreibfehler ändern den Exit-Code nicht | Test der Nr. 11 | Exit-Code vom Schreibfehler abhängig machen |
-| keine Konstante mit Wert `^[a-z]+$` außer `start`, `version`, `help` | `make katalog-check` (neue Konstante ohne Zeile: Art 7) | Konstante `record` anlegen |
-| Handbuch trägt Hilfe, Fehlerzeilen und `help` | `make handbuch-check` am gebauten Binary, `make katalog-check` | Beispiel ändern; Zeile `help` entfernen |
+| Nr. | Zusage | Fänger | Mutation (vom Implementer zu fahren) | Klasse |
+|---|---|---|---|---|
+| H1 | ohne Argument, `help`, `--help`, `-h`: gleiche Kurzhilfe, Exit 0, stderr leer, `Start` und `Signale` nicht gerufen | Schleife über 4 Aufrufe × `Start` gesetzt und `nil` | je Wort aus der Wahl streichen; ohne Argument zurück auf `version` | andere |
+| H2 | Text der Hilfe Zeile für Zeile (Nr. 3 b (1) bis (6)) | Soll-Text-Vergleich, eine Zeile je Prüfung | je Zeile ändern oder entfernen | andere |
+| H3 | erste Zeile = Zeile von `version`, `Version` unverändert (leer, Leerraum) | zwei Werte, Rest des Textes gleich | `Version` trimmen | andere |
+| H4 | Namen der Einstellungen sind Schlüssel; `Standard:` gleich Konfiguration und Handbuch-Zeile; Beispiel lädt; Pfad gültig; kein Token-Wert | Test in `src/bootstrap` (dreiseitiger Vergleich Hilfe · Konfiguration · Handbuch) | `MODE` umbenennen; `Standard:` von `LISTEN` auf `:8080`; Handbuch-Zeile ändern; Beispiel auf `0.0.0.0` | andere |
+| H5 | Ablehnung: erste Zeile nennt das erste Argument, zweite `Hilfe: odata-recorder help`, stdout leer, Exit 2, für jede Zelle von Nr. 11 | Schleifen: 12 + 12 + 9 Fälle, die Fälle des Bestands | zweite Zeile entfernen; `--help x` als Hilfe annehmen; Präfix- oder Groß-/Kleinvergleich statt bytegleich | andere |
+| H6 | `nil`-Writer und Schreibfehler ändern den Exit-Code nicht | Test der Nr. 11 | Exit-Code vom Schreibfehler abhängig machen | andere |
+| H7 | keine Konstante mit Wert `^[a-z]+$` außer `start`, `version`, `help` | `make katalog-check` (neue Konstante ohne Zeile: Art 7) | Konstante `record` anlegen | andere |
+| H8 | Handbuch trägt Hilfe, Fehlerzeilen und `help` | `make handbuch-check` am gebauten Binary, `make katalog-check` | Beispiel ändern; Zeile `help` entfernen | andere |
 
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): kein Vorgänger; er läuft neben jedem anderen Slice, der `cli.go` und das Handbuch nicht berührt.
 
-**Größenmarke:** setzt der Planner vor dem ersten Code-Commit nach `SPEC-128` Nr. 1; bis dahin steht keine Zahl hier (Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat`, Tests eingeschlossen).
+**Marke und Schnitt** (Planner, Start 2026-12-03, [SPEC-128](../../../../harness/vertraege/SPEC-128-groessenmarke.md) Nr. 1): 8 Zeilen `andere` (H1 bis H8), keine `nebenläufig`, `fakes` 0, `produktcode` 100 (Konstante und Wahl der Hilfe-Wörter rund 30, Kurzhilfe als Text rund 50, zweite Zeile der Ablehnung rund 20); Schätzung 740, Marke 1000; keine Schnittfrage, kein Schnitt. Basis `76046ee4` (reiner Move-Commit; der Zweig entsteht nach dem Start-Commit). Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat 76046ee4..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen; `docs/` (Handbuch, Beispiele) zählt nicht (`SPEC-128` Nr. 3 m).
+
+```groessenmarke
+pfad: src/adapters/driving/cli/cli.go
+pfad: src/adapters/driving/cli/kommando_test.go
+pfad: src/adapters/driving/cli/hilfe_test.go
+pfad: src/bootstrap/hilfe_test.go
+produktcode: 100
+fakes: 0
+basis: 76046ee4
+schaetzung: 740
+marke: 1000
+```
 
 **Rückführungen — vorab benannt:**
 
