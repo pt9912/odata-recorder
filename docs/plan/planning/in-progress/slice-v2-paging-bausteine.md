@@ -122,6 +122,8 @@ pfad: src/hexagon/model/schreiben.go
 pfad: src/hexagon/model/blaettern_test.go
 pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/query.go
+pfad: src/adapters/driven/odata/urlparserv2/blaettern.go
+pfad: src/adapters/driven/odata/urlparserv2/blaettern_intern_test.go
 pfad: src/adapters/driven/odata/urlparserv2/blaettern_test.go
 pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
 pfad: src/adapters/driven/odata/urlparserv2/query_test.go
@@ -133,6 +135,7 @@ pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_folge_test.go
 pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_rundlauf_test.go
 pfad: src/adapters/driven/odata/jsoncodec/schreiber_bau.go
 pfad: src/adapters/driven/odata/jsoncodec/schreiber_folge_test.go
+pfad: src/adapters/driven/odata/urlparser/blaettern_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
 produktcode: 280
 fakes: 0
@@ -173,7 +176,8 @@ dasteht.
 |---|---|---|---|
 | `$skiptoken` fehlend / leer / nur Leerraum | nichts gesetzt / `wert` / `wert` | `SPEC-177` Nr. 1 a | Test je Form |
 | `$skiptoken` Zeichen außerhalb des Alphabets (`=`, `+`, `/`, `%`-kodiertes Fremdzeichen, NBSP) | `wert` | `SPEC-177` Nr. 1 a | Schleife über Zeichen |
-| `$skiptoken` 16384 / 16385 Zeichen | gültig / `zu_lang` | `SPEC-177` Nr. 1 a | Test beide Seiten |
+| `$skiptoken` 16384 / 16385 Zeichen | gültig / `zu_lang` | `SPEC-177` Nr. 1 a | `TestPruefeTokenGrenze` am Leser des Tokens (beide Seiten, 14 Fälle); am `ParseURL` `TestBlaetternTokenLaenge`, soweit `rawQuery` es fasst (Negativ unten) |
+| `$skiptoken` über 16384 Zeichen und zugleich ein Zeichen außerhalb des Alphabets; Länge in Zeichen oder Bytes | `zu_lang` (die Länge in Zeichen geht der Form vor, wie beim Literal) | **offen** (`SPEC-177` Nr. 1 a nennt beide Verstöße je allein) | `TestPruefeTokenGrenze` hält die Wahl (Zeilen `16385 mit fremdem Zeichen` und `16385 Zeichen zu 32770 Bytes`) |
 | `$skiptoken` zweimal | `option_doppelt` | `SPEC-177` Nr. 1 d | Test |
 | `$skiptoken` zugleich mit `paging` | lesbar (der Mock prüft die Übereinstimmung) | `SPEC-177` Nr. 1 e | Test |
 | Token fremd, abgeschnitten, hinter dem Ende, verfallen | im Leser gültig (Form), im Mock `wert` | `SPEC-177` Nr. 7 c | der Mock-Slice; hier: Test, dass der Leser sie annimmt |
@@ -183,6 +187,25 @@ dasteht.
 | Link schreiben: Wiederholung | gleiche Bytes | `SPEC-168` Nr. 9 | Test |
 | Version `4.0` mit Link | `ErrUngueltig` | `SPEC-177` Nr. 3 | Test |
 
+**Zusatztabelle: Verträglichkeit je Modus und je Paar von Verstößen** (`AGENTS.md` §3.16; Ort: `SPEC-177` Nr. 1 e, `SPEC-173` Nr. 6; Fänger: `TestBlaetternVertraeglichkeit` je Zelle in beiden Reihenfolgen und mit einer Option dazwischen, `TestBlaetternRang`):
+
+| Modus der Anfrage | `$top` / `$skip` | `$orderby` | Fänger |
+|---|---|---|---|
+| ohne `paging` | lesbar | lesbar | Zellen mit `customPageSize` statt `paging` |
+| `offset` | lesbar | lesbar | Zellen `offset` |
+| `snapshot` | `option`, Ort die spätere | lesbar | Zellen `snapshot`; Mutation `snapshot` mit `$orderby` abgewiesen |
+| `cursor` | `option`, Ort die spätere | `option`, Ort die spätere | Zellen `cursor` |
+
+| Paar von Verstößen am selben Lauf | Entscheidung | Fänger |
+|---|---|---|
+| ungültiges Token und `snapshot` mit `$top` (beide Stellungen, je drei Stellen) | die Ursache `wert` oder `kodierung` des Tokens, Ort die Option des Tokens | `TestBlaetternRang`, 18 Fälle |
+| Verbindung und ein früheres `$expand` | `option` am `$expand` (der erste im Text) | `TestBlaetternRang` |
+| Verbindung und ein späteres `$expand` oder `$format=xml` | `option` an der Verbindung (der erste im Text) | `TestBlaetternRang` |
+| Verbindung und `option_doppelt` einer der beiden Optionen | `option_doppelt` | `TestBlaetternRang` |
+| `$skiptoken` zugleich mit `paging` und `customPageSize`, jede Reihenfolge | lesbar, kein Modus aus dem Token | `TestBlaetternVerbindung`, 28 Fälle |
+
+- **Randform ohne Ort (Implementer, 2026-12-03; `AGENTS.md` §3.12, §3.13):** ein `$skiptoken` über 16384 Zeichen, das zugleich ein Zeichen außerhalb des Alphabets trägt, und die Einheit der Länge (Zeichen oder Bytes) sind in `SPEC-177` Nr. 1 a nicht entschieden: der Wortlaut nennt `wert` und `zu_lang` je allein. Der Code folgt der Regel des Literals (`SPEC-173` Nr. 3: die Länge geht der Form vor) und zählt Zeichen (`utf8.RuneCountInString`); die Entscheidung steht in einer Funktion (`pruefeToken`) und in zwei Zeilen von `TestPruefeTokenGrenze`. — **Ausgang:** offen; Adresse: Architect (entscheidet die Reihenfolge und die Einheit in `SPEC-177` Nr. 1 a; ändert er sie, ändern sich genau diese Funktion und diese zwei Zeilen). Am `ParseURL` ist der Fall bis zum Merge von [`slice-v2-filter-in`](slice-v2-filter-in.md) nicht erreichbar (`rawQuery` ist auf 8192 Bytes begrenzt, `SPEC-173` Nr. 10 e hebt sie auf 32768 an): ein Wert über 8181 Zeichen ist dort `zu_lang` an der Query.
+- **Akzeptiertes Negativ (Implementer, 2026-12-03; `AGENTS.md` §3.15):** die Grenze von 16384 und 16385 Zeichen am `ParseURL` ist bis zum Merge von `slice-v2-filter-in` nicht erreichbar, weil `maxQuery` (8192) sie davor abweist. *Grund:* `parser.go` ändert dort allein jener Slice. *Ungefangene Klasse:* die Abbildung `zu_lang` des Tokens am `ParseURL` (eine Mutation von `return fehler(u, ort)` in `leseBlaettern` zu `URLWert` bleibt für Werte über der Grenze grün, 1 von 1 Zeile; für jeden anderen Verstoß ist sie rot). *Folge:* `TestBlaetternTokenLaenge` fängt sie nach dem Merge ohne Änderung, denn der Test erlaubt dann beide Ausgänge nur an den Orten `query` und `query/1`; ein Review nach dem Merge löst sie einmal auf. *Ausgang:* weiter offen (bis zum Merge des zweiten).
 - **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](../open/slice-v2-paging.md) und [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
 
 ## 7. Closure-Notiz

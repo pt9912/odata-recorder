@@ -8,7 +8,8 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// Die sieben behandelten Systemoptionen (SPEC-173 Nr. 4), als Stelle im Feld der gesehenen.
+// Die sieben behandelten Systemoptionen (SPEC-173 Nr. 4) und die drei Optionen des Blätterns (SPEC-173 Nr. 11), als Stelle im
+// Feld der gesehenen.
 const (
 	optSelect = iota
 	optOrderBy
@@ -17,10 +18,29 @@ const (
 	optInlineCount
 	optFilter
 	optFormat
+	optSkipToken
+	optPaging
+	optPageSize
+	optAnzahl
 	optKeine = -1
 )
 
-func behandelt(name string) int {
+// behandelt nennt die Stelle der Option; die Namen des Blätterns kennt nur ein Parser mit WithBlaettern.
+func (p *Parser) behandelt(name string) int {
+	if p.blaettern {
+		switch name {
+		case "$skiptoken":
+			return optSkipToken
+		case "paging":
+			return optPaging
+		case "customPageSize":
+			return optPageSize
+		}
+	}
+	return behandeltSystem(name)
+}
+
+func behandeltSystem(name string) int {
 	switch name {
 	case "$select":
 		return optSelect
@@ -71,19 +91,19 @@ func sonstigerName(name string) bool {
 
 // leseQuery liest die Optionen von links nach rechts (SPEC-162 Nr. 2 und 3 mit SPEC-173 Nr. 4). Die Folge je Option: Kodierung
 // des Namens, Klasse, Wiederholung, Kodierung des Werts, Grammatik des Werts.
-func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen) error {
-	var gesehen [optFormat + 1]bool
+func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen, b *model.Blaettern) error {
+	var gesehen [optAnzahl]bool
 	for i, seg := range segs {
 		ort := ortNr("query", i+1)
 		name, ok := dekodiere(seg.Name)
 		if !ok {
 			return fehler(model.URLKodierung, ort)
 		}
-		idx := behandelt(name)
+		idx := l.p.behandelt(name)
 		switch {
 		case idx != optKeine && gesehen[idx]:
 			return fehler(model.URLOptionDoppelt, ort)
-		case ausserhalbOption(name):
+		case idx == optKeine && ausserhalbOption(name):
 			l.kompat(model.KompatOption, ort)
 			continue
 		case idx == optKeine && !sonstigerName(name):
@@ -98,9 +118,10 @@ func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen) error {
 			continue
 		}
 		gesehen[idx] = true
-		if err := l.leseOption(idx, wert, ort, o); err != nil {
+		if err := l.leseOption(idx, wert, ort, o, b); err != nil {
 			return err
 		}
+		l.pruefeVertraeglichkeit(idx, gesehen, b, ort)
 	}
 	return nil
 }
@@ -114,9 +135,11 @@ func (p *Parser) plusWert(roh string) string {
 	return strings.ReplaceAll(roh, "+", " ")
 }
 
-// leseOption liest den Wert einer behandelten Option (SPEC-162 Nr. 4 bis 8 mit SPEC-173 Nr. 4).
-func (l *lauf) leseOption(idx int, wert, ort string, o *model.Optionen) error {
+// leseOption liest den Wert einer behandelten Option (SPEC-162 Nr. 4 bis 8 mit SPEC-173 Nr. 4 und 11).
+func (l *lauf) leseOption(idx int, wert, ort string, o *model.Optionen, b *model.Blaettern) error {
 	switch idx {
+	case optSkipToken, optPaging, optPageSize:
+		return leseBlaettern(idx, wert, ort, b)
 	case optSelect:
 		return l.leseSelect(wert, ort, o)
 	case optOrderBy:

@@ -40,6 +40,41 @@ func rundlauf(t *testing.T, was, set string, e model.Entity, anzahl model.Anzahl
 	}
 }
 
+// TestRundlaufFolgeLink (B11, SPEC-172 Nr. 7): der Link, den der Schreiber als `__next` schreibt, kommt als `FolgeLink` unverändert aus
+// dem Leser zurück, zugleich mit Entities und Anzahl. Menge: jedes Zeichen von U+0020 bis U+007F an drei Stellen des Links, dazu
+// acht Zeichen jenseits von ASCII, dazu die Links von gueltigeLinks, je mit und ohne Anzahl und mit null und zwei Entities.
+func TestRundlaufFolgeLink(t *testing.T) {
+	leser := jsoncodecv2.New()
+	var links []string
+	for c := 0x20; c <= 0x7f; c++ {
+		z := string(rune(c))
+		links = append(links, folgeBasis+z, folgeBasis+"a"+z+"b", folgeBasis+z+"ab")
+	}
+	for _, r := range []rune{0xE9, 0x800, 0x10000, 0x2028, 0x2029, 0xFEFF, 0xFFFF, 0x10FFFF} {
+		links = append(links, folgeBasis+string(r))
+	}
+	links = append(links, gueltigeLinks()...)
+	n := 0
+	for _, link := range links {
+		for _, anzahl := range []model.Anzahl{{}, {Vorhanden: true, Wert: 17}} {
+			for _, k := range []int{0, 2} {
+				c := gutCollection()
+				c.Entities, c.Anzahl, c.FolgeLink = c.Entities[:k], anzahl, link
+				body := collectionBody(t, "Link "+link, c)
+				seite, err := leser.ParseCollection(context.Background(), strings.NewReader(body), testModell(), "Produkte", grenzeLesen)
+				want := model.FolgeLink{Vorhanden: true, Wert: link}
+				if err != nil || seite.FolgeLink != want || seite.Anzahl != anzahl || len(seite.Entities) != k {
+					t.Errorf("Link %q: %+v, %v; will FolgeLink %+v, Anzahl %+v, %d Entities\nBody %s", link, seite, err, want, anzahl, k, body)
+				}
+				n++
+			}
+		}
+	}
+	if want := (96*3 + 8 + 13) * 4; n != want {
+		t.Errorf("Menge %d, erwartet %d", n, want)
+	}
+}
+
 // alle ist eine Entity des Typs Ns.Alle mit dem Schlüssel S gleich `k` und den Properties props.
 func alle(props ...model.PropertyWert) model.Entity {
 	return model.Entity{Typ: "Ns.Alle", Schluessel: "'k'", Properties: append([]model.PropertyWert{pw("S", model.ArtString, "k")}, props...)}

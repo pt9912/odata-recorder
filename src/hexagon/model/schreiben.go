@@ -22,10 +22,12 @@ type EntityAntwort struct {
 }
 
 // CollectionAntwort ist die Eingabe von SchreibeCollection (SPEC-168); Anzahl ist die Gesamtzahl, die der Aufrufer meldet.
+// FolgeLink ist der absolute Link auf die nächste Seite (SPEC-177 Nr. 3); leer heißt: kein Link.
 type CollectionAntwort struct {
 	Wurzel, Set string
 	Entities    []Entity
 	Anzahl      Anzahl
 	Auswahl     []string
 	Accept      []string
+	FolgeLink   string
 }

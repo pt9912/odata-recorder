@@ -215,6 +215,9 @@ func baueCollection(m model.ServiceModel, an model.CollectionAntwort) ([]byte, m
 	if an.Anzahl.Vorhanden && an.Anzahl.Wert < 0 {
 		return nil, model.Darstellung{}, ungueltig("Anzahl negativ")
 	}
+	if an.FolgeLink != "" {
+		return nil, model.Darstellung{}, ungueltig("Folge-Link ist für Version 4.0 nicht zugesagt (SPEC-177 Nr. 3)")
+	}
 	f := aushandeln(an.Accept)
 	var a ausgabe
 	a.roh("{")
