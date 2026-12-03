@@ -128,6 +128,8 @@ dasteht.
 - Laufzeit der Tests unter dem Detektor im Paket `src/hexagon/model`, das in der CI über der Zeitgrenze lag ([CO-040](../../carveouts/done/CO-040-race-gate-rot-in-der-ci.md), aufgelöst am 2026-12-02 mit 168,521 s für `model`, ein Lauf ohne Zusage über die Maschine; `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`, 7×) — **Ausgang:** offen; Planner beim Start.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Paare beim Import bilden, lesen, setzen, lösen, Reset, Restore; Argumentarten: Navigation unbekannt, mit Bedingung (keine Paare), Ziel ohne Entity, Schlüssel zusammengesetzt, Paar doppelt, Widerspruch zweier Antworten, eingebettet leer und `null`, `__deferred`, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
 
+- **Reihenfolge nach Bedarf (Architect, 2026-12-03):** kein Bedarf von open-iam (keine Navigation); der Slice folgt erst nach Schritt 7 der Reihenfolge (nach `slice-v2-bedarf-rundlauf`) — **Ausgang:** weiter offen, zurückgestellt.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`

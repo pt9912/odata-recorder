@@ -124,6 +124,8 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Bedingung lesen, Entity eingebettet schreiben, `$expand` lesen; Argumentarten: fehlende Rolle oder Property, ungleiche Zahl der Properties, Richtung 1 zu n und n zu 1, leere Navigation, Pfad mit `/`, doppelt — **Ausgang:** offen; Architect.
 - **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage g):** `$expand` für V2 ist Zusage; der Umfang (mehrere Navigationen, `$select` mit Navigationspfad, Tiefe) ist W8, Empfehlung in [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5 — **Ausgang:** offen; User (Umfang), Architect (Vertrag).
 
+- **Reihenfolge nach Bedarf (Architect, 2026-12-03):** kein Bedarf von open-iam (keine Navigation); der Slice folgt erst nach Schritt 7 der Reihenfolge (nach `slice-v2-bedarf-rundlauf`); **W6 und W8 verlieren Dringlichkeit** — **Ausgang:** weiter offen, zurückgestellt.
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
