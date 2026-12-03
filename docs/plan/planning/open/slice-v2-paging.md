@@ -33,11 +33,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Dienst mit gesetzter Seitengröße liefert eine Collection im Modus `mock` in Seiten mit `__next`; wer dem Link folgt, bis er fehlt, erhält jede Entity genau einmal; die Option `customPageSize` (1 bis 1000, je Anfrage; sie ersetzt die Seitengröße des Dienstes, auch nach oben) wählt die Seitengröße der Anfrage, ein Wert darüber oder unter 1 ist ein Fehler (`LH-FA-17` Zusage d; Bedarf von open-iam, Schritt 2 der Reihenfolge nach Bedarf).
 
-**Übernimmt** (Geber [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+**Übernimmt** (Geber [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md).
+- Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md).
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
 - `paging=cursor` und `paging=snapshot` samt Kopf `X-SF-Paging` — Zusage (`LH-FA-17` d) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md), das diesen Slice in `done/` braucht (W7 ist entschieden, §6); dieser Slice trägt allein das Blättern ohne `paging` (Modus `offset`) und `customPageSize`.
 - Blättern innerhalb eingebetteter Collections — Out-of-Scope der Welle.

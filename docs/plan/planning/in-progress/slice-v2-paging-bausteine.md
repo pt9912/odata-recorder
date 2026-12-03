@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Seitengröße, Konfiguration, Mock-Dienst, Handbuch — [`slice-v2-paging`](slice-v2-paging.md) (dessen §1 nimmt sie an).
+- Seitengröße, Konfiguration, Mock-Dienst, Handbuch — [`slice-v2-paging`](../open/slice-v2-paging.md) (dessen §1 nimmt sie an).
 - Serverseitiges Blättern für Version `4.0` — Out-of-Scope der Welle.
 - Das Folgen von `__next` beim Import — geliefert (`SPEC-175` Nr. 4).
 
@@ -131,9 +131,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](slice-v2-paging-modi.md).
+- Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
 - Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das und braucht einen Fänger am Binary-Stand dieses Slice — **Ausgang:** offen.
-- Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](slice-v2-paging.md), [`slice-v2-paging-modi`](slice-v2-paging-modi.md)), nicht dem Leser.
+- Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
 
 **Raster Operation × Argumentart** (`AGENTS.md` §3.16; Operationen: Token lesen, Optionen lesen, Link schreiben):
 
@@ -151,7 +151,7 @@ dasteht.
 | Link schreiben: Wiederholung | gleiche Bytes | `SPEC-168` Nr. 9 | Test |
 | Version `4.0` mit Link | `ErrUngueltig` | `SPEC-177` Nr. 3 | Test |
 
-- **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
+- **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](../open/slice-v2-paging.md) und [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
 
 ## 7. Closure-Notiz
 

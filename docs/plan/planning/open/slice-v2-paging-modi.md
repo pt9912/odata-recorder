@@ -24,7 +24,7 @@
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) und [`slice-v2-paging`](slice-v2-paging.md) (Voraussetzung).
+- Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md) und [`slice-v2-paging`](slice-v2-paging.md) (Voraussetzung).
 - Fehlende, doppelte, fremde Folgeseite, Kopf `offset` ohne Anlass — [`slice-v2-fehlerinjektion`](slice-v2-fehlerinjektion.md) (der Mock erzeugt sie nur auf Regel).
 - Blättern in eingebetteten Collections — Out-of-Scope von [welle-odata-v2-iam](../welle-odata-v2-iam.md).
 - Dienste der Version `4.0` — unverändert.
