@@ -68,7 +68,7 @@ Ort des Admin-Clients: im Paket `cli` (gewählt) gegen ein neues Paket unter `sr
 
 ## Vorschlag für das Lastenheft (Entwurf, nicht eingetragen)
 
-Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist `Draft` und kennt weder Kommandozeile noch Umgebung; ein Client der Verwaltung und die Schalter sind ein **neuer Anforderungsumfang**, keine Tatsachenberichtigung. Vor `Accepted` ist ein Change Request nicht nötig (`spec/lastenheft.md` §Historie); die Version wäre `0.19.0`, nicht `1.1.0` (ein Sprung auf `1.x` gibt es erst nach `Accepted`). Dieser Text steht hier und wird **erst nach der Antwort des Owners** ins Lastenheft eingetragen:
+Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist seit 2026-12-02 `Accepted` (Version 1.0.0) und kennt weder Kommandozeile noch Umgebung; ein Client der Verwaltung und die Schalter sind ein **neuer Anforderungsumfang**, keine Tatsachenberichtigung. Nach `Accepted` ist das ein **Change Request** (`spec/lastenheft.md` §Historie): Versionssprung auf `1.1.0` und Verweis auf den Change Request. Dieser Text steht hier und wird **erst nach der Freigabe des Change Requests durch den Owner** ins Lastenheft eingetragen:
 
 > **LH-FA-19 — Bedienung per Kommandozeile (Muss)**
 >
@@ -81,12 +81,11 @@ Der Owner hat den Umfang ausdrücklich verlangt. Das Lastenheft ist `Draft` und 
 >
 > **Out-of-Scope:** Interaktive Eingabe, Shell-Vervollständigung, Konfigurationsdatei, Laufzeit-Modusumschaltung (`LH-FA-13`).
 >
-> Historie: `0.19.0` · 2026-12-03 · Entwurf vor Accepted, Entscheidung des fachlichen Owners: neue Anforderung `LH-FA-19`; der Anforderungsumfang ist damit größer als zuvor; Status bleibt `Draft`.
+> Historie: `1.1.0` · 2026-12-03 · Change Request nach Accepted, Entscheidung des fachlichen Owners: neue Anforderung `LH-FA-19`; der Anforderungsumfang ist damit größer als zuvor; Status bleibt `Accepted`; Verweis: dieser Change Request (Kennung vergibt der Owner).
 
-**Fragen an den Owner** (die Slices der Verwaltung warten auf die erste):
+**Entschieden vom Owner** (Wortlaut 2026-12-03: „alles muss auch mit commands und optionen gehen“): „alles“ heißt alle 17 Endpunkte hinter Token **und** `GET /healthz` (18 Kommandos); die zerstörenden Vorgänge (`session delete`, `workspace delete`, `workspace reset`, `snapshot restore`) laufen nur mit `--yes`, ohne Rückfrage am Terminal.
 
-1. Soll `LH-FA-19` so ins Lastenheft (**Muss**, Empfehlung; alternativ **Soll**, oder keine Änderung des Lastenhefts und die Kommandos nur als Spezifikation unter `LH-FA-13`)?
-2. Gilt „alles“ für die Verwaltung als alle 17 Endpunkte hinter Token **und** `GET /healthz` (Empfehlung), und dürfen die zerstörenden Vorgänge (`session delete`, `workspace delete`, `workspace reset`, `snapshot restore`) nur mit `--yes` laufen, ohne Rückfrage am Terminal?
+**Offene Frage an den Owner** (die Slices der Verwaltung warten auf sie): Gibt der Owner den Change Request `LH-FA-19` frei (**Muss**, Empfehlung; alternativ **Soll**, oder kein Change Request und die Kommandos nur als Spezifikation unter `LH-FA-13`)?
 
 Die Slices für `start`, Modus-Kommandos und `config` brauchen die Antwort nicht (Spezifikation, kein Lastenheft-Umfang).
 
@@ -106,6 +105,6 @@ Ein Schlüssel, dessen Wert ein Geheimnis ist (Regel 3 wird dann Tabelle statt V
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-03 | Proposed | Wortlaut des Owners (Kontext); Lastenheft-Vorschlag und zwei Fragen offen |
+| 2026-12-03 | Proposed | Wortlaut des Owners (Kontext); Umfang und `--yes` entschieden; Change Request `LH-FA-19` (Lastenheft 1.1.0) wartet auf die Freigabe des Owners |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
