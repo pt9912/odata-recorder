@@ -61,7 +61,8 @@ func TestFlTiefe(t *testing.T) {
 type flKlammerArt struct{ vor, nach string }
 
 func flKlammerArten() []flKlammerArt {
-	return []flKlammerArt{{"(", ")"}, {"tolower(", ")"}, {"startswith(", ",'a')"}, {"not ", ""}}
+	return []flKlammerArt{{"(", ")"}, {"not ", ""}, {"tolower(", ")"}, {"toupper(", ")"}, {"trim(", ")"},
+		{"substringof(", ",'a')"}, {"startswith(", ",'a')"}, {"endswith(", ",'a')"}}
 }
 
 // flVerschachtelt öffnet je Element von arten eine Klammer um den Operanden a.
@@ -89,8 +90,8 @@ func flWiederholtArt(n int, k, ende flKlammerArt) []flKlammerArt {
 
 // TestFlTiefeAufruf (F12): die `(` eines Aufrufs zählt zur Tiefe bis zu ihrer `)`, wie die einer Gruppe und ein `not`: 32 offene
 // sind lesbar, die 33. ist `zu_viele`, gleich welche Art die 33. und welche die 32 davor haben; 33 Aufrufe nacheinander sind
-// lesbar (40 flache Teile je Art); die 33. offene Klammer entscheidet vor dem nächsten Aufruf. Menge 37 = 16 Paare der Arten mit
-// 32 und mit 33 offenen + 4 Folgen + 1.
+// lesbar (40 flache Teile je Art); die 33. offene Klammer entscheidet vor dem nächsten Aufruf. Menge 137 = 64 Paare der 8 Arten
+// (`(`, `not` und die sechs Funktionen) mit 32 und mit 33 offenen + 8 Folgen + 1.
 func TestFlTiefeAufruf(t *testing.T) {
 	n := 0
 	for _, k := range flKlammerArten() {
@@ -102,7 +103,7 @@ func TestFlTiefeAufruf(t *testing.T) {
 			n += 2
 		}
 	}
-	for _, e := range []string{"tolower(a)", "startswith(a,'a')", "(a)", "not a"} {
+	for _, e := range []string{"tolower(a)", "toupper(a)", "trim(a)", "substringof('a',a)", "startswith(a,'a')", "endswith(a,'a')", "(a)", "not a"} {
 		text := strings.TrimSuffix(flWiederholt(e+" and ", 40), " and ")
 		if a, err := flLies(text); err != nil || flZaehleKnoten(t, a) < 40 {
 			t.Errorf("40 flache Teile %q: %v", e, err)
@@ -112,7 +113,7 @@ func TestFlTiefeAufruf(t *testing.T) {
 	// hinter der 33. offenen Klammer entscheidet sie vor dem nächsten Aufruf
 	flFehler(t, flWiederholt("(", 32)+"tolower(length(a", flU(model.URLZuViele))
 	n++
-	if n != 37 {
+	if n != 137 || len(flKlammerArten()) != 8 {
 		t.Fatalf("%d Fälle", n)
 	}
 }
