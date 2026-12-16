@@ -67,16 +67,15 @@ In dieser Reihenfolge:
 
 
 
-Kein lokaler Toolchain-Install (Compiler, Python, SQLite, Java). Alles läuft über
-`make`, das Docker nutzt; Images sind per Digest gepinnt, die Prüfläufe netzlos
-(`--network none`) und ohne schreibbaren Mount. Die `schema-*`-Targets arbeiten ganz
-ohne Mount (Eingaben per `docker cp`, Ergebnisse als Tar-Strom); die Doku-Gates
-mounten das Repo schreibgeschützt (`:ro`). Host braucht nur Docker und GNU `make`.
+Prüfungen laufen über GNU `make` und Docker mit gepinnten Images, `--network none`
+und ohne schreibbaren Mount. Kein Host-Toolchain-Install. `schema-*` nutzt
+`docker cp` und Tar ohne Mount. Doku-Gates mounten das Repo `:ro`.
 
-**Falsch:** `sqlite3 :memory: < schema.sql`, `python tools/schema/check.py`
-**Richtig:** `make schema-check`
+Schwere lokale Läufe brauchen CPU- und RAM-Limits für Builder und Container.
+Auf Linux mit systemd laufen sie per `systemd-run` unter der Rechner-Sperre.
+Compose-Dienste setzen `cpus` und `mem_limit`.
 
-**Begründung:** Toolchain-Reproduzierbarkeit + Supply-Chain-Defense.
+[Ablauf für schwere lokale Prüfläufe](harness/README.md#schwere-lokale-prüfläufe).
 
 ### 3.2 Suppression-Verbot
 

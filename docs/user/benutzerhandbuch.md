@@ -102,7 +102,9 @@ Rechte: Der Dienst läuft im Container als Nutzer und Gruppe `65532`, nie als Ro
 
 Stopp: Der Dienst erhält beim Stopp `SIGTERM`, beendet sich geordnet und endet mit dem Ausgangswert 0. Docker wartet ohne Angabe 10 Sekunden und beendet den Container danach erzwungen; `SHUTDOWN_TIMEOUT` beträgt ohne Angabe ebenfalls 10 Sekunden. Sollen laufende Austausche abgewartet werden, setze die Wartezeit höher, zum Beispiel mit `docker stop -t 30 recorder`. Nach einem erzwungenen Ende setzt der nächste Start offene Sessions auf `incomplete`.
 
-Unter Docker Compose gelten dieselben Angaben: Einstellungen als Umgebungsvariablen und ein Volume an `/data`. Das Image deklariert weder ein Volume noch einen Port und keine Prüfung des Zustands.
+Die [Compose-Konfiguration](../../compose.yaml) nutzt das lokal mit `make image` gebaute Image. Setze `UPSTREAM_URL` auf den OData-Dienst und starte mit `docker compose up -d`. Der Recorder lauscht am Host auf `127.0.0.1:8080`, speichert unter `/data` in einem benannten Volume und ist auf vier CPUs und 4 GiB Arbeitsspeicher begrenzt. Das RAM-Limit schließt zusätzlichen Swap aus.
+
+Das Image selbst deklariert weder ein Volume noch einen Port und keine Prüfung des Zustands.
 
 Bezug des veröffentlichten Image: Zu jeder Version gibt es ein Image auf `ghcr.io/pt9912/odata-recorder` und auf `docker.io/pt9912/odata-recorder`, jeweils für die Plattformen `linux/amd64` und `linux/arm64`; Docker wählt die Plattform des Rechners. Das Tag `latest` zeigt allein auf eine stabile Version. Wer das Image in einer Pipeline nutzt, pinnt den Digest des Index, den der Text des Release nennt, statt eines Tags.
 
