@@ -99,3 +99,37 @@ func leseZeitversatz(s string, kompakt bool) (zeitversatz, bool) {
 	}
 	return zeitversatz{dauer: dauer, text: s}, true
 }
+
+// KanonischerZeitpunkt meldet einen kanonischen UTC-Zeitpunkt einschließlich des zulässigen Jahres (SPEC-126 Nr. 10 d).
+func KanonischerZeitpunkt(s string) bool {
+	_, ok := kanonischeUTCZeit(s)
+	return ok
+}
+
+func kanonischeUTCZeit(s string) (time.Time, bool) {
+	if !zeitpunktForm(s) {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(zeitLayout, s[:len(zeitLayout)])
+	return t, err == nil && zeitJahrGueltig(t)
+}
+
+// OrtszeitMitVersatz liefert die kanonische lokale Schreibweise für einen konkreten Zeitwert mit Versatz (SPEC-172 Nr. 9 e).
+func (w Wert) OrtszeitMitVersatz() (string, bool) {
+	if w.Art != ArtDateTimeOffset {
+		return "", false
+	}
+	utc, ok := kanonischeUTCZeit(w.Text)
+	if !ok {
+		return "", false
+	}
+	zone, ok := leseZeitversatz(w.Versatz, false)
+	if !ok || zone.text != w.Versatz {
+		return "", false
+	}
+	lokal := utc.Add(zone.dauer)
+	if !zeitJahrGueltig(lokal) {
+		return "", false
+	}
+	return lokal.Format(zeitLayout) + w.Text[len(zeitLayout):len(w.Text)-1] + w.Versatz, true
+}

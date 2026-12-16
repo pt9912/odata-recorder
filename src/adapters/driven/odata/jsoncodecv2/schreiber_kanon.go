@@ -32,6 +32,9 @@ func artPruefer(a model.WertArt) (edm string, kanon func(string) bool, bekannt b
 
 // pruefeWert prüft Art und Text gegen die Property (SPEC-168 Nr. 4): `null` nur bei nullbarer Property und mit leerem Text.
 func pruefeWert(p model.Property, w model.Wert) error {
+	if w.Versatz != "" && (!p.VersatzErhalten || w.Art != model.ArtDateTimeOffset) {
+		return ungueltig("Versatz am Wert nicht zulässig")
+	}
 	if w.Art == model.ArtNull {
 		if !p.Nullable || w.Text != "" {
 			return ungueltig("null nicht zulässig")
@@ -41,6 +44,12 @@ func pruefeWert(p model.Property, w model.Wert) error {
 	edm, kanon, bekannt := artPruefer(w.Art)
 	if !bekannt || edm != p.EdmType {
 		return ungueltig("Art passt nicht zum Typ der Property")
+	}
+	if w.Art == model.ArtDateTimeOffset && p.VersatzErhalten {
+		if _, ok := w.OrtszeitMitVersatz(); !ok {
+			return ungueltig("Zeitpunkt oder Versatz hat keine kanonische Schreibweise")
+		}
+		return nil
 	}
 	if !kanon(w.Text) {
 		return ungueltig("Text ist nicht die kanonische Schreibweise der Art")

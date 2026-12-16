@@ -2,6 +2,9 @@ package jsoncodecv2
 
 import "github.com/pt9912/odata-recorder/src/hexagon/model"
 
+// propertyUnterstuetzt unterscheidet den V2-Umfang der Antwort- und Eingabewege (SPEC-170 Nr. 4, SPEC-172 Nr. 3, 6 j und 8 f).
+func propertyUnterstuetzt(p model.Property) bool { return p.Unterstuetzt() && p.EdmType != "Edm.Date" }
+
 // lesWert liest den Wert k nach dem EDM-Typ der Property p (SPEC-172 Nr. 4 und 9). Eine leere Ursache heißt: gelesen.
 func lesWert(p model.Property, k *knoten) (model.Wert, model.DatenUrsache) {
 	if k.art == artNull {

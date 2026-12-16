@@ -4,8 +4,9 @@ import "unicode/utf8"
 
 // ausgabe baut die Bytes einer Antwort auf; ein Text, der kein gültiges UTF-8 ist, setzt err (SPEC-172 Nr. 6 i).
 type ausgabe struct {
-	b   []byte
-	err error
+	b       []byte
+	err     error
+	iso8601 bool
 }
 
 const hexKlein = "0123456789abcdef"
