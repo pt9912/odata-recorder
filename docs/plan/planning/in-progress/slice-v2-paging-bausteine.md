@@ -89,22 +89,34 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | B1 | `$skiptoken`: 1 bis 16384 Unicode-Codepunkte nach dem Dekodieren. Längenfehler gehen Alphabetfehlern vor (`SPEC-177` Nr. 1 a) | `TestBlaetternTokenAlphabet` je ASCII-Zeichen, `TestPruefeTokenGrenze` für Längengrenze mit und ohne alphabetfremdes Zeichen auch mit mehreren Bytes | Alphabet zu weit (`=`, `+`, `/`), Grenze 16385, Bytes statt Codepunkte, Alphabet vor Länge | andere |
-| B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | Test Schleife über die drei und `Snapshot`, `SNAPSHOT`, leer, `offset `, `x` | Vergleich ohne Beachtung der Schreibweise | andere |
-| B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | Test beider Seiten beider Grenzen und je Form | Obergrenze 1001; führende Null zugelassen | andere |
-| B4 | Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | Test je Name | zweiter Wert gilt still | andere |
-| B5 | Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | Test je Paar in beiden Reihenfolgen im Text | Ort die frühere | andere |
-| B6 | `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | Test: ungültiges Token und `snapshot`+`$top` zugleich | Rangfolge vertauscht | andere |
-| B7 | Der Leser deutet das Token nicht (Nr. 1 a); fremd, abgeschnitten, hinter dem Ende und verfallen liest er als gültige Form (Nr. 7 c) | Test: zwei Tokens gleicher Form, nur Alphabet und Länge entscheiden | Leser dekodiert das Token | andere |
-| B8 | `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | vorhandener Test, je ein Fall | Leser der Version 4 liest `$skiptoken` | andere |
-| B9 | Folge-Link: nichtleer, beginnt mit `Wurzel/Set?`, gültiges UTF-8, kein Zeichen unter U+0020, sonst `ErrUngueltig` (Nr. 3) | Test Schleife über Wurzel anderer Host, anderes Set, leer, `\n` | Host nicht geprüft | andere |
-| B10 | `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | Test Bytes mit und ohne `__count`, mit leerem `results` | `__next` vor `__count` | andere |
-| B11 | Rundlauf Schreiber, Leser (`SPEC-172` Nr. 7) | Test: `FolgeLink` gleich dem geschriebenen Link | Leser kürzt den Link | andere |
-| B12 | Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | Test | Version 4 schreibt `__next` | andere |
-| B13 | `$skiptoken` fehlend setzt nichts; leer und nur Leerraum sind `wert` (Nr. 1 a) | Test je Form | leerer Wert als nicht gesetzt | andere |
-| B14 | `$skiptoken` zugleich mit `paging` ist lesbar, der Mock prüft die Übereinstimmung (Nr. 1 e) | Test mit allen drei Werten von `paging` | Verbindung als `option` abgewiesen | andere |
+| B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | `TestBlaetternPaging` | Vergleich ohne Beachtung der Schreibweise | andere |
+| B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | `TestBlaetternGroesse` | Obergrenze 1001; führende Null zugelassen | andere |
+| B4 | Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | `TestBlaetternDoppelt` | zweiter Wert gilt still | andere |
+| B5 | Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | `TestBlaetternVertraeglichkeit` | Ort die frühere | andere |
+| B6 | `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | `TestBlaetternRang` | Rangfolge vertauscht | andere |
+| B7 | Der Leser deutet das Token nicht (Nr. 1 a); fremd, abgeschnitten, hinter dem Ende und verfallen liest er als gültige Form (Nr. 7 c) | `TestBlaetternDeutetNichtToken` | Leser dekodiert das Token | andere |
+| B8 | `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | `TestBlaetternNichtGelesen` | Leser der Version 4 liest `$skiptoken` | andere |
+| B9 | Leer schreibt kein `__next`. Ein nichtleerer Folge-Link beginnt mit `Wurzel/Set?`, hat gültiges UTF-8 und kein Zeichen unter U+0020. Ein Verstoß ergibt `ErrUngueltig` (Nr. 3). | `TestFolgeLinkLeer`, `TestFolgeLinkSetUndWurzel`, `TestFolgeLinkAbgewiesen` | Host nicht geprüft | andere |
+| B10 | `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | `TestFolgeLinkAusgabe` | `__next` vor `__count` | andere |
+| B11 | Rundlauf Schreiber, Leser (`SPEC-172` Nr. 7) | `TestRundlaufFolgeLink` | Leser kürzt den Link | andere |
+| B12 | Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | `TestFolgeLinkAbgelehnt` | Version 4 schreibt `__next` | andere |
+| B13 | `$skiptoken` fehlend setzt nichts; leer und nur Leerraum sind `wert` (Nr. 1 a) | `TestBlaetternTokenFehlt` | leerer Wert als nicht gesetzt | andere |
+| B14 | `$skiptoken` zugleich mit `paging` ist lesbar, der Mock prüft die Übereinstimmung (Nr. 1 e) | `TestBlaetternVerbindung` | Verbindung als `option` abgewiesen | andere |
 | B15 | Einhängestelle: ohne `WithBlaettern` bleibt `$skiptoken` `option`, `paging` und `customPageSize` bleiben in `Sonstige`; mit ihr gelesen (`SPEC-173` Nr. 11); das Binary weist `$skiptoken` mit `ODR-E6006` ab | `TestEinhaengungBlaettern` je Name mit und ohne Einhängestelle; `TestE2EMock/V2_ohne_Blättern` vergleicht die HTTP-Antwort mit und ohne `$skiptoken` | Einhängestelle fest eingeschaltet oder im Composition Root gesetzt | andere |
-| B16 | Link schreiben: `ctx` beendet und Fehler von `dst` wie ohne Link (`SPEC-168` Nr. 1, 6) | vorhandene Tests, je ein Fall mit Link | Link vor der Prüfung von `ctx` geschrieben | andere |
+| B16 | Link schreiben: `ctx` beendet und Fehler von `dst` wie ohne Link (`SPEC-168` Nr. 1, 6) | `TestFolgeLinkVertrag` | Link vor der Prüfung von `ctx` geschrieben | andere |
 | B17 | Link schreiben: Wiederholung gibt gleiche Bytes (`SPEC-168` Nr. 9) | `TestFolgeLinkWiederholung`, direkt und nach einem anderen Link am selben Schreiber sowie an einem zweiten Schreiber | Zähler an den ausgegebenen Link hängen | andere |
+
+**Mutationsnachweis, Implementer, 2026-12-16.** Die Übergabe meldet 63 rote Leser- und Schreiber-Mutationen auf `01d88dc8`. Die Einzelprotokolle dieses Laufs liegen nicht im Worktree. Die Tabelle nennt die Fänger der Zusagen.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| B1 | Bytes statt Codepunkte zählen | `TestPruefeTokenGrenze` |
+| B1 | Alphabet vor Länge prüfen | `TestPruefeTokenGrenze` |
+| B15 | Einhängestelle im Leser fest einschalten | `TestEinhaengungBlaettern` |
+| B15 | `WithBlaettern` im Composition Root setzen | `TestE2EMock/V2_ohne_Blättern`. Die Anfrage mit Token meldet HTTP 404 `ODR-E7001`. Der Fänger erwartet HTTP 501 `ODR-E6006`. |
+| B17 | Aufrufzähler an den Link hängen | `TestFolgeLinkWiederholung` |
+
+Vier Mutationen im Werkzeug `SPEC-210`, je ein roter Prozess ohne Detektor. Beobachtete Hostlast 6,71 bis 6,81 bei vier Container-CPUs, gemessen durch den Mutationslauf. Dazu die Mutationsprobe am gebauten Binary in einem separaten Docker-Container. `make test-integration` meldet auf dem Slice alle elf Stufen grün, einschließlich der Kontrolle von B15.
 
 **Leser des geänderten Verhaltens** (gesucht am Start, 2026-12-03, `grep` nach `skiptoken` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Treffer außerhalb des Blocks, die der Implementer prüft und bei Änderung als Pfad nachträgt: `src/bootstrap/v2_ursache_test.go` (Ursache `$skiptoken` am V2-Dienst), `src/hexagon/ports/outbound/outboundtest/odata_codec_v2_huelle.go` und `odata_codec_v2_entity.go`/`odata_codec_v2_lesen.go` (Suite des Ports: `__next` im Leser; ein Schreiber mit Link ist dort kein Fall), `src/hexagon/services/baselineimport/` und `record/capture/parameter_test.go` (Version 4, unverändert); in `docs/user/` kein Treffer): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
 
@@ -146,6 +158,8 @@ schaetzung: 1640
 marke: 2300
 ```
 
+**Messung zum Implementer-Handoff** auf `e8f0a173`: 1093 Zeilen von Marke 2300 nach der Metrik des Blocks.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist überschritten; die Naht ist Leser gegen Schreiber, der vorab benannte Schnitt der Schreiber (B9 bis B12, B16, B17: `jsoncodecv2/schreiber*.go`, `jsoncodec/schreiber_bau.go`, `model/schreiben.go` und ihre Tests), zuletzt in eigenem Commit geschrieben; er teilt keinen Mechanismus mit dem Leser, allein die Rundlauf-Zeile B11 braucht beide. Bei Überschreitung zählt der Planner neu.
@@ -167,7 +181,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
-- Aktivierung vor Anschluss an den Mock — **Ausgang:** weiter offen bis zum Mutationsnachweis B15 in §3. Mit `$skiptoken` prüft der Test HTTP 501 und `ODR-E6006`. Die Anfrage ohne Token erreicht die Workspace-Prüfung mit `ODR-E7001`.
+- Aktivierung vor Anschluss an den Mock — **Ausgang:** entfallen (B15 in §3). Ohne Token erreicht die Anfrage die Workspace-Prüfung mit `ODR-E7001`. Mit Token ergibt sie am unveränderten Binary `ODR-E6006`.
 - Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](slice-v2-filter-in.md) läuft zugleich in eigenem Zweig und Arbeitsbaum und ändert dort `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
