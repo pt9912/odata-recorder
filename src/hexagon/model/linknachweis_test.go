@@ -258,6 +258,9 @@ func TestLinkErsterKonflikt(t *testing.T) {
 			var l model.Linknachweise
 			leer := linkBeobachtung(11, teil)
 			leer.Sammlung, f.frueh.Sammlung, f.spaet.Sammlung = f.sammlung, f.sammlung, f.sammlung
+			if f.frueh.Status == voll {
+				f.frueh.Provenienz = append([]model.Linkbelegseite{linkSeite(30)}, f.frueh.Provenienz...)
+			}
 			linkAnnehmen(t, &l, leer, f.frueh, f.spaet)
 			if f.abschluss != nil {
 				linkAnnehmen(t, &l, *f.abschluss)
@@ -265,6 +268,9 @@ func TestLinkErsterKonflikt(t *testing.T) {
 			vorher := l.Eintraege()
 			neu := linkBeobachtung(3, f.neuStatus, f.neuZiele...)
 			neu.Sammlung = f.sammlung
+			if neu.Status == voll {
+				neu.Provenienz = append([]model.Linkbelegseite{linkSeite(8)}, neu.Provenienz...)
+			}
 			err := l.Beobachte(neu)
 			linkKonflikt(t, err, f.frueh, neu)
 			linkFehlerOhneWerte(t, err, append(slices.Clone(ab), c[0], neu.Quellschluessel, neu.ZielSet, neu.Provenienz[0].SessionID))
@@ -277,6 +283,14 @@ func TestLinkErsterKonflikt(t *testing.T) {
 			linkAnnehmen(t, &l, wieder)
 			want := vorher[0]
 			want.Provenienz = append([]model.Linkbelegseite{linkSeite(2), wieder.Provenienz[0]}, want.Provenienz[1:]...)
+			if neu.Status == voll {
+				kette := linkBeobachtung(8, teil)
+				kette.Sammlung = f.sammlung
+				kette.ExchangeID = "spaeterer-kettenbeleg"
+				kette.Provenienz[0].ExchangeID = kette.ExchangeID
+				linkAnnehmen(t, &l, kette)
+				want.Provenienz = slices.Insert(want.Provenienz, 2, kette.Provenienz[0])
+			}
 			linkGleich(t, l.Eintraege(), []model.Linknachweis{want})
 		})
 	}
@@ -321,11 +335,13 @@ func linkFehlerVorKonflikt(t *testing.T, a, b model.Linkbeobachtung) {
 	var l model.Linknachweise
 	linkAnnehmen(t, &l, a)
 	linkArgumentfehler(t, &l, b)
-	// Dieselbe Sequenz und eine neue Kennung zeigen, dass der Fehler keinen Index aktualisiert.
-	frisch := linkBeobachtung(70, model.LinkPartial)
-	frisch.ExchangeID = "spaeterer-linkbeleg"
-	frisch.Provenienz[0].ExchangeID = frisch.ExchangeID
-	linkAnnehmen(t, &l, frisch)
+	// Dieselben Sequenzen mit neuen Kennungen zeigen, dass der Fehler keinen Index aktualisiert.
+	for n := 70; n <= 72; n++ {
+		frisch := linkBeobachtung(n, model.LinkPartial)
+		frisch.ExchangeID = "spaeterer-linkbeleg-" + strconv.Itoa(n)
+		frisch.Provenienz[0].ExchangeID = frisch.ExchangeID
+		linkAnnehmen(t, &l, frisch)
+	}
 }
 
 func TestLinkUngueltigeZeichenketten(t *testing.T) {
