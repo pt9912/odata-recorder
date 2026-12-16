@@ -37,7 +37,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Folge-Link an der Query-Grenze** (F-8, Review zu `slice-v2-paging-bausteine`). Der V2-Mock liefert einen direkt aufrufbaren `__next` auch nach einer Abfrage mit 32768 rohen Query-Bytes und 64 nichtleeren Segmenten. `SPEC-173` Nr. 12 bindet das Zusatzbudget an das letzte `$skiptoken` in der vom Mock ausgegebenen Form. `SPEC-177` Nr. 2 bindet den Schreiber an diese Form.
 
+**Übernimmt** von [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md) die Übergabe des typisierten Dienstwerts an den Mock, seine Wirkung auf Collection-Antworten und den Nachweis am Binary (`SPEC-177` Nr. 10).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Lesen und Validieren von `SERVICE_PAGE_SIZE` und `page_size` mit Vorgabe und Startfehlern liefert [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md).
 
 - Grammatik der drei Blätteroptionen und Ausgabe des JSON-Felds `__next` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md). Die Prüfung des zusätzlichen Budgets der Folgeseite gehört hierher.
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
@@ -62,7 +66,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Konfiguration der Seitengröße je Dienst nach dem Vertrag; ungültige Werte und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`), ohne Wert gilt die Vorgabe 1000 (W4, §6).
+- [ ] Offset verwendet die bereitgestellte Dienstgröße einschließlich der Vorgabe 1000. `customPageSize` ersetzt sie in beide Richtungen. Der Prozess belegt die Wirkung an getrennt konfigurierten V2-Diensten.
 - [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt. Der unverändert aufgerufene Folge-Link funktioniert auch an der Byte- und Segmentgrenze der Ausgangsabfrage (`SPEC-173` Nr. 12). Der Rundlauf belegt die Abweisung beider weiteren Modi an der Collection und das Ausbleiben des Paging-Kopfs am Fehler nach `SPEC-177` Nr. 4 a und 8.
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nachgezogen (Schlüssel, Verhalten, Folge nach Reset).
 - [ ] `make gates` grün.
@@ -85,7 +89,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/hexagon/services/mock` | update | Offset-Seiten, Token und Folge-Link. Die Ressourcenregeln und die Abweisung von `snapshot` und `cursor` folgen `SPEC-177` Nr. 4 a und 9. |
 | `src/adapters/driven/odata/urlparserv2` | update | Gesamtform der Anfrage für Folgeseiten prüfen (`SPEC-173` Nr. 12) |
-| `src/bootstrap` (Konfiguration, Wahl je Dienst) | update | `SERVICE_PAGE_SIZE` und das Zeichenkettenfeld `page_size` lesen, Fehlerrang und den direkt gebauten Dienstwert prüfen und den typisierten Dienstwert bei der Offset-Verdrahtung übergeben (`SPEC-110` Nr. 20, `SPEC-139` Nr. 2, `SPEC-177` Nr. 10). |
+| `src/bootstrap/version.go` und Verdrahtung des Mock-Dienstes | update | Übergabe der typisierten Größe und der Blätter-Einhängung an den V2-Mock |
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
 | `docs/user/benutzerhandbuch.md` und Kataloge der Spezifikation | update | Schlüssel und Kapitel |
 
@@ -93,14 +97,46 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Fänger für die Lieferstufe.** Der direkte Diensttest führt beide weiteren Modi mit und ohne syntaktisch gültiges Token, bei unbekanntem Set und bei fehlerhafter URL. Er prüft Status, Ursache, Ort und das Ausbleiben von Token-Deutung, Coverage und Entity-Lesen. Der Binary-Lauf prüft die V2-Fehlerform, fehlenden `X-SF-Paging`-Kopf und fehlenden Folge-Link. Offset-Folgelinks führen wörtliche und kodierte Token-Namen und erhalten alle übrigen Segmente einschließlich ihrer Escapes und Leersegmente. Die Konfigurationsprobe prüft Einzelschlüssel und Dateifeld mit der Versions- und Fehlerrangfolge aus §6. Ein direkter `Build`-Test prüft den Nullwert und beide Seiten der Grenzen je Version sowie die Abweisung vor der Ablage und Verdrahtung.
 
+**Zusage · Fänger** (vor Code).
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| P01 | Der V2-Mock nutzt die Blätter-Einhängung. V4, Record und Replay behalten ihre Verarbeitung (`SPEC-173` Nr. 11, `SPEC-177`). | V2 und V4 in einem Prozess, Vergleich der Moduspfade mit denselben Blätteroptionen. | Die Einhängung fortlassen oder an einem anderen Modus- oder Versionspfad aktivieren. | andere |
+| P02 | Auf Collections weisen die Offset-Zwischenstufe und ihre Fehlerpriorität `snapshot` und `cursor` nach dem Leser ab (`SPEC-177` Nr. 4 a). | Raster für GET und HEAD, beide Modi, fehlendes, syntaktisch gültiges oder ungültiges Token, Workspace, Metadaten, Set und Coverage. Ort und Aufrufgrenzen prüfen. | Einen der Modi als Offset deuten oder Coverage beziehungsweise Tokendeutung vorziehen. | andere |
+| P03 | Die Seiten bestehen aus der gefilterten und total geordneten Folge (`SPEC-177` Nr. 4). | Ungeordnete Eingabe mit gemischten Filtertreffern, je Schlüsselordnung und `$orderby` inklusive Gleichstand. | Vor Filter oder Ordnung schneiden bzw. den Schlüssel als Zusatzordnung auslassen. | andere |
+| P04 | `$skip` und `$top` begrenzen einmal das Fenster vor dem Seitenschnitt (`SPEC-177` Nr. 4). | Je `$top` zu G und `$skip` zur Trefferzahl unter, an und über der Grenze; Fenster über mehrere Seiten. | Die Fenstergrenze ignorieren oder das Fenster auf einer Folgeseite erneut anwenden. | andere |
+| P05 | Ohne `customPageSize` gilt der wirksame Dienstwert, ohne Einstellung 1000. Ein Link steht genau vor einer weiteren Seite (`SPEC-177` Nr. 4 und 10). | Prozess mit zwei Dienstgrößen sowie G−1, G, G+1, 0 und 2G; ohne Einstellung auch 1000 und 1001. | Feste Größe für alle Dienste oder Link schon bei genau G. | andere |
+| P06 | `customPageSize` ersetzt den Dienstwert je Anfrage (`SPEC-177` Nr. 10). | Größen unter, an und über dem Dienstwert, einschließlich der erlaubten Endpunkte. | Den kleineren oder den größeren Wert wählen. | andere |
+| P07 | `$select` projiziert jede Seite, ohne deren Elemente oder Ordnung zu ändern (`SPEC-177` Nr. 2 und 4, `SPEC-191`). | Kette mit Projektion auf der ersten, mittleren und letzten Seite, Vergleich der erwarteten Entity-Felder und Schlüsselordnung. | Die Projektion auf Folgeseiten auslassen oder vor der Ordnung den Sortierwert entfernen. | andere |
+| P08 | `$inlinecount=allpages` zählt Filtertreffer vor dem Fenster und auf jeder Seite (`SPEC-177` Nr. 4). | Seite 1 und 2 nach Filter, `$skip` und `$top`, jeweils mit eigener erwarteter Trefferzahl. | Seiten- oder Fensterlänge zählen oder `__count` auf Folgeseiten auslassen. | andere |
+| P09 | Ohne `paging` und bei `paging=offset` wiederholt ein unveränderter Bestand die Seiten einschließlich Ende (`SPEC-177` Nr. 4 und 7). | Je Modus jede Seite bis zum fehlenden Link verfolgen und dieselbe URL zweimal abrufen. | Position um eins versetzen oder Wiederholung an einen internen Zähler binden. | andere |
+| P10 | Offset liest nach einer Bestandsänderung das neue Fenster (`SPEC-177` Nr. 4). | Zwischen erster und zweiter Seite den Bestand ändern, erwartete Folge aus neuer Ordnung und alter Position prüfen. | Die Ausgabefolge beim ersten Aufruf speichern und wiederverwenden. | andere |
+| P11 | Der Link enthält die öffentliche Basis, Service-Root und Modell-Schreibweise des Sets (`SPEC-177` Nr. 2). | Wurzel mit Basispfad und eigenem Service-Root, fremder Host-Header, Modellname. | Aus dem Header `Host` bilden oder einen Pfadbestandteil auslassen. | andere |
+| P12 | Der Link erhält rohe Segmente und deren Folge, ersetzt genau den dekodierten alten Token-Namen und endet mit dem kanonischen Token (`SPEC-177` Nr. 2). | Je Optionsart, Schreibweise und Position, einschließlich kodiertem Token-Namen; Link und Wiederholung byteweise prüfen. | Query dekodieren und neu sortieren, den kodierten Token-Namen behalten oder den Folgetoken nicht zuletzt setzen. | andere |
+| P13 | Der Token ist deterministisch und an Modus, Service und den Fingerabdruck der übrigen rohen Query gebunden (`SPEC-177` Nr. 7). | Gleichheit bei gleicher Eingabe sowie `ODR-E6005` für getrennte Änderungen je Bindungsachse, abgeschnittene, geänderte und ursprungslose Token. | Eine Bindungsachse weglassen oder einen falsch gebildeten Token akzeptieren. | andere |
+| P14 | Eine gültige Position am oder hinter dem Ende liefert eine leere Seite ohne Link (`SPEC-177` Nr. 4 und 7). | Gültigen Folgelink nach Verkleinerung des Bestands an und hinter das Fensterende führen. | Einen Positionierungsfehler melden oder am Ende einen Link ausgeben. | andere |
+| P15 | Genau ein `X-SF-Paging: offset` steht auf jedem V2-Mock-Collection-Erfolg (`SPEC-177` Nr. 8). | Header je Erfolgs- und Fehlerart, Collection-Seite und Ressource zählen, auch bei leerer Seite. | Kopf auf einer Seite auslassen oder im Fehler- und Ressourcenpfad setzen. | andere |
+| P16 | Einzel-Entity, `/$count` und `$metadata` behandeln die drei Optionen ressourcengerecht (`SPEC-177` Nr. 9). | Kreuzprodukt der Ressourcen und gültigen Einzeloptionen aus dem Vertragsraster. | Eine Option auf Einzel-Entities nutzen, beim `/$count` den Token akzeptieren oder eine erlaubte Option dort ablehnen. | andere |
+| P17 | Die übrige Query hält das eigene Budget von 32768 Byte mit und ohne Token (`SPEC-173` Nr. 12 b). | Grenztripel der rohen Bytes bei konstanter Segmentzahl je Token-Anwesenheit. | Tokenlänge auf das Budget der übrigen Query addieren oder ein Byte mehr annehmen. | andere |
+| P18 | Die übrige Query hält das eigene Budget von 64 nichtleeren Segmenten mit und ohne Token (`SPEC-173` Nr. 12 b). | Grenztripel der Segmentzahl bei konstanter Bytezahl je Token-Anwesenheit. | Token als 65. übriges Segment zählen oder das Segmentlimit erhöhen. | andere |
+| P19 | Das zusätzliche Tokenbudget gilt von 1 bis 16384 Bytes (`SPEC-173` Nr. 12 a). | Leere Eingabe und Grenzwerte 1, 16383, 16384, 16385 bei gefülltem übrigem Budget. | Die Obergrenze inklusiv falsch anwenden oder Leerstring freistellen. | andere |
+| P20 | Das Zusatzbudget gilt ausschließlich für die kanonische rohe Endform bei aktiver Einhängung (`SPEC-173` Nr. 12 a). | Jede ausgeschlossene Rohform je Fall auf beiden Seiten der Byte- und Segmentgrenze, einschließlich fehlender Einhängung. | Je Rohform das Budget gewähren oder den Schalter weglassen. | andere |
+| P21 | Der Parser hält Rangfolge der Gesamtform, Pfadsyntax und Optionsprüfung ein (`SPEC-160` Nr. 5, `SPEC-173` Nr. 12 b, `SPEC-177` Nr. 1 d). | Fehlerpaare in beiden Budgetlagen mit und ohne Token sowie beide Namensformen des doppelten Tokens. | Eine frühere und spätere Prüfung vertauschen. | andere |
+| P22 | Der reale Prozess liefert einen unverändert aufrufbaren Link aus einer Query an beiden Grenzen (`SPEC-173` Nr. 12, `SPEC-177` Nr. 2). | Binary-Rundlauf mit 32768 Bytes und 64 nichtleeren Segmenten bis zur letzten Seite; Wiederholung des ersten und eines nichtterminalen Folgelinks. | Folgequery ohne Zusatzbudget lesen oder alten Token beim Schreiben behalten. | andere |
+| P23 | Handbuch nennt die Anwendung der Dienstgröße, Vorrang der Anfrage und die Folge bei Bestandswechsel (`SPEC-177` Nr. 4 und 10). | Handbuchabschnitt bei der Übergabe gegen den Vertragsort und den Bestandswechsel-Test lesen. | Einen stabilen Offset-Verlauf trotz Bestandswechsel zusagen. | andere |
+
+Die Prozessfälle nutzen den vorhandenen V2-Referenzdienst, die Dienstfälle die vorhandenen Port-Fakes. Zusätzliche Testserver und Fakes sind nicht geplant.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) und `slice-v2-paging-bausteine` liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-v2-paging-bausteine` und [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md) liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
 
-**Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Geprüft am 2026-12-01 nach der Antwort zu W4 (Schlüssel je Dienst, Vorgabe 1000): die Marke ist noch nicht gesetzt; der Block beim Start nennt die Pfade des Schlüssels unter `src/bootstrap` (den Mechanismus der Einstellung je Dienst legte [`slice-v2-query-plus`](../done/slice-v2-query-plus.md) an, [Welle](../welle-odata-v2-iam.md) §5; dieser Slice nutzt ihn und legt keinen an). Stellt die Formel die Schnittfrage, ist die Konfiguration (Liefer-Punkt 1) der Teil, der vor dem Code abgetrennt wird.
+**Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+
+**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -134,8 +170,7 @@ dasteht.
 
 | Operation × Argumentart | Entscheidung | Ort | Fänger |
 |---|---|---|---|
-| konfigurieren × `page_size` fehlt / `null` / `""` / `"1"` / `"1000"` / `"0"` / `"1001"` / `"01"` / `"+1"` / `"1.5"` / `"abc"` / numerischer JSON-Wert | Vorgabe bei fehlend, `null` und leer. Geschriebene Grenzwerte gültig, übrige Formen `ODR-E2001` mit Formgrund bzw. Typgrund | `SPEC-110` Nr. 20 a, `SPEC-177` Nr. 10 | Test je Form und Eingabeweg, je Fehler mit genau einer Meldungszeile |
-| konfigurieren × gültige oder ungültige Größe und V2 / V4 / ungültige Version, Einzelschlüssel mit Datei, doppelte Felder, verschiedene V2-Dienste | Form vor Versionsprüfung, bei gültiger Größe und V4 `ODR-E2001`. Bei Datei gilt der Doppelkonfigurationsrang. Letztes Feld und Werte je Dienst | `SPEC-110` Nr. 9, 18 b und 20 | Konfigurationsmatrix und Start mit zwei V2- und einem V4-Dienst |
+| Collection lesen × Dienstgröße fehlt / 1 / 1000 / zwei unterschiedliche Einstellungen | Der typisierte Wert pro Dienst gilt, default 1000. Eingabe- und Startmatrix führt der Konfigurationsplan | `SPEC-139` Nr. 2, `SPEC-177` Nr. 10 | P05 |
 | `Build` × `Dienst.PageSize` negativ / `0` / `1` / `1000` / `1001` bei `2.0`, `4.0` und leerer Version | `0` liefert bei V2 `1000`, bei V4 ungesetzt. Grenzen gelten bei V2. Andere Werte bzw. explizite Größe bei V4 ergeben `model.ErrUngueltig` vor Ablage und Verdrahtung | `SPEC-139` Nr. 2 | Direkter `Build`-Test mit Konfigurationsliteral und Ablage-/Verdrahtungsprüfung |
 | Collection lesen × Menge 0 / `G` / `G`+1 / 2`G` Entities | leer, kein Link / eine Seite, kein Link / zwei Seiten, Link / zwei Seiten, kein Link auf der zweiten | `SPEC-177` Nr. 4 | Test je Zahl, beide Seiten der Grenze |
 | Collection lesen × `$top` kleiner / gleich / größer als `G` | eine Seite ohne Link (`$top` ≤ `G`); mit `$top` > `G` Seiten im Fenster, der Link trägt `$top` | `SPEC-177` Nr. 4 | Test je Fall |
