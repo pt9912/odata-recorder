@@ -246,7 +246,7 @@ func TestUrlFehlerWert(t *testing.T) {
 		u        model.URLUrsache
 		eingaben [3][3]string // pfad, query, ort
 	}{
-		{model.URLZuLang, [3][3]string{{"/" + marker + lang, "", "pfad"}, {"/S(K='" + marker + strings.Repeat("a", 520) + "')", "", "pfad/1"}, {"/S", "x=" + marker + strings.Repeat("v", 8200), "query"}}},
+		{model.URLZuLang, [3][3]string{{"/" + marker + lang, "", "pfad"}, {"/S(K='" + marker + strings.Repeat("a", 520) + "')", "", "pfad/1"}, {"/S", "x=" + marker + strings.Repeat("v", 32768), "query"}}},
 		{model.URLZuViele, [3][3]string{{"/" + marker + pfad17, "", "pfad"}, {"/S(K0='" + marker + "'," + strings.Join(k17[1:], ",") + ")", "", "pfad/1"}, {"/S", strings.Join(q65, "&") + "&x=" + marker, "query"}}},
 		{model.URLKodierung, [3][3]string{{"/" + marker + "%FF", "", "pfad/1"}, {"/S('" + marker + "%FF')", "", "pfad/1"}, {"/S", "x=" + marker + "%FF", "query/1"}}},
 		{model.URLSegment, [3][3]string{{"/" + marker + "-", "", "pfad/1"}, {"/S('" + marker + "')/.", "", "pfad/2"}, {"/S(1)/" + marker + "$", "", "pfad/2"}}},

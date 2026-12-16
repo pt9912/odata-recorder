@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-filter-in
+**Fund:** V-2 und V-3 im Bericht `2026-12-16-slice-v2-filter-in-verifikation`. Eine Mutation zog den späteren Verstoß vor, wenn der frühe Typfehler am ersten Wertplatz stand. Der Fänger führte das Paar hinter einem gültigen Wert. Ein anderer Mutant entfernte genau drei Leerzeichen am rechten Textrand. Der Fänger führte ein und zwei. Der Fix prüft die Positionspaare und die Längen mit begründeten Prüfgrenzen. Beleg im Slice-Plan §3 und §6.

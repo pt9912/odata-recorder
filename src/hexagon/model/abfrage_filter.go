@@ -57,8 +57,37 @@ func filterWert(a FilterAusdruck, e Entity) (Wert, error) {
 		return funktion1Wert(n, e)
 	case FilterFunktion2:
 		return funktion2Wert(n, e)
+	case FilterIn:
+		return zugehoerigkeitWert(n, e)
 	}
 	return Wert{}, formFehler("Knoten des Filters")
+}
+
+// zugehoerigkeitWert wertet `in` aus (SPEC-191 Nr. 2 e): wahr, wenn `Vergleiche(eq, Property, Wert)` für mindestens einen Wert
+// wahr ist, sonst falsch, nie unbekannt; eine Property `null` trifft nie. Jeder Wert wird ausgewertet, auch nach einem Treffer.
+func zugehoerigkeitWert(n FilterIn, e Entity) (Wert, error) {
+	if len(n.Werte) == 0 {
+		return Wert{}, formFehler("Werte von in")
+	}
+	eig, ok := wertVon(e, n.Eigenschaft.Name)
+	if !ok {
+		return Wert{}, formFehler("Property der Entity fehlt")
+	}
+	treffer := WahrheitFalsch
+	for _, l := range n.Werte {
+		w, err := WertAusLiteral(l)
+		if err != nil {
+			return Wert{}, err
+		}
+		r, err := Vergleiche(VergleichEq, eig, w)
+		if err != nil {
+			return Wert{}, err
+		}
+		if r == WahrheitWahr {
+			treffer = WahrheitWahr
+		}
+	}
+	return wahrheitAlsWert(treffer), nil
 }
 
 // operanden2 wertet beide Operanden aus; der Fehler des linken geht vor.
