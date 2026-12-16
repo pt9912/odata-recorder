@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein V2-Dienst im Modus `mock` beantwortet `$expand` über eine Navigation mit eingebetteten Entities, und der Rundlauf am Binary belegt das Closure-Kriterium der Welle.
+**Ziel:** Ein V2-Dienst im Modus `mock` beantwortet `$expand` über eine oder mehrere Navigationen auf einer Ebene mit eingebetteten Entities, und der Rundlauf am Binary belegt das Closure-Kriterium der Welle.
 
 **Übernimmt** (`AGENTS.md` §3.13): von [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) Ausführen, Handbuch und Rundlauf; vom Welle-Plan den Rundlauf der Welle. Die Pflichten, die die Verträge dem Aufrufer stellen, führt der Architect vor dem Code hier mit ihren Nummern.
 
@@ -81,8 +81,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/bootstrap` (Satz der Version `2.0`) | update | `$expand` einhängen |
-| `src/hexagon/services/mock` | update | nur soweit die Ausführung für `4.0` die Version ausschließt |
-| Rundlauf V2 und Referenzdienst V2 | neu / update | Rundlauf der Welle |
+| `src/hexagon/services/mock` | update | V2-Ausführung, Auswahl der eingebetteten Properties durch passende `$select`-Navigationspfade (W8) |
+| Rundlauf V2 und Referenzdienst V2 | neu / update | Rundlauf für mehrere Navigationen, Projektion und die getrennten Nachweise für Entity-Sets und Verknüpfungen (W9) |
 | `docs/user/benutzerhandbuch.md` | update | Kapitel zu V2 |
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu, nach dem Merge von `slice-expand-ausfuehrung`): `src/bootstrap/expand_wurzel_test.go`, der Fall „Version 2.0 ergibt `501`“ der Tests zu `SPEC-265` Nr. 1, die Wahl je Version unter `src/bootstrap`, die Aussagen zu `$expand` im Handbuch.
@@ -118,13 +118,13 @@ dasteht.
 
 - Die Ausführung für Version `4.0` legt für `2.0` ein `501` fest (`SPEC-265` Nr. 1); die Änderung braucht den Architect und die dortigen Tests — **Ausgang:** offen; Architect.
 - `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster. Zum `$select` mit Navigationspfad: W8 in [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6.
-- **W9, Aufnahmerezept:** eine Vollständigkeit belegt allein eine Kette, die mit einer ungefilterten Abfrage beginnt (`SPEC-127` Nr. 8 i und 12). Eine Anfrage mit `paging`, `customPageSize`, `fromDate`, `asOfDate`, auch mit `sap-client`, beginnt keine, eine mit `$inlinecount` wird übersprungen (`SPEC-175` Nr. 4 c). Wer wie ein üblicher Connector aufnimmt, erhält so keine vollständige Baseline (aus der Spezifikation und `2026-12-01-sap-handbuch-odata-v2-abgleich` gelesen, nicht gemessen). **Vorschlag** des Planners: das Kapitel zu V2 trägt ein Aufnahmerezept, das der Rundlauf der Welle belegt; eine Änderung der Regel des Imports wäre ein eigener Slice — **Ausgang:** offen; Architect, Planner beim Start.
+- **W9, Aufnahmerezept:** Zuerst für jedes Quell- und Ziel-Entity-Set eine ungefilterte Collection ohne `$select`, `$expand` oder `$inlinecount` aufnehmen und der obersten `__next`-Kette bis zur letzten Seite folgen. Die Coverage des Sets folgt `SPEC-127` Nr. 8 i und 12 sowie `SPEC-175` Nr. 4. Danach die Navigationen mit `$expand` abrufen und deren obersten Folgelinks folgen. Der Import verwendet eingebettete Entities als Beleg für die beobachteten Paare. Eine fehlende oder abgebrochene Aufnahme belegt keine leere Navigation. — **Ausgang:** Aufnahmerezept festgelegt; Architect schärft den Importnachweis im Vertrag, Planner übernimmt den Beleg in den Rundlauf.
 - **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md); §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
-- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage g, Happy Path g, Boundary g, Negative g):** die Aufnahme von `$expand` und der Import ihrer Antworten (W9) sind Zusage; das Rezept steht als Empfehlung in W9 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5, der Vertrag ist Entwurfsentscheidung des Architect; die Coverage der eingebetteten Navigation bleibt nach `LH-FA-11` ausgewiesen — **Ausgang:** offen; Architect, User bestätigt das Rezept.
+- **Importnachweis** (`LH-FA-17` g, `LH-FA-11`): Der Vertrag unterscheidet leere von nicht beobachteter Navigation und regelt den Abbruch einer Kette und widersprüchliche Beobachtungen. Die Set-Coverage folgt weiterhin dem vorhandenen Nachweis. — **Ausgang:** offen; Architect vor dem Start.
 
-- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag zur Aufnahme und zum Import parallel zum Bedarfspfad vorbereiten. Der Start der Implementierung folgt §4. Die offenen Fragen stehen unter W8 im Plan der V2-Expand-Bausteine und unter W9 oben.
+- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag zur Aufnahme und zum Import parallel zum Bedarfspfad vorbereiten. Der Start der Implementierung folgt §4. Die Entscheidung zum Umfang steht unter W8, die Aufnahmeschritte unter W9.
 
 ## 7. Closure-Notiz
 

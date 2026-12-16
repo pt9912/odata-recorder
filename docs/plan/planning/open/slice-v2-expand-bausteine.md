@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Metadaten der Version `2.0` liefern die Angaben, aus denen `model.Beziehungen` die Verknüpfung bestimmt, der Schreiber gibt eingebettete Entities in der V2-Form aus, und der URL-Leser liest `$expand` hinter einer Einhängestelle; am Binary bleibt `$expand` für V2 `ODR-E6006`.
+**Ziel:** Die Metadaten der Version `2.0` liefern die Angaben, aus denen `model.Beziehungen` die Verknüpfung bestimmt, der Schreiber gibt eingebettete Entities in der V2-Form aus, und der URL-Leser liest `$expand` hinter einer Einhängestelle; am Binary bleibt `$expand` für V2 `ODR-E6006`. Der Leser nimmt mehrere Navigationen einer Ebene und `$select`-Pfade zu den expandierten Navigationen an (W8, §6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -83,7 +83,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/adapters/driven/odata/csdlv2` | update | Referenzbedingungen lesen |
 | `src/adapters/driven/odata/jsoncodecv2` | update | eingebettete Entities schreiben |
-| `src/adapters/driven/odata/urlparserv2` | update | `$expand` hinter der Einhängestelle |
+| `src/adapters/driven/odata/urlparserv2` | update | `$expand` und passende `$select`-Navigationspfade hinter der Einhängestelle, mehrere Navigationen auf einer Ebene |
 | Tests der Pakete und `outboundtest` | neu / update | Happy, Boundary, Negative nach `LH-FA-16` |
 
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `ReferentialConstraint` und `$expand`; der Planner sucht beim Start neu): unter `outboundtest` die Dateien `metadata_codec_v2_funde.go` und `metadata_codec_v2_lesen.go`; unter `urlparserv2` die Dateien `query_test.go`, `orakel_test.go`, `helfer_test.go`, `rang_test.go`, `einhaengung_test.go`, `nebenlaeufig_test.go`, `argumente_test.go`, `kompat_test.go`; die Schreiber-Tests unter `jsoncodecv2`; `src/bootstrap/expand_wurzel_test.go`.
@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-expand-bausteine` und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1 und W6 (§6) sind beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-expand-bausteine` und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1, W6 und W8 (§6) sind beantwortet und der Vertrag liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Vorab benannter Teil (`AGENTS.md` §3.14): der URL-Leser (Liefer-Punkt 3, allein `urlparserv2`), zuletzt in eigenem Commit; er teilt mit Metadaten und Schreiber keinen Code.
 
@@ -119,12 +119,12 @@ dasteht.
 
 - **W6, Datenbasis:** `$expand` verknüpft allein nach den Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1; für Version `4.0` vom User am 2026-11-28 angenommen, [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6). Ob die `$metadata` der IAM-Dienste des Users für V2 `ReferentialConstraint` führen, ist nicht geprüft; ohne sie antwortet `$expand` mit `501`. **Vorschlag** des Planners: dieselbe Datenbasis, die Grenze im Handbuch; der User prüft an einem `$metadata` seines Dienstes — **Ausgang:** beantwortet, User 2026-12-01 (Toleranz, [Welle](../welle-odata-v2-iam.md) §5): `$expand` gilt mit und ohne Referenzbedingung, ohne Prüfung an einem Mandanten. Mit Bedingung bleibt die Datenbasis dieses Slice. Ohne Bedingung bleibt allein, was eine Aufzeichnung zeigt (eingebettete Entities einer Antwort mit `$expand`); das ist ein neues Element unter [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), das der Architect vor dem Code gegen deren Bedingungen (a) bis (d) prüft. Die Rückführung „die Antwort zu W6 verlangt eine andere Datenbasis“ (§4, vor dem Start) ist damit eingetreten — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis ist ein eigener Slice, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), vor diesem (§1, §4); der Vertrag und die Prüfung gegen [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) liegen dort beim Architect.
 - **W6, Risiko erhöht** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): eine Referenzbedingung kommt im Handbuch des Herstellers nicht vor, seine Metadaten-Abschnitte nennen Rollen und Multiplizität. Führt das echte `$metadata` keine, liefert dieser Slice an einem Dienst von SuccessFactors nichts. **Änderung des Vorschlags:** vor dem Start der beiden Slices zu `$expand` wird ein echtes `$metadata` darauf geprüft (ohne Daten); ob und wie es sich abrufen und importieren lässt, hängt an offener Entscheidung 44 — **Ausgang:** beantwortet mit W6 oben (keine Prüfung an einem Mandanten, beide Fälle) und mit Nr. 44 der [offenen Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) (jeder XML-Typ, User 2026-12-01).
-- **W8, `$select` und `$expand`:** nach dem Handbuch üblich sind `$select` mit Navigationspfad zum `$expand` (`userId,manager/userId`) und mehrere Navigationen (`$expand=a,b`). Der URL-Leser weist `/` in `$select` ab (`SPEC-173` Nr. 4), und der Plan ändert das nicht; mit der Abweisung scheiterte die übliche Anfrage. **Vorschlag** des Planners: beides in den Umfang dieses Slice (eine Ebene), sonst als Grenze ins Handbuch; im ersten Fall prüft der Planner den Schnitt neu — **Ausgang:** offen; der User, Architect.
+- **W8, `$select` und `$expand`** — **Ausgang:** entschieden (Owner, 2026-12-16). Mehrere Navigationen auf einer Ebene und `$select`-Pfade zu diesen Navigationen gehören zum V2-Umfang. Für verschachtelte Navigationen wie `$expand=manager/department` bleibt der Kompatibilitätsfehler. Der Architect beschreibt Projektion, Randformen und Fehlervorrang im Vertrag. Der Planner berücksichtigt sie beim Schnitt.
 - `SPEC-171` Nr. 4 führt `ReferentialConstraint` als Fund `konstrukt`; der Fund entfällt für die gelesene Form und bleibt für jede andere — **Ausgang:** offen; Architect.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Bedingung lesen, Entity eingebettet schreiben, `$expand` lesen; Argumentarten: fehlende Rolle oder Property, ungleiche Zahl der Properties, Richtung 1 zu n und n zu 1, leere Navigation, Pfad mit `/`, doppelt — **Ausgang:** offen; Architect.
-- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage g):** `$expand` für V2 ist Zusage; der Umfang (mehrere Navigationen, `$select` mit Navigationspfad, Tiefe) ist W8, Empfehlung in [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5 — **Ausgang:** offen; User (Umfang), Architect (Vertrag).
+- Umfang des Lesers und Schreibers nach W8 — **Ausgang:** offen; Architect für Vertrag und Randformen vor dem Code.
 
-- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann Umfang und Vertrag für `$expand` parallel zum Bedarfspfad vorbereiten. Die Implementierung braucht die gemeinsamen Expand-Bausteine und die V2-Datenbasis ohne Referenzbedingung (§4). Die offene Frage zum Umfang steht unter W8.
+- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag für `$expand` parallel zum Bedarfspfad vorbereiten. Die Implementierung braucht die gemeinsamen Expand-Bausteine und die V2-Datenbasis ohne Referenzbedingung (§4).
 
 ## 7. Closure-Notiz
 

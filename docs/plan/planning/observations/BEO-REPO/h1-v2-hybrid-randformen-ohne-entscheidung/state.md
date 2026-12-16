@@ -1,1 +1,1 @@
-**Stand:** offen
+**Stand:** gestrichen. Der Owner hat H1 am 2026-12-16 entschieden. Bei ausdrücklich freigegebenem Schreib-Fallback bleibt `x-http-method` erhalten. Ein Funktionsimport gilt als lesend, wenn `$metadata` ihn als `GET` deklariert. `$batch` bleibt außerhalb. Lokale Fehler haben das V2-Format, Upstream-Antworten bleiben unverändert. Umsetzung in `slice-v2-hybrid` laut [Roadmap](../../../in-progress/roadmap.md#nächste-wellen).
