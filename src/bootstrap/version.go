@@ -62,12 +62,15 @@ func v2FormFuerSatz(satz outbound.CodecSatz) bool {
 	return satz.Version == version2
 }
 
-// wirksameDienste liefert die Dienste mit der wirksamen Version: eine leere gilt 4.0 (SPEC-139 Nr. 2); der Aufrufer bleibt unverändert.
+// wirksameDienste setzt die Standardwerte für Version und Seitengröße in einer Kopie (SPEC-139 Nr. 2).
 func wirksameDienste(dienste []Dienst) []Dienst {
 	aus := slices.Clone(dienste)
 	for i := range aus {
 		if aus[i].Version == "" {
 			aus[i].Version = version4
+		}
+		if aus[i].Version == version2 && aus[i].PageSize == 0 {
+			aus[i].PageSize = standardPageSize
 		}
 	}
 	return aus
@@ -82,7 +85,8 @@ type wahl struct {
 
 // waehle ist die eine Stelle, an der der Root nach der Version wählt (SPEC-175 Nr. 3). Eine Version ohne Eintrag, der Modus
 // hybrid mit einem Dienst der Version 2.0, ein QueryPlus außer leer, space und literal und ein nichtleeres QueryPlus an einem Dienst
-// der Version 4.0 sind model.ErrUngueltig (SPEC-139 Nr. 2); jeder Dienst erhält einen eigenen Satz aus seiner Version und seinen
+// der Version 4.0 sind model.ErrUngueltig (SPEC-139 Nr. 2). Das gilt auch für eine Seitengröße außerhalb des Bereichs oder eine
+// gesetzte Seitengröße an Version 4.0. Jeder Dienst erhält einen eigenen Satz aus seiner Version und seinen
 // Einstellungen, keiner den eines anderen (SPEC-175 Nr. 6, 8).
 func waehle(k Konfiguration) (wahl, error) {
 	tabelle := satzTabelle()
@@ -98,6 +102,10 @@ func waehle(k Konfiguration) (wahl, error) {
 			return wahl{}, ungueltig("QueryPlus eines Dienstes nicht lieferbar")
 		case d.QueryPlus != "" && d.Version == version4:
 			return wahl{}, ungueltig("QueryPlus " + grundNurV2)
+		case d.PageSize < 0 || d.PageSize > maxPageSize:
+			return wahl{}, ungueltig("PageSize eines Dienstes nicht lieferbar")
+		case d.PageSize != 0 && d.Version == version4:
+			return wahl{}, ungueltig("PageSize " + grundNurV2)
 		}
 		w.Dienste[i] = bilde(d)
 	}
