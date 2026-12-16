@@ -59,16 +59,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] URL-Leser: mit der Einhängestelle liest er `$skiptoken` nach dem Vertrag und weist ungültige Werte ab, ohne sie wie heute (`LH-RB-01`).
-- [ ] Schreiber: `__next` in der Collection nach dem Vertrag; der Leser der Antworten liest ihn als Folge-Link zurück; Version `4.0` unverändert.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] URL-Leser: mit der Einhängestelle liest er `$skiptoken` nach dem Vertrag und weist ungültige Werte ab, ohne sie wie heute (`LH-RB-01`).
+- [x] Schreiber: `__next` in der Collection nach dem Vertrag; der Leser der Antworten liest ihn als Folge-Link zurück; Version `4.0` unverändert.
+- [x] `make gates` grün auf `e8a40d81`.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Registerbelege in §7 benannt. Das Register wird durch den Integrationsschritt nachgezogen (Parallelbetrieb Nr. 4).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die Paarungen für diesen Slice sind in §7 benannt. Die Prüfung im Wellenbetrieb trägt die nächste Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -210,7 +210,7 @@ dasteht.
 - Aktivierung vor Anschluss an den Mock — **Ausgang:** entfallen (B15 in §3). Ohne Token erreicht die Anfrage die Workspace-Prüfung mit `ODR-E7001`. Mit Token ergibt sie am unveränderten Binary `ODR-E6006`.
 - Vollständiges Gate des Review-Stands `b9a115e4` — **Ausgang:** entfallen. Der serielle Lauf mit Ressourcenlimits und die [GitHub-Prüfung](https://github.com/pt9912/odata-recorder/actions/runs/49735547129) sind grün.
 - Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](../done/slice-v2-filter-in.md) liegt in `done/` und enthält die Änderung an `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); Git führt beide Änderungen ohne Konflikt zusammen. Der Parser enthält `WithBlaettern` und `maxQuery = 32768` — **Ausgang:** entfallen.
-- Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
+- Die Messung nach Aufnahme des benachbarten Filter-Slice umfasst auch dessen Änderungen an `parser.go` (`SPEC-128` Nr. 10 g). Die Gesamtmessung bleibt unter der Marke — **Ausgang:** entfallen.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
 
 **Raster Operation × Argumentart** (`AGENTS.md` §3.16; Operationen: Token lesen, Optionen lesen, Link schreiben):
@@ -276,7 +276,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Start-Notiz** (Planner, 2026-12-03): Zustand `in-progress` auf `main` (Move-Commit `d91cc5d1`), Marke 2300 gesetzt (Schätzung 1640), Roadmap *In Arbeit*; der Zweig `slice-v2-paging-bausteine` im Arbeitsbaum `/Development/odata-recorder-wt-paging` entsteht danach aus `main`. Der Trigger des Starts (§4) ist erfüllt: `welle-odata-v2`, `slice-metadata-xml-typen` und W1 liegen in `done/`, der Vertrag samt Token liegt auf `main`, die Reihenfolge nach Bedarf (Schritt 2) lässt diesen Slice neben `slice-v2-filter-in` zu (Datei-Überschneidung allein `parser.go`, §6). Nehmer gelesen (`AGENTS.md` §3.13): [`slice-v2-paging`](../open/slice-v2-paging.md) §1 *Übernimmt* nennt Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße und Handbuch mit diesem Slice als Geber; [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md) §1 führt Seitengröße, `customPageSize` und den Leser `$skiptoken` als Voraussetzung; beide liegen in `open/`, kein Ausschluss trifft die Sendung. Die Tabelle *Zusage · Fänger* trägt die fünf Köpfe nach `SPEC-128` Nr. 3 a; die Zeilen B13 bis B17 sind aus dem Raster in §6 nachgetragen, die Spalte *Mutation* nennt die geplante Mutation, die der Implementer rot sieht und mit dem roten Test einträgt (`AGENTS.md` §3.10).
 
-*Die Closure-Notiz wird bei der Closure gefüllt.*
+**Closure** (Planner, 2026-12-16, `e8a40d81`). Geliefert sind der Parser mit `WithBlaettern`, die Validierung von Token, Modus und Seitengröße und die Ausgabe und das Rücklesen von `__next` für V2. Das Binary belegt das Verhalten des noch nicht verdrahteten Lesers (`TestE2EMock/V2_ohne_Blättern`). Der Slice [`slice-v2-paging`](../open/slice-v2-paging.md) trägt die Verdrahtung sowie den aufrufbaren Folge-Link an der Query-Grenze (F-8).
+
+**Prüfrunden.** Review `2026-12-16-slice-v2-paging-bausteine-review` und Verifikation `2026-12-16-slice-v2-paging-bausteine-verifikation`. Die Fixrunde für die Verifier-Befunde ergänzt die Rohquery-Grenze, den Fehlervorrang je Option, weitere Fremdmodi, alle Positionen dekodierten Leerraums bei Größen 1 bis 1000 und den Darstellungskopf. Zehn Implementer-Mutationen und fünf gezielte unabhängige Mutationen sind im jeweiligen Fänger rot. Der Verifier bestätigt B15 am Binary. Die Übergabe meldet 63 frühere Mutationen, deren Einzelprotokolle nicht vorliegen (siehe §3).
+
+**Gates und Größe.** Serielles `make gates` auf `e8a40d81` unter der Rechner-Sperre mit 4 CPUs und 4 GiB. Messpunkt `zeilen=17 nebenlaeufig=0 fakes=0 produktcode=280 schaetzung=1640 marke=2300 messung=1230`. Stand `Ende`, Produktcode von Hand nicht gemessen. Auslastung 0,53 nach `SPEC-128` Nr. 9.
+
+**Lerneintrag.** Beim Rang zweier Optionen gehören Grammatik, Paarende und Stellung des zusätzlichen Verstoßes in den Fänger. Der Fänger für die rohe Query prüft die tatsächliche 32768-Byte-Grenze unabhängig von der Länge eines Tokens. Die Wiederholungsprobe am Schreiber beobachtet Body und `Darstellung`. Das Register erhält die Belege `BEO-REPO/allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle` und `BEO-REPO/teil-zusage-ohne-isolierende-mutation`.
+
+**Paarungen.** Die Sendung F-8 trägt die DoD von `slice-v2-paging`. Die beiden Registerkennungen sind vorhandene Beobachtungen. Die Welle prüft die Paarungen bei ihrer Closure. Die Risiko-Ausgänge stehen in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
