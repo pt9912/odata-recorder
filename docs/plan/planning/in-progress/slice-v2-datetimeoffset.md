@@ -220,9 +220,15 @@ produktcode: 450
 fakes: 0
 schaetzung: 1970
 marke: 2700
+~~~
+
+**Geteilte Verzeichnisse:** Der Planner verwendet die folgenden Vereinbarungen beim Abgleich der Messpfade. [slice-groessenmarke-blockpfad](../open/slice-groessenmarke-blockpfad.md) liefert die maschinelle Prüfung dieser Einträge nach `SPEC-128` Nr. 11.
+
+```text
 teilt: src/adapters/driven/odata/jsoncodecv2 | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice den V2-Codec ändert.
 teilt: src/hexagon/model | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice das Modell ändert.
-~~~
+teilt: src/hexagon/model | slice-v2-linknachweis-modell | Getrennte Produktdateien. Der Planner ordnet die Integration und die im Verzeichnisblock mitgemessenen Modellzeilen zu.
+```
 
 **Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch werden erst nach Übernahme dieses Konfigurationsschnitts bearbeitet. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
 
