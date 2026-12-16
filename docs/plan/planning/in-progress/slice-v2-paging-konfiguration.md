@@ -44,16 +44,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SERVICE_PAGE_SIZE` und `page_size` mit Vorgabe, Typ, Fehlern und Rangfolge nach `SPEC-110` Nr. 20. Die Validierung am Binary und die getrennten Werte mehrerer Dienste sind belegt.
-- [ ] Der Konfigurationskatalog und das Handbuch nennen die beiden Einstellwege, die Grenzen und die Wirksamkeit mit Offset-Paging.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `SERVICE_PAGE_SIZE` und `page_size` mit Vorgabe, Typ, Fehlern und Rangfolge nach `SPEC-110` Nr. 20. Die Validierung am Binary und die getrennten Werte mehrerer Dienste sind belegt.
+- [x] Der Konfigurationskatalog und das Handbuch nennen die beiden Einstellwege, die Grenzen und die Wirksamkeit mit Offset-Paging.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Registerbeleg in §7 benannt. Das Register wird durch den Integrationsschritt nachgezogen (Parallelbetrieb Nr. 4).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -241,7 +241,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Closure** (Planner, 2026-12-16, `9f045334`). V2-Dienste übernehmen die Seitengröße aus `SERVICE_PAGE_SIZE` oder `page_size` mit Vorgabe 1000 und Grenzen 1 bis 1000. Start und direkter Build prüfen die Konfiguration. Acht Binary-Fälle belegen die Grenzen und die Fehlermeldungen an beiden Einstellwegen. [`slice-v2-paging`](../open/slice-v2-paging.md) übernimmt die Weitergabe an den Mock und den Nachweis der Wirkung auf Collection-Antworten.
+
+**Prüfrunden.** Review `2026-12-16-slice-v2-paging-konfiguration` und Verifikation `2026-12-16-slice-v2-paging-konfiguration-verifikation`. Die Verifikation bestätigte die Fixes zu F-1 und F-2. Der gezielte Nachweis zu V-1 bestätigt den Fänger für spätere Dateieinträge mit dem bytegleichen V5 aus der Verifikation und fünf weiteren ursachengenauen Gegenproben. Die Prüfgrenzen für Dienstlisten ab fünf Einträgen stehen in §6.
+
+**Gates und Größe.** Serielles `make -k gates` auf `9f045334` unter der Rechner-Sperre mit vier CPUs und 4 GiB, einschließlich frischem Test und Race. Messpunkt `zeilen=7 nebenlaeufig=0 fakes=0 produktcode=140 schaetzung=700 marke=1000 messung=753`. Stand `Ende`, Produktcode von Hand nicht gemessen.
+
+**Lerneintrag.** Beim Laden einer Liste führt der Fänger die Eingabeform und die Position gemeinsam. Er prüft für späte Fehler den indizierten Feldort, die vollständige Meldung und das fehlende Datenverzeichnis. Mehrfachfehler beobachten, ob der Leser nach einem ersten Fehler weiterprüft. Der Registerbeleg gehört zu `BEO-REPO/menge-ohne-ihre-positionen`.
+
+**Paarungen.** Der Folgeslice führt die Übernahme in §1. Der Registerbeleg gehört zu einer vorhandenen Beobachtung. Die Risiko-Ausgänge stehen in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
