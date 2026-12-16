@@ -6,7 +6,7 @@
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage i, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen und Query-Grenze; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -27,7 +27,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 - `in` ist ein eigener Knoten `FilterIn{Eigenschaft, Werte}`, keine Umschreibung zu `eq` und `or` (1000 Werte ergäben rund 4000 Knoten und verletzten die Grenzen von `SPEC-164` Nr. 7); die Wirkung ist die von `eq` mit `or`, ohne unbekannt (`null` trifft nie).
 - Links steht eine Property, in der Liste stehen Literale. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele` (HTTP 400). `not` und Funktionsanfänge am Wertplatz folgen `SPEC-173` Nr. 10 c.
 - **Abweichung vom Plan der Anlage:** `in` gilt ohne Beachtung der ASCII-Schreibweise wie jedes Schlüsselwort (`SPEC-164` Nr. 3; die Zeile „`IN`, `In` nicht lesbar“ und „klein geschrieben (wie `eq`)“ widersprach der Regel, die `eq` selbst hat).
-- **Länge der Query:** für `urlparserv2` bis 32768 Bytes statt 8192 (`SPEC-173` Nr. 10 e); mit 8192 passten 1000 Werte nur bis 7 Zeichen je Wert, der Bedarf liest in Blöcken von 1000. Der Implementer zieht die Grenzfälle der Länge im Leser von V2 nach (die Zahl 8192 steht in `SPEC-173` Nr. 1 nicht mehr); `urlparser` (Version 4) behält 8192.
+- **Länge der Query:** `urlparserv2` liest bis 32768 Bytes vor dem Dekodieren (`SPEC-173` Nr. 10 e). Die Länge schließt alle Optionen und Prozentkodierungen ein. Das Handbuch nennt die Grenze für Blöcke von 1000 Werten. Version `4.0` hat die Grenze aus `SPEC-160` Nr. 6.
 - Version `4.0` bleibt unverändert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -58,7 +58,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 |---|---|---|---|---|
 | I1 | Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | Test über Schleife der Positionen und beider Formen | letzter Wert nicht geprüft | andere |
 | I2 | 1000 Werte sind lesbar. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele`, ein Strukturzeichen oder fehlender Wert ist `wert` (`SPEC-173` Nr. 10 b, d) | `TestFlInGrenze` je Listenform, `TestFlInReihenfolge` für frühere Verstöße | Grenze 1001, Wertprüfung vor Zähler, Zähler vor Strukturprüfung | andere |
-| I3 | 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | Test an der Grenze der Query in Bytes, beide Seiten | Grenze 8192 für V2 belassen; Grenze 32769 | andere |
+| I3 | 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | `TestGrenzen` (32768 und 32769 Bytes) und `TestFlInQueryLaenge` (beide Listenformen und beide Seiten der Grenze vor dem Dekodieren) | Grenze 8192 für V2 belassen; Grenze 32769 | andere |
 | I4 | Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | Test `reflect.DeepEqual` über die Schreibweisen | `IN` nicht lesbar; Leerraum um `,` nicht erlaubt | andere |
 | I5 | `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | Test Verknüpfung | `and` als `or` | andere |
 | I6 | Doppelter Wert in der Liste liefert jede Entität einmal (`SPEC-191` Nr. 2 e) | Test mit `('a','a')` | Treffer je Wert statt je Entität | andere |
@@ -87,6 +87,7 @@ pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_in_test.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_grenzen_test.go
 pfad: src/adapters/driven/odata/urlparserv2/argumente_test.go
+pfad: src/adapters/driven/odata/urlparserv2/rang_test.go
 pfad: src/adapters/driven/odata/urlparserv2/nebenlaeufig_test.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_hilfe_test.go
 pfad: src/adapters/driven/odata/urlparserv2/fl_generator_test.go
@@ -112,7 +113,7 @@ marke: 2200
 
 **Rückführungen — vorab benannt:**
 
-- `in-progress` → `next`: die Marke ist überschritten; der vorab benannte Schnitt ist die Länge der Query für V2 (I3, `parser.go`, `argumente_test.go`, `fl_grenzen_test.go`), zuletzt in eigenem Commit geschrieben; sie teilt keinen Mechanismus mit dem Knoten `in`. Bei Überschreitung zählt der Planner neu.
+- `in-progress` → `next`: die Marke ist überschritten; der vorab benannte Schnitt ist die Länge der Query für V2 (I3, `parser.go`, `argumente_test.go`, `fl_grenzen_test.go`, `rang_test.go`), zuletzt in eigenem Commit geschrieben; sie teilt keinen Mechanismus mit dem Knoten `in`. Bei Überschreitung zählt der Planner neu.
 - `in-progress` → `open`: eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
@@ -148,11 +149,11 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 - Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main` (Stand `48b6cb35`, am Start geprüft).
 - Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` Zeilen des anderen Slice an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Implementer merged `main` nicht vor dem Handoff, es sei denn, der Planner verlangt es.
-- Die Länge der Query für V2 (32768) ändert Fälle im Leser, die 8192 nennen — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 e); der Implementer zieht die Tests des Lesers von V2 nach.
+- Länge der V2-Query — **Ausgang:** entschieden (`SPEC-173` Nr. 10 e). `TestGrenzen` und `TestFlInQueryLaenge` prüfen die Grenze vor dem Dekodieren, Zeile I3 in §3. `TestStufeNull` und `TestUrlFehlerWert` führen zu lange Queries für Fehlervorrang und Fehlerwert. Die Wächter-Fixtures führen die neue Obergrenze.
 - 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze` und `TestFlInReihenfolge` tragen die Fälle.
 - `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` prüft das Urteil unabhängig vom restlichen Operanden.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
-- Folge im Betrieb im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
+- Folge im Betrieb im [Handbuch](../../../user/benutzerhandbuch.md#operator-in-in-filter) (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** eingetreten. Die Grenze gilt für die gesamte Query vor dem Dekodieren. Längere Blöcke werden aufgeteilt.
 
 ## 7. Closure-Notiz
 
