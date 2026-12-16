@@ -136,7 +136,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](../in-progress/slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
-**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
+**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
