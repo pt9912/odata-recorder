@@ -24,6 +24,7 @@ func TestE2EProzess(t *testing.T) {
 		}
 	})
 	t.Run("ungültige Konfiguration", ungueltigeKonfiguration)
+	t.Run("V2-Seitengröße", pagingKonfiguration)
 	t.Run("SIGTERM", func(t *testing.T) {
 		ref := neueReferenz(t)
 		p := starte(t, konfig{modus: "record", dir: t.TempDir(), upstream: ref.url()})
