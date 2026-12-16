@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Eine Abfrage an eine zeitlich gestaffelte Entität eines V2-Dienstes im Modus `mock` liefert ohne Angabe allein den heute geltenden Stand, mit `fromDate` und `toDate` jede Zeitscheibe, die den Zeitraum schneidet, mit `asOfDate` den Stand des Tages (`LH-FA-17` Zusage e).
+**Ziel:** Eine Abfrage an eine zeitlich gestaffelte Entität eines V2-Dienstes im Modus `mock` liefert ohne Angabe allein den heute geltenden Stand, mit `fromDate` und `toDate` jede Zeitscheibe, die den Zeitraum schneidet, mit `asOfDate` den Stand des Tages (`LH-FA-17` Zusage e). Für die V2-Zeit-Properties der Staffelung gilt der Typ ohne `VersatzErhalten` (`SPEC-178` Nr. 2).
 
 **Bedarf** (Beleg, `/Development/open-iam/spec/specification.md`): SPEC-505 Nr. 6 („jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der Installation) und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand“; zweite Abfrage allein mit `toDate`; „bei mehreren Änderungen an einem Tag der mit der höchsten `seqNumber`“), SF-E2E-001, SF-E2E-003 („Zukunfts- und Vergangenheitssätze“).
 
@@ -51,7 +51,7 @@
 | `fromDate`/`toDate`: Schnitt, beide Grenzen eingeschlossen (Tag = `startDate`, Tag = `endDate`, einen Tag davor/danach) | Test je Grenze und Seite |
 | `asOfDate` unterscheidet sich vom Ergebnis ohne Option (Happy e) | Test mit vergangenem Datum |
 | Zwei Änderungen an einem Tag erscheinen beide mit `seqNumber` | Test, Reihenfolge nach `$orderby` |
-| Option an nicht gestaffelter Entität, ungültiges Datum, leerer Wert, andere Schreibweise des Namens: Fehler (Boundary e, Negative e) | Test je Form |
+| Option an nicht gestaffelter Entität, ungültiges Datum, leerer Wert, andere Schreibweise des Namens: Fehler (Boundary e, Negative e) | Test je Form. Für beide Datumsgrenzen je ein Fall mit einem anderen Typ oder gesetztem `VersatzErhalten`. |
 | Version `4.0` unverändert | Test an V4 |
 | `toDate` allein liefert vergangene, heutige und künftige Scheiben (`SPEC-178` Nr. 3, F1) | Test mit drei Scheiben; Mutation „`toDate` allein wie `fromDate`=T“ |
 | Gültigkeit je Grenze: Tag gleich `startDate` und gleich `endDate` ist gültig, davor und danach nicht, `null` ist offen (`SPEC-178` Nr. 2) | Test Schleife über Grenzen und beide Seiten; Mutation „`<` statt `<=` bei `endDate`“ |
@@ -92,7 +92,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | `fromDate` > `toDate` (gleiche Tage sind gültig) | `wert` | `wert` | – | `SPEC-178` Nr. 1 |
 | `asOfDate` zugleich mit `fromDate` oder `toDate` | `wert` | `wert` | `wert` | `SPEC-178` Nr. 1 |
 | jede Option zweimal | `option_doppelt` | dito | dito | `SPEC-178` Nr. 1 |
-| Set ohne `startDate` oder `endDate`, oder anderer Typ | `ODR-E6006` (`option`) | dito | dito | `SPEC-178` Nr. 3, `SPEC-174` Nr. 3 |
+| Set ohne `startDate` oder `endDate` oder mit abweichendem Zeittyp (in V2 auch mit `VersatzErhalten` wahr) | `ODR-E6006` (`option`) | dito | dito | `SPEC-178` Nr. 3, `SPEC-174` Nr. 3 |
 | Properties nicht beobachtet (Teilprojektion) | `ODR-E6003` | dito | dito | `SPEC-178` Nr. 3 |
 | `/$count` | zählt das Fenster, gleich `@count` der Collection | dito | dito | `SPEC-178` Nr. 3 |
 | Einzel-Entity | `ODR-E6006` (`option`); ohne Option die genannte Scheibe | dito | dito | `SPEC-178` Nr. 3 |
