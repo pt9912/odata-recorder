@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-datetimeoffset)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -95,6 +95,29 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2, Tabelle der Konfiguration |
 
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `DateTimeOffset(V2)` und `datetimeoffset`; der Planner sucht beim Start neu): `src/adapters/driven/odata/csdlv2/namen.go`; unter `src/hexagon/ports/outbound/outboundtest` die Dateien `metadata_codec_v2_aufloesen.go`, `metadata_codec_v2_funde.go`, `odata_codec_v2_vertrag.go`, `odata_codec_v2_zeit.go`; `jsoncodecv2/schreiber_entity_test.go`, `jsoncodecv2/schreiber_helfer_test.go`; `urlparserv2/helfer_test.go` (führt das Literal als `literal_typ`); für den Schlüssel (am 2026-12-01 nach `odata_version` gesucht) `src/bootstrap/konfig_version.go`, `lebenszyklus.go`, die Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go` und `make katalog-check`. Die Spezifikation bindet den neuen Vertragsstand über die Stellen im Kopf.
+**Zusage · Fänger** (Planung vor Code). Die benannten Mutationen sind beim Implementer-Handoff einzeln zu belegen.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | CSDL-Vertragsprobe je direkter und geerbter Property und Schlüssel, Vergleich mit `Edm.DateTime`. | Merkmal bei geerbter Property verlieren. | andere |
+| D2 | Die Menge unterstützter Typen gilt für Antwortleser, Schreiber und Client-Body-Leser (`SPEC-170` Nr. 4, `SPEC-172` Nr. 4, 6 und 8 g). | Derselbe Satz unterstützter und bekannter fremder Typen an allen drei Einstiegspunkten. | Einen der drei Pfade auf die alte Menge beschränken. | andere |
+| D3 | SAP-JSON-Formen `/Date(ms)/` und `/Date(ms±hhmm)/` erhalten denselben UTC-Zeitpunkt und den angegebenen Versatz (`SPEC-172` Nr. 9 a und b). | Vorzeichen der Millisekunden und der Zone kreuzen, je Randpunkt des lokalen und des UTC-Jahres. | Den Versatz zweimal auf `ms` anwenden. | andere |
+| D4 | ISO-JSON-Formen erhalten die genaue Präzision und Zone (`SPEC-172` Nr. 9 a und b). | Minuten, Sekunden, jede Bruchlänge von 1 bis 12 samt nachlaufender Null, ohne Zone, mit `Z` und mit beiden Vorzeichen, einschließlich Nullversatz. | Bei neun Nachkommastellen abschneiden. | andere |
+| D5 | Falsche Datenform, falscher JSON-Typ, `null` und Marker folgen der Reihenfolge pro Lesepfad (`SPEC-172` Nr. 1, 4, 8 g und i, 9 a und b). | Matrix Entity, Collection, Insert-, Replace- und Patch-Body mit Property-Ort und je einschlägiger Fehlerpaarung. | Jede leere Zeichenkette als fehlend behandeln. | andere |
+| D6 | Zeitangaben an den Grenzen für Datum, Uhrzeit und Versatz sind gültig; außerhalb ist das Urteil `wert` (`SPEC-126` Nr. 10 d, `SPEC-172` Nr. 9 a und b). | Tabelle für Jahr, Monat, Tag, Schaltjahr, Stunde, Minute, Sekunde, Bruch und Versatz je Form, Grenzen lokal und UTC. | Nur das lokale Jahr prüfen. | andere |
+| D7 | URL-Literale in Schlüssel und Filter liefern den genauen Zeitpunkt (`SPEC-173` Nr. 3, 5 und 10, `SPEC-172` Nr. 9 a und c). | Literalformen mit `+`, `%2B`, Minus, `Z`, ohne Zone, mit und ohne Doppelpunkt im Versatz, je nach Query-Plus-Einstellung und im Pfad. Schlüssel allein und zusammengesetzt, Vergleich und `in`. | Versatz ohne Doppelpunkt nur im Filter lesen. | andere |
+| D8 | Fehler am URL-Schlüssel und im Filter haben den Ort und die Rangfolge aus `SPEC-173` Nr. 1, 3, 5 und 10. | Raster je Aufrufstelle und Fehlerpaar, einschließlich Tokenlänge, Literalform und zu kurzem oder zu langem UTC-Wert. | Den Wert vor der Längengrenze lesen. | andere |
+| D9 | Schlüsselidentität, Filter und Sortierung gelten nach UTC, das Ergebnis behält den Versatz (`SPEC-166`, `SPEC-167`, `SPEC-172` Nr. 9 c). | Je Pfad gleicher Zeitpunkt mit zwei Versätzen und ein früherer und späterer Zeitpunkt. | Den Versatz in den Vergleich einbeziehen. | andere |
+| D10 | `Adresse` und `__metadata.uri` schreiben das Literal des jeweiligen deklarierten Typs (`SPEC-172` Nr. 6 h und 9 c). | Beide Aufrufe mit einzelnem und zusammengesetztem Schlüssel, danach eigene URL lesen; `Edm.DateTime` und `Edm.DateTimeOffset` prüfen. | Im gemischten Schlüssel `datetime` auch für die Offset-Property schreiben. | andere |
+| D11 | Die Ausgabe je Einstellung erhält Zeitpunkt und Versatz, bei Submillisekunden ist die SAP-Alternative ISO (`SPEC-172` Nr. 9 d). | Antwortschreiber Entity und Collection mit `sap` und `iso8601`, Zeitwert in ganzen, negativen und gebrochenen Millisekunden, Rundlauf über den Leser. | Submillisekunden bei `sap` runden. | andere |
+| D12 | Die Schreiberschnittstelle weist ungültigen Zeitpunkt, unzulässigen oder fehlenden Versatz nach Property-Merkmal ab (`SPEC-168` Nr. 1, `SPEC-172` Nr. 9 d). | Entity- und Collection-Schreiber über alle drei Fehlerklassen, Nullwert führt JSON-`null`. | Fehlenden Versatz am konkreten Wert als `+00:00` ergänzen. | andere |
+| D13 | Importgleichheit prüft Zeitpunkt und Versatz (`SPEC-127` Nr. 10, `SPEC-172` Nr. 9 e). | Dieselbe Entity zweimal mit identischen und abweichenden Ortszeiten und Versätzen; Import, Rücklesen und Konflikt. | Gleichheit nur nach UTC vergleichen. | andere |
+| D14 | Payload speichert Zeit mit lokalem Datum und expliziter Zone und stellt sie über Baseline, Workspace und Snapshot wieder her (`SPEC-172` Nr. 9 e). | Hin-/Rücklauf je Speicherung samt Restore und gemischten Properties beider Zeittypen, einschließlich Nullwert. | UTC-Text ohne Versatz persistieren. | andere |
+| D15 | Ein ungültiger Zeitwert im gespeicherten Payload ergibt `ODR-E9001`; bisher übersprungener Wert bleibt bis zum erneuten Import unbeobachtet (`SPEC-172` Nr. 9 e, `SPEC-196` Nr. 3 d). | Mock aus Altbestand, defektem und neu importiertem Payload lesen. | Einen fehlerhaften Payload-String als gewöhnlichen Wert ausgeben. | andere |
+| D16 | Konfiguration unterscheidet Abwesenheit, Leerwert, `sap`, `iso8601`, fremden Wert und falschen JSON-Typ (`SPEC-110` Nr. 19 a und c). | Einzelvariable und Service-Datei je Form, V2 und V4. | V4 ohne Schlüssel mit `sap` initialisieren. | andere |
+| D17 | Fehlerrang, Doppelsatz, Versionsfehler und `ODR-E2001` vor `DATA_DIR` (`SPEC-110` Nr. 11, 12, 18 b und 19). | Geordnete Verstoßpaare je Schlüssel und je Format, Meldung und Arbeitsverzeichnis prüfen. | Gültige Einstellung an V4 annehmen oder den Wert im Fehler ausgeben. | andere |
+| D18 | Der gewählte Schreiber wirkt nur für den jeweiligen V2-Service im Mock (`SPEC-110` Nr. 19 c, `SPEC-175` Nr. 8). | Zwei unterschiedlich konfigurierte Dienste im selben Prozess und Kontrollfälle für Record, Replay und Import. | Schreibform des ersten Service auf alle Schreiber übertragen. | andere |
+| D19 | V2-Aufnahme, Import und Mock-Lesen erfüllen Happy Path und Boundary f, V4 und V2-`Edm.DateTime` behalten ihre Datenform (`LH-FA-17` f, `SPEC-172` Nr. 9). | Rundlauf am gestarteten Binary mit Schlüssel, Vergleich und Sortierung für beide Zeittypen, gültigen Legacy-Werten und Fehlerfällen; Wiederverwendung des V2-Referenzdiensts. | Die vollständige Oberfläche auf UTC ohne Versatz umstellen. | andere |
 
 ## 4. Trigger
 
@@ -104,6 +127,41 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): der Trigger der [Welle](../welle-odata-v2-iam.md) ist eingetreten (§2 dort: [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`), W1 und W3 (§6, auch der Verbleib des Versatzes) sind beantwortet, und der Vertrag samt Randformen liegt auf `main`.
 
 **Marke und Schnitt:** Der Planner setzt die Marke vor dem Code nach `SPEC-128` Nr. 1. Die Metrik summiert Einfügungen und Löschungen aus `git diff --numstat` von der Slice-Basis bis zum letzten Slice-Commit für die Pfade in §3, Tests eingeschlossen. Beim Schnitt sind URL-Leser und V2-Adressschreiber gemeinsam zu betrachten, da beide `datetimeoffset` am selben Schlüssel tragen. Die Pfade der neuen Einstellung unter `src/bootstrap` zählen mit.
+
+**Größenmarke** (Planner, 2026-12-16). 19 Zeilen `andere`, keine `nebenläufig`. Referenzdienst und Port-Fakes werden wiederverwendet. Die 450 Zeilen Produktcode verteilen sich auf Zeitform und Konvertierung, Metadaten, Payload, URL und Service-Wahl. Schätzung 1970, Marke 2700 nach `SPEC-128` Nr. 1.
+
+~~~groessenmarke
+basis: 33b163a72555f663977a891a6c253bf23a0e902f
+pfad: src/adapters/driven/odata/csdlv2
+pfad: src/adapters/driven/odata/jsoncodecv2
+pfad: src/adapters/driven/odata/urlparserv2
+pfad: src/hexagon/model
+pfad: src/hexagon/services/baselineimport
+pfad: src/hexagon/services/mock/deuten.go
+pfad: src/hexagon/services/mock/schluessel.go
+pfad: src/hexagon/services/mock/datetimeoffset_test.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_aufloesen.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_funde.go
+pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_zeit.go
+pfad: src/bootstrap/konfig.go
+pfad: src/bootstrap/konfig_dienste.go
+pfad: src/bootstrap/konfig_version.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/datetime_konfig_test.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/integration/v2_datetimeoffset_test.go
+produktcode: 450
+fakes: 0
+schaetzung: 1970
+marke: 2700
+teilt: src/adapters/driven/odata/jsoncodecv2 | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice den V2-Codec ändert.
+teilt: src/hexagon/model | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice das Modell ändert.
+~~~
+
+**Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch werden erst nach Übernahme dieses Konfigurationsschnitts bearbeitet. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -142,13 +200,13 @@ dasteht.
 | Import und Workspace-Payload | `SPEC-127` Nr. 10 c und d; `SPEC-193` Nr. 3 c und d (fehlende Property) | `SPEC-172` Nr. 9 d und e; `SPEC-196` Nr. 3 d (`wert`-Konflikt oder defekte Payload) | `SPEC-172` Nr. 9 e (gleicher Zeitpunkt mit anderem Versatz, Altbestand); `SPEC-193` Nr. 3 b bis d (`null`, Marker) | `SPEC-127` Nr. 5, 9 und 15; `SPEC-192` Nr. 2 und 3 |
 | Filter und Sortierung | `SPEC-166` Nr. 5 und 6 (unbekannt, `null`); `SPEC-196` Nr. 4 e (unbeobachtet) | `SPEC-166` Nr. 7; `SPEC-167` Nr. 3 und 7 | `SPEC-166` Nr. 2, 3 und 6; `SPEC-172` Nr. 9 c (Zeitpunktgleichheit, Versatz bleibt) | `SPEC-166` Nr. 8; `SPEC-196` Nr. 1 für den Dienst |
 
-**Rangfolgen für den Plan.** Der Planner führt die Paarprüfung der Konfiguration nach `SPEC-110` Nr. 19 und die Fehlerpaare des gleichen URL-Schlüssels nach `SPEC-173` Nr. 1, 3, 5 und 10. JSON-Fehler folgen der Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Die Tabelle Zusage · Fänger in §3 wird vor der Implementierung um die einzelnen Paare und Aufrufstellen ergänzt.
+**Rangfolgen für den Plan.** D5, D8 und D17 binden die Paarprüfung je Einstiegspunkt. Für JSON entscheidet die Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Für die URL gilt `SPEC-173` Nr. 1, 3, 5 und 10. Für die Konfiguration gilt `SPEC-110` Nr. 18 b und 19. Die Start-Prüfung schreibt die konkreten Paare dieser drei Gruppen in das Raster.
 
 **Prüfung gegen [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) und Entscheidung vom 2026-12-16.** (a) `VersatzErhalten` und `Versatz` sind Eigenschaften von Zeitwerten. (b) Der V4-Leser setzt beide Angaben im Nullwert. Der V4-Schreiber gibt seinen UTC-Zeitpunkt wie bisher aus. (c) Vergleich, Schlüsselidentität und Payload gehören zum gemeinsamen Kern. (d) Der Vertrag führt die Gänge über Metadaten, Properties, Schlüssel, Import, Mock-Lesen und Workspace-Schreiben. Der Fänger prüft zudem das Wiederherstellen aus dem Snapshot. Das V2-Muss aus `LH-FA-17` erfordert die Erweiterung nach diesen Bedingungen.
 
 **Abnahmefälle** (`LH-FA-17` f):
 
-Der Aufnahme- und Lesepfad ist am Binary prüfbar. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
+Der Aufnahme- und Lesepfad ist am Binary prüfbar. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](../open/slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
 
 - **Happy Path:** Der V2-Referenzdienst liefert einen Zeitpunkt mit `+02:00`. Aufnahme, Import und Mock-Lesen ergeben denselben Zeitpunkt und Versatz. Beim Schreiben im Mock wird ein zweiter Versatz eingetragen und über Lesen, Snapshot und Restore beibehalten.
 - **Boundary:** Zwei Entities tragen denselben UTC-Zeitpunkt mit unterschiedlichem Versatz, eine dritte einen anderen Zeitpunkt. Filter und Sortierung prüfen Gleichheit und Ordnung. Nach dem Filtern und Sortieren behält jede Entity ihren Versatz. Beide URL-Literalformen und der Aufruf über die vom Mock gelieferte Adresse führen zum erwarteten Ergebnis.
