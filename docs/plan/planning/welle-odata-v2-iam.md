@@ -88,7 +88,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | [slice-v2-filter-funktionen-modell](done/slice-v2-filter-funktionen-modell.md) | (2) Funktionen im Filter-AST: Knoten, Typprüfung und Auswertung im Interpreter | `LH-FA-17`, `LH-QA-02`; `SPEC-165` bis `SPEC-167`, `SPEC-191` |
 | [slice-v2-filter-funktionen](done/slice-v2-filter-funktionen.md) | (2) Leser von `$filter` V2 liest die Funktionen; sichtbar am Binary | `LH-FA-17`, `LH-QA-05`; `SPEC-170`, `SPEC-173`, `SPEC-174` |
 | [slice-v2-paging-bausteine](done/slice-v2-paging-bausteine.md) | (3) `$skiptoken` lesen (eingehängt, noch nicht verdrahtet) und `__next` schreiben | `LH-FA-17`; `SPEC-168`, `SPEC-172`, `SPEC-173` |
-| [slice-v2-paging-konfiguration](in-progress/slice-v2-paging-konfiguration.md) | (3) Seitengröße je V2-Dienst mit Vorgabe und Startvalidierung | `LH-FA-17`, `LH-FA-12`; `SPEC-110` Nr. 20, `SPEC-139` Nr. 2 |
+| [slice-v2-paging-konfiguration](done/slice-v2-paging-konfiguration.md) | (3) Seitengröße je V2-Dienst mit Vorgabe und Startvalidierung | `LH-FA-17`, `LH-FA-12`; `SPEC-110` Nr. 20, `SPEC-139` Nr. 2 |
 | [slice-v2-paging](open/slice-v2-paging.md) | (3) Serverseitiges Blättern mit der konfigurierten Seitengröße im Mock | `LH-FA-17`, `LH-FA-12`, `LH-QA-02`; `SPEC-170`, `SPEC-175` |
 | [slice-v2-fremdoptionen](open/slice-v2-fremdoptionen.md) | (4) Optionen ohne `$`, die der Mock nicht auswertet, klar abweisen statt still ignorieren | `LH-FA-17`, `LH-QA-05`, `LH-RB-01`; `SPEC-173`, `SPEC-174` |
 | [slice-v2-linknachweis-modell](in-progress/slice-v2-linknachweis-modell.md) | (Toleranz b, W9) Gerichtete Linkbeobachtungen im Modell zusammenführen | `LH-FA-17`, `LH-FA-18`; `SPEC-127` Nr. 19 l |

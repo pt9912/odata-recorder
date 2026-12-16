@@ -18,7 +18,7 @@ const maxServicesFile = 1 << 20
 
 // felderDienst sind die Felder eines Eintrags der SERVICES_FILE.
 func felderDienst() []string {
-	return []string{"id", "service_root", "upstream_url", feldVersion, feldQueryPlus}
+	return []string{"id", "service_root", "upstream_url", feldVersion, feldQueryPlus, feldPageSize}
 }
 
 // liesTLS prüft die Widersprüche der Zertifikatsprüfung (SPEC-110 Nr. 10); ein formal ungültiger
@@ -57,7 +57,7 @@ func (p *pruefer) liesDienste(k *Konfiguration) {
 	pflicht := upstreamPflicht(k)
 	datei, hatDatei := p.wert("SERVICES_FILE")
 	if hatDatei {
-		for _, schluessel := range []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", schluesselVersion, schluesselQueryPlus} {
+		for _, schluessel := range []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", schluesselVersion, schluesselQueryPlus, schluesselPageSize} {
 			if _, gesetzt := p.wert(schluessel); gesetzt {
 				p.melde(schluessel, "zugleich mit SERVICES_FILE gesetzt")
 			}
@@ -100,6 +100,8 @@ func (p *pruefer) einzelDienst(pflicht string) Dienst {
 	d.Version = p.liesVersion(schluesselVersion, w)
 	plus, _ := p.wert(schluesselQueryPlus)
 	d.QueryPlus = p.liesQueryPlus(schluesselQueryPlus, plus, d.Version)
+	groesse, _ := p.wert(schluesselPageSize)
+	d.PageSize = p.liesPageSize(schluesselPageSize, groesse, d.Version)
 	return d
 }
 
@@ -211,6 +213,9 @@ func (p *pruefer) dateiEintrag(i int, roh json.RawMessage, pflicht string) Diens
 	}
 	if w, ok := text(feldQueryPlus); ok {
 		d.QueryPlus = p.liesQueryPlus(eintrag+"."+feldQueryPlus, w, d.Version)
+	}
+	if w, ok := text(feldPageSize); ok {
+		d.PageSize = p.liesPageSize(eintrag+"."+feldPageSize, w, d.Version)
 	}
 	return d
 }

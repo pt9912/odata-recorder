@@ -564,12 +564,12 @@ type stelleVersion struct{ datei, funktion string }
 func versionStellen() map[stelleVersion]int {
 	return map[stelleVersion]int{
 		{"konfig_version.go", "pruefeVersionModus"}: 1,
-		{"konfig_dienste.go", "einzelDienst"}:       2,
-		{"konfig_dienste.go", "dateiEintrag"}:       2,
+		{"konfig_dienste.go", "einzelDienst"}:       3,
+		{"konfig_dienste.go", "dateiEintrag"}:       3,
 		{"version.go", "etagFuerSatz"}:              1,
 		{"version.go", "v2FormFuerSatz"}:            1,
-		{"version.go", "wirksameDienste"}:           2,
-		{"version.go", "waehle"}:                    3,
+		{"version.go", "wirksameDienste"}:           3,
+		{"version.go", "waehle"}:                    4,
 		{"lebenszyklus.go", "legeDiensteAn"}:        1,
 		{"lebenszyklus.go", "abweichungen"}:         2,
 	}

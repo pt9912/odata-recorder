@@ -1,6 +1,9 @@
 package bootstrap
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+)
 
 // schluesselVersion ist der Einzelschlüssel der Version des einen Services (SPEC-110 Nr. 17, SPEC-176), feldVersion das Feld
 // desselben Werts je Eintrag der SERVICES_FILE.
@@ -18,12 +21,21 @@ const (
 	plusWoertlich       = "literal"
 )
 
-// Gründe der Verstöße von SPEC-110 Nr. 17 und 18; keiner nennt einen Wert.
+// Name und Grenzen der Seitengröße eines V2-Dienstes (SPEC-110 Nr. 20).
+const (
+	schluesselPageSize = "SERVICE_PAGE_SIZE"
+	feldPageSize       = "page_size"
+	maxPageSize        = 1000
+	standardPageSize   = 1000
+)
+
+// Gründe der Verstöße von SPEC-110 Nr. 17, 18 und 20.
 const (
 	grundVersion   = "Wert nicht in der Aufzählung: " + version4 + ", " + version2
 	grundHybrid    = "Modus hybrid für Version " + version2 + " nicht unterstützt"
 	grundQueryPlus = "Wert nicht in der Aufzählung: " + plusLeerzeichen + ", " + plusWoertlich
 	grundNurV2     = "nur für Version " + version2
+	grundPageSize  = "Ganzzahl von 1 bis 1000 erwartet"
 )
 
 // liesVersion liefert die wirksame Version zu einem Wert ohne Leerraum am Rand: leer gilt 4.0, 4.0 und 2.0 gelten, jeder andere
@@ -55,6 +67,32 @@ func (p *pruefer) liesQueryPlus(schluessel, wert, version string) string {
 		p.melde(schluessel, grundNurV2)
 	}
 	return ""
+}
+
+// liesPageSize prüft erst die Form des getrimmten Werts und dann die wirksame Version (SPEC-110 Nr. 20).
+func (p *pruefer) liesPageSize(schluessel, wert, version string) int {
+	if wert == "" {
+		if version == version2 {
+			return standardPageSize
+		}
+		return 0
+	}
+	if len(wert) > 4 || wert[0] == '0' || laengeZiffern(wert) != len(wert) {
+		p.melde(schluessel, grundPageSize)
+		return 0
+	}
+	groesse, err := strconv.Atoi(wert)
+	if err != nil || groesse > maxPageSize {
+		p.melde(schluessel, grundPageSize)
+		return 0
+	}
+	switch version {
+	case version2:
+		return groesse
+	case version4:
+		p.melde(schluessel, grundNurV2)
+	}
+	return 0
 }
 
 // pruefeVersionModus meldet den Modus hybrid mit mindestens einem Service der Version 2.0 als einen Verstoß am Schlüssel MODE,
