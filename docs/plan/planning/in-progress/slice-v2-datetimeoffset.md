@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 7, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 und 14 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 7, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-datetimeoffset)
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` behält Zeitpunkt und Versatz in Aufzeichnung, Import, Mock-Lesen und Schreiben. Schlüssel, Filter und Sortierung verwenden den UTC-Zeitpunkt. Im V2-Filter gilt die ISO-Zeitform auch ohne Präfix (`SPEC-173` Nr. 5). Der Mock schreibt standardmäßig die SAP-Form mit ISO 8601 für Submillisekunden. `iso8601` ist je V2-Dienst einstellbar (`SPEC-110` Nr. 19, `SPEC-172` Nr. 9).
 
-Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel.
+Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel. Der Leser für Antworten und Client-Bodies übernimmt den exakten UTC-Zeitpunkt und den kanonischen Versatz aus SAP- und ISO-JSON-Zeitwerten.
 
 **Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../done/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
@@ -46,7 +46,7 @@ Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der w
 - Die übrigen Typen außerhalb (`Edm.Time`, `Edm.Double` und die anderen der Menge) — nicht im Auftrag.
 - Delta-Verhalten um `lastModifiedDateTime` und Stichtagsparameter — SAP-Erweiterung, Out-of-Scope der Welle (§6 dort); eine solche Property ist hier eine gewöhnliche Property.
 - Funktionen in `$filter` — [`slice-v2-filter-funktionen-modell`](../done/slice-v2-filter-funktionen-modell.md), [`slice-v2-filter-funktionen`](../done/slice-v2-filter-funktionen.md).
-- Dienste der Version `4.0` — ihre Zeitpunkte sind geliefert und bleiben.
+- Dienste der Version `4.0` — für das Metadatenmodell prüft der V4-Vertrag den Nullwert des neuen Merkmals.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -88,9 +88,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/adapters/driven/odata/csdlv2` | update | Unterstützte Zeitdeklaration und Versatzmerkmal aus dem deklarierten Typ. Vertragsproben für Funde, direkte und geerbte Schlüssel und Properties. |
-| `src/adapters/driven/odata/jsoncodecv2` | update | Wert lesen und schreiben (`LH-FA-17` Happy Path) |
+| `src/adapters/driven/odata/jsoncodecv2` | update | Wert mit Versatz aus SAP- und ISO-JSON lesen. Ausgabeform je Schreiber, Vertragsprobe je Einstiegspunkt. |
 | `src/adapters/driven/odata/urlparserv2` | update | Literal im Schlüssel und im Ausdruck (`LH-FA-17` Negative für die Fehlformen) |
-| `src/hexagon/model` | update | Merkmal der Property, Versatz am Wert, Kanonform für Payload und Vergleich nach UTC |
+| `src/hexagon/model` | update | Merkmal der Property, Versatz am Wert, Umrechnung von ISO und Millisekunden. Sekundenbruchteile bleiben bei der Umrechnung als Ziffern erhalten. Kanonform für Payload und Vergleich nach UTC. |
 | `src/hexagon/services/baselineimport`, `src/hexagon/services/mock` | update | Vergleich beim Zusammenführen, Erhalt von Zeitpunkt und Versatz in Payload und Snapshot, Rücklesen und Schlüsselidentität |
 | `src/bootstrap` (Konfiguration, Prüfung je Version, Weitergabe je Dienst) | update | `SERVICE_DATETIME_FORMAT`, Feld `datetime_format`, je V2-Schreiber (`SPEC-110` Nr. 19, `SPEC-175` Nr. 8) |
 | `tests/`, Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
@@ -101,12 +101,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | `TestVertrag/D4_Schlüsseltypen` (beide Zeittypen als Property und Schlüssel über Basis und zwei Ableitungen), dazu die Modell- und Fundproben F5, G1 und G5. | Merkmal bei geerbter Property verlieren. | andere |
+| D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | `TestVertrag/D4_Schlüsseltypen` (beide Zeittypen als Property und Schlüssel über Basis und zwei Ableitungen), dazu die Modell- und Fundproben F5, G1 und G5 sowie V4 `TestVertrag/I1_Wiederholung` für das Merkmal im Nullwert. | Merkmal bei geerbter Property verlieren. | andere |
 | D2 | Die Menge unterstützter Typen gilt für Antwortleser, Schreiber und Client-Body-Leser (`SPEC-170` Nr. 4, `SPEC-172` Nr. 4, 6 und 8 g). | Derselbe Satz unterstützter und bekannter fremder Typen an allen drei Einstiegspunkten. | Einen der drei Pfade auf die alte Menge beschränken. | andere |
-| D3 | SAP-JSON-Formen `/Date(ms)/` und `/Date(ms±hhmm)/` erhalten denselben UTC-Zeitpunkt und den angegebenen Versatz (`SPEC-172` Nr. 9 a und b). | Vorzeichen der Millisekunden und der Zone kreuzen, je Randpunkt des lokalen und des UTC-Jahres. | Den Versatz zweimal auf `ms` anwenden. | andere |
-| D4 | ISO-JSON-Formen erhalten die genaue Präzision und Zone (`SPEC-172` Nr. 9 a und b). | Minuten, Sekunden, jede Bruchlänge von 1 bis 12 samt nachlaufender Null, ohne Zone, mit `Z` und mit beiden Vorzeichen, einschließlich Nullversatz. | Bei neun Nachkommastellen abschneiden. | andere |
-| D5 | Falsche Datenform, falscher JSON-Typ, `null` und Marker folgen der Reihenfolge pro Lesepfad (`SPEC-172` Nr. 1, 4, 8 g und i, 9 a und b). | Matrix Entity, Collection, Insert-, Replace- und Patch-Body mit Property-Ort und je einschlägiger Fehlerpaarung. | Jede leere Zeichenkette als fehlend behandeln. | andere |
-| D6 | Zeitangaben an den Grenzen für Datum, Uhrzeit und Versatz sind gültig; außerhalb ist das Urteil `wert` (`SPEC-126` Nr. 10 d, `SPEC-172` Nr. 9 a und b). | Tabelle für Jahr, Monat, Tag, Schaltjahr, Stunde, Minute, Sekunde, Bruch und Versatz je Form, Grenzen lokal und UTC. | Nur das lokale Jahr prüfen. | andere |
+| D3 | SAP-JSON-Formen `/Date(ms)/` und `/Date(ms±hhmm)/` erhalten denselben UTC-Zeitpunkt und den angegebenen Versatz (`SPEC-172` Nr. 9 a und b). | `TestZeitwertSAP`: Vorzeichen der Millisekunden und der Zone kreuzen, je Randpunkt des lokalen und des UTC-Jahres. | Den Versatz zweimal auf `ms` anwenden. | andere |
+| D4 | ISO-JSON-Formen erhalten die genaue Präzision und Zone (`SPEC-172` Nr. 9 a und b). | `TestZeitwertISO`: Minuten, Sekunden, jede Bruchlänge von 1 bis 12 samt nachlaufender Null, ohne Zone, mit `Z` und mit beiden Vorzeichen, einschließlich Nullversatz. | Bei neun Nachkommastellen abschneiden. | andere |
+| D5 | Falsche Datenform, falscher JSON-Typ, `null` und Marker folgen der Reihenfolge pro Lesepfad (`SPEC-172` Nr. 1, 4, 8 g und i, 9 a und b). | `TestZeitwertFehler`: Entity, Collection sowie Client-Body je Schreibart mit Property-Ort, Marker und Fehlerpaaren. | Jede leere Zeichenkette als fehlend behandeln. | andere |
+| D6 | Zeitangaben an den Grenzen für Datum, Uhrzeit und Versatz sind gültig; außerhalb ist das Urteil `wert` (`SPEC-126` Nr. 10 d, `SPEC-172` Nr. 9 a und b). | `TestZeitwertISO` und `TestZeitwertFehler`: Datum, Uhrzeit, Sekundenbruch und Versatz, Grenzen lokal und UTC. | Nur das lokale Jahr prüfen. | andere |
 | D7 | URL-Literale in Schlüssel und Filter liefern den genauen Zeitpunkt (`SPEC-173` Nr. 3, 5 und 10, `SPEC-172` Nr. 9 a und c). | Literalformen mit `+`, `%2B`, Minus, `Z`, ohne Zone, mit und ohne Doppelpunkt im Versatz, je nach Query-Plus-Einstellung und im Pfad. Schlüssel allein und zusammengesetzt, Vergleich und `in`, jeweils auch gültiges ISO ohne Präfix. | Versatz ohne Doppelpunkt nur im Filter lesen. | andere |
 | D8 | Fehler am URL-Schlüssel und im Filter haben den Ort und die Rangfolge aus `SPEC-173` Nr. 1, 3, 5 und 10. | Raster je Aufrufstelle und Fehlerpaar, einschließlich Tokenlänge, ungültigem ISO-Kandidaten nach `T`, Datumsform ohne `T` und zu kurzem oder zu langem UTC-Wert. | Den Wert vor der Längengrenze lesen. | andere |
 | D9 | Schlüsselidentität, Filter und Sortierung gelten nach UTC, das Ergebnis behält den Versatz (`SPEC-166`, `SPEC-167`, `SPEC-172` Nr. 9 c). | Je Pfad gleicher Zeitpunkt mit zwei Versätzen und ein früherer und späterer Zeitpunkt. | Den Versatz in den Vergleich einbeziehen. | andere |
@@ -128,6 +128,17 @@ Aussagen-Berührung steht hier gar nicht.
 | D1: Merkmal an geerbter Property und geerbtem Schlüssel | Beim Modellaufbau das Merkmal nur für direkt deklarierte Properties setzen. | `TestVertrag/D4_Schlüsseltypen`: Beide Ableitungen verlieren das Merkmal an `Seit` und `Ende`. |
 | D1: Die Deklaration `Edm.DateTime` hat das Merkmal im Nullwert. | Das Merkmal für beide Zeittypen setzen. | `TestVertrag/D4_Schlüsseltypen`: `Tag` und `Beginn` sowie direkt deklarierte Felder tragen das Merkmal. |
 | D1: `Edm.DateTimeOffset` ist als Property und Schlüssel unterstützt. | Die Deklaration wieder auf den fremden Modelltyp abbilden. | `TestVertrag/D4_Schlüsseltypen`: `schluesseltyp` am gültigen Schlüssel und abweichender Modelltyp der Property. |
+| D1: V4-Metadaten haben das Merkmal im Nullwert. | Das Merkmal an einer V4-Property aus `Edm.DateTimeOffset` setzen. | `TestVertrag/I1_Wiederholung`: `Zeit` trägt das Merkmal im V4-Modell fälschlich. |
+
+**Mutationsnachweis für D3 bis D6 (Implementer).** Die JSON-Proben sind am Original grün. `TestZeitwertSAP` kreuzt 24 Zeitformen mit neun Lesepfaden und `TestZeitwertISO` 168 Zeitformen mit diesen neun Pfaden. Die fünf Mutationen liefen je einmal in einem Docker-Prozess ohne Detektor.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| D3: SAP-Millisekunden sind bereits UTC. | Den separat angegebenen Versatz noch von den Millisekunden abziehen. | `TestZeitwertSAP`: Der Zeitpunkt weicht bei `+05:30` und `-23:45` ab. |
+| D4: ISO-Zeit behält alle zulässigen Bruchziffern. | Bruchteil nach neun Ziffern abschneiden. | `TestZeitwertISO`: Die zehnte bis zwölfte Ziffer gehen verloren. |
+| D5: Ein leerer Zeit-String ist `wert` und sein Fehlerort bleibt erhalten. | Einen leeren String als gültiges `null` zurückgeben. | `TestZeitwertFehler`: Der Fehler fehlt oder ein späterer Fehler tritt zuerst auf. |
+| D6: UTC-Jahr unter 0001 oder über 9999 ist ein Fehler. | Nur das lokale Jahr prüfen. | `TestZeitwertFehler`: ISO-Zeit übertritt die untere und obere UTC-Grenze. |
+| D6: Lokales Jahr unter 0001 oder über 9999 ist ein Fehler. | Nur das UTC-Jahr prüfen. | `TestZeitwertFehler`: SAP-Zeit übertritt die untere und obere lokale Grenze. |
 
 ## 4. Trigger
 
@@ -153,6 +164,7 @@ pfad: src/hexagon/services/mock/datetimeoffset_test.go
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_aufloesen.go
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_funde.go
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_modell.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_funde.go
 pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_vertrag.go
 pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_zeit.go
 pfad: src/bootstrap/konfig.go
@@ -201,6 +213,10 @@ dasteht.
 - **Unpräfigiertes ISO-Literal im Filter (D7, D8) — Ausgang entschieden, Architect.** `SPEC-173` Nr. 5 bindet die ASCII-Erkennung und ihre Fehlerfolge. Nach der Längenprüfung liefert ein gültiger ISO-Kandidat mit `T` `LiteralZeitpunkt`, ein ungültiger `literal`. Die bloße Datumsform fällt unter `wert`. Für `in` gilt dieselbe Literalregel nach Nr. 10 c, mit der Grenze beim 1001. Wert und dem Vorrang eines früheren Fehlers nach Nr. 10.
 - **Metadaten und Modell (D1):** Das Merkmal wird aus der deklarierten Zeit-Property abgeleitet und bleibt beim Aufbau jedes abgeleiteten Typs erhalten. Die Vertragsproben unterscheiden die Zeittypen im selben Modell und halten die übrigen Typ- und Fundurteile fest.
 
+- **JSON-Zeitwert (D3–D6):** Antwort und Client-Body lesen über denselben Wertleser. Die Unterscheidung zwischen Marker und gewöhnlichem String bleibt vor der Zeitdeutung. Die Zeitform wird über die tatsächlichen Einstiegspunkte geprüft.
+
+- **Fänger für das V4-Modell** (D1): Die V4-Wiederholungsprobe vergleicht Properties typisiert, einschließlich `Edm.DateTimeOffset` mit Versatzmerkmal im Nullwert.
+
 ### Randformen des Vertrags
 
 | Operation | Fehlend oder leer | Unbekannt oder ungültig | Grenze und Sonderwert | Abbruch und Wiederholung |
@@ -213,6 +229,12 @@ dasteht.
 | Startkonfiguration und zwei V2-Dienste | `SPEC-110` Nr. 19 a und c (Vorgabe) | `SPEC-110` Nr. 19 a, b und d (Form, Version, Doppelsatz) | `SPEC-110` Nr. 19 a und b (Rand-Leerraum, JSON-Typ, fehlende oder ungültige Version); `SPEC-175` Nr. 8 (Dienst) | `SPEC-110` Nr. 11, 12 und 19 d (Fehler vor Anlage); Abbruch gilt am Aufruf ohne `ctx` nicht |
 | Import und Workspace-Payload | `SPEC-127` Nr. 10 c und d; `SPEC-193` Nr. 3 c und d (fehlende Property) | `SPEC-172` Nr. 9 d und e; `SPEC-196` Nr. 3 d (`wert`-Konflikt oder defekte Payload) | `SPEC-172` Nr. 9 e (gleicher Zeitpunkt mit anderem Versatz, Altbestand); `SPEC-193` Nr. 3 b bis d (`null`, Marker) | `SPEC-127` Nr. 5, 9 und 15; `SPEC-192` Nr. 2 und 3 |
 | Filter und Sortierung | `SPEC-166` Nr. 5 und 6 (unbekannt, `null`); `SPEC-196` Nr. 4 e (unbeobachtet) | `SPEC-166` Nr. 7; `SPEC-167` Nr. 3 und 7 | `SPEC-166` Nr. 2, 3 und 6; `SPEC-172` Nr. 9 c (Zeitpunktgleichheit, Versatz bleibt) | `SPEC-166` Nr. 8; `SPEC-196` Nr. 1 für den Dienst |
+
+| Fehlerpaar der Zeit-Property oder ihrer Nachbarn | Entscheidung | Fänger |
+|---|---|---|
+| `typ` oder `wert` an `Zeit` × `typ` oder `wert` an `Weitere` | Erstes fehlerhaftes Mitglied im Dokument (`SPEC-172` Nr. 2 c und 8 i) | `TestZeitwertFehler`, beide Mitgliedsreihenfolgen |
+| `null` an pflichtiger `Zeit` × `typ` oder `wert` an `Weitere` | Erstes fehlerhaftes Mitglied im Dokument (ebenda) | `TestZeitwertFehler`, beide Mitgliedsreihenfolgen |
+| Marker vor der Zeitdeutung | Rohmarker der Antwort wird redigiert, der Client-Body und ein String mit Escape laufen als Datenwert (`SPEC-172` Nr. 4, 8 g und 9 b) | `TestZeitwertFehler`, je Antwort- und Eingabeform |
 
 **Rangfolgen für den Plan.** D5, D8 und D17 binden die Paarprüfung je Einstiegspunkt. Für JSON entscheidet die Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Für die URL gilt `SPEC-173` Nr. 1, 3, 5 und 10. Für die Konfiguration gilt `SPEC-110` Nr. 18 b und 19. Die Start-Prüfung schreibt die konkreten Paare dieser drei Gruppen in das Raster.
 
