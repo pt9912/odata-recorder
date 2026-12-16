@@ -1,4 +1,4 @@
-# Slice slice-v2-mutationen: Insert, MERGE, PUT und DELETE eines V2-Service im Mock-Workspace
+# Slice slice-v2-mutationen: Insert, Teiländerung, PUT und DELETE eines V2-Service im Mock-Workspace
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,9 +11,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md), Position 3.
 
-**Bezug:** `LH-FA-17`, `LH-FA-07`, `LH-FA-09`, `LH-FA-12`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
+**Bezug:** `LH-FA-17` h, `LH-FA-07`, `LH-FA-09`, `LH-FA-12`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-172` · `SPEC-174` Nr. 3 · `SPEC-175` Nr. 3 (`NurLesend`) · `SPEC-192` bis `SPEC-195` · `SPEC-280`, `SPEC-283` (`If-Match`, Version `2.0`) · `SPEC-290` Nr. 4 d (Art der Mutation in der Telemetrie) · `SPEC-006` · `LH-FA-07.b`, `SPEC-044` · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-139` Nr. 11 b · `SPEC-170` Nr. 2, 3 · `SPEC-172` Nr. 8 · `SPEC-174` Nr. 2, 3, 7 · `SPEC-175` Nr. 3 · `SPEC-192` Nr. 10 und `SPEC-193` bis `SPEC-195` · `SPEC-280`, `SPEC-283`, `SPEC-287` · `SPEC-290` Nr. 4 d · `SPEC-006` · `SPEC-129` Nr. 10 · `LH-FA-07.a`, `SPEC-044` · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -31,18 +31,18 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein V2-Service im Modus `mock` führt Insert, `MERGE` (getunnelt über `x-http-method` und als Verb), `PUT` und `DELETE` im Workspace aus; der nächste Lesezugriff sieht den neuen Zustand, Reset stellt die Baseline her.
+**Ziel:** Ein V2-Service im Modus `mock` führt Insert (`POST`), Teiländerung (`PATCH` und `MERGE` als Verb oder über `X-HTTP-Method`), `PUT` und `DELETE` im Workspace aus. Nach Bestätigung sieht der nächste Lesezugriff den Zustand, und `reset` stellt die Baseline her (`SPEC-192` Nr. 10).
 
-**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Verdrahten des Lesers der Client-Bodies, der Satz `2.0` liest nicht mehr nur, Handbuch. Die Pflichten, die der Vertrag des Lesers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+**Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): den Leser der Client-Bodies im schreibenden Satz nach `SPEC-175` Nr. 3 verdrahten und im Handbuch beschreiben. `SPEC-192` Nr. 5 und 10 e tragen die Aufruferpflichten. Die Modelloperation für jede Teiländerungsform ist `PATCH`.
 
-**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): liest der Satz `2.0` nicht mehr nur, erreichen `POST`, `MERGE`, `PUT` und `DELETE` auf den Namen eines Funktionsimports die Suche des Sets (`SPEC-192` Nr. 4). Er ergibt den Kompatibilitätsfehler wie beim Lesen nach `SPEC-174`, nicht `ODR-E6008`, ohne Änderung (`LH-FA-17` Negative). Das gilt auch für `upsert`, bis [`slice-v2-upsert`](slice-v2-upsert.md) ihn ausführt.
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): An der Set-Suche liefern alle gültigen Methoden-Ressourcen-Paare auf den Namen eines deklarierten Funktionsimports `ODR-E6001`, ohne Body-Lesen oder Mutation (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e). Ein echtes Set desselben Namens geht vor. Die eigene Ausführung von `upsert` ist Umfang von [`slice-v2-upsert`](slice-v2-upsert.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Upsert — [`slice-v2-upsert`](slice-v2-upsert.md).
 - Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
 - Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](../done/slice-v2-schreib-replay.md).
-- Regeln des fremden Dienstes (berechnete Felder, Vorgabewerte, Zeitscheiben, Annotationen `sap:`), `$batch`, ETags für Version `2.0`, Modus `hybrid` — Out-of-Scope der Welle.
+- Geschäftliche Schreibregeln und `sap:`-Durchsetzung, `$batch`, ETags für Version `2.0` und der Modus `hybrid` liegen außerhalb dieses Slice. `SPEC-192` Nr. 10 d und f legen die Wirkung im Mock fest. Das Sichtbarkeitsfenster ist Gegenstand von [`slice-v2-sichtbarkeitsfenster`](slice-v2-sichtbarkeitsfenster.md).
 - Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](../done/slice-v2-fehlerobjekt.md) in [welle-odata-v2](../done/welle-odata-v2.md), vor dem Trigger dieser Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -63,7 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Mock führt die vier Operationen mit den Antworten nach S4 aus: `MERGE` ändert allein die genannten Properties, `PUT` ersetzt nach `SPEC-193` Nr. 3, nach `DELETE` ist die Entity nicht gefunden; jede gescheiterte Operation lässt Zustand und Revision unverändert (`LH-FA-07`); eine der vier Operationen auf den Namen eines Funktionsimports ergibt den Kompatibilitätsfehler, je Operation mit Fänger (Sendung aus [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `LH-FA-17`).
+- [ ] Der Mock erfüllt den V2-Schreibvertrag (`SPEC-192` Nr. 10 und `SPEC-194` Nr. 6, S4). `PATCH` und `MERGE` ändern allein die genannten Properties, `PUT` ersetzt, `DELETE` löscht. Jeder Fehler erhält Zustand und Revision. Die Set-Suche für deklarierte Funktionsimporte und die Rangfolge der Verstöße haben je Operation einen Fänger.
 - [ ] Rundlauf V2 am Binary: Import, Workspace, schreiben, zurücklesen, Reset; ein Dienst der Version `4.0` verhält sich wie vorher (`LH-FA-17.a`).
 - [ ] Kapitel zu V2 im Handbuch und Kataloge: Operationen, Statuscodes, was der Mock nicht prüft, Teiländerung an einer unvollständigen Entity (`ODR-E6003`), geschriebene Kennwörter liegen unverändert im Entity-State und in Snapshots.
 - [ ] `make gates` grün.
@@ -84,27 +84,44 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/services/mock` | update | Methode und Statuscode je Satz, ohne Verzweigung nach der Version (S10) |
-| `src/hexagon/ports/outbound`, `src/bootstrap` | update | Satz `2.0` mit Leser der Bodies, nicht mehr nur lesend |
-| `src/adapters/driven/odata/urlparserv2`, `jsoncodecv2` | update | URL der Mutationen, Antworten |
+| `src/hexagon/services/mock` | update | wirksame Operation, Vorbedingungen, Wiederverwendung des Transaktionspfads und Wahl der Antwort durch den Satz (`SPEC-192` Nr. 10, `SPEC-194` Nr. 6) |
+| `src/hexagon/ports/outbound`, `src/bootstrap` | update | unveränderliche Schreibangaben und Eingabeleser im Satz des V2-Dienstes (`SPEC-175` Nr. 3) |
+| `src/adapters/driven/odata/urlparserv2`, `jsoncodecv2` | Bestand prüfen | die gelesene Ressource, die Client-Bodies und die V2-Antwortform tragen `SPEC-173` und `SPEC-172` |
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-07`, `LH-FA-09`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage gesucht nach `NurLesend` und `ODR-E6006`; der Planner sucht beim Start neu): `src/hexagon/services/mock/mock.go`, `schreiben.go` und dort die Tests zum Ablauf der Mutationen, zu den Zweigen und zur Telemetrie; `src/bootstrap/version.go`, `version_wahl_test.go`; `urlparserv2/einhaengung_test.go`; die Aussagen des Handbuchs und der Spezifikation, ein V2-Service sei nur lesend.
+
+**Zusage · Fänger** (geplant, `AGENTS.md` §3.15). Die Operationen sind Insert, Ersetzen, Löschen und Teiländerung über `PATCH`, `MERGE` oder `POST` mit Tunnel. Jede Tabelle iteriert über die jeweils genannten Achsen.
+
+| Nr. | Zusage | Geplanter Fänger |
+|---|---|---|
+| M1 | Satzwahl je Dienst, wirksames Verb und Tunnel (`SPEC-175` Nr. 3, `SPEC-192` Nr. 10 a) | V2 und V4 im selben Prozess. Schleife über Verben und Schreibweisen von Header-Name und -Wert, Raster T1 unten. Fake zählt bei Abweisung Body, Workspace, Transaktion. |
+| M2 | Entschiedene Ressourcen, Query-Optionen und Vorbedingungen (`SPEC-192` Nr. 10 b–d) | Matrix aus Ressourcentyp, Query und Vorbedingung, Fänger T2. Vor Fehlern Workspace und Leser ungerufen. |
+| M3 | Funktionsimport-Abweisung am Modell, Set hat Vorrang (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e) | Fake-Metadaten: unbekannt, nur Funktionsimport, nur Set, gleicher Name in beiden, je gültigem Paar. Zählt Coverage, Entity- und Body-Zugriffe. |
+| M4 | Eingabeart und Aufruferpflichten, Typ, Schlüssel, Navigation und reservierter Wert (`SPEC-172` Nr. 8, `SPEC-192` Nr. 5 und 10 e, `SPEC-193` Nr. 1, 3) | Leser-Fake hält alle Argumente und Aufrufzahlen fest. Je Körperform und Art Fänger T3. Für `DELETE` Strom mit Lese- und Schließzähler. |
+| M5 | Existenz und Coverage bestimmen die Wirkung, beides ohne Änderung bei Fehler (`SPEC-193` Nr. 2, 3, 6 und 7) | Kreuzprodukt der vier wirksamen Operationen mit `complete`, `partial`, Tombstone sowie fehlend je Coverage-Zustand, einschließlich `STRICT_COVERAGE` an und aus. Zustand, Revision, Version, Coverage und zweiter Workspace vor und nach jedem Aufruf lesen. |
+| M6 | Gemeinsamer Transaktionspfad, Abbruch, Rollback und Fenster (`SPEC-192` Nr. 6 bis 8) | Je gültigem Aufrufweg: Kontextidentität und Fehler der erreichbaren Ports nach `SPEC-195` Nr. 11 zählen. Transaktions-Fake hält am jeweiligen Port aus Raster T4. |
+| M7 | Bestätigter Zustand sichtbar, Reset, Wiederholung, keine Geschäftsregeln und kein CSRF (`SPEC-192` Nr. 10 f) | Rundlauf am Binary je Operation, GET und Collection vor und nach Mutation und Reset. Zwei Workspaces, künstliche Geschäftsregel und `X-CSRF-Token` als Kontrollfälle. |
+| M8 | Erfolg und Fehler in V2-Form, deterministische Köpfe, S4 (`SPEC-194` Nr. 1, 5 und 6) | Am Binary je Operation Status, Header, leerer oder vollständiger V2-Body nach der Statusentscheidung. `Host` gegen `PUBLIC_BASE_URL` variieren; S24–S26 mit Fake; `Prefer` je Antwortform. |
+| M9 | Telemetrie meldet `patch` für jeden Weg der Teiländerung (`SPEC-290` Nr. 4 d) | Span-Fake hält Attribute fest; Schleife über `PATCH`, direktes und getunneltes `MERGE` mit Verstoß vor bzw. nach Beginn. |
+| M10 | Record, Replay und V4 übernehmen keine V2-Schreibregel (`SPEC-170` Nr. 6, `SPEC-175` Nr. 5 und `SPEC-192` Nr. 10) | Bestehende Belege des Replay-Slice auf Pfad, Methode, Vary-Header und Status. V4-CRUD, `Prefer`, ETags und ein V4-`POST` mit V2-Methoden-Header am Binary. |
+
+Wo der Vertrag mehrere Wege für dieselbe Operation nennt, läuft der Fänger über alle Wege, auch für den Zustand nach einem Fehler. Vorhandene Testhilfen im Mock halten einen Port an; im Implementer-Bericht stehen je Fenster die gesehene Mutation und ihr Ergebnis.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-v2-schreib-eingabe` liegt in `done/`, S4 und S10 (§6) sind beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): `slice-v2-schreib-eingabe` liegt in `done/`, der Vertrag einschließlich der Statuswahl S4 (§6) liegt auf `main` und die Randformen haben ihren Vertragsort. Der Planner setzt die Marke vor dem ersten Code-Commit.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Stellt die Formel die Schnittfrage, schneidet er vor dem Code: erst Insert und `DELETE` (Verben, die der Bestand kennt), dann `MERGE` und `PUT` samt Tunnel.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist vor dem zweiten Paar überschritten.
-- `in-progress` → `open` (blockiert): eine Randform ohne Ort, oder die Antwort zu S10 verlangt eine ADR, die nicht `Accepted` ist.
+- `in-progress` → `open` (blockiert): eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
 
@@ -121,21 +138,44 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **S4, Statuscodes:** nach dem Handbuch von SAP Insert `201`, `MERGE` `200` ohne Body, `PUT` `204`, `DELETE` `200` ohne Body; der Mock der Version `4.0` antwortet `204` (`LH-FA-07.b`). **Vorschlag** des Planners: die Codes von SAP für Version `2.0`, an einer Aufzeichnung bestätigt, nicht konfigurierbar — **Ausgang:** offen; der User.
-- **S4, Ausnahme** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): für ein Ersetzen per `PUT` an Objekten des MDF nennt der Hersteller `200` ohne Body statt `204`; ob die Entitäten des Users darunter fallen, zeigt eine Aufzeichnung — **Ausgang:** offen; der User, mit S4.
-- **S11, Parameter an Schreibzugriffen** (gleiche Quelle): `processInactiveEmployees`, `replaceMatrixManager`, `workflowConfirmed`, `suppressUpdateOfIdenticalData` blieben an `POST`, `MERGE` und `PUT` ohne Wirkung und ohne Fehler (`LH-RB-01`). **Vorschlag** des Planners: abweisen, wie beim Upsert — **Ausgang:** offen; der User, Architect.
-- Nach derselben Quelle ist ein Benutzer nicht hart löschbar, nur inaktiv zu setzen; der Mock löschte ihn. **Vorschlag** des Planners: nicht nachbilden (`LH-FA-07` Out-of-Scope), die Folge ins Handbuch — **Ausgang:** offen; Planner beim Start.
-- **S5, Annotationen:** `sap:creatable`, `sap:updatable`, `sap:deletable`, `sap:required` am Set und an der Property. **Vorschlag:** nicht durchsetzen; Folge im Betrieb: der Mock nimmt einen Schreibzugriff an, den der Dienst abweist — **Ausgang:** offen; der User.
-- **S8, Token:** holt ein Connector vor dem Schreiben `X-CSRF-Token: Fetch`, scheitert er heute am fehlenden Header der Antwort (nicht gemessen). **Vorschlag:** nur auf Bedarf ein festes Token ohne Prüfung — **Ausgang:** offen; der User.
-- **S10, Ort der Version:** die Dienste verzweigen nie nach der Version (`SPEC-175` Nr. 3); Methode, Tunnel und Statuscode unterscheiden sich je Version; `SPEC-192` führt vier Methoden, die Telemetrie nennt die Methode des Requests (ein getunneltes `MERGE` erschiene als `post`). Ob eine ADR nötig ist ([ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), löst [ADR-0011](../../adr/README.md) ab), entscheidet der Architect. **ADR-Frage entschieden** (Architect, 2026-12-02, beim Vertrag von [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md)): keine ADR. Methode, Tunnel und Statuscode als Angaben des Satzes sind eine Regel von `SPEC-175` Nr. 3 (der Satz ist ein Wert des Ports, kein Element des Modells); [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) übernimmt „Satz je Service, Wahl im Composition Root“ unverändert, und die Bedingungen (a) bis (d) berührt das nicht; `MERGE` liest der Leser als `EingabePatch` (`SPEC-172` Nr. 8 a), eine neue Art entsteht nicht. Offen bleibt der Vertrag in `SPEC-175`, `SPEC-192` bis `SPEC-194` vor dem Start — **Ausgang:** offen; Architect.
-- **S10, `If-Match`:** für Version `2.0` gibt es keinen ETag; still ignoriert, überschriebe ein bedingter Zugriff unbemerkt. **Vorschlag:** jeder Wert außer `*` ist ein Kompatibilitätsfehler. Keine ADR (Architect, 2026-12-02): `SPEC-280` und `SPEC-283` hängen an keiner ADR, die Abweisung ist eine Regel der Spezifikation — **Ausgang:** offen; Architect (Vertrag vor dem Start).
-- Eine Entity, die aus einem Abruf mit `$select` stammt, ist unvollständig; `MERGE` an ihr ergibt `ODR-E6003` (`SPEC-193` Nr. 2). Connectoren lesen häufig mit `$select`; bei der Antwort auf die Welle zeigt der Rundlauf den Fall — **Ausgang:** offen.
-- Der Client erwartet einen vom Dienst vergebenen Schlüssel oder berechnete Felder in der Antwort auf Insert; der Mock vergibt nichts (`SPEC-193` Nr. 1) — **Ausgang:** offen.
-- Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
-- Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Insert, `MERGE`, `PUT`, `DELETE`, Lesen danach; Argumentarten: unbekanntes Set, fehlende Entity, doppelter Schlüssel, Schlüssel im Body gegen URL, `__metadata.uri` gegen URL, `x-http-method` mit unbekanntem Wert, an `GET`, doppelt, Systemoption an der Mutation, leerer Body; Modus je Betriebsart — **Ausgang:** offen; Architect.
-- **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage h):** `POST`, `PUT`, `PATCH`, `MERGE` und `DELETE` im Workspace sind Zusage; der Slice trägt `PATCH` und `MERGE` gleichermaßen und den Methoden-Tunnel `x-http-method`. S4 (Statuscodes), S10 (Ort von Methode und Statuscode je Version, `If-Match`) und S11 (Parameter ohne `$` an den Schreibvorgängen) sind Entwurfsentscheidungen unter der Zusage, Empfehlung in [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) §5 — **Ausgang:** offen; User (S4, S11), Architect (S10).
+- **S4, Statuswahl je Operation einschließlich MDF-Ausnahme** — **Ausgang:** offen; Adresse: Owner ([Welle](../welle-odata-v2-schreiben.md) §5). `SPEC-194` Nr. 6 trägt die Antwortform, die Erfolgsstatus sind zu ergänzen. Empfehlung zur Entscheidung: Insert `201` mit Entity und `Location`, `MERGE` direkt und getunnelt sowie `PATCH` `200` leer, `PUT` `204` leer, `DELETE` `200` leer. Der MDF-Sonderfall `PUT` mit `200` ist ohne Aufzeichnung und ohne Modellmerkmal für MDF nicht Teil der Empfehlung. Ein Client mit Prüfung auf einen festen Status kann die Mutation bei abweichendem Mock-Status als fehlgeschlagen werten, obwohl der Workspace geändert ist. Record und Replay behalten die echten Codes des Upstream (`SPEC-170` Nr. 6).
+- **S10, Methode und Vorbedingungen** — **Ausgang:** entschieden (Architect, `SPEC-175` Nr. 3, `SPEC-192` Nr. 10, `SPEC-194` Nr. 6). Der Satz des Dienstes trägt die Angaben, die wirksame Schreiboperation und der Client-Body-Leser bleiben die vier des Bestands. Eine Tag-Vorbedingung am V2-Dienst ergibt eine Abweisung vor der Änderung. [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) trägt die bestehende Satzwahl.
+- **S5, S8, S11** — **Ausgang:** entschieden (`SPEC-192` Nr. 10 c und f). Der Mock führt keine `sap:`-Schreibregeln aus, verwendet kein CSRF-Token und weist Sonderparameter wie `processInactiveEmployees` und `apiOptionProfileID` ab. `SPEC-173` Nr. 11 trägt die Behandlung von `sap-` und Parameter-Aliasen.
+- **Teiländerung an einer unvollständigen Entity** — **Ausgang:** entschieden (`SPEC-193` Nr. 2). Der Fall ergibt `ODR-E6003` und bleibt bis zum Nachweis des Fängers M5 in der DoD.
+- **Fremde Geschäftsregeln und vom Dienst berechnete Felder** — **Ausgang:** entschieden (`SPEC-192` Nr. 10 f und `SPEC-193` Nr. 1). Eine Entity des Mock lässt sich nach seiner generischen Regel löschen und ihr Schlüssel stammt beim Insert aus dem Body. Ein fremder Dienst kann die Mutation abweisen oder weitere Felder berechnen. Der Handbuch-Punkt der DoD trägt diese Folge.
+- **Folge im Betrieb im Handbuch** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** weiter offen bis zur Implementierung und zum Rundlauf (M7, M8).
 
-- **Bedarf von open-iam (Architect, 2026-12-03; Beleg `/Development/open-iam/spec/specification.md` SPEC-507 Nr. 7 a)):** der Slice rückt auf Schritt 4 der Reihenfolge nach Bedarf. Der Connector schreibt `User` mit `POST /odata/v2/User('<userId>')` und dem Header `X-HTTP-METHOD: MERGE` (Zusage h), allein die abgebildeten Eigenschaften; nie `PUT`, nie `upsert` auf `User`. **Entschieden:** (a) der Header `X-HTTP-METHOD` gilt gleich `x-http-method` (HTTP-Header ohne Beachtung der Schreibweise, Wert `MERGE` ohne Beachtung der Schreibweise) — Fänger über beide Schreibweisen und beide Wertformen; (b) S1 beantwortet für den Bedarf: JSON, `MERGE` getunnelt, kein Atom; Insert, `PUT` und `DELETE` bleiben Zusage h, nur nicht dringlich; (c) S8 (CSRF-Token) entschieden: nein, der Bedarf holt keines; (d) S11: Parameter ohne `$` an `POST`/`MERGE`/`PUT` (`processInactiveEmployees`, `apiOptionProfileID`) werden abgewiesen, der Connector sendet sie nie; (e) S4 bleibt Empfehlung (Statuscodes von SAP); (f) Sichtbarkeit nach dem Schreiben: [`slice-v2-sichtbarkeitsfenster`](slice-v2-sichtbarkeitsfenster.md) — **Ausgang:** entschieden (Architect) bis auf S4 und S10 (offen wie bisher).
+**Raster Operation × Argumentart** (`AGENTS.md` §3.12 und 3.16). `192/10` bedeutet `SPEC-192` Nr. 10, `193/2` bedeutet `SPEC-193` Nr. 2. Die Fänger nennen die Zeilen aus §3.
+
+| Operation | fehlender/leer/fremder Workspace | unbekanntes Set und Funktionsimport | fehlender, leerer, fremder oder falscher Schlüssel | Body fehlend, leer, falsch | Kontextabbruch oder Shutdown | Wiederholung |
+|---|---|---|---|---|---|---|
+| Insert | Zuordnung, Besitz und Existenz: `SPEC-195` Nr. 5 und 8 | `192/10 e`, M3 | im Body erforderlich, Typ/Wert nach `SPEC-172` Nr. 8 h; vorhandener Schlüssel `ODR-E6009`, `193/2` | `SPEC-180` Nr. 1 und 3, `SPEC-172` Nr. 8, M4 | `SPEC-192` Nr. 5–7, `SPEC-139` Nr. 11 d, M6 | vorhandener Schlüssel `ODR-E6009` nach `193/2` |
+| Teiländerung (alle Wege) | `SPEC-195` Nr. 5 und 8 | `192/10 e`, M3 | URL nach `SPEC-196` Nr. 7 a; Body optional, abweichender Teil `ODR-E6007`, `SPEC-193` Nr. 1 | `SPEC-180` Nr. 1 und 3; `{}` gültig für `EingabePatch`, `SPEC-172` Nr. 8 a, h und `SPEC-193` Nr. 3 d | `SPEC-192` Nr. 5–7, `SPEC-139` Nr. 11 d, M6 | dieselbe Änderung auf neuem Zustand; beide Zähler nach `SPEC-193` Nr. 4 |
+| Ersetzen | `SPEC-195` Nr. 5 und 8 | `192/10 e`, M3 | URL nach `SPEC-196` Nr. 7 a; Pflicht und Widerspruch nach `SPEC-172` Nr. 8 h und `SPEC-193` Nr. 1 | `SPEC-180` Nr. 1 und 3, fehlende Pflicht und nullbare Felder nach `SPEC-193` Nr. 3 c | `SPEC-192` Nr. 5–7, `SPEC-139` Nr. 11 d, M6 | erneut ersetzen, `193/2` und `SPEC-193` Nr. 4 |
+| Löschen | `SPEC-195` Nr. 5 und 8 | `192/10 e`, M3 | URL nach `SPEC-196` Nr. 7 a; Body-Schlüssel ohne Wirkung (`SPEC-192` Nr. 5) | gilt nicht, Body ungelesen (`SPEC-192` Nr. 5) | `SPEC-192` Nr. 6 und 7, `SPEC-139` Nr. 11 d, M6 | Tombstone, `ODR-E6008` (`193/2`) |
+| Lesen danach | `SPEC-195` Nr. 5 und 8 | `SPEC-196` Nr. 2, `SPEC-174` Nr. 7 | `SPEC-196` Nr. 7, einschließlich Tombstone | gilt nicht, Lesen ruft den Body-Leser nicht (`SPEC-195` Nr. 2) | `SPEC-195` Nr. 2 | gleiche Antwort bei gleichem Zustand (`SPEC-198`, `192/10 f`) |
+| `reset` | fehlender Workspace: `SPEC-129` Nr. 10; ein Workspace eines anderen Service ist kein Argument dieser Operation | gilt nicht: der Dienst stellt die Baseline wieder her (`SPEC-129` Nr. 10) | gilt nicht: `reset` hat keinen Entity-Schlüssel | gilt nicht: `reset` ist eine Workspace-Operation (`SPEC-129` Nr. 10) | `SPEC-129` Nr. 10, 12 | `SPEC-129` Nr. 14: Inhalt der Baseline, neue Revision |
+
+| Operation | `__metadata.uri` leer, fremd, abweichend oder fehlt | Methoden-Header | Vorbedingung | Query-Option | fremder Eintrag, Zustand nach Fehler |
+|---|---|---|---|---|---|
+| Insert | ohne Wirkung, `SPEC-172` Nr. 8 e | T1, `192/10 a, b` | T2, `192/10 d` | T2, `192/10 c` | fremder Workspace bleibt getrennt, doppelter Key `ODR-E6009`, `193/2`, `SPEC-192` Nr. 7 und 8 d |
+| Teiländerung (alle Wege) | ohne Wirkung, `SPEC-172` Nr. 8 e | T1, `192/10 a, b` | T2, `192/10 d` | T2, `192/10 c` | `partial`, Tombstone und fehlend je Coverage, `193/2`; Trennung und Rollback `SPEC-192` Nr. 7 und 8 d |
+| Ersetzen | ohne Wirkung, `SPEC-172` Nr. 8 e | T1, `192/10 a` | T2, `192/10 d` | T2, `192/10 c` | `partial` ersetzbar, Tombstone/fehlend nach `193/2`; Trennung und Rollback `SPEC-192` Nr. 7 und 8 d |
+| Löschen | gilt nicht: Body ungelesen (`SPEC-192` Nr. 5) | T1, `192/10 a` | T2, `192/10 d` | T2, `192/10 c` | Tombstone/fehlend nach `193/2`; Trennung und Rollback `SPEC-192` Nr. 7 und 8 d |
+| Lesen danach | gilt nicht: Body ungelesen (`SPEC-195` Nr. 2) | T1, `192/10 a` | ohne Wirkung, `192/10 d` | `SPEC-173` Nr. 4, 5, 11 | `SPEC-196` Nr. 7, `192/10 f` |
+| `reset` | gilt nicht: Workspace-Operation | gilt nicht: Admin-Pfad (`SPEC-298` Nr. 3) | gilt nicht: Admin-Pfad (`SPEC-298` Nr. 3) | gilt nicht: Admin-Pfad (`SPEC-298` Nr. 3) | Grundzustand und Fehler nach `SPEC-129` Nr. 10 und 12 |
+
+| Zusatzraster: jeder Fall beider Spaltenachsen | Entscheidung | Fänger |
+|---|---|---|
+| T1: V2 `GET`/`HEAD`/`POST`/`PATCH`/`MERGE`/`PUT`/`DELETE` und fremdes Verb × Header fehlt, keine Zeile, genau `MERGE` in jeder ASCII-Schreibweise, leer, anderer Wert, Leerraum, Komma, zwei gleiche oder verschiedene Zeilen je Schreibweise, jeder der beiden anderen Namen, Kombination der Namen | `192/10 a` | M1, M9 |
+| T2: jede Mutation × die vier Ressourcen, `$filter`, alle gelesenen Optionsarten aus (c), je Name Sonderoption, `If-Match` fehlt/ein Stern/leer/Tag/Liste/mehrfach, `If-None-Match` fehlt/gesetzt je Form; V2 und V4 | `192/10 b–d`, `SPEC-283` Nr. 1 für V4 | M2; Status und Code, Fälle mit und ohne Portaufruf |
+| T2: je früherer Fehler × jeder späteren Fehlerklasse der Schritte (a)–(j); je konkurrierende Verstöße im selben Query-Schlüssel und in den beiden Vorbedingungs-Headern | `SPEC-195` Nr. 3, `SPEC-192` Nr. 2 und 10, `SPEC-173` Nr. 6 | M2, M3; Daten aus beide Einzelverstöße plus Paar |
+| T3: Insert, Teiländerung und Ersetzen × gültige Eingabe mit/ohne Hülle, leeres Objekt, fehlende und doppelte Property, falscher Property-Typ, fehlende/falsche Pflicht und Schlüssel, fehlender/falscher `Content-Type`, lesbare `__deferred`, jeder abgewiesene Navigationstyp, Body mit `__metadata.uri` in jeder Form, reservierter Text | `SPEC-172` Nr. 8, `SPEC-180` Nr. 6, `SPEC-192` Nr. 10 e und `SPEC-193` Nr. 1, 3 b | M4 und Rücklesen im Fehlerfall M5 |
+| T4: V2-Workspace × Prüfen→Schreiben, Schreiben→Revision, Revision→Darstellung, Darstellung→Bestätigung, Workspace-Lesen→Transaktionsbeginn | `SPEC-192` Nr. 6–8, `SPEC-129` Nr. 11 b | M6. Haltepunkte an vorhandenen Fake-Ports `Entities.Get`, `Entities.Put`, `Workspaces.Advance`, Schreiber und `Workspaces.Get`. Wirkungs-Fänger zählen Gewinner, Zustand, Revision und Ausgabe am jeweiligen Fenster. |
+| Modus × Aufrufweg | Mock `192/10`; Record und Replay `SPEC-170` Nr. 6, `SPEC-116` Nr. 5, `SPEC-121` Nr. 4; V2-Hybrid-Start `SPEC-175` Nr. 5 | M7, M10 |
+| Antwortform × erfolgreicher Aufrufweg, Fehler, leeres/gesetztes `Prefer` und abweichender `Host` | `SPEC-194` Nr. 6 und `SPEC-136` Nr. 8; Erfolgsstatus offen (S4) | M8 |
+
+Statuscodes aus S4 sind die einzige offene Vertragszelle. Die Statusprüfung und die Statusmutationen werden nach der Entscheidung in M8 nachgetragen.
 
 ## 7. Closure-Notiz
 
