@@ -92,18 +92,10 @@ func TestFlInGrenze(t *testing.T) {
 		flFehler(t, text, flU(model.URLZuViele))
 	}
 
-	for _, frueher := range []struct {
-		wert string
-		want flV
-	}{
-		{"null", flK(model.KompatFilter)},
-		{"1x", flU(model.URLLiteral)},
-		{"1e3", flK(model.KompatLiteralTyp)},
-		{"=", flU(model.URLWert)},
-	} {
-		grenze := append(texte[:999:999], frueher.wert, "'x'")
+	for _, frueher := range flInFehlerklassen() {
+		grenze := append(texte[:999:999], frueher.text, "'x'")
 		for _, text := range flInFormen("Name in", grenze) {
-			flFehler(t, text, frueher.want)
+			flFehler(t, text, frueher.v)
 		}
 	}
 }
@@ -199,68 +191,101 @@ func flInUrteile() []struct {
 	}
 }
 
-// TestFlInWerte (I11, SPEC-173 Nr. 10 c): `null`, eine Property, ein Aufruf (auch einer der sechs Funktionen, ihr Inhalt wird nicht
-// gelesen) und die übrigen Operanden, die Nr. 5 gültig liest, sind `filter`; die Literale gelten nach Nr. 5 (`literal`,
-// `literal_typ`, `zu_lang`), V4-Formen und Fremdzeichen sind `wert`. Das Urteil hängt weder von der Stelle in der Liste (erster,
-// mittlerer, letzter Wert) noch von der Form ab. Menge (34 Formen + 7 Aufrufnamen × 5 Reste + 3 Schreibweisen von `not` × 5 Reste)
-// × 3 Stellen × 2 Listenformen.
+// TestFlInWerte prueft die Wertplaetze beider Listenformen nach SPEC-173 Nr. 10 c.
 func TestFlInWerte(t *testing.T) {
-	funktionen := []string{"tolower", "toupper", "trim", "substringof", "startswith", "endswith", "andereFunktion"}
-	fehler := flK(model.KompatFilter)
-	pruefe := func(wert string) {
+	pruefe := func(wert string, want flV) {
+		t.Helper()
 		for i := range 3 {
 			liste := []string{"'a'", "'b'", "'c'"}
 			liste[i] = wert
 			for _, text := range flInFormen("Name in", liste) {
-				flFehler(t, text, fehler)
+				if _, got := flUrteil(t, text); got != want {
+					t.Fatalf("%q: %v, erwartet %v", text, got, want)
+				}
 			}
 		}
 	}
-	for _, name := range funktionen {
-		for _, aufruf := range []string{"(", "()", "(=)", "('a'", "(Name,'b')"} {
-			pruefe(name + aufruf)
-		}
+	for _, fall := range flInUrteile() {
+		pruefe(fall.text, fall.v)
 	}
-	for _, wort := range []string{"not", "NOT", "Not"} {
+
+	filter := flK(model.KompatFilter)
+	aufrufreste := []string{"(", "()", "(=)", "('a'", "(Name,'b')"}
+	for _, rest := range aufrufreste {
+		pruefe("andereFunktion"+rest, filter)
+	}
+	for _, wort := range flSchreibweisen("not") {
 		for _, rest := range []string{"", " =", " 1x", " (", " 'a'"} {
-			pruefe(wort + rest)
+			pruefe(wort+rest, filter)
 		}
 	}
 
-	n := 0
-	for _, f := range flInUrteile() {
-		for pos := range 3 {
-			texte := []string{"'a'", "'b'", "'c'"}
-			texte[pos] = f.text
-			for _, text := range flInFormen("Name in", texte) {
-				flFehler(t, text, f.v)
-				n++
+	for _, name := range []string{"not", "tolower", "toupper", "trim", "substringof", "startswith", "endswith"} {
+		kurz := strings.Repeat("x", 512-len(name)-2)
+		for _, wort := range flSchreibweisen(name) {
+			for _, rest := range aufrufreste {
+				pruefe(wort+rest, filter)
 			}
+			pruefe(wort+"'x'", flK(model.KompatLiteralTyp))
+			pruefe(wort+"'"+kurz+"'", flK(model.KompatLiteralTyp))
+			pruefe(wort+"'x", flU(model.URLLiteral))
+			pruefe(wort+"'x'z", flU(model.URLLiteral))
+			pruefe(wort+"'"+kurz+"x'", flU(model.URLZuLang))
 		}
-	}
-	if n != 34*3*2 || len(flInUrteile()) != 34 {
-		t.Errorf("%d Fälle", n)
 	}
 }
 
-// TestFlInReihenfolge (I11, SPEC-173 Nr. 10 f): der erste Verstoß in der Lesefolge entscheidet, gleich welcher Klasse: zwei Werte der
-// Klassen filter, wert, literal und literal_typ in jeder Paarung, in beiden Formen. Menge 16 Paare × 2 Formen.
-func TestFlInReihenfolge(t *testing.T) {
-	reps := []struct {
+// flInFehlerklassen liefert je einen Vertreter der fuenf Fehlerklassen am Listenwertplatz.
+func flInFehlerklassen() []struct {
+	text string
+	v    flV
+} {
+	return []struct {
 		text string
 		v    flV
-	}{{"null", flK(model.KompatFilter)}, {"=", flU(model.URLWert)}, {"1x", flU(model.URLLiteral)}, {"1e3", flK(model.KompatLiteralTyp)}}
-	n := 0
-	for _, a := range reps {
-		for _, b := range reps {
+	}{
+		{"null", flK(model.KompatFilter)},
+		{"=", flU(model.URLWert)},
+		{"1x", flU(model.URLLiteral)},
+		{"1e3", flK(model.KompatLiteralTyp)},
+		{"'" + strings.Repeat("x", 511) + "'", flU(model.URLZuLang)},
+	}
+}
+
+// TestFlInReihenfolge prueft jede geordnete Paarung der Fehlerklassen in beiden Listenformen.
+func TestFlInReihenfolge(t *testing.T) {
+	klassen := flInFehlerklassen()
+	for _, a := range klassen {
+		for _, b := range klassen {
 			for _, text := range flInFormen("Name in", []string{"'a'", a.text, b.text}) {
 				flFehler(t, text, a.v)
-				n++
 			}
 		}
 	}
-	if n != 32 {
-		t.Errorf("%d Fälle", n)
+}
+
+// TestFlInStrukturReihenfolge prueft den Vorrang eines Wertfehlers vor der nachfolgenden Listenstruktur.
+func TestFlInStrukturReihenfolge(t *testing.T) {
+	formen := []string{
+		"Name in ($wert", "Name in ($wert,)", "Name in ($wert,,'b')", "Name in ($wert 'b')",
+		"Name in ($wert),'b'", "Name in ($wert) 'b'", "Name in ($wert))",
+		"Name in $wert,", "Name in $wert,,'b'", "Name in $wert 'b'", "Name in $wert)",
+	}
+	for _, form := range formen {
+		flFehler(t, strings.Replace(form, "$wert", "'a'", 1), flU(model.URLWert))
+		for _, fall := range flInFehlerklassen() {
+			flFehler(t, strings.Replace(form, "$wert", fall.text, 1), fall.v)
+		}
+	}
+}
+
+func TestFlInRechterRand(t *testing.T) {
+	for _, text := range flInFormen("Name in", []string{"'a'"}) {
+		for _, abstand := range []string{" ", "  "} {
+			flFehler(t, text+abstand, flU(model.URLWert))
+			flGut(t, text+abstand+"and Id eq 2", flBin("and",
+				flIn("Name", flZkLit("'a'")), flBin("eq", flEig("Id"), flZahl("2"))))
+		}
 	}
 }
 

@@ -621,7 +621,7 @@ Drei Annahmen über deinen Dienst sind an keiner Instanz gemessen, der Mock hat 
 
 ### Operator `in` in `$filter`
 
-Der Mock liest `in` mit einer Liste von Literalen in zwei Formen, mit und ohne Klammer: `$filter=Name in ('Anvil','Bolt')` und `$filter=status in 't','f','T','F'`. Beide Formen ergeben dieselbe Abfrage. `IN` und `In` sind lesbar, auch wo ein strenger Dienst sie abweist, vor und hinter `(`, `,` und `)` darf ein Leerzeichen stehen, und `in` steht neben `eq`, `and`, `or` und `not`: `$filter=Name in 'Anvil','Bolt' and Id eq 2`, `$filter=not (Name in 'Anvil')`. Die Liste ohne Klammer endet am ersten Wort, das kein `,` ist.
+Der Mock liest `in` mit einer Liste von Literalen in zwei Formen, mit und ohne Klammer: `$filter=Name in ('Anvil','Bolt')` und `$filter=status in 't','f','T','F'`. Beide Formen ergeben dieselbe Abfrage. `IN` und `In` sind lesbar, auch wo ein strenger Dienst sie abweist, vor und hinter `(`, `,` und `)` darf ein Leerzeichen stehen, sofern weiterer Filtertext folgt. Am Ende des dekodierten Filters ergibt ein Leerzeichen `ODR-E6005` (HTTP 400). `in` steht neben `eq`, `and`, `or` und `not`: `$filter=Name in 'Anvil','Bolt' and Id eq 2`, `$filter=not (Name in 'Anvil')`. Die Liste ohne Klammer endet am ersten Wort, das kein `,` ist.
 
 - Links steht eine Eigenschaft. Jeder andere Operand (ein Literal, `null`, ein Aufruf, `not Name`, ein Vergleich, ein zweites `in`) ist `ODR-E6006` (HTTP 501).
 - Die Werte sind Literale wie bei `eq`; jeder muss zum Typ der Eigenschaft passen, sonst ist es `400` mit `ODR-E6005`, auch eine Zahl außerhalb des Bereichs von `Edm.Int32` oder `Edm.Int64`. `null`, eine Eigenschaft und ein Aufruf in der Liste sind `ODR-E6006`; für `null` schreibst du `Name eq null`. Die Liste hat mindestens einen Wert; eine leere Liste, ein `,` am Anfang, am Ende oder doppelt, eine fehlende `)` und ein Rest hinter der Liste sind `400` mit `ODR-E6005`.
@@ -632,7 +632,7 @@ Der Mock liest `in` mit einer Liste von Literalen in zwei Formen, mit und ohne K
 - Eine Eigenschaft, deren Wert die Aufnahme geschwärzt hat, ist nicht beobachtet: `in` über sie ist `ODR-E6003` (HTTP 422), und der Wert steht nie in der Antwort.
 - Die Laufzeit wächst mit der Zahl der Werte mal der Zahl der Entities der Collection; der Mock liest ohnehin jede Entity des Sets.
 
-Folge im Betrieb: Wer `Name in 'a'` ohne Klammer schreibt, wird gelesen, wo ein strenger Dienst die Anfrage abwiese. Ein Service der Version `4.0` liest `in` weiter nicht und antwortet `ODR-E6001`.
+Folge im Betrieb: Wer `Name in 'a'` ohne Klammer schreibt, wird gelesen, wo ein strenger Dienst die Anfrage abwiese. Im Modus `mock` weist ein Dienst der Version `4.0` `in` mit `ODR-E6001` ab.
 
 ### Fehlerantworten
 

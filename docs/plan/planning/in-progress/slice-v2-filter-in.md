@@ -6,7 +6,7 @@
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage i, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen und Query-Grenze; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen und Query-Grenze; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `SPEC-164` Nr. 2 (Leerzeichen am Textrand) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -25,7 +25,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 - **Beide Formen:** geklammert (`in ('a','b')`, Wortlaut der Zusage i) und ohne Klammer (`in 'a','b'`, die Form, die der Bedarf schreibt). Der Plan des Planners kannte nur die geklammerte; der Bedarf entscheidet.
 - `in` ist ein eigener Knoten `FilterIn{Eigenschaft, Werte}`, keine Umschreibung zu `eq` und `or` (1000 Werte ergäben rund 4000 Knoten und verletzten die Grenzen von `SPEC-164` Nr. 7); die Wirkung ist die von `eq` mit `or`, ohne unbekannt (`null` trifft nie).
-- Links steht eine Property, in der Liste stehen Literale. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele` (HTTP 400). `not` und Funktionsanfänge am Wertplatz folgen `SPEC-173` Nr. 10 c.
+- Links steht eine Property, in der Liste stehen Literale. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele` (HTTP 400). `not` und Funktionsanfänge am Wertplatz folgen `SPEC-173` Nr. 10 c. Ein Wort unmittelbar vor einem Hochkomma gehört zum Literal. Leerzeichen am Ende des dekodierten Filters sind `wert` (`SPEC-164` Nr. 2).
 - **Abweichung vom Plan der Anlage:** `in` gilt ohne Beachtung der ASCII-Schreibweise wie jedes Schlüsselwort (`SPEC-164` Nr. 3; die Zeile „`IN`, `In` nicht lesbar“ und „klein geschrieben (wie `eq`)“ widersprach der Regel, die `eq` selbst hat).
 - **Länge der Query:** `urlparserv2` liest bis 32768 Bytes vor dem Dekodieren (`SPEC-173` Nr. 10 e). Die Länge schließt alle Optionen und Prozentkodierungen ein. Das Handbuch nennt die Grenze für Blöcke von 1000 Werten. Version `4.0` hat die Grenze aus `SPEC-160` Nr. 6.
 - Version `4.0` bleibt unverändert.
@@ -66,7 +66,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | I8 | Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | `TestInKlassen`, `TestInBereich` und `TestV2InFehler` | nur der erste Wert geprüft | andere |
 | I9 | Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | `TestInEigenschaft`, `TestInNamen`, `TestV2InFehler` und `TestV2InMaskiert` und `TestRedigiertImArgument` | `FilterNamen` überspringt `FilterIn` | andere |
 | I10 | Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | `TestFlInLinks` und `TestV2InFehler` | Aufruf links zugelassen | andere |
-| I11 | `null`, Property, `not` und Aufrufanfang als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | `TestFlInWerte` und `TestFlInStruktur` je Listenform, `TestFlInReihenfolge` für Fehlerpaare | Property als Wert zugelassen; `,` am Ende zugelassen | andere |
+| I11 | Freies `not`, Aufrufanfänge und sonstige gültige Operanden ergeben `filter`. Ein unmittelbar angehängtes Hochkomma leitet ein Literal ein. Listenstruktur und Textrand ergeben `wert`. Der erste Verstoß entscheidet (`SPEC-164` Nr. 2, `SPEC-173` Nr. 10 b, c und f). | `TestFlInWerte`, `TestFlInStruktur`, `TestFlInRechterRand`, `TestFlInReihenfolge` und `TestFlInStrukturReihenfolge`, je Listenform | Literalpräfix als Aufruf, späteren Längen- oder Strukturfehler vorziehen, Textrand trimmen | andere |
 | I12 | Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | `TestWahlFilterLeser` für beide Dienste und beide Formen | Leser der Version 4 liest `in` | andere |
 | I13 | Kein Treffer ist gültig leer | `TestV2In` mit einer Collection ohne Treffer | leere Menge als Fehler | andere |
 | I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | `TestFlInPlus` und `TestV2InPlus` | `in` liest `+` stets als Leerzeichen | andere |
@@ -88,11 +88,12 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | I8 | Unvereinbaren Typ zulassen oder nur den ersten Wert gegen den Bereich prüfen | `TestV2InFehler` |
 | I9 | Unbeobachtete Property als unbekannt melden. `FilterIn` bei `FilterNamen` auslassen. | `TestV2InMaskiert` bzw. `TestRedigiertImArgument` |
 | I10 | Linken Operanden ohne Property annehmen | `TestFlInLinks` |
-| I11 | Property als Wert annehmen. Aufruf oder `not` als Syntaxfehler behandeln. Literalfehler als `filter` melden. | `TestFlInWerte` |
+| I11 | Property als Wert annehmen. Aufruf oder `not` als Syntaxfehler behandeln. Literalfehler als `filter` melden. Ein direktes Hochkomma ignorieren. | `TestFlInWerte` |
 | I11 | Schließklammer oder Wert nach Komma entfallen lassen | `TestFlInStruktur` |
 | I11 | Listenklammer aus der Tiefenprüfung nehmen | `TestFlInTiefe` |
 | I11 | Komma im Aufruf verbrauchen oder die Gruppe wie einen Aufruf lesen | `TestFlInAufruf` |
-| I11 | Ersten Fehler der Liste übergehen | `TestFlInReihenfolge` |
+| I11 | Ersten Fehler der Liste übergehen | `TestFlInReihenfolge`, `TestFlInStrukturReihenfolge` |
+| I11 | Leerzeichen am Textende entfernen | `TestFlInRechterRand` |
 | I11 | Zahl als Zeichenkette liefern | `TestFlInLiterale` |
 | I12 | `in` aus den V4-Kompatibilitätswörtern entfernen | `TestWahlFilterLeser` meldet für beide V4-Formen `wert` statt `filter`. |
 | I13 | Leere Treffermenge ablehnen | `TestV2In` |
@@ -104,6 +105,16 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 Im Werkzeug `SPEC-210` roter zuständiger Test bei 23 von 23 Leser-Mutationen, 3 von 3 I3-Mutationen und 12 Integrations-Mutationen mit dem passenden I9-Fänger (11 im Listenlauf, I9 im Nachlauf). Dazu drei Integrationsmutationen und `TestRedigiertImArgument`. Je roter Mutation ein Prozess ohne Detektor. Beobachtete Hostlast 3,46 bis 12,52 bei vier Container-CPUs, gemessen durch den Mutationslauf. `TestV2InMaskiert` führt die HTTP-Abweisung einer unbeobachteten Property. Bei Auslassen von `FilterIn` in `FilterNamen` waren dieser Test und sein Paket grün. Dieselbe Mutation macht bei redigiertem Modellwert `TestRedigiertImArgument` rot. I12 lief in einem gezielten Docker-Prozess rot bei einem unverändert grünen Ausgangslauf. Die Nullprobe über das ganze Bootstrap-Paket im ersten Integrationslauf war rot, bevor eine Mutation lief.
 
 `make test-integration` meldet auf dem Slice alle elf Stufen grün. `TestE2EAdmin/V2_in` prüft beide Listenformen, die Verbindung mit `and` und `eq` sowie 1000 und 1001 Werte am gebauten Binary.
+
+**Fixrunde nach dem [Review-Bericht](../../../reviews/2026-12-16-slice-v2-filter-in.md).** F-1 prüft alle 3608 ASCII-Schreibweisen der sechs Funktionsnamen und `not`, je erste, mittlere und letzte Position in beiden Listenformen. Zur Prüfung gehören fünf Aufrufreste und fünf Literalfälle (kurz, genau 512 Bytes, offen, Rest nach Hochkomma, 513 Bytes). Ein weiterer Aufrufname führt die fünf Aufrufreste. F-2 prüft 25 geordnete Ursachenpaare in beiden Listenformen sowie 55 Wert- und Strukturpaare mit elf Kontrollfällen, die den späteren Strukturfehler bei gültigem Wert belegen. Alle fünf Ursachen werden am 1000. Wertplatz vor einem 1001. Wert geprüft. F-3 führt ein und zwei abschließende Leerzeichen und dieselben Abstände vor `and`. F-4 bindet den V4-Fehler im Handbuch an `mock`. F-5 bindet den grünen Gate-Stand an den geprüften Commit.
+
+| Befund | Mutation | Roter Fänger |
+|---|---|---|
+| F-1 | `TRiM'x'` als Aufruf und `nOT(` als Literal melden | `TestFlInWerte` |
+| F-2 | Spätere Länge vor frühem `literal` werten. Listenrest `),'b'` vor früherem `literal_typ` werten. | `TestFlInReihenfolge`, `TestFlInStrukturReihenfolge` |
+| F-3 | Abschließenden Leerraum im dekodierten Filter mit `in` trimmen | `TestFlInRechterRand` |
+
+Fünf von fünf Mutationen waren im jeweiligen Fänger rot, je ein Prozess ohne Detektor. Im Werkzeug `SPEC-210` gemessene Hostlast 7,10 bis 7,19 bei vier Container-CPUs. Der fokussierte Lauf über das Leserpaket und die V2-Integrationsfälle war grün. `fl_in_test.go`, das Handbuch und der Slice-Plan wurden auf Rohbytes gegengelesen.
 
 ## 4. Trigger
 
@@ -168,7 +179,9 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Query über 32768 Bytes | `zu_lang` | `SPEC-173` Nr. 10 e | Test |
 | Wert anderen Typs als die Property | `typ_unvertraeglich` (`400`) | `SPEC-167` Nr. 3 f | Test je Typ |
 | Zahl außerhalb des Bereichs von `Edm.Int32` / `Edm.Int64` | `literal_bereich` | `SPEC-167` Nr. 3 f | Test je Wert der Liste |
-| `null`, Property, `not` oder Funktionsanfang als Wert | `filter` (`501`) | `SPEC-173` Nr. 10 c | `TestFlInWerte` |
+| `null`, Property, freies `not` oder Funktionsanfang als Wert | `filter` (`501`) | `SPEC-173` Nr. 10 c | `TestFlInWerte` |
+| Wort unmittelbar vor dem Hochkomma | Literal nach Form und Länge, bei unbekanntem Präfix `literal_typ` | `SPEC-173` Nr. 10 c | `TestFlInWerte` |
+| Leerzeichen nach letztem Wert oder nach `)` am Ende des Filters | `wert` | `SPEC-164` Nr. 2 | `TestFlInRechterRand` |
 | `IN`, `In` | lesbar wie `in` | `SPEC-173` Nr. 10 a | Test |
 | Links Literal, Aufruf, `not Name`, Vergleich, zweites `in` | `filter` (`501`) | `SPEC-173` Nr. 10 a | Test je Operand |
 | unbekannte Property / nicht beobachtet | `400` / `ODR-E6003` | `SPEC-167` Nr. 3 a | Test |
@@ -179,13 +192,45 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Record, Replay | Query unverändert aufgezeichnet, Antworten nach Match-Key zugeordnet | `SPEC-173` Nr. 10 g | `TestV2InAufzeichnung` |
 | Modus `hybrid` | nicht zulässig für V2 | `SPEC-175` Nr. 5 | — (gilt nicht, Grund dort) |
 
+**Fehlerpaare am selben `$filter`** (`SPEC-173` Nr. 10 c und f). Die erste Ursache gewinnt in beiden Listenformen.
+
+| Früher | Später | Fänger |
+|---|---|---|
+| `filter` | `filter` | `TestFlInReihenfolge` |
+| `filter` | `wert` | `TestFlInReihenfolge` |
+| `filter` | `literal` | `TestFlInReihenfolge` |
+| `filter` | `literal_typ` | `TestFlInReihenfolge` |
+| `filter` | `zu_lang` | `TestFlInReihenfolge` |
+| `wert` | `filter` | `TestFlInReihenfolge` |
+| `wert` | `wert` | `TestFlInReihenfolge` |
+| `wert` | `literal` | `TestFlInReihenfolge` |
+| `wert` | `literal_typ` | `TestFlInReihenfolge` |
+| `wert` | `zu_lang` | `TestFlInReihenfolge` |
+| `literal` | `filter` | `TestFlInReihenfolge` |
+| `literal` | `wert` | `TestFlInReihenfolge` |
+| `literal` | `literal` | `TestFlInReihenfolge` |
+| `literal` | `literal_typ` | `TestFlInReihenfolge` |
+| `literal` | `zu_lang` | `TestFlInReihenfolge` |
+| `literal_typ` | `filter` | `TestFlInReihenfolge` |
+| `literal_typ` | `wert` | `TestFlInReihenfolge` |
+| `literal_typ` | `literal` | `TestFlInReihenfolge` |
+| `literal_typ` | `literal_typ` | `TestFlInReihenfolge` |
+| `literal_typ` | `zu_lang` | `TestFlInReihenfolge` |
+| `zu_lang` | `filter` | `TestFlInReihenfolge` |
+| `zu_lang` | `wert` | `TestFlInReihenfolge` |
+| `zu_lang` | `literal` | `TestFlInReihenfolge` |
+| `zu_lang` | `literal_typ` | `TestFlInReihenfolge` |
+| `zu_lang` | `zu_lang` | `TestFlInReihenfolge` |
+
+`TestFlInStrukturReihenfolge` führt zu jeder der fünf frühen Ursachen elf konkrete nachfolgende Strukturfehler mit Urteil `wert`. Ein gültiger Wert in derselben Struktur belegt den späteren Verstoß. Die Liste enthält fehlende, zusätzliche und fehlplatzierte `)`, fehlende und doppelte `,`, fehlende Werte und einen Rest nach der Liste.
+
 - Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main` (Stand `48b6cb35`, am Start geprüft).
 - Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` Zeilen des anderen Slice an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Implementer merged `main` nicht vor dem Handoff, es sei denn, der Planner verlangt es.
 - Länge der V2-Query — **Ausgang:** entschieden (`SPEC-173` Nr. 10 e). `TestGrenzen` und `TestFlInQueryLaenge` prüfen die Grenze vor dem Dekodieren, Zeile I3 in §3. `TestStufeNull` und `TestUrlFehlerWert` führen zu lange Queries für Fehlervorrang und Fehlerwert. Die Wächter-Fixtures führen die neue Obergrenze.
-- Vollständiges Gate — **Ausgang:** weiter offen bis zum seriellen Lauf mit Ressourcenlimits. Im parallelen Lauf war allein `TestAbnahmeIsolation` im Race-Gate rot (V4-POST in `ws-02`, HTTP 500 `ODR-E9001` in Schritt 2). Die V2-Pakete und `make test-integration` waren grün.
-- 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze` und `TestFlInReihenfolge` tragen die Fälle.
-- `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` prüft das Urteil unabhängig vom restlichen Operanden.
+- Vollständiges Gate des Review-Stands `86f18977` — **Ausgang:** entfallen. Der serielle Lauf mit Ressourcenlimits und die [GitHub-Prüfung](https://github.com/pt9912/odata-recorder/actions/runs/49735546887) sind grün.
+- 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze`, `TestFlInReihenfolge` und `TestFlInStrukturReihenfolge` führen die Wert-, Längen- und Strukturfehler.
+- `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` führt freie Wörter, Aufrufanfänge und Literalpräfixe mit Form- und Längengrenzen.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
 - Folge im Betrieb im [Handbuch](../../../user/benutzerhandbuch.md#operator-in-in-filter) (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** eingetreten. Die Grenze gilt für die gesamte Query vor dem Dekodieren. Längere Blöcke werden aufgeteilt.
 
