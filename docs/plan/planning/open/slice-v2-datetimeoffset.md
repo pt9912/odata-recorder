@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-datetimeoffset)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `DateTimeOffset(V2)` und `datetimeoffset`; der Planner sucht beim Start neu): `src/adapters/driven/odata/csdlv2/namen.go`; unter `src/hexagon/ports/outbound/outboundtest` die Dateien `metadata_codec_v2_aufloesen.go`, `metadata_codec_v2_funde.go`, `odata_codec_v2_vertrag.go`, `odata_codec_v2_zeit.go`; `jsoncodecv2/schreiber_entity_test.go`, `jsoncodecv2/schreiber_helfer_test.go`; `urlparserv2/helfer_test.go` (führt das Literal als `literal_typ`); für den Schlüssel (am 2026-12-01 nach `odata_version` gesucht) `src/bootstrap/konfig_version.go`, `lebenszyklus.go`, die Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go` und `make katalog-check`. Die Spezifikation bindet den neuen Vertragsstand über die Stellen im Kopf.
 **Zusage · Fänger** (Planung vor Code). Die benannten Mutationen sind beim Implementer-Handoff einzeln zu belegen.
 
-| Kennung | Zusage | Fänger | Mutation | Klasse |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | CSDL-Vertragsprobe je direkter und geerbter Property und Schlüssel, Vergleich mit `Edm.DateTime`. | Merkmal bei geerbter Property verlieren. | andere |
 | D2 | Die Menge unterstützter Typen gilt für Antwortleser, Schreiber und Client-Body-Leser (`SPEC-170` Nr. 4, `SPEC-172` Nr. 4, 6 und 8 g). | Derselbe Satz unterstützter und bekannter fremder Typen an allen drei Einstiegspunkten. | Einen der drei Pfade auf die alte Menge beschränken. | andere |
@@ -128,7 +128,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Marke und Schnitt:** Der Planner setzt die Marke vor dem Code nach `SPEC-128` Nr. 1. Die Metrik summiert Einfügungen und Löschungen aus `git diff --numstat` von der Slice-Basis bis zum letzten Slice-Commit für die Pfade in §3, Tests eingeschlossen. Beim Schnitt sind URL-Leser und V2-Adressschreiber gemeinsam zu betrachten, da beide `datetimeoffset` am selben Schlüssel tragen. Die Pfade der neuen Einstellung unter `src/bootstrap` zählen mit.
 
-**Vorprüfung der Größe** (Planner, 2026-12-16). 19 Zeilen `andere`, keine `nebenläufig`, Wiederverwendung des vorhandenen Referenzdiensts und der Port-Fakes. Rund 450 Zeilen Produktcode für Zeitform und Konvertierung, Metadaten, Payload, URL und Service-Wahl. Schätzung nach `SPEC-128` Nr. 1 ergibt 1970, vorläufige Marke 2700. Die genaue Pfadliste, die Basis und gegebenenfalls zusätzliche Fakes bestimmt die Start-Prüfung. Kollisionsprüfung vor dem Code für `urlparserv2`, `jsoncodecv2` und `src/bootstrap`, wenn dort die Paging- oder Schreib-Slices noch arbeiten.
+**Größenmarke** (Planner, 2026-12-16). 19 Zeilen `andere`, keine `nebenläufig`. Referenzdienst und Port-Fakes werden wiederverwendet. Die 450 Zeilen Produktcode verteilen sich auf Zeitform und Konvertierung, Metadaten, Payload, URL und Service-Wahl. Schätzung 1970, Marke 2700 nach `SPEC-128` Nr. 1.
+
+~~~groessenmarke
+basis: 33b163a72555f663977a891a6c253bf23a0e902f
+pfad: src/adapters/driven/odata/csdlv2
+pfad: src/adapters/driven/odata/jsoncodecv2
+pfad: src/adapters/driven/odata/urlparserv2
+pfad: src/hexagon/model
+pfad: src/hexagon/services/baselineimport
+pfad: src/hexagon/services/mock/deuten.go
+pfad: src/hexagon/services/mock/schluessel.go
+pfad: src/hexagon/services/mock/datetimeoffset_test.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_aufloesen.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_funde.go
+pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_zeit.go
+pfad: src/bootstrap/konfig.go
+pfad: src/bootstrap/konfig_dienste.go
+pfad: src/bootstrap/konfig_version.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/datetime_konfig_test.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/integration/v2_datetimeoffset_test.go
+produktcode: 450
+fakes: 0
+schaetzung: 1970
+marke: 2700
+teilt: src/adapters/driven/odata/jsoncodecv2 | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice den V2-Codec ändert.
+teilt: src/hexagon/model | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice das Modell ändert.
+~~~
+
+**Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch werden erst nach Übernahme dieses Konfigurationsschnitts bearbeitet. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
