@@ -4448,7 +4448,20 @@ Gilt für den Schritt (l) von `SPEC-192` Nr. 2 und die Antwort der Version `4.0`
 3. **`PATCH`, `PUT`, `DELETE`: `204`.** Kein Body (ein leerer Strom, nie `nil`), keine Header außer dem Kennzeichen der Version und, bei `PATCH` und `PUT` mit `Dienst.Etag` wahr, `ETag` (`SPEC-281` Nr. 2): der Dienst bildet es wie bei `$metadata` aus der `Darstellung` eines Aufrufs `Schreiber.SchreibeAnzahl(ctx, dst, 0)` mit einem verworfenen Puffer (S26, `SPEC-198` Nr. 4), `Content-Type` und Body dieses Aufrufs gehen nie in die Antwort; ein leeres `Kennzeichen` ist `ODR-E9001` ohne Antwort. Ohne `Content-Type`, ohne `Location`.
 4. **`Prefer`.** Ohne Wahl nach `SPEC-285` Nr. 3 (kein Header, `return` mit anderem Wert, eine andere Präferenz) gelten Nr. 2 und 3 unverändert: `POST` ist `201` mit Entity, `PATCH` und `PUT` sind `204`, ohne Fehler (`LH-FA-07.b`: Muss-Verhalten). Mit `return=minimal` oder `return=representation` gilt `SPEC-286`.
 5. **Wiederholung.** Dieselbe Anfrage gegen denselben Zustand ergibt dieselben Bytes und dieselben Header (`LH-QA-02`): die Antwort hängt allein von Anfrage und Zustand ab, der Dienst liest keine Uhr und hat keine Zufallsquelle.
-6. **Antwortform für V2-Mutationen** (`SPEC-192` Nr. 10). Nr. 1 und 5 gelten. Die Erfolgsstatus der Nr. 2 bis 4 gehören zur Version `4.0`. Die Statuswahl je V2-Operation ist offen. Die Form einer V2-Entity-Antwort auf Insert ist die des V2-Schreibers (`SPEC-172` Nr. 6 a). Für ihre Adresse gilt Nr. 2: `Location` ist das Ergebnis von `Schreiber.Adresse`, gleich `__metadata.uri` und aus der Wurzel des Dienstes gebildet. Bei einer V2-Antwort ohne Body gelten das leere Ergebnis und die Header-Regeln von Nr. 3. Die V2-Antwort trägt `DataServiceVersion: 2.0` aus der Darstellung des Schreibers, keinen `ETag`, kein `Preference-Applied` und kein `OData-EntityId`. `Prefer` hat bei V2 keine Wirkung. Die Form bei einem Fehler steht in `SPEC-136` Nr. 8 und `SPEC-172` Nr. 6 e. Die gewählte Form ändert den Zustand nicht.
+6. **Antwortform für V2-Mutationen** (`SPEC-192` Nr. 10, `LH-FA-17.h`). Antwortzeitpunkt, Rollback und Wiederholung folgen Nr. 1 und 5. Für einen erfolgreichen V2-Aufruf gilt:
+
+   | Aufruf | HTTP-Status | Antwort-Body | `Location` |
+   |---|---|---|---|
+   | `POST` (Insert) | `201` | V2-Entity (`SPEC-172` Nr. 6 a) | `Schreiber.Adresse`, gleich `__metadata.uri` |
+   | `PATCH` | `200` | leer | fehlt |
+   | `MERGE` als HTTP-Verb | `200` | leer | fehlt |
+   | `POST` mit `X-HTTP-Method: MERGE` | `200` | leer | fehlt |
+   | `PUT` | `204` | leer | fehlt |
+   | `DELETE` | `200` | leer | fehlt |
+
+   Beim Insert gelten die Darstellungs- und Adressregeln von Nr. 2 mit der Form des V2-Schreibers. `Location` stammt aus der Wurzel des Dienstes. Bei den übrigen Erfolgen gelten der leere Strom und die Header-Regeln von Nr. 3. `Content-Type` und `Location` fehlen dort. Jede erfolgreiche V2-Antwort trägt `DataServiceVersion: 2.0` aus der Darstellung des Schreibers. `Prefer` hat bei V2 keine Wirkung. `ETag`, `Preference-Applied` und `OData-EntityId` fehlen. Die Fehlerform steht in `SPEC-136` Nr. 8 und `SPEC-172` Nr. 6 e. Die gewählte Form ändert den Zustand nicht.
+
+   Der Status `204` gilt für jedes erfolgreiche `PUT` des Mock. Ein abweichender Status für MDF setzt eine passende Aufzeichnung und einen ergänzten Vertrag für den betroffenen Fall voraus. Record und Replay behalten die aufgezeichneten Statuscodes (`SPEC-170` Nr. 6).
 
 Ungeprüft bleibt: die Bytes des Bodys über das hinaus, was der Schreiber zusagt (`SPEC-198` *Ungeprüft*).
 
@@ -6215,6 +6228,7 @@ Abnahmeparameter für Performance und Concurrency stehen in `LH-QA-01.a` und `LH
 
 | Datum | Änderung |
 |---|---|
+| 2026-12-16 | Der Owner bestätigt S4 für V2-Mutationen (`LH-FA-17.h`, `LH-FA-07`). `SPEC-194` Nr. 6 bindet `POST` an `201` mit V2-Entity und `Location`, `PATCH`, beide Wege für `MERGE` und `DELETE` an `200` ohne Body, `PUT` an `204` ohne Body. Ein MDF-Sonderfall setzt eine passende Aufzeichnung voraus. *Stand:* V2-Mutationen noch nicht geliefert. |
 | 2026-12-16 | Vertrag für V2-Mutationen vor dem Code (`LH-FA-17` h, `LH-FA-07`, `LH-FA-09`, `LH-RB-01`; Architect): Methoden und Tunnel, Eingabe, Vorbedingungen, gemeinsamer Transaktionspfad und V2-Antwortform. S4 (Statuswahl im Erfolgsfall) steht zur Entscheidung. *Stand:* V2-Mutationen nicht geliefert. |
 | 2026-12-16 | Vertrag für V2-Zeitwerte mit Versatz vor dem Code (`LH-FA-17` f, `LH-QA-02`, `LH-RB-01`). Entscheidung des Owners: Ausgabevorgabe `sap` mit ISO 8601 für Submillisekunden, alternativ `iso8601` je Service. `SPEC-172` Nr. 9 bindet Wert, Schlüssel, Ausgabe und Payload, `SPEC-110` Nr. 19 die Einstellung. |
 | 2026-12-03 | Zeichenketten-Funktionen im Leser von `$filter` der Version `2.0` geliefert (Implementer, `LH-FA-17`, `LH-FA-08`, `LH-QA-05`; Lastenheft und Vertrag unverändert; ein V2-Service im Modus `mock` filtert mit den sechs Funktionen, jede andere bleibt `ODR-E6006`): die *Stand*-Sätze in `SPEC-165` Nr. 4, `SPEC-170` Nr. 2 und 3 und `SPEC-173` Nr. 9 entfallen |
