@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17.g`, `LH-FA-18`, `LH-FA-11`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 14, 15 und 19 · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5 · `SPEC-264` Nr. 5 · `SPEC-175` Nr. 4. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · `SPEC-175` Nr. 3.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 14, 15 und 19 · `SPEC-264` Nr. 5 · `SPEC-175` Nr. 4. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · `SPEC-175` Nr. 3 und der Linkseitenvertrag aus `SPEC-127` Nr. 19 j/k.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -39,12 +39,14 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** von [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md) die Nutzung der Modelloperationen. Der Import bildet und übergibt die normalisierten Beobachtungen in Prüffolge und schreibt das Modellergebnis samt Belegen ins Manifest (`SPEC-127` Nr. 19 l).
 
+**Übernimmt** von [`slice-v2-linkseiten-codec`](slice-v2-linkseiten-codec.md) den Aufruf des gelieferten Codecs im Importsatz und die Verarbeitung der gelesenen Seiten und Metadatenmarker.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Das Zusammenführen normalisierter Beobachtungen, die fachlichen Konflikte und die kanonische logische Ergebnisreihenfolge liefert [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md).
 
 - Effektiver Workspace-Zustand, seine Schreib-, Snapshot-, Reset- und Restore-Pfade und ihre Ports gehören [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md). Dieser Slice veröffentlicht die unveränderliche Baseline.
-- Ausführung von `$expand` und Herleitung von Links aus Referenzbedingungen bleiben beim vorhandenen Auftrag der Expand-Slices. Dieser Slice erkennt lediglich, dass die Assoziation eine Bedingung deklariert.
+- Der V2-Codec und der Marker für deklarierte Bedingungen liegen bei [`slice-v2-linkseiten-codec`](slice-v2-linkseiten-codec.md). Die Expand-Slices nutzen später die veröffentlichte Datenbasis.
 - Eingebettete Folgeseiten, separate Einzelabrufe als Link-Evidenz, Payload-Übernahme aus eingebetteten Entities und abgeleitete Gegenrichtung bleiben außerhalb der belegten Collection-Regeln aus `SPEC-127` Nr. 19.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -65,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Import liest die eigene Linkspur für gebundene Navigationen ohne deklarierte Bedingung. Die Aufnahme belegt Abschluss und vorläufige Beobachtungen getrennt von Set-Coverage.
+- [ ] Der Import verwendet den gelieferten Codec für die eigene Linkspur für gebundene Navigationen ohne deklarierte Bedingung. Die Aufnahme belegt Abschluss und vorläufige Beobachtungen getrennt von Set-Coverage.
 - [ ] Baseline-Manifest und vorhandene Veröffentlichung tragen den Linknachweis mit Provenienz und stabiler Reihenfolge. Alte Manifeste und der V4-Import bleiben am vorhandenen Weg nutzbar.
 - [ ] Widersprüche und I/O-Abbruch sind vor der Veröffentlichung belegt. Ein Fehler nach bestätigtem Publish sowie Wiederholung behandeln den bereits veröffentlichten Hash nach `SPEC-127` Nr. 5 und 15.
 
@@ -87,31 +89,59 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model`, `src/hexagon/ports/outbound` | update | vorhandene Set-/Entity-/Navigationsidentitäten, optionaler Linkseitenleser und Nutzung der Operationen des Modell-Slice |
-| `src/adapters/driven/odata/csdlv2` und `jsoncodecv2` | update | deklarierte Bedingung, V2-Linkseiten und kanonische Schlüssel |
-| `src/bootstrap` | update | optionalen Linkseitenleser im V2-Importsatz binden (`SPEC-175` Nr. 4) |
-| `src/hexagon/services/baselineimport` | update | Kandidatenauswahl, Teilbefund, Konflikt und kanonisches Manifestglied im vorhandenen `StateBlob` |
-| Testdateien der betroffenen Pakete und Import-Rundlauf | update | Aufnahme, Metadaten- und Dekodierfälle, Fehler, Rohbytes, vorhandenen Workspace aus neuer Baseline anlegen |
+| `src/bootstrap/version.go` | update | den gelieferten Codec ausschließlich im V2-Importsatz binden (`SPEC-175` Nr. 4) |
+| `src/hexagon/services/baselineimport` | update | Auswahl, Abgleich, Kettenlauf und kanonisches Manifestglied im vorhandenen `StateBlob` |
+| `src/bootstrap/version_linknachweis_test.go` und `tests/integration/v2_linknachweis_test.go` | neu | Satzwahl, V2-Aufnahme, Baseline-Veröffentlichung und bestehende Workspace-Materialisierung |
 
 **Prüfung nach [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (a–d).** Beobachtungs- und Linkzustände haben versionsneutrale Identitäten sowie unbekannte, teilweise und vollständige Befunde. Der Root erhält eine optionale Fähigkeit im jeweiligen Satz. Allein der V2-Adapter erzeugt den Befund. V4-Codec, normale Imports und gewöhnliche Workspace-Manifestleser bleiben auf ihren bestehenden Wegen. Das Repository erhält seinen bisherigen `Publication`-Wert. Linkleser, Nachweisbildung, Sortierung, Kanonisierung und Veröffentlichung sind im Raster je Aufrufstelle geführt.
 
-| Nr. | Zusage | Geplanter Fänger |
-|---|---|---|
-| L1 | Deklarierte Referenzbedingung schließt die Navigation aus | V2-EDMX mit direktem Kind, fremdem Namespace, falscher Stelle, mehreren/lückenhaften Elementen, Alias, geerbter Navigation und beiden Richtungen. V4-Regression und Binden des optionalen Lesers abdecken. |
-| L2 | Linkseite liefert Rohbefund und bestehende Schlüssel | Codec-Fälle nach §6 mit Portgrenze, Kontext, Körperform, Einzel/Sammlung, abweichender Modellbindung und zusammengesetzten kanonischen Schlüsseln. |
-| L3 | Gewöhnliche Beobachtung bleibt von der Linkspur getrennt | Gleiche Session mit und ohne Linkantworten vergleichen. Zusätzliche eingebettete Entity ändert weder Payload noch gewöhnlichen Beleg oder Coverage. |
-| L4 | Start, Fortschritt, Abschluss und Abbruch der Kette | Rein aufgezeichnete Start- und Folgeseiten mit zwei späteren Treffern: der erste ungeeignete gewinnt den Rang. Fehlender, ungültiger, redigierter oder geschleifter Link lässt die bereits gelesenen positiven Befunde bestehen. |
-| L5 | Endpunkte und Kenntnisstand | Quell-/Ziel-Key, Set, Richtung, Typ, fehlendes oder vollständiges Mitglied und vollständige bzw. vorläufige Kette kreuzen. Vollständig leer, teilweise leer und unbekannt jeweils mit null Schlüsseln im Manifest prüfen. |
-| L6 | Konflikt vor Veröffentlichung | Je Klasse aus `SPEC-127` Nr. 19 f beide Reihenfolgen ausführen. Regulären Payload-Konflikt gegen Linkkonflikt führen. Fakes zählen `Begin`, `Publish` und `SetMetadata`. |
-| L7 | Gültigkeit und Kanonform der Ablage | Bytegleiches Manifest bei gleicher Evidenz, Permutation von Zielen und gleichen Beobachtungen. Separater Beleg je Baseline und Metadaten-Hash, altes Manifest ohne Glied, neues Manifest mit bestehendem Workspace-Leser. |
-| L8 | Kontext, I/O und Wiederholung | Haltepunkt vor jedem beobachtbaren Portschritt, mit Fehler `Blobs.Open`, Reader, `Commit`, `Publish` und `SetMetadata`. Zählt Abschluss des Stroms und liest bestätigte Baseline und Altbestand zurück. |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| M3 | Root bindet `Linkseiten` allein im V2-Satz. Nullwert belässt Auswahl, `SPEC-127` Nr. 19 j und `SPEC-175` Nr. 4. | V4, V2, gemischte Dienste und direkt gebauter Satz ohne Fähigkeit. Erwarteten V2-/V4-Codec an den Satzgrenzen beobachten. | V4-Fähigkeit setzen, V2 auslassen oder bei nil in Linkspur wechseln. | andere |
+| I1 | Gewöhnliche Beobachtung, Bericht und Coverage sind vom Linkpfad getrennt, `SPEC-127` Nr. 19 a/i. | Dieselbe Import-Session mit und ohne Linkspur, auch leerer Expand-Quelle und eingebettetem anderem Payload, plus V4/nil-Regression. Entities/Coverage/Report bytegleich. | Eingebetteten Payload einmischen, Covered-Set aus Linkspur ableiten oder `query` aus Report entfernen. | andere |
+| I2 | Kandidaten erfüllen vorhandene Collection-Kriterien und zulässige Aufnahme, `SPEC-127` Nr. 19 b und 8 a–h/j. | Jede bestehende Kriterienklasse einzeln und kombiniert aus dem Vertrag generieren. In jedem Fall Body-Opens und Anzahl nach Notwendigkeit belegen. | Je Auswahlprüfung auslassen oder ihren Ablehnungsrang ändern. | andere |
+| I3 | Startquery enthält ein eindeutig dekodiertes `$expand` mit einfachen Namen. Nebenoptionen ausschließlich `$format` und `$orderby`, `SPEC-127` Nr. 19 b. | Leere, fehlende, doppelte und mehrstufige Navigation, mehrere gültige einfache Namen, Prozentfehler, erlaubte Nebenoptionen und Menge ausgeschlossener Einschränkungen einschließlich Starttoken/Inlinecount. | Doppelte Navigation, Einschränkung oder Fremdkodierung akzeptieren. | andere |
+| I4 | Folgeseite hält Quell-Collection sowie dieselbe Expand-Menge und darf `$skiptoken` führen, `SPEC-127` Nr. 19 b/c. | Permutation mit gleichen Namen und je entfernen/hinzufügen/ersetzen/anderes Set. Folgequery von Startquery und verbotenen Optionen abgrenzen. | Namensreihenfolge statt Menge verlangen, Set- oder Namenprüfung entfernen. | andere |
+| I5 | Auflösung ist lokal zum selben Dienst und OData-Root. Der Import ruft keine URL ab, `SPEC-127` Nr. 19 b und Nr. 12 b–e. | Relative und absolute gleiche Wurzel, abweichender Dienst/Root/Origin, redigierte oder unauflösbare Form und verbotene Pfadwechsel. Beobachtete Portaufrufe und vorhandenen Upstream-Zähler führen. | Wurzel-/Origin-Prüfung entfernen oder URL statt aufgezeichnetem Exchange abrufen. | andere |
+| I6 | Erster späterer Match-Key-Treffer bestimmt den Schritt, `SPEC-127` Nr. 19 b/c. | Treffer vorher, gleich, später, erster späterer unbrauchbar und nächster brauchbar. Selbstschleife und mehrgliedrige Schleife mit verwendbaren positiven Startbefunden. | Letzten oder ersten brauchbaren Treffer wählen, Schleife weiterführen. | andere |
+| I7 | Kettenabschluss erfordert tatsächliches Ende und konsistente Zählbelege, `SPEC-127` Nr. 19 c. | Fortsetzung an letzter gelesener Seite, Anzahl kleiner/gleich/größer zur verschiedenen Quellmenge, Duplikat und gewöhnliche vollständige Quellmenge gleich/verschieden. Fehlende unabhängige Menge eigener Fall. | Doppelte Quellschlüssel mitzählen, stillen Abbruch als Ende oder fremde Mengen als gleich behandeln. | andere |
+| I8 | Vorläufige Kette behält positive abgeglichene Beobachtungen. Isolierte Folgeseiten starten keine Kette, `SPEC-127` Nr. 19 b/c/e. | Alle Abbruchklassen aus (c) mit/ohne auf früherer gültiger Seite gefundenem Ziel und expliziter unterbrochener Leere. Isolierter Folge-Exchange ohne Start. | Abbruch als vollständige Leere speichern, positives Paar fallen lassen oder isolierten Folge-Exchange als Start lesen. | andere |
+| I9 | Bindung ist eindeutig nach Quell-Set, Navigation und passendem Zielmodell und schließt deklarierte Bedingungen aus, `SPEC-127` Nr. 19 d/j. | Jede Bindungsachse je einzeln variieren. Fehlende, mehrdeutige, vererbte, in anderer Richtung gültige und deklarierte Bindungen bei expliziter leerer Antwort. Kein geöffneter Body, wenn alle Namen entfallen. | Fremdes Set, doppelte Bindung, falsche Richtung oder bedingte Navigation akzeptieren. | andere |
+| I10 | Nur im gewöhnlichen Bestand abgleichbare Endpunkte werden normalisiert, `SPEC-127` Nr. 19 d/e. | Quelle und Ziel je in passendem/anderem Set, mit fehlendem/redigiertem/unlesbarem Key und Typ passend/fremd/fehlend. Wie ein passender Key aussehende Adresse enthält keinen Beleg. Zielmenge und Status prüfen. | Abgleich je Endpunkt entfernen, URI als Ersatz verwenden oder nicht abgeglichenes Ziel als vollständig zählen. | andere |
+| P1 | Gewöhnlicher Konflikt hat Vorrang vor Linkkonflikt. Ein Linkkonflikt stoppt vor Blobs/Publikation und enthält nur Vertragsfelder, `SPEC-127` Nr. 19 f/g. | Gewöhnlicher und Linkkonflikt jeweils allein und gleichzeitig, jede Modellklasse durch Importweg. Aufrufprotokoll für alle mutierenden Ports. | Konflikt später auslösen, Reihenfolge umkehren oder einen mutierenden Port vorher rufen. | andere |
+| P2 | Optionales `link_evidence` wahrt die Kanonform, `SPEC-127` Nr. 14 und 19 h. | Ohne Beobachtung, vollständiges Leermember, vorläufiges Leermember, positive Werte und mehrere Tripel. Altes und neues Manifest als Rohbytes mit Arraytypen, exakten Schlüsseln und Reihenfolge. | Glied trotz Unbekannt einfügen, Null/zusätzliches Feld, geänderte Reihenfolge oder doppelter Eintrag. | andere |
+| P3 | Manifest bindet Belege und Gültigkeit an Hash und Baseline, `SPEC-127` Nr. 19 h/i. | Aufgeschlüsselte Kette und Einzelbelege aus derselben Session, sortierte IDs, Hash mit geänderter Evidenz und separater Metadaten-Hash. Bekannter Report, StateBlob und StateHash im Publish-Fake. | Belegseiten kürzen/mischen, Byteglied aus dem Hash lassen oder Nachweis Baseline-übergreifend verwenden. | andere |
+| P4 | Link-Pfad wahrt Kontext, I/O-Fehlergrenze und Stromabschluss, `SPEC-127` Nr. 19 g/j. | Je Aufrufstelle `Blobs.Open`/Strom/Codec/Close und Parameter/Rückgaben im Register prüfen. Kontext vor Port, nach Port sowie neben Daten- und Ablagefehler. Pro geöffnetem Strom genau einen Close. | Kontext je Aufruf ersetzen, Daten-/I/O-Klasse vertauschen, Close auslassen/doppeln oder unerlaubt weiterlaufen. | andere |
+| P5 | Veröffentlichung nutzt vorhandene Reihenfolge und Abbruchsemantik bis zur Bestätigung, `SPEC-127` Nr. 15 und 19 g. | Begin/Schreiben/Commit/Publish je einmal erfolgreich und an jedem Haltepunkt Fehler oder Abbruch. Nebenwirkung und erlaubte bestehende verwaiste Blobs prüfen. | Aufruf auslassen, Umordnung, Publish trotz vorigem Fehler oder Fehlerpfad vor Bestätigung falsch melden. | andere |
+| P6 | Bestätigtes Publish bleibt bei nachfolgendem `SetMetadata`-Fehler gültig, `SPEC-127` Nr. 5, 15 und 19 g. | Fehler und Kontext nach Bestätigung, Hash im Repository lesen, Wiederholung heilt SetMetadata auf demselben Ergebnis. Keine Datenwerte im Fehler. | Akzeptierten Hash verlieren, erneut veröffentlichen oder Fehler von SetMetadata unterdrücken. | andere |
+| P7 | Wiederholung mit gleicher Kennung wahrt Altbestand und neue Kennung kann neuen Linknachweis liefern, `SPEC-127` Nr. 5 und 19 i. | Alte Baseline ohne Glied, neue mit Glied, gleiche Kennung bei gleicher/geänderter Anfrage und neue Kennung aus alter Session. Lese-/Schreibumfang und Hash prüfen. | Altbestand umschreiben, gleichen Import erneut analysieren oder Nachweis von anderer Baseline übernehmen. | andere |
+| P8 | Gleichzeitige gleiche Import-ID veröffentlicht genau eine konsistente Baseline, `SPEC-127` Nr. 5, 15 und 19 i. | Kontrollierter Haltepunkt an realer Publish-Schnittstelle für zwei Goroutinen. Beide Hash-Antworten und genau einen übereinstimmenden Manifestzustand beobachten. | Idempotente Publikationsklammer umgehen oder bei Konflikt den unterlegenen Manifesthash ausgeben. | nebenläufig |
+| P9 | V2-Referenz-Rundlauf bindet Linkpfad an die vorhandene Workspace-Materialisierung, `SPEC-127` Nr. 19 i/j und `SPEC-129` Nr. 6. | Aufzeichnung über vorhandenen V2-Testdienst, Import, Wiederlesen des publizierten Blobs und gewöhnliche Workspace-Erzeugung. Abrufzahlen und beobachtete/leere/fremde Fälle getrennt prüfen. | V2-Verdrahtung entfernen oder Links als normale Entities materialisieren. | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): die beiden Voraussetzungen der [Welle](../welle-odata-v2-iam.md#2-trigger-welle-startet) und [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md) liegen in `done/`. Der Vertrag `SPEC-127` Nr. 19 und `SPEC-171` Nr. 6 samt Raster liegt auf `main`. Der Planner setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code. Der Baseline-Import verwendet die vorhandenen `NavigationBinding`, Schlüssel und Publikations-Ports. Die gemeinsame Beziehungsauflösung im Mock wird erst vom Nachfolger gebraucht.
+**Start** (`next` → `in-progress`): die beiden Voraussetzungen der [Welle](../welle-odata-v2-iam.md#2-trigger-welle-startet) sowie [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md) und [`slice-v2-linkseiten-codec`](slice-v2-linkseiten-codec.md) liegen in `done/`. Der Vertrag `SPEC-127` Nr. 19 und `SPEC-171` Nr. 6 samt Raster liegt auf `main`. Der Planner setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code. Der Baseline-Import verwendet die vorhandenen `NavigationBinding`, Schlüssel und Publikations-Ports. Die gemeinsame Beziehungsauflösung im Mock wird erst vom Nachfolger gebraucht.
+
+**Größenmarke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Die ursprüngliche Größenbasis für W9 umfasst 42 Zeilen, davon eine nebenläufig, 960 Zeilen Produktcode und einen neuen Fake. Schätzung 4525, Marke 6200. Vor dem Code sind Modell und Linkseiten-Codec eigenständig abgetrennt. Für die verbleibende Baseline-Integration ergeben 20 Zeilen, davon eine nebenläufig, 360 Produktcodezeilen und ein neuer Fake die Schätzung 2165, vorläufige Marke 3000. Die Markierung misst die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+
+~~~groessenmarke
+pfad: src/hexagon/services/baselineimport/importer.go
+pfad: src/hexagon/services/baselineimport/manifest.go
+pfad: src/hexagon/services/baselineimport/linkspur.go
+pfad: src/hexagon/services/baselineimport/linkspur_query.go
+pfad: src/hexagon/services/baselineimport/linkspur_kette.go
+pfad: src/hexagon/services/baselineimport/linkspur_fakes_test.go
+pfad: src/hexagon/services/baselineimport/linkspur_test.go
+pfad: src/hexagon/services/baselineimport/linkspur_veroeffentlichen_test.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/version_linknachweis_test.go
+pfad: tests/integration/v2_linknachweis_test.go
+produktcode: 360
+fakes: 1
+~~~
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -137,20 +167,21 @@ dasteht.
 - **Workspace-Ports und Mutation** — **Ausgang:** eingetreten. [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) übernimmt die Weitergabe und Gültigkeit nach Änderungen.
 - **Reader und zeitliche Schlüssel** — **Ausgang:** entschieden (`SPEC-172` Nr. 5 und `SPEC-127` Nr. 19 k). Der Reader verwendet die bestehende Schlüsselregel je Set. Der Planner prüft die Dateipfade des laufenden Zeitwerte-Slice bei der Startplanung.
 
-| Operation | Fehlend oder leer | Fremd oder unbekannt | Abbruch oder widersprüchlich | Wiederholung | Fänger |
-|---|---|---|---|---|---|
-| Navigation zum Modell binden | Ohne gültige Bindung kein Befund. Fehlende deklarierte Bedingung erlaubt die Prüfung (`SPEC-127` Nr. 19 d und `SPEC-171` Nr. 6) | Falscher Namensraum oder falsche Stelle der Bedingung nach `SPEC-171` Nr. 6. Fremdes Ziel-Set nach `SPEC-127` Nr. 19 d | Doppelte Deklaration bleibt deklariert. Mehrdeutiges Binding ungeeignet (`SPEC-171` Nr. 6, `SPEC-127` Nr. 19 d) | Weitergabe für geerbte und entgegengesetzte Richtung nach `SPEC-171` Nr. 6 | L1 |
-| Antwort lesen | Fehlend, `__deferred`, redigiert, `null` oder `results:[]` nach `SPEC-127` Nr. 19 e und k | Fehlerhafte Form, nicht lesbare oder redigierte Schlüssel nach `SPEC-127` Nr. 19 d und k | Unbrauchbarer Body, fehlerhafter Fortsetzungsbefund, überschrittene Readergrenze, Kontext und I/O nach `SPEC-127` Nr. 19 c, g, j und k | Gleiche Eingabe und Modell nach `SPEC-126` Nr. 1 und `SPEC-127` Nr. 19 j | L2, L8 |
-| Linklauf auswerten | Fehlender Start, fehlender späterer Treffer und Ende ohne Folgelink nach `SPEC-127` Nr. 19 b und c | Fremder Root, Quell-Set, ungeeignete Parameter, abweichende Expand-Namen, falsche Zielidentität nach `SPEC-127` Nr. 19 b bis d | Redigierter Link, Schleife, Zählwiderspruch, unlesbare Seite, fremdes Ziel und Verschiebung zwischen Teilnehmern gemäß `SPEC-127` Nr. 19 c bis f | Identische Mengen und Mehrfachbeobachtung nach `SPEC-127` Nr. 19 f | L3 bis L6 |
-| Baseline veröffentlichen | Ohne Befund kein Glied. Leere belegte Menge und leere teilweise beobachtete Menge behalten Status (`SPEC-127` Nr. 19 h) | Bindung an Baseline, Service, Metadaten-Hash und Quell-Session, keine Ableitung aus Altbestand (`SPEC-127` Nr. 19 h und i) | Vor `Publish` und nach bestätigtem `Publish` je Abbruchfenster gemäß `SPEC-127` Nr. 2, 15 und 19 g | Wiederholte ID und neue Identität nach `SPEC-127` Nr. 5 und 19 i | L7, L8 |
+| Operation | Fehlend oder leer | Fremd oder unbekannt | Ungültig oder widersprüchlich | Abbruch | Wiederholung | Fänger |
+|---|---|---|---|---|---|---|
+| Optionalen Reader binden | Nullwert belässt Auswahl, `SPEC-127` Nr. 19 j. | V4 behält Bestand, Nr. 19 j. | Gilt nicht, Auswahl erfolgt über den aufgelösten Satz, `SPEC-175` Nr. 4. | Gilt nicht, die Bindung führt kein I/O aus. | Gleiche Satzwahl je Dienst, `SPEC-175` Nr. 4. | M3 |
+| Kette auswählen und folgen | Fehlender Start und späterer Treffer nach Nr. 19 b/c. Tatsächliches Ende nach c. | Fremde Wurzel, Set und Query nach b, redigierter oder unauflösbarer Link nach c. | Schleifen, unpassende Anzahl, veränderte Quelle/Namen und nicht lesbare Seite nach b/c. | Verwertbare Befunde bleiben bei Datenfehler, I/O und Kontext beenden nach c/g. | Erster späterer Match-Key-Treffer, verschiedene Quellkeys für Mengen, b/c. | I2–I8, P4 |
+| Quelle und Ziele abgleichen | Ohne Quelle, gültige Bindung oder Ziel entsteht gemäß Nr. 19 d kein Paar. Konkrete leere bzw. vorläufige Beobachtung nach e. | Fremde Richtung, fremdes Ziel-Set oder Typ nach d. | Mehrdeutiges Binding, fehlender Key oder unzulässiger Typ nach d. | Gilt nicht, reiner Vergleich der aufgelösten Modelle und gewöhnlichen Importmenge. | Doppelte Paare und gleiches Set zählen nach f einmal. | I1, I7–I10 |
+| Kanonisch ablegen und vorhandene Veröffentlichung aufrufen | Ohne Befund Altform, sonst beide Leerarray-Zustände, Nr. 19 h/i. | Aus fremder Baseline und Metadaten kein Befund, Nr. 19 h/i. | Datenkonflikte vor dem ersten schreibenden Port, Nr. 19 g. | Port- und Kontextabrechnung, bestätigtes Publish nach Nr. 19 g und Nr. 15. | Gleiche/andere Kennung, bereits bestätigt und parallele Wiederholung nach Nr. 5 und Nr. 19 i. | P1–P9 |
 
-| Zusammentreffen oder Modus | Fänger |
-|---|---|
-| Gewöhnlicher Payload-Konflikt neben zwei widersprechenden Linkspuren | L6 prüft zuerst den gewöhnlichen Fehlerort. |
-| Konflikt der vollständigen Menge, neue positive Beobachtung dagegen oder zwei einzelne Ziele | L6 prüft je Paar beide Reihenfolgen. Positivfall: vorläufige Teilmenge passt zum vollständigen Nachweis. |
-| Teilweise ohne Paar, belegt leer, keinerlei Beobachtung | L5 und L7 prüfen je direkte Einzel- und Sammlungsform. |
-| V2-Linkspur, V2 ohne Linkspur, V4 | L1, L3 und L7 prüfen Auswahl der Ports und des Manifestglieds. |
-| Kontextfehler neben Daten- oder Ablagefehler, vor und nach bestätigtem `Publish` | L8 führt jede Aufrufstelle und prüft das Ausbleiben späterer Aufrufe bzw. den Erhalt der bestätigten Baseline. |
+| Konkurrierende Verstöße oder Modi | Rang/Entscheidung | Fänger |
+|---|---|---|
+| Unpassender späterer Treffer vor weiterem passenden, oder gleicher/früherer Treffer plus späterer | Erster späterer gewinnt, `SPEC-127` Nr. 19 b/c. | I6 |
+| Kette scheinbar beendet, aber abweichende Anzahl, unabhängige Quellmenge, unbrauchbare Teile oder fehlender erwarteter Abschluss | Jede betroffene Abschlusseigenschaft, `SPEC-127` Nr. 19 c/k. Die Kombination mit brauchbarem Paar ist je Klasse geführt. | I7, I8 |
+| Ausdrücklich leeres Mitglied plus fehlende/mehrdeutige Bindung oder unpassende Quellidentität | Kein Manifest-Eintrag, `SPEC-127` Nr. 19 d. | I9, I10 |
+| Gewöhnlicher Payload-Konflikt plus Linkkonflikt | Gewöhnlicher Konflikt zuerst, `SPEC-127` Nr. 19 g. | P1 |
+| Kontext plus technischer oder Datenfehler beim Linklesen und nach bestätigter Veröffentlichung | Kontextvorrang und Gültigkeit des bestätigten Hashs, `SPEC-127` Nr. 19 g. | P4–P6 |
+| V2-Linksatz aktiv, V2-Satz ohne Fähigkeit, V4 sowie gemischte Dienste | `SPEC-127` Nr. 19 a/i/j und `SPEC-175` Nr. 4. Getrennte Datenprovenienz. | M3, I1, P9 |
 
 ## 7. Closure-Notiz
 
@@ -184,6 +215,6 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Der Default `*` aus `harness/conventions.md` trägt die betroffenen Pfade.
 
-**Vorgelagert — offene Beobachtungen sichten:** Der Planner prüft die vorhandenen Einträge zu Manifesten und Referenzbedingungen beim Start.
+**Vorgelagert — offene Beobachtungen sichten:** Der Baseline-Import belegt `BEO-REPO/randform-erst-im-review-entschieden` und `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation`. Der Planner prüft beim Start außerdem die Beobachtungen zu Manifesten und Referenzbedingungen.
 
 Alle berührten Sub-Areas sind Greenfield.
