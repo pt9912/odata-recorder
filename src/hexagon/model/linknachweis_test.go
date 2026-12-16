@@ -345,12 +345,12 @@ func linkFehlerVorKonflikt(t *testing.T, a, b model.Linkbeobachtung) {
 }
 
 func TestLinkUngueltigeZeichenketten(t *testing.T) {
-	// B9: Vier Identitäts- und Bindungsfelder, der Hauptbeleg und jede Stelle in einer Ziel- oder Belegliste.
-	// Ungültige UTF-8-Folgen stammen aus Rohbytes und umfassen Fortsetzung, Überlänge, Surrogat, oberen Rand und Abbruch.
-	formen := []string{
-		"", string([]byte{0xff}), string([]byte{0x80}), string([]byte{0xc0, 0x80}),
-		string([]byte{0xed, 0xa0, 0x80}), string([]byte{0xf4, 0x90, 0x80, 0x80}), string([]byte{0xe2, 0x82}),
-	}
+	// B9: Leere Zeichenketten und ungültige Rohbytefolgen an allen Text- und Listenpositionen.
+	formen := append([]string{""}, linkUTF8Positionen([][]byte{
+		{0xff}, {0x80}, {0xbf}, {0xc0, 0x80}, {0xc1, 0xbf}, {0xe0, 0x9f, 0xbf}, {0xf0, 0x8f, 0xbf, 0xbf},
+		{0xed, 0xa0, 0x80}, {0xed, 0xbf, 0xbf}, {0xf4, 0x90, 0x80, 0x80}, {0xf5, 0x80, 0x80, 0x80},
+		{0xc2}, {0xe2, 0x82}, {0xf0, 0x90, 0x80}, {0xc2, 0x41}, {0xe2, 0x41, 0xac}, {0xf0, 0x90, 0x41, 0x80}, {0xef, 0xbb},
+	})...)
 	felder := []func(*model.Linkbeobachtung, string){
 		func(b *model.Linkbeobachtung, s string) { b.QuellSet = s },
 		func(b *model.Linkbeobachtung, s string) { b.Quellschluessel = s },
@@ -361,38 +361,46 @@ func TestLinkUngueltigeZeichenketten(t *testing.T) {
 	a := linkBeobachtung(1, model.LinkComplete, "geschlossen")
 	n := 0
 	for _, wert := range formen {
-		for i, feld := range felder {
-			var leer model.Linknachweise
-			b := linkBeobachtung(70, model.LinkComplete, "ziel-a", "ziel-b", "ziel-c")
-			feld(&b, wert)
-			linkArgumentfehler(t, &leer, b)
-			if i >= 3 {
-				linkFehlerVorKonflikt(t, a, b)
+		for _, status := range []model.Linkstatus{model.LinkPartial, model.LinkComplete} {
+			for i, feld := range felder {
+				var leer model.Linknachweise
+				b := linkBeobachtung(70, status, "ziel-a", "ziel-b", "ziel-c")
+				feld(&b, wert)
+				linkArgumentfehler(t, &leer, b)
+				if i >= 3 {
+					linkFehlerVorKonflikt(t, a, b)
+				}
+				n++
 			}
+			for pos := range 3 {
+				b := linkBeobachtung(70, status, "ziel-a", "ziel-b", "ziel-c")
+				b.Zielschluessel[pos] = wert
+				linkFehlerVorKonflikt(t, a, b)
+				n++
+			}
+			b := linkBeobachtung(70, status, "ziel-a")
+			if status == model.LinkComplete {
+				b.Provenienz = []model.Linkbelegseite{linkSeite(71), linkSeite(70), linkSeite(72)}
+			}
+			for pos := range b.Provenienz {
+				kennung := linkKopie(b)
+				kennung.Provenienz[pos].ExchangeID = wert
+				linkFehlerVorKonflikt(t, a, kennung)
+				session := linkKopie(b)
+				session.Provenienz[pos].SessionID = wert
+				linkFehlerVorKonflikt(t, a, session)
+				n += 2
+			}
+			// Dieselbe ungültige Session muss ohne bestehenden Reducer abgewiesen werden.
+			var leer model.Linknachweise
+			b.Provenienz = []model.Linkbelegseite{linkSeite(70)}
+			b.Provenienz[0].SessionID = wert
+			linkArgumentfehler(t, &leer, b)
 			n++
 		}
-		for pos := range 3 {
-			b := linkBeobachtung(70, model.LinkComplete, "ziel-a", "ziel-b", "ziel-c")
-			b.Zielschluessel[pos] = wert
-			linkFehlerVorKonflikt(t, a, b)
-			b = linkBeobachtung(70, model.LinkComplete, "ziel-a")
-			b.Provenienz = []model.Linkbelegseite{linkSeite(71), linkSeite(70), linkSeite(72)}
-			b.Provenienz[pos].ExchangeID = wert
-			linkFehlerVorKonflikt(t, a, b)
-			b.Provenienz[pos] = linkSeite([]int{71, 70, 72}[pos])
-			b.Provenienz[pos].SessionID = wert
-			linkFehlerVorKonflikt(t, a, b)
-			n += 3
-		}
-		// Eine ungültige Session muss auch beim ersten und einzig vorhandenen Beleg scheitern.
-		var leer model.Linknachweise
-		b := linkBeobachtung(70, model.LinkPartial)
-		b.Provenienz[0].SessionID = wert
-		linkArgumentfehler(t, &leer, b)
-		n++
 	}
-	if n != 105 {
-		t.Errorf("%d Repräsentationen, erwartet 105", n)
+	if n != 1898 {
+		t.Errorf("%d Repräsentationen, erwartet 1898", n)
 	}
 }
 
@@ -475,47 +483,98 @@ func TestLinkGlobaleBelegidentitaet(t *testing.T) {
 }
 
 func TestLinkBindung(t *testing.T) {
-	for maske := 1; maske <= 3; maske++ {
-		var l model.Linknachweise
-		a := linkBeobachtung(1, model.LinkComplete, "geschlossen")
-		b := linkBeobachtung(70, model.LinkComplete, "ungleich")
-		if maske&1 != 0 {
-			b.ZielSet = "AnderesZiel"
+	status := []model.Linkstatus{model.LinkPartial, model.LinkComplete}
+	n := 0
+	for _, sammlung := range []bool{false, true} {
+		for _, alt := range status {
+			for _, neu := range status {
+				for bindung := range 3 {
+					linkPruefeBindung(t, sammlung, alt, neu, bindung)
+					n++
+				}
+			}
 		}
-		if maske&2 != 0 {
-			b.Sammlung = false
-		}
-		linkAnnehmen(t, &l, a)
-		linkArgumentfehler(t, &l, b)
-		b.Navigation = "Andere"
-		linkAnnehmen(t, &l, b)
-		linkGleich(t, l.Eintraege(), []model.Linknachweis{
-			linkNachweis(b, model.LinkComplete, []string{"ungleich"}, 70),
-			linkNachweis(a, model.LinkComplete, []string{"geschlossen"}, 1),
-		})
+	}
+	if n != 24 {
+		t.Errorf("Bindungswechsel %d, erwartet 24", n)
 	}
 }
 
-func TestLinkEigenstaendigeDaten(t *testing.T) {
-	// B11: Weder Beobachten noch Eintraege umsortieren oder teilen die Listen des Aufrufers.
+func linkPruefeBindung(t *testing.T, sammlung bool, alt, neu model.Linkstatus, bindung int) {
+	t.Helper()
 	var l model.Linknachweise
-	b := linkBeobachtung(10, model.LinkComplete, "z", "a", "m")
-	b.Provenienz = []model.Linkbelegseite{linkSeite(10), linkSeite(2), linkSeite(7)}
+	a := linkBeobachtung(1, alt, "geschlossen")
+	b := linkBeobachtung(70, neu, "ungleich")
+	a.Sammlung, b.Sammlung = sammlung, sammlung
+	if bindung != 1 {
+		b.ZielSet = "AnderesZiel"
+	}
+	if bindung != 0 {
+		b.Sammlung = !sammlung
+	}
+	linkAnnehmen(t, &l, a)
+	linkArgumentfehler(t, &l, b)
+	b.Navigation = "Andere"
+	linkAnnehmen(t, &l, b)
+	linkGleich(t, l.Eintraege(), []model.Linknachweis{
+		linkNachweis(b, neu, []string{"ungleich"}, 70),
+		linkNachweis(a, alt, []string{"geschlossen"}, 1),
+	})
+}
+
+func TestLinkEigenstaendigeDaten(t *testing.T) {
+	for _, status := range []model.Linkstatus{model.LinkPartial, model.LinkComplete} {
+		for _, sammlung := range []bool{false, true} {
+			t.Run(string(status)+"/Sammlung="+strconv.FormatBool(sammlung), func(t *testing.T) {
+				linkPruefeEigenstaendigeDaten(t, status, sammlung)
+			})
+		}
+	}
+}
+
+func linkPruefeEigenstaendigeDaten(t *testing.T, status model.Linkstatus, sammlung bool) {
+	t.Helper()
+	var l model.Linknachweise
+	b := linkBeobachtung(10, status, "z", "a", "m")
+	b.Sammlung = sammlung
+	ziele := []string{"a", "m", "z"}
+	if !sammlung {
+		b.Zielschluessel = []string{"m", "m", "m"}
+		ziele = []string{"m"}
+	}
+	nummern := []int{10}
+	b.Provenienz = []model.Linkbelegseite{linkSeite(10), linkSeite(10), linkSeite(10)}
+	if status == model.LinkComplete {
+		b.Provenienz = []model.Linkbelegseite{linkSeite(10), linkSeite(2), linkSeite(7)}
+		nummern = []int{2, 7, 10}
+	}
 	original := linkKopie(b)
 	linkAnnehmen(t, &l, b)
 	if !reflect.DeepEqual(b, original) {
 		t.Errorf("Eingabe geaendert: %+v, erwartet %+v", b, original)
 	}
-	want := []model.Linknachweis{linkNachweis(original, model.LinkComplete, []string{"a", "m", "z"}, 2, 7, 10)}
-	b.Zielschluessel[0], b.Provenienz[0] = "anders", linkSeite(12)
+	want := []model.Linknachweis{linkNachweis(original, status, ziele, nummern...)}
+	for i := range b.Zielschluessel {
+		b.Zielschluessel[i] = "anders-" + strconv.Itoa(i)
+	}
+	for i := range b.Provenienz {
+		b.Provenienz[i] = linkSeite(12 + i)
+	}
 	erste, zweite := l.Eintraege(), l.Eintraege()
 	linkGleich(t, erste, want)
 	erste[0].QuellSet, erste[0].Quellschluessel, erste[0].Navigation, erste[0].ZielSet = "Q", "K", "N", "Z"
 	erste[0].Status = model.LinkPartial
+	if status == model.LinkPartial {
+		erste[0].Status = model.LinkComplete
+	}
 	erste[0].Zielschluessel[0], erste[0].Provenienz[0] = "unabhaengig", linkSeite(17)
 	linkGleich(t, zweite, want)
 	linkGleich(t, l.Eintraege(), want)
 	falsch := linkBeobachtung(8, model.LinkComplete, "z", "a", "neu")
+	falsch.Sammlung = sammlung
+	if !sammlung {
+		falsch.Zielschluessel = []string{"neu"}
+	}
 	falsch.Provenienz = []model.Linkbelegseite{linkSeite(8), linkSeite(5)}
 	vorkonflikt := linkKopie(falsch)
 	linkKonflikt(t, l.Beobachte(falsch), original, falsch)
@@ -523,6 +582,309 @@ func TestLinkEigenstaendigeDaten(t *testing.T) {
 		t.Errorf("Eingabe beim Konflikt geaendert: %+v, erwartet %+v", falsch, vorkonflikt)
 	}
 	linkGleich(t, l.Eintraege(), want)
-	linkAnnehmen(t, &l, linkBeobachtung(9, model.LinkPartial, "m"))
+	weiter := linkBeobachtung(9, model.LinkPartial, "m")
+	weiter.Sammlung = sammlung
+	linkAnnehmen(t, &l, weiter)
 	linkGleich(t, zweite, want)
+}
+
+func TestLinkBytegleicheZiele(t *testing.T) {
+	alphabet := []string{
+		"A", "a", "e", "1", "%", " ", "'", string([]byte{0}),
+		string([]byte{0xc3, 0xa9}), string([]byte{0xcc, 0x81}), string([]byte{0xef, 0xbf, 0xbd}),
+	}
+	woerter := slices.Clone(alphabet)
+	for _, a := range alphabet {
+		for _, b := range alphabet {
+			woerter = append(woerter, a+b)
+		}
+	}
+	n := 0
+	for _, zitat := range []string{"", "'"} {
+		for _, a := range woerter {
+			for _, b := range woerter {
+				linkPruefeBytepaar(t, zitat+a+zitat, zitat+b+zitat)
+				n++
+			}
+		}
+	}
+	if len(woerter) != 132 || n != 34848 {
+		t.Errorf("Wörter %d, Paare %d, erwartet 132 und 34848", len(woerter), n)
+	}
+}
+
+func TestLinkZielBytevarianten(t *testing.T) {
+	ascii := 0
+	for c := byte('a'); c <= 'z'; c++ {
+		klein, gross := linkZielpositionen(string([]byte{c})), linkZielpositionen(string([]byte{c - 'a' + 'A'}))
+		for pos := range klein {
+			for _, zitat := range []string{"", "'"} {
+				for _, a := range []string{klein[pos], gross[pos]} {
+					for _, b := range []string{klein[pos], gross[pos]} {
+						linkPruefeBytepaar(t, zitat+a+zitat, zitat+b+zitat)
+						ascii++
+					}
+				}
+			}
+		}
+	}
+	const hex = "0123456789ABCDEF"
+	prozente := 0
+	for c := range 128 {
+		oben, unten := c>>4, c&15
+		kodiert := "%" + hex[oben:oben+1] + hex[unten:unten+1]
+		roh := linkZielpositionen(string([]byte{byte(c)}))
+		for _, form := range []string{kodiert, strings.ToLower(kodiert)} {
+			for pos, wert := range linkZielpositionen(form) {
+				for _, zitat := range []string{"", "'"} {
+					linkPruefeBytepaar(t, zitat+roh[pos]+zitat, zitat+wert+zitat)
+					linkPruefeBytepaar(t, zitat+wert+zitat, zitat+roh[pos]+zitat)
+					prozente += 2
+				}
+			}
+		}
+	}
+	if ascii != 832 || prozente != 4096 {
+		t.Errorf("ASCII-Paare %d, Prozentpaare %d, erwartet 832 und 4096", ascii, prozente)
+	}
+}
+
+func linkZielpositionen(s string) [4]string {
+	return [4]string{s, s + "x7", "x" + s + "7", "x7" + s}
+}
+
+func linkPruefeBytepaar(t *testing.T, a, b string) {
+	t.Helper()
+	ziele := []string{a}
+	switch {
+	case a < b:
+		ziele = []string{a, b}
+	case b < a:
+		ziele = []string{b, a}
+	}
+	status := []model.Linkstatus{model.LinkPartial, model.LinkComplete}
+	for _, sammlung := range []bool{false, true} {
+		for _, vorher := range status {
+			var gemeinsam model.Linknachweise
+			beide := linkBeobachtung(1, vorher, a, b, a)
+			beide.Sammlung = sammlung
+			if !sammlung && a != b {
+				linkArgumentfehler(t, &gemeinsam, beide)
+			} else {
+				linkAnnehmen(t, &gemeinsam, beide)
+				linkGleich(t, gemeinsam.Eintraege(), []model.Linknachweis{linkNachweis(beide, vorher, ziele, 1)})
+			}
+			for _, nachher := range status {
+				var einzeln model.Linknachweise
+				erste, zweite := linkBeobachtung(1, vorher, a), linkBeobachtung(2, nachher, b)
+				erste.Sammlung, zweite.Sammlung = sammlung, sammlung
+				linkAnnehmen(t, &einzeln, erste)
+				err := einzeln.Beobachte(zweite)
+				if a != b && (!sammlung || vorher == model.LinkComplete || nachher == model.LinkComplete) {
+					linkKonflikt(t, err, erste, zweite)
+					linkGleich(t, einzeln.Eintraege(), []model.Linknachweis{linkNachweis(erste, vorher, []string{a}, 1)})
+				} else {
+					erwartet := nachher
+					if vorher == model.LinkComplete {
+						erwartet = vorher
+					}
+					if err != nil {
+						t.Errorf("Ziele %q/%q (%s/%s), Sammlung %t: %v", a, b, vorher, nachher, sammlung, err)
+					}
+					linkGleich(t, einzeln.Eintraege(), []model.Linknachweis{linkNachweis(erste, erwartet, ziele, 1, 2)})
+				}
+			}
+		}
+	}
+}
+
+type linkKettenlage struct {
+	status   model.Linkstatus
+	mitglied int
+	seite    int
+}
+
+func linkKettenlagen() []linkKettenlage {
+	lagen := []linkKettenlage{{status: model.LinkPartial}}
+	for mitglied := range 3 {
+		for seite := range 3 {
+			lagen = append(lagen, linkKettenlage{model.LinkComplete, mitglied, seite})
+		}
+	}
+	return lagen
+}
+
+func (l linkKettenlage) beobachtung(n int, ziel string) model.Linkbeobachtung {
+	b := linkBeobachtung(n, l.status, ziel)
+	if l.status == model.LinkComplete {
+		b.Provenienz = []model.Linkbelegseite{linkSeite(n + 2), linkSeite(n), linkSeite(n + 1)}
+		b.ExchangeID = b.Provenienz[l.mitglied].ExchangeID
+	}
+	return b
+}
+
+func TestLinkKettenBelegidentitaet(t *testing.T) {
+	abweichungen := []func(*model.Linkbelegseite, model.Linkbelegseite){
+		func(seite *model.Linkbelegseite, bekannt model.Linkbelegseite) { *seite = bekannt },
+		func(seite *model.Linkbelegseite, bekannt model.Linkbelegseite) { seite.ExchangeID = bekannt.ExchangeID },
+		func(seite *model.Linkbelegseite, bekannt model.Linkbelegseite) { seite.SequenceNo = bekannt.SequenceNo },
+	}
+	lagen := linkKettenlagen()
+	n := 0
+	for _, alt := range lagen {
+		for _, neu := range lagen {
+			for art, aendere := range abweichungen {
+				for _, fremdesTripel := range []bool{false, true} {
+					var l model.Linknachweise
+					a := alt.beobachtung(11, "gemeinsam")
+					b := neu.beobachtung(21, "gemeinsam")
+					if fremdesTripel {
+						b.Navigation = "Andere"
+					}
+					aendere(&b.Provenienz[neu.seite], a.Provenienz[alt.seite])
+					b.ExchangeID = b.Provenienz[neu.mitglied].ExchangeID
+					linkAnnehmen(t, &l, a)
+					if art == 0 {
+						linkAnnehmen(t, &l, b)
+					} else {
+						linkArgumentfehler(t, &l, b)
+					}
+					n++
+				}
+			}
+		}
+	}
+	if n != 600 {
+		t.Errorf("Belegpaare %d, erwartet 600", n)
+	}
+}
+
+func TestLinkAblehnungBelegtKeineSeite(t *testing.T) {
+	argumentfehler := []func(*model.Linkbeobachtung){
+		nil,
+		func(b *model.Linkbeobachtung) { b.Status = "fremd" },
+		func(b *model.Linkbeobachtung) { b.ExchangeID = "fehlendes-mitglied" },
+		func(b *model.Linkbeobachtung) { b.ZielSet = "AnderesZiel" },
+	}
+	n := 0
+	for _, lage := range linkKettenlagen() {
+		for _, fehler := range argumentfehler {
+			for _, gleicheKennung := range []bool{false, true} {
+				for _, fremdesTripel := range []bool{false, true} {
+					linkPruefeIndexNachAblehnung(t, lage, fehler, gleicheKennung, fremdesTripel)
+					n++
+				}
+			}
+		}
+	}
+	if n != 160 {
+		t.Errorf("Nachläufe %d, erwartet 160", n)
+	}
+}
+
+func linkPruefeIndexNachAblehnung(t *testing.T, lage linkKettenlage, argumentfehler func(*model.Linkbeobachtung), gleicheKennung, fremdesTripel bool) {
+	t.Helper()
+	var l model.Linknachweise
+	a := linkBeobachtung(1, model.LinkComplete, "gesichert")
+	abgelehnt := lage.beobachtung(21, "widersprechend")
+	linkAnnehmen(t, &l, a)
+	if argumentfehler != nil {
+		argumentfehler(&abgelehnt)
+		linkArgumentfehler(t, &l, abgelehnt)
+	} else {
+		linkKonflikt(t, l.Beobachte(abgelehnt), a, abgelehnt)
+		linkGleich(t, l.Eintraege(), []model.Linknachweis{linkNachweis(a, model.LinkComplete, []string{"gesichert"}, 1)})
+	}
+	ersatz := abgelehnt.Provenienz[lage.seite]
+	if gleicheKennung {
+		ersatz.SequenceNo += 20
+	} else {
+		ersatz.ExchangeID = "ersatz"
+	}
+	b := linkBeobachtung(ersatz.SequenceNo, model.LinkPartial, "gesichert")
+	b.ExchangeID, b.Provenienz[0] = ersatz.ExchangeID, ersatz
+	if fremdesTripel {
+		b.Navigation = "Andere"
+	}
+	if err := l.Beobachte(b); err != nil {
+		t.Errorf("Ersatz %+v nach Ablehnung %+v: %v", ersatz, abgelehnt, err)
+	}
+}
+
+func linkUTF8Positionen(folgen [][]byte) []string {
+	praefix := "A" + string([]byte{0xc3, 0xa9})
+	suffix := string([]byte{0xc3, 0xb6}) + "z"
+	positionen := make([]string, 0, 4*len(folgen))
+	for _, folge := range folgen {
+		text := string(folge)
+		positionen = append(positionen, text, text+suffix, praefix+text+suffix, praefix+text)
+	}
+	return positionen
+}
+
+func TestLinkGueltigeUTF8Grenzen(t *testing.T) {
+	texte := linkUTF8Positionen([][]byte{
+		{0}, {0x7f}, {0xc2, 0x80}, {0xdf, 0xbf}, {0xe0, 0xa0, 0x80}, {0xed, 0x9f, 0xbf}, {0xee, 0x80, 0x80},
+		{0xef, 0xbb, 0xbf}, {0xef, 0xbf, 0xbd}, {0xef, 0xbf, 0xbf}, {0xf0, 0x90, 0x80, 0x80}, {0xf4, 0x8f, 0xbf, 0xbf},
+	})
+	felder := []func(*model.Linkbeobachtung, string){
+		func(b *model.Linkbeobachtung, s string) { b.QuellSet = s },
+		func(b *model.Linkbeobachtung, s string) { b.Quellschluessel = s },
+		func(b *model.Linkbeobachtung, s string) { b.Navigation = s },
+		func(b *model.Linkbeobachtung, s string) { b.ZielSet = s },
+		func(b *model.Linkbeobachtung, s string) {
+			for i := range b.Provenienz {
+				b.Provenienz[i].SessionID = s
+			}
+		},
+	}
+	n := 0
+	for _, text := range texte {
+		for _, status := range []model.Linkstatus{model.LinkPartial, model.LinkComplete} {
+			for _, feld := range felder {
+				b := linkUTF8Beobachtung(status)
+				feld(&b, text)
+				linkPruefeGueltigeUTF8(t, b)
+				n++
+			}
+			for pos := range 3 {
+				b := linkUTF8Beobachtung(status)
+				b.Zielschluessel[pos] = text
+				linkPruefeGueltigeUTF8(t, b)
+				n++
+			}
+			muster := linkUTF8Beobachtung(status)
+			for pos := range muster.Provenienz {
+				b := linkKopie(muster)
+				if b.Provenienz[pos].ExchangeID == b.ExchangeID {
+					b.ExchangeID = text
+				}
+				b.Provenienz[pos].ExchangeID = text
+				linkPruefeGueltigeUTF8(t, b)
+				n++
+			}
+		}
+	}
+	if n != 960 {
+		t.Errorf("gültige Repräsentationen %d, erwartet 960", n)
+	}
+}
+
+func linkUTF8Beobachtung(status model.Linkstatus) model.Linkbeobachtung {
+	b := linkBeobachtung(11, status, "a", "m", "z")
+	if status == model.LinkComplete {
+		b.Provenienz = []model.Linkbelegseite{linkSeite(10), linkSeite(11), linkSeite(12)}
+	}
+	return b
+}
+
+func linkPruefeGueltigeUTF8(t *testing.T, b model.Linkbeobachtung) {
+	t.Helper()
+	var l model.Linknachweise
+	ziele := slices.Clone(b.Zielschluessel)
+	slices.Sort(ziele)
+	want := linkNachweis(b, b.Status, ziele)
+	want.Provenienz = slices.Clone(b.Provenienz)
+	linkAnnehmen(t, &l, b)
+	linkGleich(t, l.Eintraege(), []model.Linknachweis{want})
 }
