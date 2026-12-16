@@ -2,6 +2,7 @@ package urlparserv2_test
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -227,27 +228,22 @@ func TestBlaetternDoppelt(t *testing.T) {
 	}
 }
 
-// vertraeglichkeit ist die Menge der Verbindungen nach SPEC-177 Nr. 1 e: je Modus (und ohne `paging`) die Optionen, die er ausschließt.
-var vertraeglichkeit = map[string][]string{
-	"snapshot": {"$top=1", "$skip=1"},
-	"cursor":   {"$orderby=Name", "$top=1", "$skip=1"},
-	"offset":   nil,
-	"":         nil,
-}
-
 // TestBlaetternVertraeglichkeit (B5): `snapshot` mit `$top` oder `$skip`, `cursor` mit `$orderby`, `$top` oder `$skip` sind `option`,
 // Ort die spätere der beiden im Text, in beiden Reihenfolgen und mit einer Option dazwischen; `offset`, `snapshot` mit `$orderby` und
 // jeder Modus mit den übrigen Optionen sind lesbar. Menge 4 Modi x 4 Optionen x 4 Stellungen + 6.
 func TestBlaetternVertraeglichkeit(t *testing.T) {
+	vertraeglichkeit := map[string][]string{
+		"snapshot": {"$top=1", "$skip=1"},
+		"cursor":   {"$orderby=Name", "$top=1", "$skip=1"},
+		"offset":   nil,
+		"":         nil,
+	}
 	andere := []string{"$top=1", "$skip=1", "$orderby=Name", "$inlinecount=allpages"}
 	filler := "$format=json"
 	n := 0
 	for _, modus := range []string{"snapshot", "cursor", "offset", ""} {
 		for _, o := range andere {
-			schliesst := false
-			for _, s := range vertraeglichkeit[modus] {
-				schliesst = schliesst || s == o
-			}
+			schliesst := slices.Contains(vertraeglichkeit[modus], o)
 			p := "paging=" + modus
 			if modus == "" {
 				p = "customPageSize=5"

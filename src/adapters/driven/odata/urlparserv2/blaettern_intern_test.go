@@ -1,9 +1,10 @@
-package urlparserv2
+package urlparserv2_test
 
 import (
 	"strings"
 	"testing"
 
+	"github.com/pt9912/odata-recorder/src/adapters/driven/odata/urlparserv2"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
@@ -35,7 +36,7 @@ func TestPruefeTokenGrenze(t *testing.T) {
 		{"16384 Zeichen aus dem Alphabet bis zum letzten", strings.Repeat("-_09azAZ", 2048), "", true},
 	}
 	for _, f := range faelle {
-		u, ok := pruefeToken(f.wert)
+		u, ok := urlparserv2.PruefeToken(f.wert)
 		if ok != f.ok || u != f.u {
 			t.Errorf("%s: pruefeToken = %q, %v; erwartet %q, %v", f.was, u, ok, f.u, f.ok)
 		}

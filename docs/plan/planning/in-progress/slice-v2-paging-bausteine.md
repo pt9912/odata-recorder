@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle. Der Schreiber gibt einen Folge-Link als `__next` aus. Am V2-Mock des gestarteten Binary ergibt `$skiptoken` `ODR-E6006` (HTTP 501), Zeile B15. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a).
+**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle. Der Schreiber gibt einen Folge-Link als `__next` aus. Am V2-Mock des gestarteten Binary ergibt `$skiptoken` `ODR-E6006` (HTTP 501), Zeile B15. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a). Der Grenztest des Tokens greift über `export_test.go` auf dessen Prüfung zu.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -81,7 +81,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/urlparserv2` | update | Einhängestelle und `$skiptoken` |
 | `src/adapters/driven/odata/jsoncodecv2` | update | `__next` schreiben |
 | `src/adapters/driven/odata/jsoncodec` | update | nur, falls der Vertrag dort eine Abweisung des Feldes verlangt |
-| Tests der Pakete | neu / update | Happy, Boundary, Negative nach `LH-FA-17` |
+| Tests der Pakete | neu / update | Externe Tests für Leser und Schreiber. `export_test.go` macht allein die Token-Prüfung für B1 erreichbar. Die Verträglichkeitstabelle gehört `TestBlaetternVertraeglichkeit`. |
 | `tests/e2e/stufe_mock_test.go` | update | $skiptoken am gestarteten V2-Mock nach `SPEC-173` Nr. 11, B15 |
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; je Zeile eine Mutation, vom Implementer rot gesehen; Ort in Klammern):
@@ -118,6 +118,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 Vier Mutationen im Werkzeug `SPEC-210`, je ein roter Prozess ohne Detektor. Beobachtete Hostlast 6,71 bis 6,81 bei vier Container-CPUs, gemessen durch den Mutationslauf. Dazu die Mutationsprobe am gebauten Binary in einem separaten Docker-Container. `make test-integration` meldet auf dem Slice alle elf Stufen grün, einschließlich der Kontrolle von B15.
 
+Der erste vollständige Lauf mit Systemd- und Builder-Limits war bis auf `make lint` grün. `testpackage` verlangt den externen Grenztest und `gochecknoglobals` die lokale Verträglichkeitstabelle. Der Testzugang in `export_test.go` ist auf die Token-Prüfung begrenzt.
+
 **Leser des geänderten Verhaltens** (gesucht am Start, 2026-12-03, `grep` nach `skiptoken` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Treffer außerhalb des Blocks, die der Implementer prüft und bei Änderung als Pfad nachträgt: `src/bootstrap/v2_ursache_test.go` (Ursache `$skiptoken` am V2-Dienst), `src/hexagon/ports/outbound/outboundtest/odata_codec_v2_huelle.go` und `odata_codec_v2_entity.go`/`odata_codec_v2_lesen.go` (Suite des Ports: `__next` im Leser; ein Schreiber mit Link ist dort kein Fall), `src/hexagon/services/baselineimport/` und `record/capture/parameter_test.go` (Version 4, unverändert); in `docs/user/` kein Treffer): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
 
 ## 4. Trigger
@@ -137,6 +139,7 @@ pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/query.go
 pfad: src/adapters/driven/odata/urlparserv2/blaettern.go
 pfad: src/adapters/driven/odata/urlparserv2/blaettern_intern_test.go
+pfad: src/adapters/driven/odata/urlparserv2/export_test.go
 pfad: src/adapters/driven/odata/urlparserv2/blaettern_test.go
 pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
 pfad: src/adapters/driven/odata/urlparserv2/query_test.go
@@ -158,7 +161,7 @@ schaetzung: 1640
 marke: 2300
 ```
 
-**Messung zum Implementer-Handoff** auf `e8f0a173`: 1093 Zeilen von Marke 2300 nach der Metrik des Blocks.
+**Messung mit Lint-Korrektur:** 1096 Zeilen von Marke 2300 nach der Metrik des Blocks.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -182,6 +185,7 @@ dasteht.
 
 - Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
 - Aktivierung vor Anschluss an den Mock — **Ausgang:** entfallen (B15 in §3). Ohne Token erreicht die Anfrage die Workspace-Prüfung mit `ODR-E7001`. Mit Token ergibt sie am unveränderten Binary `ODR-E6006`.
+- Vollständiges Gate — **Ausgang:** weiter offen bis zur Wiederholung nach den zwei Lint-Korrekturen. Der begrenzte Lauf hat `make test` und `make test-race` grün ausgeführt.
 - Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](slice-v2-filter-in.md) läuft zugleich in eigenem Zweig und Arbeitsbaum und ändert dort `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
@@ -220,7 +224,7 @@ dasteht.
 | Verbindung und `option_doppelt` einer der beiden Optionen | `option_doppelt` | `TestBlaetternRang` |
 | `$skiptoken` zugleich mit `paging` und `customPageSize`, jede Reihenfolge | lesbar, kein Modus aus dem Token | `TestBlaetternVerbindung`, 28 Fälle |
 
-- Länge und Alphabet des `$skiptoken` — **Ausgang:** entschieden (Architect, `SPEC-177` Nr. 1 a). Der Leser zählt Unicode-Codepunkte des dekodierten Werts und prüft die Länge vor dem Alphabet. Die rohe Query hat eine eigene Grenze in Bytes.
+- Länge und Alphabet des `$skiptoken` — **Ausgang:** entschieden (Architect, `SPEC-177` Nr. 1 a). Der Leser zählt Unicode-Codepunkte des dekodierten Werts und prüft die Länge vor dem Alphabet. Die rohe Query hat eine eigene Grenze in Bytes. Der Testzugang in `export_test.go` hält die Randfälle auch bei der früher greifenden Query-Grenze erreichbar.
 - **Akzeptiertes Negativ (Implementer, 2026-12-03; `AGENTS.md` §3.15):** die Grenze von 16384 und 16385 Zeichen am `ParseURL` ist bis zum Merge von `slice-v2-filter-in` nicht erreichbar, weil `maxQuery` (8192) sie davor abweist. *Grund:* `parser.go` ändert dort allein jener Slice. *Ungefangene Klasse:* die Abbildung `zu_lang` des Tokens am `ParseURL` (eine Mutation von `return fehler(u, ort)` in `leseBlaettern` zu `URLWert` bleibt für Werte über der Grenze grün, 1 von 1 Zeile; für jeden anderen Verstoß ist sie rot). *Folge:* `TestBlaetternTokenLaenge` fängt sie nach dem Merge ohne Änderung, denn der Test erlaubt dann beide Ausgänge nur an den Orten `query` und `query/1`; ein Review nach dem Merge löst sie einmal auf. *Ausgang:* weiter offen (bis zum Merge des zweiten).
 - **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](../open/slice-v2-paging.md) und [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
 
