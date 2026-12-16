@@ -33,9 +33,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert.
 
-**Übernimmt** von [`slice-v2-paging`](slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
+**Übernimmt** von [`slice-v2-paging`](../open/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
 
-**Ausdrücklich NICHT in diesem Slice** — die Übergabe an den V2-Mock, das Anwenden von `customPageSize` und der Folgelink bleiben in [`slice-v2-paging`](slice-v2-paging.md), das die Wirkung auf Antworten am Binary nachweist. Das Handbuch nennt den Zeitpunkt dieser Wirkung.
+**Ausdrücklich NICHT in diesem Slice** — die Übergabe an den V2-Mock, das Anwenden von `customPageSize` und der Folgelink bleiben in [`slice-v2-paging`](../open/slice-v2-paging.md), das die Wirkung auf Antworten am Binary nachweist. Das Handbuch nennt den Zeitpunkt dieser Wirkung.
 
 ## 2. Definition of Done
 
@@ -104,7 +104,7 @@ schaetzung: 700
 marke: 1000
 ~~~
 
-**Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](slice-v2-paging.md) startet nach dieser Closure.
+**Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](../open/slice-v2-paging.md) startet nach dieser Closure.
 
 **Rückführungen**
 
