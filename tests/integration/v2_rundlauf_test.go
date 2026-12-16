@@ -1022,34 +1022,32 @@ func TestV2InMaskiert(t *testing.T) {
 	}
 }
 
-// TestV2InAufzeichnung (I17; `LH-FA-17`): im Modus record erreicht die Query mit `in` den Dienst und die Ablage unverändert, in beiden
-// Formen und mit `+` (SPEC-173 Nr. 10 g: Aufzeichnung und Match-Key ändern sich nicht).
+// TestV2InAufzeichnung (I17, SPEC-173 Nr. 10 g): die Query mit `in` erreicht Upstream und Ablage unverändert.
+// Replay ordnet die unterschiedlichen Antworten ihren Queries zu, auch in umgekehrter Anfragereihenfolge.
 func TestV2InAufzeichnung(t *testing.T) {
-	ctx := context.Background()
-	queries := []string{"$filter=Name%20in%20('Anvil','Bolt')", "$filter=Name%20in%20'Anvil','Bolt'", "$filter=Name+in+('Anvil','Bolt')", "$filter=Name%20IN%20'Bolt'"}
-	var austausche []v2Austausch
-	for i, q := range queries {
-		austausche = append(austausche, v2Austausch{"I" + strconv.Itoa(i+1), "/odata/Products?" + q, acceptJSON, v2TypJSON, v2RefProducts})
+	faelle := []struct{ query, body string }{
+		{"$filter=Name%20in%20('Anvil','Bolt')", v2RefProducts},
+		{"$filter=Name%20in%20'Anvil','Bolt'", v2RefProductsAll},
+		{"$filter=Name+in+('Nichts')", v2RefArchiv},
+		{"$filter=Name%20IN%20'Bolt'", `{"d":{"results":[` + v2RefProdukt2 + `]}}`},
 	}
-	w, rec := v2AufnahmeVon(t, neuerV2Dienst(t), austausche)
-	for i, got := range w.aufgenommen {
-		if got.status != 200 || string(got.body) != v2RefProducts {
-			t.Errorf("%s: Client %d %s", queries[i], got.status, got.body)
+	ref := neuerV2DienstMit(t, func(pfad, query string, json bool) (string, string, bool) {
+		for _, f := range faelle {
+			if pfad == "/odata/Products" && query == f.query {
+				return v2TypJSON, f.body, true
+			}
 		}
+		return v2Antwort(pfad, query, json)
+	})
+	austausche := slices.Clone(v2Austausche()[:2])
+	for i, f := range faelle {
+		austausche = append(austausche, v2Austausch{"I" + strconv.Itoa(i+1), "/odata/Products?" + f.query, acceptJSON, v2TypJSON, f.body})
 	}
+	w := v2AufbauVon(t, ref, austausche, v2MetadatenHash())
 	gesehen := w.ref.alle()
-	v2Zaehle(t, "Requests am Referenzdienst", len(gesehen), len(queries))
-	for i, g := range gesehen {
-		if g.query != queries[i] {
-			t.Errorf("Referenzdienst: Query %q, erwartet %q", g.query, queries[i])
-		}
-	}
-	if _, err := rec.Sessions().Beenden(ctx, w.sessionID); err != nil {
-		t.Fatalf("Beenden: %v", err)
-	}
-	if err := rec.Herunterfahren(ctx); err != nil {
-		t.Fatalf("Herunterfahren: %v", err)
-	}
+	v2Zaehle(t, "Requests am Referenzdienst", len(gesehen), len(austausche))
+
+	ctx := context.Background()
 	db, err := sqlite.Open(ctx, filepath.Join(w.dir, "odata-recorder.db"), sqlite.Options{})
 	if err != nil {
 		t.Fatalf("Ablage öffnen: %v", err)
@@ -1059,12 +1057,28 @@ func TestV2InAufzeichnung(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Exchanges: %v", err)
 	}
-	v2Zaehle(t, "Exchanges", len(exs), len(queries))
-	for i, e := range exs {
-		if e.RawQuery != queries[i] {
-			t.Errorf("Ablage: RawQuery %q, erwartet %q", e.RawQuery, queries[i])
+	if len(gesehen) != len(austausche) || len(exs) != len(austausche) {
+		t.Fatalf("%d Requests und %d Exchanges, erwartet je %d", len(gesehen), len(exs), len(austausche))
+	}
+
+	_, c := w.start("replay")
+	header := kopf(w.ws)
+	header["Accept"] = acceptJSON
+	header["X-Recorder-Recording-Session"], header["X-Recorder-Replay-Session"] = w.sessionID, "v2-in-replay"
+	for i := len(faelle) - 1; i >= 0; i-- {
+		f := faelle[i]
+		n := len(austausche) - len(faelle) + i
+		if g, e := gesehen[n].query, exs[n].RawQuery; g != f.query || e != f.query {
+			t.Errorf("Upstream %q und Ablage %q, erwartet jeweils %q", g, e, f.query)
+		}
+		if r := w.aufgenommen[n]; r.status != 200 || string(r.body) != f.body {
+			t.Errorf("Record %q: %d %s", f.query, r.status, r.body)
+		}
+		if r := c.roh("GET", "/odata/Products?"+f.query, header, ""); r.status != 200 || string(r.body) != f.body {
+			t.Errorf("Replay %q: %d %s", f.query, r.status, r.body)
 		}
 	}
+	v2Zaehle(t, "Requests nach Replay", len(w.ref.alle()), len(austausche))
 }
 
 // TestV2Abdeckung: eine Collection und ihre Anzahl über ein Entity-Set, das partial ist, sind ohne Angabe ODR-E6003, mit

@@ -35,7 +35,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 - `in` mit Ausdruck links (Funktion, Arithmetik) — der Bedarf nennt es nicht; Kompatibilitätsfehler `filter` (`SPEC-173` Nr. 10 a).
 - `in` in `$orderby`, `$select`, `$expand` — kein Bedarf.
 - Dienste der Version `4.0` — unverändert (`LH-FA-17` Satz „Dienste der Version V4 verhalten sich unverändert“).
-- Aufzeichnung und Match-Key — die Query bleibt wie aufgezeichnet.
+- Aufzeichnung und Match-Key folgen `SPEC-173` Nr. 10 g. Der Test zu I17 vergleicht die rohe Query an Upstream und Ablage sowie die Wiedergabe der zugehörigen Antworten.
 
 ## 2. Definition of Done
 
@@ -50,6 +50,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | `src/adapters/driven/odata/urlparserv2` (Filter-Leser, Grenze der Query) | update | `in` lesen, Obergrenze 1000, Query bis 32768 Bytes |
 | `src/hexagon/model` (Filter-AST, `PruefeFilter`, `FilterNamen`) und `src/hexagon/services/mock/deuten.go`, Interpreter | update | Knoten `FilterIn`, Prüfung, Auswertung |
 | Referenzdienst V2, Handbuch, Kataloge | update | Beleg und Kapitel |
+| `tests/e2e/stufe_v2_filter_test.go` und `tests/e2e/stufe_admin_test.go` | neu / update | Aufnahme, Import und V2-Mock am gebauten Binary. Beide Listenformen, `and` mit `eq`, 1000 und 1001 Werte. |
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; Mutation je Zeile vom Implementer selbst rot zu sehen; Ort der Zusage in Klammern):
 
@@ -71,7 +72,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | Test mit beiden Formen und beiden Einstellungen | `in` liest `+` stets als Leerzeichen | andere |
 | I15 | `/$count` zählt die Treffer (`SPEC-196` Nr. 1) | Test Anzahl bei `in` | zählt vor dem Filter | andere |
 | I16 | Einzel-Entity mit `$filter=… in …` ist `501` mit `ODR-E6001` wie jedes `$filter` (`SPEC-196` Nr. 1) | Test an Einzel-Entity | Einzel-Entity wertet `in` aus | andere |
-| I17 | Record, Replay: die Query mit `in` bleibt unverändert aufgezeichnet (`SPEC-173` Nr. 10 g) | vorhandener Test, ein Fall mit `in` | Aufzeichnung normalisiert `in` | andere |
+| I17 | Record und Replay behalten die Query und ihre Zuordnung (`SPEC-173` Nr. 10 g) | `TestV2InAufzeichnung`: vier Query-Schreibweisen mit verschiedenen Antworten, Replay in umgekehrter Reihenfolge | Aufzeichnung verändert die Query, Replay sucht ohne Query | andere |
 
 ## 4. Trigger
 
@@ -100,6 +101,8 @@ pfad: src/hexagon/services/mock/filter_namen_test.go
 pfad: src/bootstrap/version_wahl_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
 pfad: tests/integration/v2_rundlauf_test.go
+pfad: tests/e2e/stufe_admin_test.go
+pfad: tests/e2e/stufe_v2_filter_test.go
 produktcode: 250
 fakes: 0
 basis: 54e4f963
@@ -139,7 +142,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | `/$count` | zählt die Treffer | `SPEC-196` Nr. 1 | Test |
 | Einzel-Entity | `501` mit `ODR-E6001` wie jedes `$filter` | `SPEC-196` Nr. 1 | Test |
 | Property mit dem Wert `null` | trifft nie | `SPEC-191` Nr. 2 e | Test |
-| Record, Replay | Query unverändert aufgezeichnet | `SPEC-173` Nr. 10 g | vorhandener Test, ein Fall mit `in` |
+| Record, Replay | Query unverändert aufgezeichnet, Antworten nach Match-Key zugeordnet | `SPEC-173` Nr. 10 g | `TestV2InAufzeichnung` |
 | Modus `hybrid` | nicht zulässig für V2 | `SPEC-175` Nr. 5 | — (gilt nicht, Grund dort) |
 
 - Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main` (Stand `48b6cb35`, am Start geprüft).

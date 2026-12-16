@@ -47,7 +47,7 @@ func TestFlInPositionen(t *testing.T) {
 
 // TestFlInGrenze (I2, SPEC-173 Nr. 10 d): 1000 Werte sind lesbar, der 1001. ist `zu_viele`, in beiden Formen; der Zähler urteilt am
 // Token, das den 1001. Wert beginnt, vor dem Token selbst (ein Name, `null`, ein Aufruf, ein ungültiges Literal an dieser Stelle
-// sind `zu_viele`), ein Token ohne Wert (`)`, `,`, `(`, das Ende) ist `wert`. Menge 2 × (3 + 4) Längen + 2 × 13 Token + 2 × 4.
+// sind `zu_viele`), ein Token ohne Wert (`)`, `,`, `(`, das Ende) ist `wert`.
 func TestFlInGrenze(t *testing.T) {
 	n := 0
 	for _, laenge := range []int{1, 999, 1000} {
@@ -65,8 +65,8 @@ func TestFlInGrenze(t *testing.T) {
 		}
 	}
 	beginnen := []string{"'x'", "1", "null", "Name", "1e", "1x", "foo(1)", "tolower(Name)", "not", "-Id", "$it", "a.b",
-		"'" + strings.Repeat("a", 600) + "'"}
-	nichtBeginnen := []string{")", ",", "(", ""}
+		"'" + strings.Repeat("a", 600) + "'", "=", "1e3", "foo(", "'x"}
+	nichtBeginnen := []string{")", ",", "(", "", " "}
 	texte, _ := flInWerte(1000)
 	for _, ende := range beginnen {
 		for _, text := range flInFormen("Name in", append(texte[:1000:1000], ende)) {
@@ -80,8 +80,31 @@ func TestFlInGrenze(t *testing.T) {
 			n++
 		}
 	}
-	if n != 2*(3+4)+2*13+2*4 {
+	if n != 2*(3+4+17+5) {
 		t.Errorf("%d Fälle", n)
+	}
+
+	duplikate := make([]string, 1001)
+	for i := range duplikate {
+		duplikate[i] = "'wiederholt'"
+	}
+	for _, text := range flInFormen("Name in", duplikate) {
+		flFehler(t, text, flU(model.URLZuViele))
+	}
+
+	for _, frueher := range []struct {
+		wert string
+		want flV
+	}{
+		{"null", flK(model.KompatFilter)},
+		{"1x", flU(model.URLLiteral)},
+		{"1e3", flK(model.KompatLiteralTyp)},
+		{"=", flU(model.URLWert)},
+	} {
+		grenze := append(texte[:999:999], frueher.wert, "'x'")
+		for _, text := range flInFormen("Name in", grenze) {
+			flFehler(t, text, frueher.want)
+		}
 	}
 }
 
@@ -179,8 +202,31 @@ func flInUrteile() []struct {
 // TestFlInWerte (I11, SPEC-173 Nr. 10 c): `null`, eine Property, ein Aufruf (auch einer der sechs Funktionen, ihr Inhalt wird nicht
 // gelesen) und die übrigen Operanden, die Nr. 5 gültig liest, sind `filter`; die Literale gelten nach Nr. 5 (`literal`,
 // `literal_typ`, `zu_lang`), V4-Formen und Fremdzeichen sind `wert`. Das Urteil hängt weder von der Stelle in der Liste (erster,
-// mittlerer, letzter Wert) noch von der Form ab. Menge 34 Formen × 3 Stellen × 2 Formen.
+// mittlerer, letzter Wert) noch von der Form ab. Menge (34 Formen + 7 Aufrufnamen × 5 Reste + 3 Schreibweisen von `not` × 5 Reste)
+// × 3 Stellen × 2 Listenformen.
 func TestFlInWerte(t *testing.T) {
+	funktionen := []string{"tolower", "toupper", "trim", "substringof", "startswith", "endswith", "andereFunktion"}
+	fehler := flK(model.KompatFilter)
+	pruefe := func(wert string) {
+		for i := range 3 {
+			liste := []string{"'a'", "'b'", "'c'"}
+			liste[i] = wert
+			for _, text := range flInFormen("Name in", liste) {
+				flFehler(t, text, fehler)
+			}
+		}
+	}
+	for _, name := range funktionen {
+		for _, aufruf := range []string{"(", "()", "(=)", "('a'", "(Name,'b')"} {
+			pruefe(name + aufruf)
+		}
+	}
+	for _, wort := range []string{"not", "NOT", "Not"} {
+		for _, rest := range []string{"", " =", " 1x", " (", " 'a'"} {
+			pruefe(wort + rest)
+		}
+	}
+
 	n := 0
 	for _, f := range flInUrteile() {
 		for pos := range 3 {
