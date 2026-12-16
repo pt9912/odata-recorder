@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** von [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md) den Metadatenmarker, den Codec-Port und den V2-Linkseitenleser aus `SPEC-171` Nr. 6 und `SPEC-127` Nr. 19 j/k.
 
-**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Kettenauswertung, Bindung des Codecs im Importsatz, Schlüsselabgleich und Veröffentlichung liegen bei [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Das Zusammenführen der normalisierten Beobachtungen trägt [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md).
+**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Kettenauswertung, Bindung des Codecs im Importsatz, Schlüsselabgleich und Veröffentlichung liegen bei [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Das Zusammenführen der normalisierten Beobachtungen trägt [`slice-v2-linknachweis-modell`](../in-progress/slice-v2-linknachweis-modell.md).
 
 ## 2. Definition of Done
 
@@ -110,7 +110,7 @@ produktcode: 350
 fakes: 0
 ~~~
 
-**Kollisionen:** Gemeinsame CSDL-, JSON- und Modellpfade mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md). Das aktive Linknachweis-Modell verwendet eigene Dateien und nimmt die kanonischen Schlüssel als Werte entgegen.
+**Kollisionen:** Gemeinsame CSDL-, JSON- und Modellpfade mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md). Das aktive Linknachweis-Modell verwendet eigene Dateien und nimmt die kanonischen Schlüssel als Werte entgegen.
 
 **Rückführungen**
 
@@ -133,7 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Schlüsselgleichheit** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 k und `SPEC-172` Nr. 5). R4 führt Quell- und Zielschlüssel beider Schlüsselformen auf derselben Basis wie der gewöhnliche V2-Leser.
-- **Startpfade** — **Ausgang:** offen, Planner. CSDL- und JSON-Pfad haben mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) gemeinsame Dateien.
+- **Startpfade** — **Ausgang:** offen, Planner. CSDL- und JSON-Pfad haben mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) gemeinsame Dateien.
 
 | Operation | Fehlend oder leer | Fremd oder unbekannt | Ungültig oder widersprüchlich | Abbruch | Wiederholung | Fänger |
 |---|---|---|---|---|---|---|
