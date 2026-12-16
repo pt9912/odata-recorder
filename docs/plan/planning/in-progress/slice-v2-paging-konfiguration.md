@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Von Hand gebaute Dienste erhalten ihre jeweilige Vorgabe und werden vor dem Öffnen der Ablage geprüft.
+**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Von Hand gebaute Dienste erhalten ihre jeweilige Vorgabe und werden vor dem Öffnen der Ablage an jeder Listenposition geprüft. Die Fehlermeldungen der Startkonfiguration sind über beide Quellen und alle Betriebsarten belegt.
 
 **Übernimmt** von [`slice-v2-paging`](../open/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
 
@@ -75,9 +75,9 @@ Aussagen-Berührung steht hier gar nicht.
 | G01 | Beide Einstellwege akzeptieren die Unter- und Obergrenze und speichern je Service den wirksamen Wert (`SPEC-110` Nr. 20). | Bootstrap-Fälle je Einstellweg mit 1, 1000 und zwei unterschiedlichen Werten in einer V2-Dienstliste. | Einen der Einstellwege überspringen, die untere oder obere Grenze exklusiv behandeln oder den Wert für alle Dienste teilen. | andere |
 | G02 | Fehlender, leerer oder nur aus Rand-Leerraum bestehender Wert und `null` in der Datei liefern die Vorgabe je Version (`SPEC-110` Nr. 20). | Bootstrap-Fälle je Form und Version; ungesetzten V4-Dienst mit impliziter Version zusätzlich prüfen. | Leeren Wert als gesetzte 0 behandeln oder die Vorgabe nach V4 anwenden. | andere |
 | G03 | Eine ungültige Form oder ein Bereichsverstoß stoppt den Start mit `ODR-E2001` (`SPEC-110` Nr. 20). | Bootstrap-Matrix je Einstellweg über Grenztripel, Vorzeichen, Nichtziffern, Dezimal-/Exponentform und Überlauf; Binary-Start je Quelle mit Randverstoß. | Eine nicht vereinbarte Form akzeptieren, Fehler verwerfen oder den Start trotz Fehler fortsetzen. | andere |
-| G04 | Einstellung an V4, unbekannte Version, falscher JSON-Typ und Fehlerpaare halten den vereinbarten Rang ein (`SPEC-110` Nr. 9 und 20). | Bootstrap-Raster zu gesetztem und ungesetztem Wert, Format-, Typ- und Versionspaaren, je falschem JSON-Typ und je Modus für beide Quellen. | Versionsfehler verdoppeln oder eine vereinbarte Rangstufe vertauschen. | andere |
+| G04 | Einstellung an V4, unbekannte Version, falscher JSON-Typ und Fehlerpaare halten den vereinbarten Rang ein (`SPEC-110` Nr. 9 und 20). | `TestPageSizeInJedemModus` kreuzt Modus, Version und Wert je Quelle einschließlich aller JSON-Typen und prüft die exakten Fehlerzeilen oder den wirksamen Wert. | Versionsfehler verdoppeln oder eine vereinbarte Rangstufe vertauschen. | andere |
 | G05 | SERVICES_FILE regelt Konflikt und Wiederholung wie der bestehende Dienstmechanismus (`SPEC-110` Nr. 9 und 20). | Bootstrap-Fälle mit gesetztem beziehungsweise leerem Einzelschlüssel und wiederholtem Feld je relevanter Wertefolge. | Beide Einstellwege für einen Dienst annehmen oder den ersten Feldwert verwenden. | andere |
-| G06 | Direkt gebaute Konfiguration unterliegt derselben Dienst- und Bereichsprüfung (`SPEC-139` Nr. 2). | Build-Tests für `Dienst.PageSize=0`, Grenzen, negative und zu große Werte je Version einschließlich leerer Version. Beim Fehler prüfen, dass keine Ablage geöffnet wird. Mehrere Dienste tragen getrennte Werte im Handle. | Build akzeptiert einen unzulässigen Wert oder verwirft einen gültigen Dienst. | andere |
+| G06 | Direkt gebaute Konfiguration unterliegt derselben Dienst- und Bereichsprüfung (`SPEC-139` Nr. 2). | Build-Tests für `Dienst.PageSize=0`, Grenzen, negative und zu große Werte je Version einschließlich leerer Version. `TestBuildPageSizeUngueltigerDienst` führt jede ungültige Kombination an jeder Position der Listenlängen 1 bis 4. Bei einem Fehler bleiben Handle und Ablage unberührt. `TestBuildPageSizeDienste` prüft die getrennten Werte im Handle. | Build akzeptiert einen unzulässigen Wert oder verwirft einen gültigen Dienst. | andere |
 | G07 | Katalog und Handbuch nennen Einstellung, Vorgabe und den Beginn der Wirkung (`SPEC-177` Nr. 10, `SPEC-179`, `SPEC-201`). | `make katalog-check`; Handbuchabschnitt bei der Übergabe mit beiden Einstellwegen und dem Zwischenstand lesen. | Katalogzuordnung entfernen oder Wirkung vor der Offset-Verdrahtung zusagen. | andere |
 
 Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. `TestPageSizeASCII` durchläuft je Quelle alle 128 ASCII-Zeichen an drei Stellen eines dreistelligen Wertes (768 Fälle). `TestPageSizeLetztesFeld` bildet für zwei Vorkommen das Kreuzprodukt der sechs Formen (36 Fälle). Der Slice braucht keinen weiteren Port-Fake oder Testserver.
@@ -116,6 +116,27 @@ Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. `TestPageSiz
 
 Die Phase im Handbuch ist manuell gegen `SPEC-177` Nr. 10 gegengelesen. Die Rohbyte-Prüfung umfasst die geänderten Zeilen des Plans, der Spezifikation, des Handbuchs und der Go-Dateien.
 
+**Fixrunde zu `2026-12-16-slice-v2-paging-konfiguration`.** Für F-1 prüft G04 2982 Zellen. Die Modusachse enthält vier Namen, die Vorgabe und einen fremden Wert. Der Einzelschlüssel hat sechs Versions- und 26 Größenformen. Das Dateifeld hat elf Versions- und 31 Größenformen einschließlich `null` und der vier falschen JSON-Typen. Jede Zelle prüft die vollständige Meldung mit Ort, Grund und unberührtem Datenverzeichnis oder den wirksamen Wert.
+
+Für F-2 prüft G06 121 ungültige Modus-/Versions-/Werteformen an zehn Kombinationen aus Listenlänge und Position (1210 Fälle). Die Achsen sind vier Modi, vier Versionsformen und neun Werte um Null und die Bereichsgrenzen. Die übrigen 23 gültigen Formen fallen in die Erfolgsklasse. Jeder Negativfall prüft `model.ErrUngueltig`, einen leeren Handle und null Öffnungsversuche.
+
+Die Ausgangsprobe der fokussierten Bootstrap-Tests lief grün. Der Implementer beobachtete zehn rote Fänger in zehn Docker-Testprozessen ohne Detektor. Die Hostlast je Prozess lag bei 7,43 bis 8,66 bei vier Container-CPUs. P4, P5, P7 und P8 sind die Review-Proben. M1 bis M6 führen weitere Elemente der Modus-, Versions-, Quellen-, Werte- und Positionsachsen.
+
+| Befund | Mutation | Roter Fänger |
+|---|---|---|
+| F-1 | P4 · V2-Einzelschlüssel in `replay` und V2-Dateifeld in `record` ohne Formprüfung auf die Vorgabe setzen | `TestPageSizeInJedemModus` |
+| F-1 | P5 · Bei V2 in `hybrid` die Größenprüfung überspringen | `TestPageSizeInJedemModus` |
+| F-2 | P7 · Untere und obere Bereichsprüfung auf den ersten Dienst begrenzen | `TestBuildPageSizeUngueltigerDienst` |
+| F-2 | P8 · V4-Abweisung auf den ersten Dienst begrenzen | `TestBuildPageSizeUngueltigerDienst` |
+| F-1 | M1 · In `mock` eine gültige V2-Größe aus dem Dateifeld durch die Vorgabe ersetzen | `TestPageSizeInJedemModus` |
+| F-1 | M2 · In `hybrid` den falschen Typ der Dateigröße bei einer Version vom JSON-Typ Array verschlucken | `TestPageSizeInJedemModus` |
+| F-1 | M3 · In `mock` die V4-Abweisung einer gültigen Einzelgröße bei fehlender oder leerer Version auslassen | `TestPageSizeInJedemModus` |
+| F-2 | M4 · 1002 allein beim vierten V2-Dienst passieren lassen | `TestBuildPageSizeUngueltigerDienst` |
+| F-2 | M5 · Gesetzte Größe 2 beim dritten Dienst mit leerer Version beim Normalisieren löschen | `TestBuildPageSizeUngueltigerDienst` |
+| F-2 | M6 · In `replay` beim vierten Dienst die fremde Version `3.0` mit Nullwert durch einen V4-Satz ersetzen | `TestBuildPageSizeUngueltigerDienst` |
+
+Die Rohbytes der geänderten Go-Testdatei und dieses Plans sind gegengelesen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -142,7 +163,7 @@ schaetzung: 700
 marke: 1000
 ~~~
 
-**Messung:** 446 Zeilen von Marke 1000 nach der Metrik des Blocks.
+**Messung:** 611 Zeilen von Marke 1000 nach der Metrik des Blocks.
 
 **Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](../open/slice-v2-paging.md) startet nach dieser Closure.
 
@@ -175,14 +196,18 @@ dasteht.
 |---|---|---|---|---|
 | Einzelschlüssel lesen | Vorgabe je Version nach `SPEC-110` Nr. 20 | Wertfehler, V4 und Konflikt mit SERVICES_FILE nach `SPEC-110` Nr. 9 und 20 | Gilt nicht, Startkonfiguration hat keinen Anfragekontext. | Derselbe Dienst erhält denselben Wert, Auswahl der Umgebung nach `SPEC-110` Nr. 1 und 20. |
 | Dateifeld lesen | Vorgabe je Version einschließlich `null`, `SPEC-110` Nr. 20 | Fremdes Feld, Dateifehler, falscher Typ oder Wert nach `SPEC-110` Nr. 9 und 20 | Dateilesefehler nach `SPEC-110` Nr. 9, Anfrageabbruch gilt beim Start nicht. | Feldwiederholung nach `SPEC-110` Nr. 9 und 20. |
-| Typisierten Wert bei Build prüfen | Nullwert gemäß `SPEC-139` Nr. 2 | Ungültiger Wert oder andere Version nach `SPEC-139` Nr. 2 | Gilt nicht für die Dienstwertprüfung, die vor Ablage und Listener liegt (`SPEC-139` Nr. 2). | Getrennte Werte je Dienst gemäß `SPEC-139` Nr. 2. |
+| Typisierten Wert bei Build prüfen | Nullwert gemäß `SPEC-139` Nr. 2 | Ungültiger Wert oder andere Version nach `SPEC-139` Nr. 2 | Gilt nicht für die Dienstwertprüfung, die vor Ablage und Listener liegt (`SPEC-139` Nr. 2). | Getrennte Werte je Dienst gemäß `SPEC-139` Nr. 2. Ungültige Eingaben an jeder Listenposition gemäß G06. |
 
 | Fehlerpaar am selben Schlüssel | Vertragsort | Fänger |
 |---|---|---|
 | Formatfehler und Dienstversion 4.0 | `SPEC-110` Nr. 20 | `TestPageSizeInJedemModus` je Quelle und Modus |
-| Falscher Dateityp und Dienstversion 4.0 | `SPEC-110` Nr. 9 und 20 | G04 je Typ |
-| Ungültige Dienstversion und ungültiger oder gültiger Größenwert | `SPEC-110` Nr. 20 | G04 je Wertegruppe und Quelle |
+| Falscher Dateityp und Dienstversion 4.0 | `SPEC-110` Nr. 9 und 20 | `TestPageSizeInJedemModus` je JSON-Typ und Modus |
+| Ungültige Dienstversion und ungültiger oder gültiger Größenwert | `SPEC-110` Nr. 20 | `TestPageSizeInJedemModus` je Version, Form, Quelle und Modus |
+| Modus `hybrid` und V2 mit ungültiger Größe oder falschem Typ der Größe | `SPEC-110` Nr. 17 b und 20 | `TestPageSizeInJedemModus` verlangt die Größen- und die Modusmeldung für die jeweilige Quelle |
+| Ungültiger Modus und Versions- oder Größenfehler | `SPEC-110` Nr. 8, 17 und 20 | `TestPageSizeInJedemModus` prüft den vollständigen Fehlertext |
 | Ungültiger Einzelschlüssel gleichzeitig mit SERVICES_FILE | `SPEC-110` Nr. 9 und 20 | G05 je Wertegruppe |
+
+**Prüfgrenze G06:** Die Fänger führen 10 von 10 Kombinationen aus Länge und Position für Listen der Länge 1 bis 4. Für jede größere Länge `n` werden 0 von `n` Positionen separat geführt. Grund: `waehle` prüft einen Dienst innerhalb derselben Schleife unabhängig von Länge und Position. Folge: Ein späterer Sonderzweig nur für Position 5 oder höher kann sich der Probe entziehen.
 
 ## 7. Closure-Notiz
 
