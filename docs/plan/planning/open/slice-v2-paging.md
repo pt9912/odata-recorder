@@ -37,11 +37,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Folge-Link an der Query-Grenze** (F-8, Review zu `slice-v2-paging-bausteine`). Der V2-Mock liefert einen direkt aufrufbaren `__next` auch nach einer Abfrage mit 32768 rohen Query-Bytes und 64 nichtleeren Segmenten. `SPEC-173` Nr. 12 bindet das Zusatzbudget an das letzte `$skiptoken` in der vom Mock ausgegebenen Form. `SPEC-177` Nr. 2 bindet den Schreiber an diese Form.
 
-**Übernimmt** von [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md) die Übergabe des typisierten Dienstwerts an den Mock, seine Wirkung auf Collection-Antworten und den Nachweis am Binary (`SPEC-177` Nr. 10).
+**Übernimmt** von [`slice-v2-paging-konfiguration`](../in-progress/slice-v2-paging-konfiguration.md) die Übergabe des typisierten Dienstwerts an den Mock, seine Wirkung auf Collection-Antworten und den Nachweis am Binary (`SPEC-177` Nr. 10).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Lesen und Validieren von `SERVICE_PAGE_SIZE` und `page_size` mit Vorgabe und Startfehlern liefert [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md).
+- Lesen und Validieren von `SERVICE_PAGE_SIZE` und `page_size` mit Vorgabe und Startfehlern liefert [`slice-v2-paging-konfiguration`](../in-progress/slice-v2-paging-konfiguration.md).
 
 - Grammatik der drei Blätteroptionen und Ausgabe des JSON-Felds `__next` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md). Die Prüfung des zusätzlichen Budgets der Folgeseite gehört hierher.
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
@@ -132,11 +132,11 @@ Die Prozessfälle nutzen den vorhandenen V2-Referenzdienst, die Dienstfälle die
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-v2-paging-bausteine` und [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md) liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-v2-paging-bausteine` und [`slice-v2-paging-konfiguration`](../in-progress/slice-v2-paging-konfiguration.md) liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
 
-**Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+**Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](../in-progress/slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
-**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
+**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
