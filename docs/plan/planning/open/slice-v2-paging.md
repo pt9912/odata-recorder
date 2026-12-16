@@ -33,11 +33,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Dienst mit gesetzter Seitengröße liefert eine Collection im Modus `mock` in Seiten mit `__next`; wer dem Link folgt, bis er fehlt, erhält jede Entity genau einmal; die Option `customPageSize` (1 bis 1000, je Anfrage; sie ersetzt die Seitengröße des Dienstes, auch nach oben) wählt die Seitengröße der Anfrage, ein Wert darüber oder unter 1 ist ein Fehler (`LH-FA-17` Zusage d; Bedarf von open-iam, Schritt 2 der Reihenfolge nach Bedarf).
 
-**Übernimmt** (Geber [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+**Übernimmt** (Geber [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern. Übernimmt auch F-8 aus dem Review des Gebers: Der Vertrag und der Rundlauf belegen, wie ein Folgeverweis an der maximalen V2-Query-Länge unverändert aufrufbar bleibt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md).
+- Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md).
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
 - `paging=cursor` und `paging=snapshot` samt Kopf `X-SF-Paging` — Zusage (`LH-FA-17` d) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md), das diesen Slice in `done/` braucht (W7 ist entschieden, §6); dieser Slice trägt allein das Blättern ohne `paging` (Modus `offset`) und `customPageSize`.
 - Blättern innerhalb eingebetteter Collections — Out-of-Scope der Welle.
@@ -61,7 +61,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Konfiguration der Seitengröße je Dienst nach dem Vertrag; ungültige Werte und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`), ohne Wert gilt die Vorgabe 1000 (W4, §6).
-- [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt.
+- [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt. Grenzfall F-8 am Binary führen.
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nachgezogen (Schlüssel, Verhalten, Folge nach Reset).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -122,6 +122,7 @@ dasteht.
 - **W7, `paging=cursor` und `paging=snapshot`:** der Hersteller empfiehlt sie Integrationen; mit der Abweisung erreichte ein Connector, der dem folgt, `__next` nie — **Ausgang:** entschieden (Owner, Lastenheft 1.1.0 und 1.2.0: annehmen und bedienen; Vertrag `SPEC-177` Nr. 5, 6, 8, Träger [`slice-v2-paging-modi`](slice-v2-paging-modi.md)); Abweisung ist überholt.
 - Eine Reihenfolge ohne `$orderby`, die zwischen zwei Seiten wechselt, verlöre oder verdoppelte Entities — **Ausgang:** entfallen: die Ordnung ist total und nach dem Schlüssel (`SPEC-191` Nr. 3 d, `SPEC-177` Nr. 4); der Fänger ist der Test mit gemischter Reihenfolge der Eingabe.
 - Eine Änderung des Bestands zwischen zwei Seiten (Reset, Restore, Schreiben) — **Ausgang:** entschieden (Architect, 2026-12-03): `offset` liest je Seite neu und kann eine Entity doppelt oder gar nicht liefern; das ist eine *Folge im Betrieb* des Modus ohne Zustand (`SPEC-177` Nr. 4), `snapshot` und `cursor` sind der Weg dagegen ([`slice-v2-paging-modi`](slice-v2-paging-modi.md)); das Handbuch nennt es.
+- **F-8, Query-Grenze beim Folge-Link:** `SPEC-177` Nr. 2 hängt das Token an die ursprünglichen Query-Segmente. `SPEC-173` Nr. 10 e begrenzt die rohe Query auf 32768 Byte. Vorschlag für den Vertrag: Bei aktivem Blättern zählt eine separat begrenzte, letzte `$skiptoken`-Option in der vom Mock ausgegebenen Form zusätzlich zum bisherigen Byte- und Segmentbudget der übrigen Query. Am Binary sind die maximale Ausgangslänge, die maximale Segmentzahl und das unveränderte Folgen des Links zu belegen. **Ausgang:** offen; Architect entscheidet Ausnahme, Grenzen und Fehlerrang vor dem Start.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage d und Happy Path d, Negative d):** `paging=cursor` und `paging=snapshot` werden angenommen und bedient; ein Plan, der sie abweist (W7, Vorschlag), ist überholt. Form des Folgeverweises und Token, Verhalten bei fremdem oder abgelaufenem Token — **Ausgang:** entschieden (Architect, 2026-12-03): `SPEC-177` Nr. 2 und 7 (Link absolut mit allen Optionen und `$skiptoken` zuletzt; jedes fremde oder verfallene Token ist `ODR-E6005`, `400`, kein neuer Code); die Bestätigung des Owners ersetzt der Bedarf (`LH-FA-17` d nennt `X-SF-Paging` und die Modi); der Planner schneidet den Slice vor dem Start neu (§1, §2, §3 nachziehen).
 - **Randformen** (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster:

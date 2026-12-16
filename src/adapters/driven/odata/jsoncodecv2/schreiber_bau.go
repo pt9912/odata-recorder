@@ -3,6 +3,7 @@ package jsoncodecv2
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
@@ -197,6 +198,9 @@ func baueCollection(m model.ServiceModel, an model.CollectionAntwort) ([]byte, e
 	if an.Anzahl.Vorhanden && an.Anzahl.Wert < 0 {
 		return nil, ungueltig("Anzahl negativ")
 	}
+	if err := pruefeFolgeLink(an); err != nil {
+		return nil, err
+	}
 	var a ausgabe
 	a.roh(`{"d":{`)
 	if an.Anzahl.Vorhanden {
@@ -211,8 +215,30 @@ func baueCollection(m model.ServiceModel, an model.CollectionAntwort) ([]byte, e
 			return nil, err
 		}
 	}
-	a.roh("]}}")
+	a.roh("]")
+	if an.FolgeLink != "" {
+		a.roh(`,"__next":`)
+		a.text(an.FolgeLink)
+	}
+	a.roh("}}")
 	return a.ergebnis()
+}
+
+// pruefeFolgeLink prüft einen nichtleeren Folge-Link (SPEC-177 Nr. 3): er beginnt mit `Wurzel`, `/`, `Set` und `?` und hat kein
+// Zeichen unter U+0020; ein Link auf einen fremden Host oder ein anderes Set ist ein Programmfehler des Aufrufers. Gültiges UTF-8
+// verlangt `ausgabe.text` für jeden String der Ausgabe (SPEC-172 Nr. 6 i).
+func pruefeFolgeLink(an model.CollectionAntwort) error {
+	l := an.FolgeLink
+	if l == "" {
+		return nil
+	}
+	if !strings.HasPrefix(l, an.Wurzel+"/"+an.Set+"?") {
+		return ungueltig("Folge-Link beginnt nicht mit Wurzel, Set und ?")
+	}
+	if strings.IndexFunc(l, func(r rune) bool { return r < 0x20 }) >= 0 {
+		return ungueltig("Folge-Link trägt ein Zeichen unter U+0020")
+	}
+	return nil
 }
 
 // ergebnis liefert die Bytes, wenn kein Text ungültiges UTF-8 war.

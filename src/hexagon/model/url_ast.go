@@ -97,8 +97,27 @@ type Optionen struct {
 	Expand   *ExpandOption
 }
 
+// BlaetternModus ist der Wert von `paging` (SPEC-177 Nr. 1 b). Der Nullwert ist: nicht angegeben.
+type BlaetternModus string
+
+// Die drei Modi des Blätterns, klein geschrieben wie in der URL und im Kopf `X-SF-Paging` (SPEC-177 Nr. 8).
+const (
+	BlaetternOffset   BlaetternModus = "offset"
+	BlaetternSnapshot BlaetternModus = "snapshot"
+	BlaetternCursor   BlaetternModus = "cursor"
+)
+
+// Blaettern trägt `paging`, `customPageSize` und `$skiptoken` einer V2-URL (SPEC-177 Nr. 1); jedes Feld im Nullwert heißt: nicht
+// angegeben. Token ist der dekodierte Wert, den der Leser nie deutet.
+type Blaettern struct {
+	Modus   BlaetternModus
+	Groesse int
+	Token   string
+}
+
 // ODataURL ist das Ergebnis des Lesens einer OData-URL (SPEC-160): ein Wert aus Texten und Zahlen.
 type ODataURL struct {
 	Ressource Ressource
 	Optionen  Optionen
+	Blaettern Blaettern
 }
