@@ -21,6 +21,7 @@ func TestE2EAdmin(t *testing.T) {
 	binaryPfad(t)
 	t.Run("Rundlauf", adminRundlauf)
 	t.Run("V2 in", v2FilterAmBinary)
+	t.Run("V2 DateTimeOffset", v2DateTimeOffsetAmBinary)
 	t.Run("leere Listen", adminLeer)
 	t.Run("außerhalb von Loopback", adminOhneTLS)
 	t.Run("nicht redigierbar", adminUnredigierbar)

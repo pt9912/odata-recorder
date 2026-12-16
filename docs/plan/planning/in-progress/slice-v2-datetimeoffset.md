@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 und 14 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11, 14 · `SPEC-129` Nr. 20 · `SPEC-139` Nr. 2 · `SPEC-166` Nr. 2, 3, 5, 6 · `SPEC-167` Nr. 3 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 7, 8 · `SPEC-168` Nr. 1 und 4 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-110` Nr. 2, 9, 17 bis 19 · `SPEC-125` Nr. 11 und 14 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11, 14 · `SPEC-129` Nr. 20 · `SPEC-139` Nr. 2 · `SPEC-166` Nr. 2, 3, 5, 6 · `SPEC-167` Nr. 3 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 7, 8 · `SPEC-168` Nr. 1 und 4 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-datetimeoffset)
@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` behält Zeitpunkt und Versatz in Aufzeichnung, Import, Mock-Lesen und Schreiben. Schlüssel, Filter und Sortierung verwenden den UTC-Zeitpunkt. Im V2-Filter gilt die ISO-Zeitform auch ohne Präfix (`SPEC-173` Nr. 5). Der Mock schreibt standardmäßig die SAP-Form mit ISO 8601 für Submillisekunden. `iso8601` ist je V2-Dienst einstellbar (`SPEC-110` Nr. 19, `SPEC-172` Nr. 9). Direkt gebaute Dienste folgen derselben V2-Vorgabe und der typisierten Startprüfung (`SPEC-139` Nr. 2).
 
-Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel. Der Leser für Antworten und Client-Bodies übernimmt den exakten UTC-Zeitpunkt und den kanonischen Versatz aus SAP- und ISO-JSON-Zeitwerten. Der URL-Leser bildet Zeitliterale mit oder ohne Präfix auf dieselbe UTC-Schlüsselidentität und denselben Filteroperand ab. Der V2-Antwortschreiber hält das bei seiner Konstruktion gesetzte Zeitformat unveränderlich. Er schreibt versetzte Zeitwerte in SAP-Form oder ISO 8601 und verwendet in der Adresse das Präfix des deklarierten Typs. Baseline, Beitrags-Hash, Workspace und Snapshot führen die lokale ISO-Zeit mit explizitem Versatz. Beim Zusammenführen beobachteter Werte entscheidet das Paar aus Zeitpunkt und Versatz. Der gemeinsame Workspace-Schreibpfad übernimmt dieselbe Payload-Form. Die Abnahme über schreibende V2-HTTP-Anfragen ist im Abnahmeabschnitt von §6 verortet.
+Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel. Der Leser für Antworten und Client-Bodies übernimmt den exakten UTC-Zeitpunkt und den kanonischen Versatz aus SAP- und ISO-JSON-Zeitwerten. Der URL-Leser bildet Zeitliterale mit oder ohne Präfix auf dieselbe UTC-Schlüsselidentität und denselben Filteroperand ab. Der V2-Antwortschreiber hält das bei seiner Konstruktion gesetzte Zeitformat unveränderlich. Er schreibt versetzte Zeitwerte in SAP-Form oder ISO 8601 und verwendet in der Adresse das Präfix des deklarierten Typs. Baseline, Beitrags-Hash, Workspace und Snapshot führen die lokale ISO-Zeit mit explizitem Versatz. Beim Zusammenführen beobachteter Werte entscheidet das Paar aus Zeitpunkt und Versatz. Der gemeinsame Workspace-Schreibpfad übernimmt dieselbe Payload-Form. Die Abnahme über schreibende V2-HTTP-Anfragen ist im Abnahmeabschnitt von §6 verortet. Der Composition Root leitet das geprüfte Zeitformat an den Schreiber des jeweiligen V2-Services weiter. Aufnahme und Replay erhalten die Antwort-Bytes. Der Import erzeugt für beide Einstellungen die kanonische lokale Payload.
 
 **Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../done/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
@@ -92,8 +92,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/urlparserv2` | update | Zeitliteral im Einzel- und zusammengesetzten Schlüssel, auf beiden Vergleichsseiten und in beiden Listenformen mit gemeinsamen Zeitregeln und getrenntem Fehlerort. |
 | `src/hexagon/model` | update | Merkmal der Property, Versatz am Wert, Umrechnung von ISO und Millisekunden. Sekundenbruchteile bleiben bei der Umrechnung als Ziffern erhalten. Kanonform für lokale Zeit mit expliziter Zone und Prüfung des UTC-Textes für die Ausgabe. Payload in lokaler Zeit, Identität und Vergleich nach UTC. |
 | `src/hexagon/services/baselineimport`, `src/hexagon/services/mock` | update | Importgleichheit nach Zeitpunkt und Versatz, kanonischer Payload samt Beitrags-Hash, gemeinsame Workspace-Schreiblogik und Rücklesen aus Baseline und Snapshot. |
-| `src/bootstrap` (Konfiguration, Prüfung je Version, Weitergabe je Dienst) | update | `SERVICE_DATETIME_FORMAT`, Feld `datetime_format`, je V2-Schreiber (`SPEC-110` Nr. 19, `SPEC-175` Nr. 8) |
-| `tests/`, Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
+| `src/bootstrap` | update | `SERVICE_DATETIME_FORMAT` und `datetime_format` lesen. Direkten `Build` vor Ablage und Verdrahtung prüfen. Das wirksame Format je V2-Dienst an seinen Schreiber geben (`SPEC-110` Nr. 19, `SPEC-139` Nr. 2, `SPEC-175` Nr. 8). |
+| `tests/integration/v2_datetimeoffset_test.go`, `tests/e2e/stufe_v2_datetimeoffset_test.go`, `tests/e2e/stufe_admin_test.go` | update | V2-HTTP-Rundlauf in der Integration. Rundlauf für beide Zeitformate am Binary innerhalb der vorhandenen Admin-Stufe. |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2, Tabelle der Konfiguration |
 
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `DateTimeOffset(V2)` und `datetimeoffset`; der Planner sucht beim Start neu): `src/adapters/driven/odata/csdlv2/namen.go`; unter `src/hexagon/ports/outbound/outboundtest` die Dateien `metadata_codec_v2_aufloesen.go`, `metadata_codec_v2_funde.go`, `metadata_codec_v2_modell.go`, `odata_codec_v2_vertrag.go`, `odata_codec_v2_zeit.go`; `jsoncodecv2/schreiber_entity_test.go`, `jsoncodecv2/schreiber_helfer_test.go`; `urlparserv2/helfer_test.go` (führt das Literal als `literal_typ`); für den Schlüssel (am 2026-12-01 nach `odata_version` gesucht) `src/bootstrap/konfig_version.go`, `lebenszyklus.go`, die Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go` und `make katalog-check`. Die Spezifikation bindet den neuen Vertragsstand über die Stellen im Kopf.
@@ -116,10 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 | D13 | Importgleichheit prüft Zeitpunkt und Versatz (`SPEC-127` Nr. 10, `SPEC-172` Nr. 9 e). | `TestZeitImportPayload` liest identische Beobachtungen je Zone. `TestZeitImportKonflikt` prüft alle Ungleichheiten des Paars aus Zeitpunkt und Versatz, eigenen Fehlerort und keine Veröffentlichung. | Gleichheit nur nach UTC vergleichen. | andere |
 | D14 | Payload speichert Zeit mit lokalem Datum und expliziter Zone und stellt sie über Baseline, Workspace und Snapshot wieder her (`SPEC-172` Nr. 9 e). | `TestZeitImportPayload` prüft Manifest und Beitrags-Hash mit drei Zonen, Legacy- und Nullwert. `TestWorkspaceZeitpayload` schreibt und liest lokale Zeit, Legacy und `null` für POST, PUT und PATCH am gemeinsamen Workspace-Pfad. `TestV2ZeitpayloadRundlauf` prüft die Baseline im Workspace und den Snapshot-Restore mit unverändertem Payload. | UTC-Text ohne Versatz persistieren. | andere |
 | D15 | Ein ungültiger Zeitwert im gespeicherten Payload ergibt `ODR-E9001`; bisher übersprungener Wert bleibt bis zum erneuten Import unbeobachtet (`SPEC-172` Nr. 9 e, `SPEC-196` Nr. 3 d). | `TestWorkspaceZeitpayloadFehler` prüft ungültige gespeicherte Zeit × Entity, Collection, Count. `TestWorkspaceZeitpayloadNichtBeobachtet` und `TestWorkspaceZeitpayloadMarker` unterscheiden fehlenden und redigierten Wert. `TestZeitImportUngueltigerPortwert` prüft einen fehlerhaften Codec-Wert vor der Veröffentlichung. `TestV2ZeitpayloadRundlauf` belegt Leseerfolg nach Import und den Fehler bei defekter Speicherzeit auch über HTTP. | Einen fehlerhaften Payload-String als gewöhnlichen Wert ausgeben. | andere |
-| D16 | Konfiguration unterscheidet Abwesenheit, Leerwert, `sap`, `iso8601`, fremden Wert und falschen JSON-Typ (`SPEC-110` Nr. 19 a und c). | Einzelvariable und Service-Datei je Form, V2 und V4. | V4 ohne Schlüssel mit `sap` initialisieren. | andere |
-| D17 | Fehlerrang, Doppelsatz, Versionsfehler und `ODR-E2001` vor `DATA_DIR`, dazu `ErrUngueltig` beim direkten `Build` (`SPEC-139` Nr. 2) (`SPEC-110` Nr. 11, 12, 18 b und 19). | Geordnete Verstoßpaare je Schlüssel und je Format, Meldung und Arbeitsverzeichnis prüfen. Direktes `Build` über leere Version, V2, V4, leeres Format, beide Formate und fremde Werte mit Rand-Leerraum prüfen; Eingabe und Ablage beobachten. | Gültige Einstellung an V4 annehmen oder den Wert im Fehler ausgeben. | andere |
-| D18 | Der gewählte Schreiber wirkt nur für den jeweiligen V2-Service im Mock (`SPEC-110` Nr. 19 c, `SPEC-175` Nr. 8). | Zwei unterschiedlich konfigurierte Dienste im selben Prozess und Kontrollfälle für Record, Replay und Import. | Schreibform des ersten Service auf alle Schreiber übertragen. | andere |
-| D19 | V2-Aufnahme, Import und Mock-Lesen erfüllen Happy Path und Boundary f, V4 und V2-`Edm.DateTime` behalten ihre Datenform (`LH-FA-17` f, `SPEC-172` Nr. 9). | Rundlauf am gestarteten Binary mit Schlüssel, Vergleich und Sortierung für beide Zeittypen, gültigen Legacy-Werten und Fehlerfällen; Wiederverwendung des V2-Referenzdiensts. | Die vollständige Oberfläche auf UTC ohne Versatz umstellen. | andere |
+| D16 | Konfiguration unterscheidet Abwesenheit, Leerwert, `sap`, `iso8601`, fremden Wert und falschen JSON-Typ (`SPEC-110` Nr. 19 a und c). | `TestDateTimeFormatLesen` prüft 34 Formen × zwei Quellen × vier Versionsklassen. `TestDateTimeFormatFeld` führt elf Feldzustände (fehlend, `null`, leere, gültige und fremde Texte sowie vier falsche JSON-Typen) als Paare in sechs Dateipositionen × vier Versionsklassen. | V4 ohne Schlüssel mit `sap` initialisieren. | andere |
+| D17 | Fehlerrang, Doppelsatz, Versionsfehler und `ODR-E2001` vor `DATA_DIR`, dazu `ErrUngueltig` beim direkten `Build` (`SPEC-139` Nr. 2) (`SPEC-110` Nr. 11, 12, 18 b und 19). | `TestDateTimeFormatRang` prüft JSON-Typfehler mit Version und die Kombination aus Einzelwert und Datei. `TestDateTimeFormatModi` kreuzt Format- und Versionsklasse in beiden Quellen mit je Modus. `TestDateTimeFormatBuild` führt vier Versionen × neun Formate × vier Modi über den typisierten Einstieg und prüft bei einem Fehler die Ablage und die Dienstliste des Aufrufers. `TestDateTimeFormatBuildDienste` setzt jedes unzulässige Format je wirksamer Version an jede Position einer Liste mit einem bis drei Diensten (492 Zellen). | Gültige Einstellung an V4 annehmen oder den Wert im Fehler ausgeben. | andere |
+| D18 | Der gewählte Schreiber wirkt nur für den jeweiligen V2-Service im Mock (`SPEC-110` Nr. 19 c, `SPEC-175` Nr. 8). | `TestDateTimeFormatJeDienst` führt zwei verschieden eingestellte V2-Services und einen V4-Service in allen sechs Reihenfolgen im selben Build. `TestE2EAdmin/V2_DateTimeOffset` prüft die Antwort-Bytes in Record und Replay und liest nach Import dasselbe Wertepaar in beiden Mock-Schreibformen. | Schreibform des ersten Service auf alle Schreiber übertragen. | andere |
+| D19 | V2-Aufnahme, Import und Mock-Lesen erfüllen Happy Path und Boundary f, V4 und V2-`Edm.DateTime` behalten ihre Datenform (`LH-FA-17` f, `SPEC-172` Nr. 9). | `TestE2EAdmin/V2_DateTimeOffset` prüft am Binary Import und Replay je Format, beide Zeittypen in Filtern, Ordnung, Schlüssel und gelieferter Adresse. Dazu kommen unzulässige Zone, gleichzeitige Werte mit verschiedenen Versätzen und die SAP-Ausweichform bei Submillisekunden. | Die vollständige Oberfläche auf UTC ohne Versatz umstellen. | andere |
 
 **Mutationsnachweis für D1 (Implementer).** Die Nullprobe `TestVertrag/D4_Schlüsseltypen` ist grün. Die Gegenproben liefen in einem ressourcenbegrenzten Docker-Container. Je Mutation lief ein eigener Testprozess ohne Detektor.
 
@@ -179,6 +179,33 @@ Aussagen-Berührung steht hier gar nicht.
 
 Rohbytes gegengelesen (`AGENTS.md` §3.18): Die Marker-Gegenprobe in `src/hexagon/services/mock/datetimeoffset_test.go` baut ihre Escape-Folge aus den sechs Bytewerten. Die übrigen neuen Testdateien und diese Planänderung wurden auf Escapes, BOM und NBSP gelesen.
 
+**Ausgangsproben für D16 bis D19 (Implementer).** Auf der isolierten Zusammenführung des Materialisierungsstands mit der Seitengrößen-Konfiguration waren `TestDateTimeFormatLesen`, `TestDateTimeFormatFeld`, `TestDateTimeFormatRang`, `TestDateTimeFormatModi`, `TestDateTimeFormatBuild` und `TestDateTimeFormatJeDienst` grün. `TestE2EAdmin/V2_DateTimeOffset` lief zuvor am gebauten V2-Binary in den Unterfällen `sap` und `iso8601`. Beide Proben liefen ohne Netz mit einem CPU-Kern und 1 GiB Speicher. Der bekannte Test `TestVersionLiteraleAnEinerStelle` führt auch die neuen Zugriffe auf `Dienst.Version` und die ausgelagerte Optionsprüfung.
+
+Rohbytes gegengelesen (`AGENTS.md` §3.18): Das Handbuchbeispiel `benutzerhandbuch.md` enthält beide als Backslash plus Schrägstrich geschriebenen SAP-Escapes. Die Leerraum-Fixtures in `datetime_konfig_test.go` verwenden den byteweise aufgebauten Wert aus `konfig_version_test.go`.
+
+**Mutationsnachweis für D16 bis D19 (Implementer).** Die Originale der DateTimeOffset-, QueryPlus-, Paging- und Versionsstellen-Proben waren auf dem gemeinsamen Stand grün. Der Binary-Rundlauf war vor den zwei Binary-Mutationen grün. Vierzehn Konfigurationsmutationen und zwei Binary-Mutationen liefen im gemeinsamen Batch je in einem eigenen Docker-Testprozess ohne Detektor unter der Rechner-Sperre. Zwei zusätzliche Konfigurationsmutationen für spätere Diensteinträge liefen in einem isolierten Docker-Nachlauf. Der Scope begrenzte den Batch auf vier CPU-Kerne und 4 GiB Speicher ohne Swap. Jeder Container lief mit einem CPU-Kern und 1 GiB Speicher ohne Netz und mit nur lesbar eingebundenen Quellen.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| D16: Die Einzelvariable liefert die Schreibform. | Unter einem anderen Schlüssel lesen. | `TestDateTimeFormatLesen`: Die konfigurierte Form oder ihr Formverstoß fehlt. |
+| D16: Das JSON-Feld liefert die Schreibform. | Das Feld beim Lesen durch ein anderes Feld ersetzen. | `TestDateTimeFormatLesen`: Die konfigurierte Form oder ihr Formverstoß fehlt. |
+| D16: Unset ergibt bei V2 `sap`. | Die Vorgabe als leeren Formatwert zurückgeben. | `TestDateTimeFormatLesen`: Die wirksame V2-Form fehlt. |
+| D16: Unset bleibt bei V4 ungesetzt. | V4 ohne Einstellung mit `sap` vorbelegen. | `TestDateTimeFormatLesen`: Der V4-Wert ist fälschlich gesetzt. |
+| D16: Nur der festgelegte ASCII-Leerraum wird gekürzt. | Die allgemeine Unicode-Leerraumprüfung verwenden. | `TestDateTimeFormatLesen`: NBSP am Rand wird entfernt und die Form fälschlich angenommen. |
+| D16: Bei Wiederholung gilt das letzte Feld. | Doppelte Felder mit `sap` überschreiben. | `TestDateTimeFormatFeld`: Der wirksame Wert weicht ab. |
+| D17: Eine ungültige Version erzeugt neben einem gültigen Format keinen Formatverstoß. | Eine nicht bestimmbare Version wie V4 prüfen. | `TestDateTimeFormatLesen`: Eine zusätzliche Meldung steht am Format. |
+| D17: Ein Feld des falschen JSON-Typs meldet den Typfehler. | Das falsch typisierte Datumsformat als ungesetzt lesen. | `TestDateTimeFormatRang`: Die Meldung über den Typ fehlt. |
+| D17: Neben der Datei erzeugt die Einzelvariable allein den Doppelsatz-Verstoß. | Die Einzelvariable neben der Datei als Format prüfen. | `TestDateTimeFormatRang`: Der Doppelsatz-Verstoß fehlt oder sein Grund weicht ab. |
+| D17: Direkter Build weist eine Einstellung an V4 ab. | Den V4-Fall der typisierten Formatprüfung auslassen. | `TestDateTimeFormatBuild`: Der Handle entsteht und die Ablage wird berührt. |
+| D17: Direkter Build weist fremde Formatwerte bytegleich ab. | Die Aufzählungsprüfung des typisierten Werts auslassen. | `TestDateTimeFormatBuild`: Build nimmt einen fremden Wert an und öffnet die Ablage. |
+| D17: Die Dienstliste des Aufrufers behält ihre Werte. | Die Vorgaben direkt in die übergebene Liste eintragen. | `TestDateTimeFormatBuild`: Die übergebene Dienstliste ändert sich. |
+| D17: Die Formprüfung gilt auch in `mock`. | Die Konfigurationsprüfung für `mock` auslassen. | `TestDateTimeFormatModi`: Format, Meldung oder Datenverzeichnis weicht vom Soll ab. |
+| D17: Direkter Build prüft fremde V2-Formate an jeder Dienstposition. | Fremde Werte späterer V2-Dienste als ungesetzt behandeln. | `TestDateTimeFormatBuildDienste`: Ein Handle entsteht, die Ablage wird berührt. |
+| D17: Direkter Build prüft gesetzte V4-Formate an jeder Dienstposition. | Die Einstellung späterer V4-Dienste vor der Prüfung auslassen. | `TestDateTimeFormatBuildDienste`: Ein Handle entsteht, die Ablage wird berührt. |
+| D18: Jeder V2-Dienst behält sein Schreibformat. | ISO 8601 an jeden V2-Schreiber übergeben. | `TestDateTimeFormatJeDienst`: Der SAP-Dienst schreibt ISO 8601. |
+| D19: SAP-Antworten behalten den Versatz. | Beim SAP-Schreiben den Zonenteil entfernen. | `TestE2EAdmin/V2_DateTimeOffset/sap`: Die Zeitwerte in der Antwort verlieren den Versatz. |
+| D19: ISO wirkt allein auf `Edm.DateTimeOffset` mit Versatzmerkmal. | Die ISO-Option auch auf die alten Zeitwerte anwenden. | `TestE2EAdmin/V2_DateTimeOffset/iso8601`: Der Wert von `Edm.DateTime` hat die falsche JSON-Form. |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -216,11 +243,15 @@ pfad: src/bootstrap/version_wahl_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/integration/v2_datetimeoffset_test.go
+pfad: tests/e2e/stufe_admin_test.go
+pfad: tests/e2e/stufe_v2_datetimeoffset_test.go
 produktcode: 450
 fakes: 0
 schaetzung: 1970
 marke: 2700
 ~~~
+
+**Messung:** `git diff --numstat` von der Slice-Basis über alle Messpfade ergibt 2211 Einfügungen und 175 Löschungen, zusammen 2386 Zeilen über 44 Dateien bei Marke 2700. Tests und die in denselben Pfaden mitgemessene Paging-Konfiguration sind enthalten.
 
 **Geteilte Verzeichnisse:** Der Planner verwendet die folgenden Vereinbarungen beim Abgleich der Messpfade. [slice-groessenmarke-blockpfad](../open/slice-groessenmarke-blockpfad.md) liefert die maschinelle Prüfung dieser Einträge nach `SPEC-128` Nr. 11.
 
@@ -230,7 +261,7 @@ teilt: src/hexagon/model | slice-expand-bausteine | Der Expand-Plan bleibt offen
 teilt: src/hexagon/model | slice-v2-linknachweis-modell | Getrennte Produktdateien. Der Planner ordnet die Integration und die im Verzeichnisblock mitgemessenen Modellzeilen zu.
 ```
 
-**Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch werden erst nach Übernahme dieses Konfigurationsschnitts bearbeitet. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
+**Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch übernehmen die [verifizierte Paging-Konfiguration](../done/slice-v2-paging-konfiguration.md) als Basis. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -253,7 +284,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **W1 und W3:** entschieden (Architect und Owner, 2026-12-16). Modell und Zeitform stehen in `SPEC-170` Nr. 4 und `SPEC-172` Nr. 9, Konfiguration in `SPEC-110` Nr. 19. Ausgabevorgabe `sap` mit ISO 8601 für Submillisekunden, alternativ `iso8601` je Dienst. Der W3-Vergleich folgt `LH-FA-17` Boundary f und ordnet nach UTC.
-- **Handbuch und Katalog** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`): Ausgabeform, `%2B` in der URL und der erneute Import für bisher übersprungene Werte stehen bei Lieferung im Handbuch. `SPEC-110` Nr. 2 führt den neuen Schlüssel ab demselben Stand — **Ausgang:** offen, Implementer.
+- **Handbuch und Katalog** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`): [Zeitwerte mit Versatz](../../../user/benutzerhandbuch.md#zeitwerte-mit-versatz) beschreibt die Ausgabeformen, `%2B` in der Query und den erneuten Import für bisher übersprungene Werte. `SPEC-110` Nr. 2 und 9 führen den neuen Schlüssel und das neue Feld.
 - **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Vertrag liegt nach dem Merge auf `main`. Die Implementierung startet nach §4 mit Größe und Schnitt vor dem ersten Code-Commit.
 
 - **Unpräfigiertes ISO-Literal im Filter (D7, D8) — Ausgang entschieden, Architect.** `SPEC-173` Nr. 5 bindet die ASCII-Erkennung und ihre Fehlerfolge. Nach der Längenprüfung liefert ein gültiger ISO-Kandidat mit `T` `LiteralZeitpunkt`, ein ungültiger `literal`. Die bloße Datumsform fällt unter `wert`. Für `in` gilt dieselbe Literalregel nach Nr. 10 c, mit der Grenze beim 1001. Wert und dem Vorrang eines früheren Fehlers nach Nr. 10.
@@ -289,14 +320,26 @@ dasteht.
 | Ungültige ISO-Form × nicht unterstützter Ausdruck im selben Filter | Der erste Verstoß im Ausdruck entscheidet (`SPEC-173` Nr. 5) | `TestZeitliteralRang` beide Reihenfolgen |
 | Ungültige ISO-Form × nicht unterstützte Query-Option | `literal` geht `option` vor (`SPEC-173` Nr. 5 und 6) | `TestZeitliteralRang` beide Reihenfolgen |
 | Ungültige ISO-Form × 1001. Listenplatz | Frühere Formfehler bleiben `literal`, ein ISO-Lauf an Wertplatz 1001 ist `zu_viele` (`SPEC-173` Nr. 10 d und f) | `TestZeitliteralRang` für geklammerte und offene Liste |
+| Konfigurationsform × wirksame Version | Fremde Schreibform entscheidet am Formatschlüssel. Gültige gesetzte Formate an V4 sind `nur für Version 2.0` (`SPEC-110` Nr. 19 b) | `TestDateTimeFormatLesen` |
+| Falscher JSON-Typ × ungültige oder falsch typisierte Version | Der JSON-Typ meldet allein den Typgrund am betroffenen Feld. Eine ungültige Version löst keinen Versionsgrund am gültigen Format aus (`SPEC-110` Nr. 9, 18 b und 19 b) | `TestDateTimeFormatFeld`, `TestDateTimeFormatRang` |
+| Wiederholtes Feld × Form- und Typverletzung | Der letzte Wert des Feldes bestimmt den wirksamen Wert und seine Verstöße (`SPEC-110` Nr. 9 und 19 a) | `TestDateTimeFormatFeld` |
+| Einzelvariable × `SERVICES_FILE` | Doppelkonfiguration ist der einzige Grund am Einzelschlüssel, das Feld der Datei behält seine eigenen Verstöße (`SPEC-110` Nr. 9 und 19 a) | `TestDateTimeFormatRang` |
+| `record` × Version × Format | Formatprüfung und Versionsrang nach `SPEC-110` Nr. 8, 17 b und 19 | `TestDateTimeFormatModi` |
+| `replay` × Version × Format | Formatprüfung und Versionsrang nach `SPEC-110` Nr. 8, 17 b und 19 | `TestDateTimeFormatModi` |
+| `mock` × Version × Format | Formatprüfung und Versionsrang nach `SPEC-110` Nr. 8, 17 b und 19 | `TestDateTimeFormatModi` |
+| `hybrid` × Version × Format | Formatprüfung und Versionsrang, zusätzlich ein Modusfehler bei V2 (`SPEC-110` Nr. 8, 17 b und 19) | `TestDateTimeFormatModi` |
+| Fremder Modus × Version × Format | Modusfehler und Prüfung beider Werte, die V2-Prüfung für `hybrid` entfällt (`SPEC-110` Nr. 8, 17 b und 19) | `TestDateTimeFormatModi` |
+| Wirksame Version × typisierter Build-Wert je Modus | Bytegleiches Format wird vor Ablage und Verdrahtung geprüft (`SPEC-139` Nr. 2) | `TestDateTimeFormatBuild`, `TestDateTimeFormatBuildDienste` |
 
-**Rangfolgen für den Plan.** D5, D8 und D17 binden die Paarprüfung je Einstiegspunkt. Für JSON entscheidet die Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Für die URL gilt `SPEC-173` Nr. 1, 3, 5 und 10. Für die Konfiguration gilt `SPEC-110` Nr. 18 b und 19. Die Start-Prüfung schreibt die konkreten Paare dieser drei Gruppen in das Raster.
+**Prüfgrenze für die Build-Positionen (D17).** Die Probe führt 6 von unbegrenzt vielen Paaren aus Dienstzahl und Position. Listen mit einem bis drei Diensten belegen Einzelposition, Anfang, Mitte, Ende und wiederholte Prüfungen desselben Schleifenrumpfs. Eine erst bei längeren Listen einsetzende positionsabhängige Abweichung wäre außerhalb dieses Rasters im Betrieb sichtbar.
+
+**Rangfolgen für den Plan.** D5, D8 und D17 binden die Paarprüfung je Einstiegspunkt. Für JSON entscheidet die Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Für die URL gilt `SPEC-173` Nr. 1, 3, 5 und 10. Für die Konfiguration gilt `SPEC-110` Nr. 18 b und 19. Die Konfigurationsproben prüfen die Meldungszeilen in der festgelegten Reihenfolge und die Abwesenheit des Datenverzeichnisses bei jedem Konfigurationsverstoß.
 
 **Prüfung gegen [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) und Entscheidung vom 2026-12-16.** (a) `VersatzErhalten` und `Versatz` sind Eigenschaften von Zeitwerten. (b) Der V4-Leser setzt beide Angaben im Nullwert. Der V4-Schreiber gibt seinen UTC-Zeitpunkt wie bisher aus. (c) Vergleich, Schlüsselidentität und Payload gehören zum gemeinsamen Kern. (d) Der Vertrag führt die Gänge über Metadaten, Properties, Schlüssel, Import, Mock-Lesen und Workspace-Schreiben. Der Fänger prüft zudem das Wiederherstellen aus dem Snapshot. Das V2-Muss aus `LH-FA-17` erfordert die Erweiterung nach diesen Bedingungen.
 
 **Abnahmefälle** (`LH-FA-17` f):
 
-Der Aufnahme- und Lesepfad ist am Binary prüfbar. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](../open/slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
+Der Aufnahme- und Lesepfad läuft in `TestE2EAdmin/V2_DateTimeOffset` am Binary. Die beiden Formate führen jeweils denselben Upstream über Record, Import und Replay und unterscheiden sich bei der Ausgabe des Mock. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](../open/slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
 
 - **Happy Path:** Der V2-Referenzdienst liefert einen Zeitpunkt mit `+02:00`. Aufnahme, Import und Mock-Lesen ergeben denselben Zeitpunkt und Versatz. Beim Schreiben im Mock wird ein zweiter Versatz eingetragen und über Lesen, Snapshot und Restore beibehalten.
 - **Boundary:** Zwei Entities tragen denselben UTC-Zeitpunkt mit unterschiedlichem Versatz, eine dritte einen anderen Zeitpunkt. Filter und Sortierung prüfen Gleichheit und Ordnung. Nach dem Filtern und Sortieren behält jede Entity ihren Versatz. Beide URL-Literalformen und der Aufruf über die vom Mock gelieferte Adresse führen zum erwarteten Ergebnis.

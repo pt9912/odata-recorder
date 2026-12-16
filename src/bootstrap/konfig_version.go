@@ -29,6 +29,16 @@ const (
 	standardPageSize   = 1000
 )
 
+// Schlüssel und Werte der Schreibform für V2-Zeitwerte mit Versatz (SPEC-110 Nr. 19).
+const (
+	schluesselDateTimeFormat = "SERVICE_DATETIME_FORMAT"
+	feldDateTimeFormat       = "datetime_format"
+	formatSAP                = "sap"
+	formatISO8601            = "iso8601"
+)
+
+const grundDateTimeFormat = "Wert nicht in der Aufzählung: " + formatSAP + ", " + formatISO8601
+
 // Gründe der Verstöße von SPEC-110 Nr. 17, 18 und 20.
 const (
 	grundVersion   = "Wert nicht in der Aufzählung: " + version4 + ", " + version2
@@ -93,6 +103,21 @@ func (p *pruefer) liesPageSize(schluessel, wert, version string) int {
 		p.melde(schluessel, grundNurV2)
 	}
 	return 0
+}
+
+// liesDateTimeFormat prüft die Schreibform nach dem Form- und Versionsrang von SPEC-110 Nr. 19.
+func (p *pruefer) liesDateTimeFormat(schluessel, wert, version string) string {
+	switch {
+	case wert != "" && wert != formatSAP && wert != formatISO8601:
+		p.melde(schluessel, grundDateTimeFormat)
+	case version == version2 && wert == "":
+		return formatSAP
+	case version == version2:
+		return wert
+	case version == version4 && wert != "":
+		p.melde(schluessel, grundNurV2)
+	}
+	return ""
 }
 
 // pruefeVersionModus meldet den Modus hybrid mit mindestens einem Service der Version 2.0 als einen Verstoß am Schlüssel MODE,
