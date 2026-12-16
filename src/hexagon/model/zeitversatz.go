@@ -133,3 +133,16 @@ func (w Wert) OrtszeitMitVersatz() (string, bool) {
 	}
 	return lokal.Format(zeitLayout) + w.Text[len(zeitLayout):len(w.Text)-1] + w.Versatz, true
 }
+
+// LeseOrtszeitPayload liest ausschließlich die kanonische lokale Schreibweise mit explizitem Versatz (SPEC-172 Nr. 9 e).
+func LeseOrtszeitPayload(s string) (Wert, bool) {
+	w, ok := LeseZeitwertISO(s, false)
+	if !ok {
+		return Wert{}, false
+	}
+	kanonisch, ok := w.OrtszeitMitVersatz()
+	if !ok || kanonisch != s {
+		return Wert{}, false
+	}
+	return w, true
+}

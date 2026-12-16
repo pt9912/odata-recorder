@@ -71,6 +71,11 @@ func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
 			ent.maskiert[p.Name] = true
 			continue
 		}
+		if p.Wert.Versatz != "" {
+			if _, ok := p.Wert.OrtszeitMitVersatz(); !ok {
+				return ungueltig("Zeitwert des Codecs hat keine kanonische Darstellung")
+			}
+		}
 		if alt, ok := ent.props[p.Name]; ok {
 			if alt.wert != p.Wert {
 				return &model.KonfliktFehler{Ursache: model.KonfliktWert, EntitySet: set, Property: p.Name, Erste: alt.erste, Zweite: exchangeID}
@@ -88,6 +93,10 @@ func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
 
 // payloadWert ist der Wert einer Property im Payload nach seiner Art (Nr. 11 a).
 func payloadWert(w model.Wert) any {
+	if w.Versatz != "" {
+		ortszeit, _ := w.OrtszeitMitVersatz()
+		return ortszeit
+	}
 	switch w.Art {
 	case model.ArtNull:
 		return nil

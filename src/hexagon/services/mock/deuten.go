@@ -153,6 +153,12 @@ func leseWert(p model.Property, roh []byte) (model.Wert, bool) {
 	if len(roh) == 0 || roh[0] != '"' || json.Unmarshal(roh, &s) != nil {
 		return model.Wert{}, false
 	}
+	if p.VersatzErhalten {
+		if string(roh) == `"`+model.Marker+`"` {
+			return model.Wert{Art: model.ArtRedigiert}, true
+		}
+		return model.LeseOrtszeitPayload(s)
+	}
 	if s == model.Marker {
 		return model.Wert{Art: model.ArtRedigiert}, true
 	}
