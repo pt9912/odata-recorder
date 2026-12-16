@@ -56,23 +56,54 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| I1 | Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | Test über Schleife der Positionen und beider Formen | letzter Wert nicht geprüft | andere |
+| I1 | Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | `TestFlInPositionen`, `TestFlInQueryLaenge`, `TestInTrifft` und `TestV2In` | letzter Wert nicht geprüft | andere |
 | I2 | 1000 Werte sind lesbar. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele`, ein Strukturzeichen oder fehlender Wert ist `wert` (`SPEC-173` Nr. 10 b, d) | `TestFlInGrenze` je Listenform, `TestFlInReihenfolge` für frühere Verstöße | Grenze 1001, Wertprüfung vor Zähler, Zähler vor Strukturprüfung | andere |
 | I3 | 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | `TestGrenzen` (32768 und 32769 Bytes) und `TestFlInQueryLaenge` (beide Listenformen und beide Seiten der Grenze vor dem Dekodieren) | Grenze 8192 für V2 belassen; Grenze 32769 | andere |
-| I4 | Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | Test `reflect.DeepEqual` über die Schreibweisen | `IN` nicht lesbar; Leerraum um `,` nicht erlaubt | andere |
-| I5 | `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | Test Verknüpfung | `and` als `or` | andere |
-| I6 | Doppelter Wert in der Liste liefert jede Entität einmal (`SPEC-191` Nr. 2 e) | Test mit `('a','a')` | Treffer je Wert statt je Entität | andere |
-| I7 | `null` der Property trifft nie, `not (Name in …)` trifft sie (`SPEC-191` Nr. 2 e) | Test mit einer Entity `null` | unbekannt statt falsch | andere |
-| I8 | Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | Test Schleife über die acht Typen und alle sechs Literalarten | nur der erste Wert geprüft | andere |
-| I9 | Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | Test je Ursache | `FilterNamen` überspringt `FilterIn` | andere |
-| I10 | Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | Test je Operand (Literal, `null`, Aufruf, `not Name`, Vergleich, zweites `in`, Pfad) | Aufruf links zugelassen | andere |
+| I4 | Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | `TestFlInSchreibweisen` | `IN` nicht lesbar; Leerraum um `,` nicht erlaubt | andere |
+| I5 | `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | `TestFlInVerknuepfung`, `TestInVerknuepft`, `TestV2In` und `TestE2EAdmin/V2_in` | `and` als `or` | andere |
+| I6 | Doppelter Wert in der Liste liefert jede Entität einmal (`SPEC-191` Nr. 2 e) | `TestInDuplikat` und `TestV2In` für beide Listenformen | Treffer je Wert statt je Entität | andere |
+| I7 | `null` der Property trifft nie, `not (Name in …)` trifft sie (`SPEC-191` Nr. 2 e) | `TestInNull` und `TestV2In` | unbekannt statt falsch | andere |
+| I8 | Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | `TestInKlassen`, `TestInBereich` und `TestV2InFehler` | nur der erste Wert geprüft | andere |
+| I9 | Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | `TestInEigenschaft`, `TestInNamen`, `TestV2InFehler` und `TestV2InMaskiert` und `TestRedigiertImArgument` | `FilterNamen` überspringt `FilterIn` | andere |
+| I10 | Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | `TestFlInLinks` und `TestV2InFehler` | Aufruf links zugelassen | andere |
 | I11 | `null`, Property, `not` und Aufrufanfang als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | `TestFlInWerte` und `TestFlInStruktur` je Listenform, `TestFlInReihenfolge` für Fehlerpaare | Property als Wert zugelassen; `,` am Ende zugelassen | andere |
-| I12 | Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | Test an V4-Dienst: Antwort wie vor dem Slice | Leser der Version 4 liest `in` | andere |
-| I13 | Kein Treffer ist gültig leer | Test leere Menge, V2-Format | leere Menge als Fehler | andere |
-| I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | Test mit beiden Formen und beiden Einstellungen | `in` liest `+` stets als Leerzeichen | andere |
-| I15 | `/$count` zählt die Treffer (`SPEC-196` Nr. 1) | Test Anzahl bei `in` | zählt vor dem Filter | andere |
-| I16 | Einzel-Entity mit `$filter=… in …` ist `501` mit `ODR-E6001` wie jedes `$filter` (`SPEC-196` Nr. 1) | Test an Einzel-Entity | Einzel-Entity wertet `in` aus | andere |
+| I12 | Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | `TestWahlFilterLeser` für beide Dienste und beide Formen | Leser der Version 4 liest `in` | andere |
+| I13 | Kein Treffer ist gültig leer | `TestV2In` mit einer Collection ohne Treffer | leere Menge als Fehler | andere |
+| I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | `TestFlInPlus` und `TestV2InPlus` | `in` liest `+` stets als Leerzeichen | andere |
+| I15 | `/$count` zählt die Treffer (`SPEC-196` Nr. 1) | `TestV2In`, Anzahl mit und ohne Treffer | zählt vor dem Filter | andere |
+| I16 | Einzel-Entity mit `$filter=… in …` ist `501` mit `ODR-E6001` wie jedes `$filter` (`SPEC-196` Nr. 1) | `TestV2In`, Einzel-Entity mit `in` | Einzel-Entity wertet `in` aus | andere |
 | I17 | Record und Replay behalten die Query und ihre Zuordnung (`SPEC-173` Nr. 10 g) | `TestV2InAufzeichnung`: vier Query-Schreibweisen mit verschiedenen Antworten, Replay in umgekehrter Reihenfolge | Aufzeichnung verändert die Query, Replay sucht ohne Query | andere |
+
+**Mutationsnachweis, Implementer, 2026-12-16.** Die Übergabe meldet 18 rote Mutationen am Modell auf `5ecbb226`, deren Einzelprotokolle nicht im Worktree liegen. Die Leser- und Integrationslisten sind aus Vertrag und Fängern rekonstruiert.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| I1 | Letzten Wert aus dem Baum oder aus der Auswertung entfernen | `TestFlInPositionen` und `TestV2In` |
+| I2 | 1001 Werte zulassen. Einen doppelten Wert überspringen. `wert` statt `zu_viele` melden. Den Tokenfehler vor dem Zähler oder den Zähler vor der Strukturprüfung werten. | `TestFlInGrenze` |
+| I3 | Grenze 8192 oder 32769 setzen oder die Länge nach Dekodierung prüfen | `TestFlInQueryLaenge` |
+| I4 | Nur Kleinschreibung zulassen, Klammer erzwingen, Klammer ignorieren oder Leerraum vor Komma abweisen | `TestFlInSchreibweisen` |
+| I5 | `in` wie `eq` binden, Gleichheit invertieren oder `and` als `or` auswerten | `TestFlInVerknuepfung` und `TestV2In` |
+| I6 | Eine Entity je gleichem Listenwert anhängen | `TestV2In` |
+| I7 | Wahrheit als unbekannt initialisieren | `TestV2In` |
+| I8 | Unvereinbaren Typ zulassen oder nur den ersten Wert gegen den Bereich prüfen | `TestV2InFehler` |
+| I9 | Unbeobachtete Property als unbekannt melden. `FilterIn` bei `FilterNamen` auslassen. | `TestV2InMaskiert` bzw. `TestRedigiertImArgument` |
+| I10 | Linken Operanden ohne Property annehmen | `TestFlInLinks` |
+| I11 | Property als Wert annehmen. Aufruf oder `not` als Syntaxfehler behandeln. Literalfehler als `filter` melden. | `TestFlInWerte` |
+| I11 | Schließklammer oder Wert nach Komma entfallen lassen | `TestFlInStruktur` |
+| I11 | Listenklammer aus der Tiefenprüfung nehmen | `TestFlInTiefe` |
+| I11 | Komma im Aufruf verbrauchen oder die Gruppe wie einen Aufruf lesen | `TestFlInAufruf` |
+| I11 | Ersten Fehler der Liste übergehen | `TestFlInReihenfolge` |
+| I11 | Zahl als Zeichenkette liefern | `TestFlInLiterale` |
+| I12 | `in` aus den V4-Kompatibilitätswörtern entfernen | `TestWahlFilterLeser` meldet für beide V4-Formen `wert` statt `filter`. |
+| I13 | Leere Treffermenge ablehnen | `TestV2In` |
+| I14 | `+` in jeder Dienstkonfiguration als Leerzeichen lesen | `TestV2InPlus` |
+| I15 | Anzahl ohne Filter bestimmen | `TestV2In` |
+| I16 | `in` an einer Einzel-Entity annehmen | `TestV2In` |
+| I17 | Query auf dem Weg zum Upstream, beim Speichern oder bei der Replay-Suche leeren | `TestV2InAufzeichnung` |
+
+Im Werkzeug `SPEC-210` roter zuständiger Test bei 23 von 23 Leser-Mutationen, 3 von 3 I3-Mutationen und 12 Integrations-Mutationen mit dem passenden I9-Fänger (11 im Listenlauf, I9 im Nachlauf). Dazu drei Integrationsmutationen und `TestRedigiertImArgument`. Je roter Mutation ein Prozess ohne Detektor. Beobachtete Hostlast 3,46 bis 12,52 bei vier Container-CPUs, gemessen durch den Mutationslauf. `TestV2InMaskiert` führt die HTTP-Abweisung einer unbeobachteten Property. Bei Auslassen von `FilterIn` in `FilterNamen` waren dieser Test und sein Paket grün. Dieselbe Mutation macht bei redigiertem Modellwert `TestRedigiertImArgument` rot. I12 lief in einem gezielten Docker-Prozess rot bei einem unverändert grünen Ausgangslauf. Die Nullprobe über das ganze Bootstrap-Paket im ersten Integrationslauf war rot, bevor eine Mutation lief.
+
+`make test-integration` meldet auf dem Slice alle elf Stufen grün. `TestE2EAdmin/V2_in` prüft beide Listenformen, die Verbindung mit `and` und `eq` sowie 1000 und 1001 Werte am gebauten Binary.
 
 ## 4. Trigger
 
@@ -110,6 +141,8 @@ basis: 54e4f963
 schaetzung: 1610
 marke: 2200
 ```
+
+**Messung zum Implementer-Handoff** auf `21bb3024`: 1700 Zeilen von Marke 2200 nach der Metrik des Blocks.
 
 **Rückführungen — vorab benannt:**
 
@@ -150,6 +183,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 - Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` Zeilen des anderen Slice an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Implementer merged `main` nicht vor dem Handoff, es sei denn, der Planner verlangt es.
 - Länge der V2-Query — **Ausgang:** entschieden (`SPEC-173` Nr. 10 e). `TestGrenzen` und `TestFlInQueryLaenge` prüfen die Grenze vor dem Dekodieren, Zeile I3 in §3. `TestStufeNull` und `TestUrlFehlerWert` führen zu lange Queries für Fehlervorrang und Fehlerwert. Die Wächter-Fixtures führen die neue Obergrenze.
+- Vollständiges Gate — **Ausgang:** weiter offen bis zum seriellen Lauf mit Ressourcenlimits. Im parallelen Lauf war allein `TestAbnahmeIsolation` im Race-Gate rot (V4-POST in `ws-02`, HTTP 500 `ODR-E9001` in Schritt 2). Die V2-Pakete und `make test-integration` waren grün.
 - 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze` und `TestFlInReihenfolge` tragen die Fälle.
 - `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` prüft das Urteil unabhängig vom restlichen Operanden.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
