@@ -452,10 +452,10 @@ func TestBuildPageSizeUngueltigerDienst(t *testing.T) {
 }
 
 func buildPageSizeGueltig(modus, version string, groesse int) bool {
-	switch {
-	case version == "2.0":
+	switch version {
+	case "2.0":
 		return modus != "hybrid" && groesse >= 0 && groesse <= 1000
-	case version == "4.0" || version == "":
+	case "4.0", "":
 		return groesse == 0
 	default:
 		return false
