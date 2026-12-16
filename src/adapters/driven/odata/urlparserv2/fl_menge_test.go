@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
@@ -166,7 +167,8 @@ func flBeide(t *testing.T, s string, want flV) {
 
 // TestFlV4FormPositionen (Zeile 19, SPEC-173 Nr. 5 *Literal-Lauf ohne Präfix* c und d): die Form von V4 gilt Position für Position:
 // ist an einer Stelle der Form ein `x`, ist der Lauf `literal` (Ziffer am Anfang) bzw. `wert` (`x` am Anfang), hinter der Form
-// bleibt ein `x` ungeprüft (`wert`). Dazu die Guid-Form in der Länge: jede Löschung (35 Zeichen), jedes Einfügen (37 Zeichen),
+// entscheidet bei einem ISO-Kandidaten die Zeitform (`literal` bei einem `x` hinter `T`), für die übrigen Formen gilt `wert`.
+// Dazu die Guid-Form in der Länge: jede Löschung (35 Zeichen), jedes Einfügen (37 Zeichen),
 // 38 bis 40 Zeichen und jede Kürzung auf 30 bis 34 Zeichen sind keine Guid-Form.
 // Menge 350 = 186 Stellen + 72 Löschungen + 74 Einfügungen + 6 Verlängerungen + 12 Kürzungen. Jedes Zeichen eines Alphabets an
 // jeder Stelle der Form: flV4Ersatzzeichen.
@@ -179,8 +181,11 @@ func TestFlV4FormPositionen(t *testing.T) {
 		for p := range len(f.text) {
 			s := f.text[:p] + "x" + f.text[p+1:]
 			want := flU(model.URLWert)
-			if p < f.praefix {
+			switch {
+			case p < f.praefix:
 				want = flV4Urteil(s)
+			case flISOAnfang.MatchString(s):
+				want = flU(model.URLLiteral)
 			}
 			flBeide(t, s, want)
 			n++
@@ -222,6 +227,7 @@ func TestFlV4FormPositionen(t *testing.T) {
 
 // Die Muster des Orakels von flV4Orakel, aus dem Wortlaut von SPEC-164 Nr. 4 b und SPEC-173 Nr. 3 und 5.
 var (
+	flISOAnfang  = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T`)
 	flGUIDMuster = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	flZahlMuster = regexp.MustCompile(`^-?[0-9]+([Ll]|[Mm]|\.[0-9]+[Mm]?)?$`)
 	flTypMuster  = regexp.MustCompile(`^(-INF|-?[0-9]+(\.[0-9]+)?([dDfF]|[eE][+-]?[0-9]+))$`)
@@ -293,8 +299,18 @@ func flV4Ersatzzeichen(t *testing.T) {
 		for p := range f.praefix {
 			for _, c := range alphabet {
 				s := f.text[:p] + c + f.text[p+1:]
-				want, zahl := flV4Orakel(t, s)
 				n++
+				if flISOAnfang.MatchString(s) {
+					if z, err := time.Parse(time.RFC3339, s); err == nil && z.Year() >= 1 && z.UTC().Year() >= 1 && z.UTC().Year() <= 9999 {
+						l := flLit(model.LiteralZeitpunkt, z.UTC().Format(time.RFC3339))
+						flGut(t, "Id eq "+s, flBin("eq", flEig("Id"), l))
+						flGut(t, s+" eq 1", flBin("eq", l, flZahl("1")))
+					} else {
+						flBeide(t, s, flU(model.URLLiteral))
+					}
+					continue
+				}
+				want, zahl := flV4Orakel(t, s)
 				if zahl {
 					kanonisch := s
 					if strings.Contains(s, ".") {

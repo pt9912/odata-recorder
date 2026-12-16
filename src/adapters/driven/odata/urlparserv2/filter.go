@@ -412,16 +412,15 @@ func guidForm(s string) bool {
 	return true
 }
 
-// laufLiteral liest einen Literal-Lauf ohne Präfix in der Folge von SPEC-173 Nr. 5: zuerst die Länge, dann die Zahl, dann
-// `literal_typ` (Suffix `d`, `D`, `f`, `F`, Exponent, `-INF`), dann `wert` für die Formen von V4 (Guid, Datum und Zeitpunkt,
-// Uhrzeit), sonst `literal`.
+// laufLiteral liest einen Literal-Lauf nach SPEC-173 Nr. 5. Nach der Längenprüfung gilt für einen ISO-Zeitlauf die Zeitform.
+// Die übrigen Läufe ergeben Zahl, `literal_typ`, `wert` für die verbleibenden V4-Formen oder `literal`.
 func laufLiteral(s string) (interface{ IstFilterAusdruck() }, error) {
 	lit, folge := leseLiteral(s)
 	if folge == litFalsch {
 		switch {
 		case s == "-INF":
 			folge = litTyp
-		case formVonV4(s):
+		case !isoZeitAnfang(s) && formVonV4(s):
 			return nil, fehler(model.URLWert, "")
 		}
 	}
@@ -435,8 +434,8 @@ func formVonV4(s string) bool {
 	switch {
 	case guidForm(s):
 		return true
-	case ziffern(0, 4) && len(s) >= 10 && s[4] == '-' && s[7] == '-':
-		return ziffern(5, 7) && ziffern(8, 10)
+	case datumAnfang(s):
+		return true
 	}
 	return ziffern(0, 2) && len(s) >= 5 && s[2] == ':' && ziffern(3, 5)
 }

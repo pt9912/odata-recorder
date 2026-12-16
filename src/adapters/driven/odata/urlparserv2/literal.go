@@ -23,7 +23,7 @@ func leseLiteral(s string) (model.Literal, litFolge) {
 	if len(s) > maxLiteral {
 		return model.Literal{}, litZuLang
 	}
-	for _, f := range []func(string) (model.Literal, bool){zeichenkette, wahrheitswert, zahl, guid, zeitpunkt} {
+	for _, f := range []func(string) (model.Literal, bool){zeichenkette, wahrheitswert, zahl, guid, zeitpunkt, zeitpunktMitVersatz} {
 		if lit, ok := f(s); ok {
 			return lit, litGelesen
 		}
@@ -149,12 +149,12 @@ func guid(s string) (model.Literal, bool) {
 	return model.Literal{Art: model.LiteralGUID, Text: asciiKlein(inhalt)}, true
 }
 
-// ausserhalb erkennt die gültigen Literale außerhalb des Umfangs (SPEC-173 Nr. 3): ein Präfix vor `'…'` außer `guid` und
-// `datetime`, eine Zahl mit Exponent und eine Zahl mit Suffix `d`, `D`, `f` oder `F`.
+// ausserhalb erkennt die gültigen Literale außerhalb des Umfangs (SPEC-173 Nr. 3): ein Präfix vor `'…'` außer `guid`,
+// `datetime` und `datetimeoffset`, eine Zahl mit Exponent und eine Zahl mit Suffix `d`, `D`, `f` oder `F`.
 func ausserhalb(s string) bool {
 	if i := strings.IndexByte(s, '\''); i > 0 {
 		p := asciiKlein(s[:i])
-		return p != "guid" && p != "datetime" && typPraefix(s[:i]) && textInAnfuehrung(s[i:])
+		return p != "guid" && p != "datetime" && p != "datetimeoffset" && typPraefix(s[:i]) && textInAnfuehrung(s[i:])
 	}
 	return zahlMitExponent(s) || zahlMitGleitSuffix(s)
 }

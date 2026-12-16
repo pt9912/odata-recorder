@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` behält Zeitpunkt und Versatz in Aufzeichnung, Import, Mock-Lesen und Schreiben. Schlüssel, Filter und Sortierung verwenden den UTC-Zeitpunkt. Im V2-Filter gilt die ISO-Zeitform auch ohne Präfix (`SPEC-173` Nr. 5). Der Mock schreibt standardmäßig die SAP-Form mit ISO 8601 für Submillisekunden. `iso8601` ist je V2-Dienst einstellbar (`SPEC-110` Nr. 19, `SPEC-172` Nr. 9).
 
-Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel. Der Leser für Antworten und Client-Bodies übernimmt den exakten UTC-Zeitpunkt und den kanonischen Versatz aus SAP- und ISO-JSON-Zeitwerten.
+Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel. Der Leser für Antworten und Client-Bodies übernimmt den exakten UTC-Zeitpunkt und den kanonischen Versatz aus SAP- und ISO-JSON-Zeitwerten. Der URL-Leser bildet Zeitliterale mit oder ohne Präfix auf dieselbe UTC-Schlüsselidentität und denselben Filteroperand ab.
 
 **Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../done/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
@@ -89,7 +89,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/adapters/driven/odata/csdlv2` | update | Unterstützte Zeitdeklaration und Versatzmerkmal aus dem deklarierten Typ. Vertragsproben für Funde, direkte und geerbte Schlüssel und Properties. |
 | `src/adapters/driven/odata/jsoncodecv2` | update | Wert mit Versatz aus SAP- und ISO-JSON lesen. Ausgabeform je Schreiber, Vertragsprobe je Einstiegspunkt. |
-| `src/adapters/driven/odata/urlparserv2` | update | Literal im Schlüssel und im Ausdruck (`LH-FA-17` Negative für die Fehlformen) |
+| `src/adapters/driven/odata/urlparserv2` | update | Zeitliteral im Einzel- und zusammengesetzten Schlüssel, auf beiden Vergleichsseiten und in beiden Listenformen mit gemeinsamen Zeitregeln und getrenntem Fehlerort. |
 | `src/hexagon/model` | update | Merkmal der Property, Versatz am Wert, Umrechnung von ISO und Millisekunden. Sekundenbruchteile bleiben bei der Umrechnung als Ziffern erhalten. Kanonform für Payload und Vergleich nach UTC. |
 | `src/hexagon/services/baselineimport`, `src/hexagon/services/mock` | update | Vergleich beim Zusammenführen, Erhalt von Zeitpunkt und Versatz in Payload und Snapshot, Rücklesen und Schlüsselidentität |
 | `src/bootstrap` (Konfiguration, Prüfung je Version, Weitergabe je Dienst) | update | `SERVICE_DATETIME_FORMAT`, Feld `datetime_format`, je V2-Schreiber (`SPEC-110` Nr. 19, `SPEC-175` Nr. 8) |
@@ -107,8 +107,8 @@ Aussagen-Berührung steht hier gar nicht.
 | D4 | ISO-JSON-Formen erhalten die genaue Präzision und Zone (`SPEC-172` Nr. 9 a und b). | `TestZeitwertISO`: Minuten, Sekunden, jede Bruchlänge von 1 bis 12 samt nachlaufender Null, ohne Zone, mit `Z` und mit beiden Vorzeichen, einschließlich Nullversatz. | Bei neun Nachkommastellen abschneiden. | andere |
 | D5 | Falsche Datenform, falscher JSON-Typ, `null` und Marker folgen der Reihenfolge pro Lesepfad (`SPEC-172` Nr. 1, 4, 8 g und i, 9 a und b). | `TestZeitwertFehler`: Entity, Collection sowie Client-Body je Schreibart mit Property-Ort, Marker und Fehlerpaaren. | Jede leere Zeichenkette als fehlend behandeln. | andere |
 | D6 | Zeitangaben an den Grenzen für Datum, Uhrzeit und Versatz sind gültig; außerhalb ist das Urteil `wert` (`SPEC-126` Nr. 10 d, `SPEC-172` Nr. 9 a und b). | `TestZeitwertISO` und `TestZeitwertFehler`: Datum, Uhrzeit, Sekundenbruch und Versatz, Grenzen lokal und UTC. | Nur das lokale Jahr prüfen. | andere |
-| D7 | URL-Literale in Schlüssel und Filter liefern den genauen Zeitpunkt (`SPEC-173` Nr. 3, 5 und 10, `SPEC-172` Nr. 9 a und c). | Literalformen mit `+`, `%2B`, Minus, `Z`, ohne Zone, mit und ohne Doppelpunkt im Versatz, je nach Query-Plus-Einstellung und im Pfad. Schlüssel allein und zusammengesetzt, Vergleich und `in`, jeweils auch gültiges ISO ohne Präfix. | Versatz ohne Doppelpunkt nur im Filter lesen. | andere |
-| D8 | Fehler am URL-Schlüssel und im Filter haben den Ort und die Rangfolge aus `SPEC-173` Nr. 1, 3, 5 und 10. | Raster je Aufrufstelle und Fehlerpaar, einschließlich Tokenlänge, ungültigem ISO-Kandidaten nach `T`, Datumsform ohne `T` und zu kurzem oder zu langem UTC-Wert. | Den Wert vor der Längengrenze lesen. | andere |
+| D7 | URL-Literale in Schlüssel und Filter liefern den genauen Zeitpunkt (`SPEC-173` Nr. 3, 5 und 10, `SPEC-172` Nr. 9 a und c). | `TestZeitliteralFormen`, `TestZeitliteralSchreibweisen`, `TestZeitliteralPlus` und HTTP `TestV2LiteralFormen`. Achsen: Einzel- und zusammengesetzter Schlüssel, Vergleich links/rechts, beide `in`-Formen, direkter Filterleser und `ParseURL`, Query-Plus je Lesart, `+` und `%2B` im Pfad. | Versatz ohne Doppelpunkt nur im Filter lesen. | andere |
+| D8 | Fehler am URL-Schlüssel und im Filter haben den Ort und die Rangfolge aus `SPEC-173` Nr. 1, 3, 5 und 10. | `TestZeitliteralFehler` und `TestZeitliteralRang` prüfen Tokenlänge 512/513, ungültigen ISO-Kandidaten nach `T`, bloßes Datum und kleines `t`, UTC-Grenzen, frühere Verstöße und den 1001. Listenplatz. `TestSchluesselLiteralPaar` prüft Schlüsselpaare. | Den Wert vor der Längengrenze lesen. | andere |
 | D9 | Schlüsselidentität, Filter und Sortierung gelten nach UTC, das Ergebnis behält den Versatz (`SPEC-166`, `SPEC-167`, `SPEC-172` Nr. 9 c). | Je Pfad gleicher Zeitpunkt mit zwei Versätzen und ein früherer und späterer Zeitpunkt. | Den Versatz in den Vergleich einbeziehen. | andere |
 | D10 | `Adresse` und `__metadata.uri` schreiben das Literal des jeweiligen deklarierten Typs (`SPEC-172` Nr. 6 h und 9 c). | Beide Aufrufe mit einzelnem und zusammengesetztem Schlüssel, danach eigene URL lesen; `Edm.DateTime` und `Edm.DateTimeOffset` prüfen. | Im gemischten Schlüssel `datetime` auch für die Offset-Property schreiben. | andere |
 | D11 | Die Ausgabe je Einstellung erhält Zeitpunkt und Versatz, bei Submillisekunden ist die SAP-Alternative ISO (`SPEC-172` Nr. 9 d). | Antwortschreiber Entity und Collection mit `sap` und `iso8601`, Zeitwert in ganzen, negativen und gebrochenen Millisekunden, Rundlauf über den Leser. | Submillisekunden bei `sap` runden. | andere |
@@ -139,6 +139,14 @@ Aussagen-Berührung steht hier gar nicht.
 | D5: Ein leerer Zeit-String ist `wert` und sein Fehlerort bleibt erhalten. | Einen leeren String als gültiges `null` zurückgeben. | `TestZeitwertFehler`: Der Fehler fehlt oder ein späterer Fehler tritt zuerst auf. |
 | D6: UTC-Jahr unter 0001 oder über 9999 ist ein Fehler. | Nur das lokale Jahr prüfen. | `TestZeitwertFehler`: ISO-Zeit übertritt die untere und obere UTC-Grenze. |
 | D6: Lokales Jahr unter 0001 oder über 9999 ist ein Fehler. | Nur das UTC-Jahr prüfen. | `TestZeitwertFehler`: SAP-Zeit übertritt die untere und obere lokale Grenze. |
+
+**Mutationsnachweis für D7 und D8 (Implementer).** Das V2-URL-Paket und die HTTP-Probe `TestV2LiteralFormen` sind grün. Die URL-Nullprobe umfasst je Zeitliteral beide Schreibweisen und die vier Filterstellen. `TestZeitliteralSchreibweisen` führt 16 384 ASCII-Schreibweisen des Präfixes je Schlüssel und Vergleich. Je Mutation lief ein ressourcenbegrenzter Docker-Testprozess ohne Detektor.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| D7: Der kompakte Versatz ist in der URL lesbar. | Nur die Zonenform mit Doppelpunkt zulassen. | `TestZeitliteralFormen`: Der kompakte Versatz liefert `literal` statt des UTC-Zeitpunkts. |
+| D8: Ein fehlgeformter ISO-Kandidat im Filter liefert `literal`. | Die verbleibende V4-Formregel auch auf ISO-Kandidaten anwenden. | `TestZeitliteralFehler`: Der Kandidat liefert `wert` statt `literal`. |
+| D8: Die Grenze von 512 Bytes geht der Formprüfung voraus. | Die Längenprüfung für unpräfigierte ISO-Kandidaten auslassen. | `TestZeitliteralFehler`: Das 513-Byte-Token liefert `literal` statt `zu_lang`. |
 
 ## 4. Trigger
 
@@ -235,6 +243,10 @@ dasteht.
 | `typ` oder `wert` an `Zeit` × `typ` oder `wert` an `Weitere` | Erstes fehlerhaftes Mitglied im Dokument (`SPEC-172` Nr. 2 c und 8 i) | `TestZeitwertFehler`, beide Mitgliedsreihenfolgen |
 | `null` an pflichtiger `Zeit` × `typ` oder `wert` an `Weitere` | Erstes fehlerhaftes Mitglied im Dokument (ebenda) | `TestZeitwertFehler`, beide Mitgliedsreihenfolgen |
 | Marker vor der Zeitdeutung | Rohmarker der Antwort wird redigiert, der Client-Body und ein String mit Escape laufen als Datenwert (`SPEC-172` Nr. 4, 8 g und 9 b) | `TestZeitwertFehler`, je Antwort- und Eingabeform |
+| 513-Byte-ISO-Token × ungültige Zeitform | Länge ergibt `zu_lang`, bei 512 Bytes entscheidet die Form (`SPEC-173` Nr. 3 und 5) | `TestZeitliteralFehler` je Literalschreibweise, Filterstelle und Schlüsselposition |
+| Ungültige ISO-Form × nicht unterstützter Ausdruck im selben Filter | Der erste Verstoß im Ausdruck entscheidet (`SPEC-173` Nr. 5) | `TestZeitliteralRang` beide Reihenfolgen |
+| Ungültige ISO-Form × nicht unterstützte Query-Option | `literal` geht `option` vor (`SPEC-173` Nr. 5 und 6) | `TestZeitliteralRang` beide Reihenfolgen |
+| Ungültige ISO-Form × 1001. Listenplatz | Frühere Formfehler bleiben `literal`, ein ISO-Lauf an Wertplatz 1001 ist `zu_viele` (`SPEC-173` Nr. 10 d und f) | `TestZeitliteralRang` für geklammerte und offene Liste |
 
 **Rangfolgen für den Plan.** D5, D8 und D17 binden die Paarprüfung je Einstiegspunkt. Für JSON entscheidet die Rangfolge aus `SPEC-172` Nr. 1 bzw. Nr. 8 i. Für die URL gilt `SPEC-173` Nr. 1, 3, 5 und 10. Für die Konfiguration gilt `SPEC-110` Nr. 18 b und 19. Die Start-Prüfung schreibt die konkreten Paare dieser drei Gruppen in das Raster.
 

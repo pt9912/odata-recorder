@@ -177,7 +177,7 @@ func ausserhalbFormate() []string {
 // ausserhalbLiterale sind die 25 Formen eines Schlüsselliterals mit der Kompatibilitätsursache `literal_typ` (SPEC-173 Nr. 3).
 func ausserhalbLiterale() []string {
 	return []string{"1d", "1D", "1f", "1F", "1.5d", "1.5D", "1.5f", "1.5F", "1e3", "1E3", "1.5e-2", "-1e+3",
-		"binary'AA'", "X'AB'", "x'AB'", "time'PT1S'", "datetimeoffset'2020-01-01T00:00:00Z'", "geography'POINT(1 2)'", "geometry'x'",
+		"binary'AA'", "X'AB'", "x'AB'", "time'PT1S'", "geographyPoint'x'", "geography'POINT(1 2)'", "geometry'x'",
 		"duration'P1D'", "Ns.Typ'v'", "Edm.Foo'v'", zeichen(0xE4) + "x'v'", "guidx'a'", "datetime2'a'"}
 }
 
