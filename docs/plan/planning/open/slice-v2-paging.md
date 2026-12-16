@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-12`, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 9 und 10 (Folge-Link, Modus `offset`, Token, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 18 (Muster der Einstellung je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 8 bis 10 (Folge-Link, Modus `offset`, Token, Antwortkopf, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 18 (Muster der Einstellung je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein V2-Dienst mit gesetzter Seitengröße liefert eine Collection im Modus `mock` in Seiten mit `__next`; wer dem Link folgt, bis er fehlt, erhält jede Entity genau einmal; die Option `customPageSize` (1 bis 1000, je Anfrage; sie ersetzt die Seitengröße des Dienstes, auch nach oben) wählt die Seitengröße der Anfrage, ein Wert darüber oder unter 1 ist ein Fehler (`LH-FA-17` Zusage d; Bedarf von open-iam, Schritt 2 der Reihenfolge nach Bedarf).
+**Ziel:** Ein V2-Dienst liefert eine Collection im Modus `mock` mit `X-SF-Paging: offset` und, wenn eine weitere Seite vorhanden ist, mit `__next`. Wer dem Link folgt, bis er fehlt, erhält bei gleichem Bestand jede Entity genau einmal. Die Seitengröße kommt aus `customPageSize` oder der Einstellung des Dienstes mit Vorgabe 1000. `customPageSize` liegt zwischen 1 und 1000 einschließlich (`LH-FA-17` d, Bedarfsschritt 2 von open-iam).
 
 **Übernimmt** (Geber [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Grammatik der drei Blätteroptionen und Ausgabe des JSON-Felds `__next` — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md). Die Prüfung des zusätzlichen Budgets der Folgeseite gehört hierher.
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
-- `paging=cursor` und `paging=snapshot` samt Kopf `X-SF-Paging` — Zusage (`LH-FA-17` d) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md), das diesen Slice in `done/` braucht (W7 ist entschieden, §6); dieser Slice trägt allein das Blättern ohne `paging` (Modus `offset`) und `customPageSize`.
+- `paging=cursor` und `paging=snapshot` samt ihren Werten in `X-SF-Paging` — [`slice-v2-paging-modi`](slice-v2-paging-modi.md) übernimmt diese Modi (Zusage d, W7 in §6).
 - Blättern innerhalb eingebetteter Collections — Out-of-Scope der Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **W4, Seitengröße:** woher sie kommt (Schlüssel je Dienst oder global, Feld der `SERVICES_FILE`), Name, Grenzen und Vorgabe. **Vorschlag** des Planners: Schlüssel je Dienst, Vorgabe aus (kein Blättern), keine vom Client gewählte Größe — **Ausgang:** beantwortet, User 2026-12-01 (Toleranz, [Welle](../welle-odata-v2-iam.md) §5): je Dienst einstellbar, Vorgabe 1000 nach dem Handbuch von SAP (Wahl (b) unten mit Einstellung). Vertrag des Architect (`SPEC-177` Nr. 10, `SPEC-179`): Einzelschlüssel `SERVICE_PAGE_SIZE`, Feld `page_size` der `SERVICES_FILE`, eine ganze Zahl von 1 bis 1000; einen Wert für „kein Blättern“ gibt es nicht (Vorgabe und Obergrenze sind 1000, wie beim Hersteller); ein anderer Wert und die Einstellung an einem Dienst der Version `4.0` sind `ODR-E2001` (kein neuer Code). Folge im Betrieb: ein vorhandener Aufbau mit Version `2.0` blättert danach ab 1000 Entities (Handbuch).
+- **W4, Seitengröße** — **Ausgang:** entschieden (Owner, [`welle-odata-v2-iam`](../welle-odata-v2-iam.md) §5). `SERVICE_PAGE_SIZE` und `page_size` setzen die Größe je V2-Dienst auf eine ganze Zahl von 1 bis 1000. Mit Vorgabe 1000 erhält eine ungefilterte Collection ab 1001 Entities einen Folgeverweis. `customPageSize` hat für die einzelne Anfrage Vorrang (`SPEC-177` Nr. 10, `SPEC-179`).
 - **W4, Änderung des Vorschlags** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): Vorgabe und Maximum des Dienstes sind 1000 mit `__next`, `$top` höchstens 1000, `customPageSize` ändert die Seite. Der Vorschlag „Vorgabe aus“ weicht davon ab: ein Client sähe am Mock keinen Folge-Link, wo der Dienst einen liefert. Zur Wahl stehen (a) Vorgabe aus, wie vorgeschlagen, mit dem Wert 1000 als Rat im Handbuch, (b) Vorgabe 1000 für Version `2.0` ohne Konfiguration, eine Änderung des Verhaltens vorhandener Aufbauten — **Ausgang:** beantwortet mit W4 oben (Vorgabe 1000, je Dienst einstellbar); `customPageSize` gehört nicht zur Entscheidung und bleibt beim Vertrag (Architect).
 - **W7, `paging=cursor` und `paging=snapshot`:** der Hersteller empfiehlt sie Integrationen; mit der Abweisung erreichte ein Connector, der dem folgt, `__next` nie — **Ausgang:** entschieden (Owner, Lastenheft 1.1.0 und 1.2.0: annehmen und bedienen; Vertrag `SPEC-177` Nr. 5, 6, 8, Träger [`slice-v2-paging-modi`](slice-v2-paging-modi.md)); Abweisung ist überholt.
 - Eine Reihenfolge ohne `$orderby`, die zwischen zwei Seiten wechselt, verlöre oder verdoppelte Entities — **Ausgang:** entfallen: die Ordnung ist total und nach dem Schlüssel (`SPEC-191` Nr. 3 d, `SPEC-177` Nr. 4); der Fänger ist der Test mit gemischter Reihenfolge der Eingabe.
