@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-12`, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 8 bis 10 (Folge-Link, Modus `offset`, Token, Antwortkopf, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 20 (Seitengröße je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 8 bis 10 (Folge-Link, Modus `offset`, Token, Antwortkopf, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 20 und `SPEC-139` Nr. 2 (Seitengröße je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein V2-Dienst liefert eine Collection im Modus `mock` mit `X-SF-Paging: offset` und, wenn eine weitere Seite vorhanden ist, mit `__next`. Wer dem Link folgt, bis er fehlt, erhält bei gleichem Bestand jede Entity genau einmal. Die Seitengröße kommt aus `customPageSize` oder der Einstellung des Dienstes mit Vorgabe 1000. `customPageSize` liegt zwischen 1 und 1000 einschließlich (`LH-FA-17` d, Bedarfsschritt 2 von open-iam). Die Collection-Antwort entspricht `SPEC-177` Nr. 4 a: `snapshot` und `cursor` sind im Leser gültig und führen bis zu ihrer Lieferung im Mock zu `ODR-E6006`. Andere Ressourcen folgen `SPEC-177` Nr. 9.
+**Ziel:** Ein V2-Dienst liefert eine Collection im Modus `mock` mit `X-SF-Paging: offset` und, wenn eine weitere Seite vorhanden ist, mit `__next`. Wer dem Link folgt, bis er fehlt, erhält bei gleichem Bestand jede Entity genau einmal. Die Seitengröße kommt aus `customPageSize` oder der Einstellung des Dienstes mit Vorgabe 1000. `customPageSize` liegt zwischen 1 und 1000 einschließlich (`LH-FA-17` d, Bedarfsschritt 2 von open-iam). Die Collection-Antwort entspricht `SPEC-177` Nr. 4 a: `snapshot` und `cursor` sind im Leser gültig und führen bis zu ihrer Lieferung im Mock zu `ODR-E6006`. Andere Ressourcen folgen `SPEC-177` Nr. 9. Die Größenprüfung gilt auch für direkt gebaute Dienste (`SPEC-139` Nr. 2).
 
 **Übernimmt** (Geber [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern. Übernimmt auch F-8 aus dem Review des Gebers: Der Vertrag und der Rundlauf belegen, wie ein Folgeverweis an der maximalen V2-Query-Länge unverändert aufrufbar bleibt.
 
@@ -85,13 +85,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/hexagon/services/mock` | update | Offset-Seiten, Token und Folge-Link. Die Ressourcenregeln und die Abweisung von `snapshot` und `cursor` folgen `SPEC-177` Nr. 4 a und 9. |
 | `src/adapters/driven/odata/urlparserv2` | update | Gesamtform der Anfrage für Folgeseiten prüfen (`SPEC-173` Nr. 12) |
-| `src/bootstrap` (Konfiguration, Wahl je Dienst) | update | `SERVICE_PAGE_SIZE` und das Zeichenkettenfeld `page_size` lesen, Fehlerrang prüfen und den typisierten Dienstwert bei der Offset-Verdrahtung übergeben (`SPEC-110` Nr. 20, `SPEC-177` Nr. 10). |
+| `src/bootstrap` (Konfiguration, Wahl je Dienst) | update | `SERVICE_PAGE_SIZE` und das Zeichenkettenfeld `page_size` lesen, Fehlerrang und den direkt gebauten Dienstwert prüfen und den typisierten Dienstwert bei der Offset-Verdrahtung übergeben (`SPEC-110` Nr. 20, `SPEC-139` Nr. 2, `SPEC-177` Nr. 10). |
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
 | `docs/user/benutzerhandbuch.md` und Kataloge der Spezifikation | update | Schlüssel und Kapitel |
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu): `src/hexagon/services/mock/lesen.go` (Collection), die Tests der Konfiguration und der Wahl je Version unter `src/bootstrap`, `make katalog-check` (neuer Schlüssel), die Aussagen zu `$skiptoken` im Handbuch.
 
-**Fänger für die Lieferstufe.** Der direkte Diensttest führt beide weiteren Modi mit und ohne syntaktisch gültiges Token, bei unbekanntem Set und bei fehlerhafter URL. Er prüft Status, Ursache, Ort und das Ausbleiben von Token-Deutung, Coverage und Entity-Lesen. Der Binary-Lauf prüft die V2-Fehlerform, fehlenden `X-SF-Paging`-Kopf und fehlenden Folge-Link. Offset-Folgelinks führen wörtliche und kodierte Token-Namen und erhalten alle übrigen Segmente einschließlich ihrer Escapes und Leersegmente. Die Konfigurationsprobe prüft Einzelschlüssel und Dateifeld mit der Versions- und Fehlerrangfolge aus §6.
+**Fänger für die Lieferstufe.** Der direkte Diensttest führt beide weiteren Modi mit und ohne syntaktisch gültiges Token, bei unbekanntem Set und bei fehlerhafter URL. Er prüft Status, Ursache, Ort und das Ausbleiben von Token-Deutung, Coverage und Entity-Lesen. Der Binary-Lauf prüft die V2-Fehlerform, fehlenden `X-SF-Paging`-Kopf und fehlenden Folge-Link. Offset-Folgelinks führen wörtliche und kodierte Token-Namen und erhalten alle übrigen Segmente einschließlich ihrer Escapes und Leersegmente. Die Konfigurationsprobe prüft Einzelschlüssel und Dateifeld mit der Versions- und Fehlerrangfolge aus §6. Ein direkter `Build`-Test prüft den Nullwert und beide Seiten der Grenzen je Version sowie die Abweisung vor der Ablage und Verdrahtung.
 
 ## 4. Trigger
 
@@ -136,6 +136,7 @@ dasteht.
 |---|---|---|---|
 | konfigurieren × `page_size` fehlt / `null` / `""` / `"1"` / `"1000"` / `"0"` / `"1001"` / `"01"` / `"+1"` / `"1.5"` / `"abc"` / numerischer JSON-Wert | Vorgabe bei fehlend, `null` und leer. Geschriebene Grenzwerte gültig, übrige Formen `ODR-E2001` mit Formgrund bzw. Typgrund | `SPEC-110` Nr. 20 a, `SPEC-177` Nr. 10 | Test je Form und Eingabeweg, je Fehler mit genau einer Meldungszeile |
 | konfigurieren × gültige oder ungültige Größe und V2 / V4 / ungültige Version, Einzelschlüssel mit Datei, doppelte Felder, verschiedene V2-Dienste | Form vor Versionsprüfung, bei gültiger Größe und V4 `ODR-E2001`. Bei Datei gilt der Doppelkonfigurationsrang. Letztes Feld und Werte je Dienst | `SPEC-110` Nr. 9, 18 b und 20 | Konfigurationsmatrix und Start mit zwei V2- und einem V4-Dienst |
+| `Build` × `Dienst.PageSize` negativ / `0` / `1` / `1000` / `1001` bei `2.0`, `4.0` und leerer Version | `0` liefert bei V2 `1000`, bei V4 ungesetzt. Grenzen gelten bei V2. Andere Werte bzw. explizite Größe bei V4 ergeben `model.ErrUngueltig` vor Ablage und Verdrahtung | `SPEC-139` Nr. 2 | Direkter `Build`-Test mit Konfigurationsliteral und Ablage-/Verdrahtungsprüfung |
 | Collection lesen × Menge 0 / `G` / `G`+1 / 2`G` Entities | leer, kein Link / eine Seite, kein Link / zwei Seiten, Link / zwei Seiten, kein Link auf der zweiten | `SPEC-177` Nr. 4 | Test je Zahl, beide Seiten der Grenze |
 | Collection lesen × `$top` kleiner / gleich / größer als `G` | eine Seite ohne Link (`$top` ≤ `G`); mit `$top` > `G` Seiten im Fenster, der Link trägt `$top` | `SPEC-177` Nr. 4 | Test je Fall |
 | Collection lesen × `$skip` ab der Zahl der Treffer | leer, kein Link | `SPEC-177` Nr. 4 | Test |
