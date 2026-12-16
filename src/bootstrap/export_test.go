@@ -206,3 +206,6 @@ func UhrVon(h *Handle) support.Clock { return h.uhr }
 func AusfallDanach(ctx context.Context, fehler <-chan error) error {
 	return ausfallDanach(ctx, fehler)
 }
+
+// PageSizeVon liefert die Seitengröße eines Dienstes im gebauten Handle.
+func PageSizeVon(h *Handle, index int) int { return h.k.Dienste[index].PageSize }

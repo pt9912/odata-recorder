@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert.
+**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Ein von Hand gebauter Dienst erhält dieselbe Vorgabe und wird vor dem Öffnen der Ablage geprüft.
 
 **Übernimmt** von [`slice-v2-paging`](../open/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
 
@@ -66,8 +66,9 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/bootstrap/konfig.go`, `src/bootstrap/konfig_dienste.go` | update | Typisierter Wert je Dienst, Einzelschlüssel und SERVICES_FILE |
 | `src/bootstrap/konfig_version.go`, `src/bootstrap/version.go` | update | Grenzen, V2-Vorgabe und Prüfung der direkt gebauten Konfiguration |
-| `src/bootstrap/paging_konfig_test.go`, `tests/integration/v2_paging_konfig_test.go` | neu | Akzeptanzmatrix für `LH-FA-17` und `LH-FA-12`; Startpfad des Binary |
-| `spec/spezifikation.md`, `docs/user/benutzerhandbuch.md` | update | Katalogzeile und Einstellung mit Zeitpunkt der Wirkung |
+| `src/bootstrap/paging_konfig_test.go`, `src/bootstrap/export_test.go`, `src/bootstrap/version_wahl_test.go` | neu / update | Startkonfiguration und Build belegen. Der Testzugang liest nur den wirksamen Wert im Handle. Die Zähltabelle führt die zusätzlichen Zugriffe auf `Dienst.Version`. |
+| `tests/e2e/paging_konfig_test.go`, `tests/e2e/stufe_prozess_test.go` | neu / update | Die bestehende Prozessstufe von `make test-integration` startet das Binary für beide Einstellwege. |
+| `spec/spezifikation.md`, `docs/user/benutzerhandbuch.md` | update | Schlüssel- und Feldkataloge, typisierter Dienstwert und Zeitpunkt der Wirkung |
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
@@ -79,7 +80,7 @@ Aussagen-Berührung steht hier gar nicht.
 | G06 | Direkt gebaute Konfiguration unterliegt derselben Dienst- und Bereichsprüfung (`SPEC-139` Nr. 2). | Build-Tests für `Dienst.PageSize=0`, Grenzen, negative und zu große Werte je Version einschließlich leerer Version. Beim Fehler prüfen, dass keine Ablage geöffnet wird. | Build akzeptiert einen unzulässigen Wert oder verwirft einen gültigen Dienst. | andere |
 | G07 | Katalog und Handbuch nennen Einstellung, Vorgabe und den Beginn der Wirkung (`SPEC-177` Nr. 10, `SPEC-179`, `SPEC-201`). | `make katalog-check`; Handbuchabschnitt bei der Übergabe mit beiden Einstellwegen und dem Zwischenstand lesen. | Katalogzuordnung entfernen oder Wirkung vor der Offset-Verdrahtung zusagen. | andere |
 
-Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. Der Slice braucht keinen weiteren Port-Fake oder Testserver.
+Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. `TestPageSizeASCII` durchläuft je Quelle alle 128 ASCII-Zeichen an drei Stellen eines dreistelligen Wertes (768 Fälle). `TestPageSizeLetztesFeld` bildet für zwei Vorkommen das Kreuzprodukt der sechs Formen (36 Fälle). Der Slice braucht keinen weiteren Port-Fake oder Testserver.
 
 ## 4. Trigger
 
@@ -97,7 +98,10 @@ pfad: src/bootstrap/konfig_dienste.go
 pfad: src/bootstrap/konfig_version.go
 pfad: src/bootstrap/version.go
 pfad: src/bootstrap/paging_konfig_test.go
-pfad: tests/integration/v2_paging_konfig_test.go
+pfad: src/bootstrap/export_test.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/e2e/paging_konfig_test.go
+pfad: tests/e2e/stufe_prozess_test.go
 produktcode: 140
 fakes: 0
 schaetzung: 700
@@ -126,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Text zur Option könnte eine sofortige Änderung der Seitengröße zusagen. **Ausgang** offen bis zur Prüfung des Handbuchabschnitts. Der Vertragsort für die Zwischenstufe ist `SPEC-177` Nr. 10.
+- Zeitpunkt der Wirkung. **Ausgang** entschieden durch `SPEC-177` Nr. 10 und die Schlüsselzeile im Handbuch. Die Seitengröße wird beim Start gelesen und wirkt auf Collection-Antworten mit der Offset-Verdrahtung.
 - Dieselbe Dienstkonfiguration erreicht mehrere Services oder übernimmt einen Wert aus einer anderen Quelle. **Ausgang** entschieden durch `SPEC-110` Nr. 9 und 20 sowie G01 und G05.
 
 **Randformen**

@@ -1,0 +1,273 @@
+package bootstrap_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/pt9912/odata-recorder/src/bootstrap"
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
+)
+
+const (
+	pageEnv   = "SERVICE_PAGE_SIZE"
+	pageDatei = "SERVICES_FILE[0].page_size"
+	pageGrund = "Ganzzahl von 1 bis 1000 erwartet"
+)
+
+func pageLies(t *testing.T, env []string, meldungen ...string) bootstrap.Konfiguration {
+	t.Helper()
+	k, err := bootstrap.LadeKonfiguration(env)
+	if len(meldungen) == 0 {
+		if err != nil {
+			t.Fatalf("Konfiguration: %v", err)
+		}
+		return k
+	}
+	slices.Sort(meldungen)
+	var f *bootstrap.KonfigFehler
+	if !errors.As(err, &f) || f.Code() != model.CodeE2001 || !slices.Equal(f.Zeilen, meldungen) {
+		t.Errorf("Konfiguration: %v, erwartet %q", err, meldungen)
+	}
+	keinDatenverzeichnis(t, env)
+	return k
+}
+
+func pageFeld(version, groesse string) string {
+	var felder string
+	if version != "" {
+		felder = `,"odata_version":` + version
+	}
+	if groesse != "" {
+		felder += `,"page_size":` + groesse
+	}
+	return felder
+}
+
+func pageWerte(t *testing.T, k bootstrap.Konfiguration, want ...int) {
+	t.Helper()
+	got := make([]int, len(k.Dienste))
+	for i, d := range k.Dienste {
+		got[i] = d.PageSize
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Seitengrößen je Dienst %v, erwartet %v", got, want)
+	}
+}
+
+func pageEingabe(t *testing.T, datei bool, version, wert string, fehlt bool) (env []string, schluessel, versionSchluessel string) {
+	t.Helper()
+	if datei {
+		var rohVersion, groesse string
+		if version != "" {
+			rohVersion = versionJSON(t, version)
+		}
+		if !fehlt {
+			groesse = versionJSON(t, wert)
+		}
+		return plusDateiUmgebung(t, pageFeld(rohVersion, groesse)), pageDatei, "SERVICES_FILE[0].odata_version"
+	}
+	env = versionEinzel(t)
+	if version != "" {
+		env = append(env, "SERVICE_ODATA_VERSION="+version)
+	}
+	if !fehlt {
+		env = append(env, pageEnv+"="+wert)
+	}
+	return env, pageEnv, "SERVICE_ODATA_VERSION"
+}
+
+func TestPageSizeLesen(t *testing.T) {
+	faelle := []struct {
+		wert  string
+		fehlt bool
+		v2    int
+	}{
+		{fehlt: true, v2: 1000}, {v2: 1000}, {wert: " \t\r\n", v2: 1000},
+		{wert: "1", v2: 1}, {wert: " 2\t", v2: 2}, {wert: "999", v2: 999}, {wert: "1000", v2: 1000},
+	}
+	zellen := 0
+	for _, datei := range []bool{false, true} {
+		for _, version := range []string{"2.0", "4.0", ""} {
+			for _, f := range faelle {
+				zellen++
+				env, schluessel, _ := pageEingabe(t, datei, version, f.wert, f.fehlt)
+				if version == "2.0" {
+					pageWerte(t, pageLies(t, env), f.v2)
+				} else if strings.Trim(f.wert, " \t\r\n") == "" {
+					pageWerte(t, pageLies(t, env), 0)
+				} else {
+					pageLies(t, env, zeile(schluessel, "nur für Version 2.0"))
+				}
+			}
+		}
+	}
+	zaehle(t, "Quelle × Version × Form", zellen, 2*3*7)
+}
+
+func TestPageSizeDienste(t *testing.T) {
+	for _, version := range []string{`"2.0"`, `"4.0"`, ""} {
+		want := 0
+		if version == `"2.0"` {
+			want = 1000
+		}
+		for _, tausch := range []bool{false, true} {
+			felder := []string{pageFeld(`"2.0"`, `"7"`), pageFeld(version, `null`), pageFeld(`"2.0"`, `"42"`)}
+			groessen := []int{7, want, 42}
+			if tausch {
+				slices.Reverse(felder)
+				slices.Reverse(groessen)
+			}
+			pageWerte(t, pageLies(t, plusDateiUmgebung(t, felder...)), groessen...)
+		}
+	}
+}
+
+func TestPageSizeFormUndVersion(t *testing.T) {
+	formen := []string{"0", "0001", "01", "1001", "10000", "-1", "+1", "1.0", "1e2", "1,0", "1_0", "1 0", "x",
+		"9999999999999999999999", string(rune(0xFF11)), "1" + string(rune(0xA0)), string(rune(0x85)) + "1", "\v1", "1\f"}
+	zahl := 0
+	for _, datei := range []bool{false, true} {
+		for _, version := range []string{"2.0", "4.0", "", "3.0"} {
+			for _, wert := range formen {
+				zahl++
+				env, schluessel, versionsName := pageEingabe(t, datei, version, wert, false)
+				soll := []string{zeile(schluessel, pageGrund)}
+				if version == "3.0" {
+					soll = append(soll, zeile(versionsName, "Wert nicht in der Aufzählung: 4.0, 2.0"))
+				}
+				pageLies(t, env, soll...)
+			}
+		}
+		for _, form := range []struct {
+			wert  string
+			fehlt bool
+		}{{"5", false}, {"", false}, {"", true}} {
+			env, _, versionsName := pageEingabe(t, datei, "3.0", form.wert, form.fehlt)
+			pageLies(t, env, zeile(versionsName, "Wert nicht in der Aufzählung: 4.0, 2.0"))
+		}
+	}
+	zaehle(t, "Quelle × Version × ungültige Form", zahl, 2*4*19)
+}
+
+func TestPageSizeASCII(t *testing.T) {
+	zahl := 0
+	for _, datei := range []bool{false, true} {
+		for c := range 128 {
+			for i := range 3 {
+				zeichen := []byte("123")
+				zeichen[i] = byte(c)
+				roh := string(zeichen)
+				normal := strings.Trim(roh, " \t\r\n")
+				wert, err := strconv.Atoi(normal)
+				env, key, _ := pageEingabe(t, datei, "2.0", roh, false)
+				if err != nil || wert < 1 || strings.ContainsAny(normal[:1], "+-0") {
+					pageLies(t, env, zeile(key, pageGrund))
+				} else {
+					pageWerte(t, pageLies(t, env), wert)
+				}
+				zahl++
+			}
+		}
+	}
+	zaehle(t, "Quelle × ASCII × Stelle", zahl, 2*128*3)
+}
+
+func TestPageSizeDateityp(t *testing.T) {
+	for _, version := range []string{`"2.0"`, `"4.0"`, ""} {
+		for _, groesse := range versionT() {
+			pageLies(t, plusDateiUmgebung(t, pageFeld(version, groesse)), zeile(pageDatei, "muss eine Zeichenkette sein"))
+		}
+	}
+	versionFehler := zeile("SERVICES_FILE[0].odata_version", "muss eine Zeichenkette sein")
+	for _, version := range versionT() {
+		pageLies(t, plusDateiUmgebung(t, pageFeld(version, `"5"`)), versionFehler)
+		pageLies(t, plusDateiUmgebung(t, pageFeld(version, `"01"`)), versionFehler, zeile(pageDatei, pageGrund))
+		for _, groesse := range versionT() {
+			pageLies(t, plusDateiUmgebung(t, pageFeld(version, groesse)), versionFehler, zeile(pageDatei, "muss eine Zeichenkette sein"))
+		}
+	}
+}
+
+func TestPageSizeQuellen(t *testing.T) {
+	for _, wert := range []string{"", " \t\r\n"} {
+		env := append(plusDateiUmgebung(t, pageFeld(`"2.0"`, `"23"`)), pageEnv+"="+wert)
+		pageWerte(t, pageLies(t, env), 23)
+	}
+	for _, wert := range []string{"5", "+5", "1001", string(rune(0xA0))} {
+		for _, groesse := range []string{`"23"`, `"01"`} {
+			env := append(plusDateiUmgebung(t, pageFeld(`"2.0"`, groesse)), pageEnv+"="+wert)
+			soll := []string{zeile(pageEnv, "zugleich mit SERVICES_FILE gesetzt")}
+			if groesse == `"01"` {
+				soll = append(soll, zeile(pageDatei, pageGrund))
+			}
+			pageLies(t, env, soll...)
+		}
+	}
+}
+
+func TestPageSizeLetztesFeld(t *testing.T) {
+	beispiele := []string{`"6"`, `"9"`, `"01"`, `true`, `null`, `""`}
+	for _, erstes := range beispiele {
+		for j, letztes := range beispiele {
+			env := plusDateiUmgebung(t, pageFeld(`"2.0"`, erstes)+`,"page_size":`+letztes)
+			switch j {
+			case 0, 1:
+				pageWerte(t, pageLies(t, env), []int{6, 9}[j])
+			case 2:
+				pageLies(t, env, zeile(pageDatei, pageGrund))
+			case 3:
+				pageLies(t, env, zeile(pageDatei, "muss eine Zeichenkette sein"))
+			default:
+				pageWerte(t, pageLies(t, env), 1000)
+			}
+		}
+	}
+}
+
+func TestBuildPageSize(t *testing.T) {
+	for _, modus := range []string{"record", "replay", "mock", "hybrid"} {
+		for _, version := range []string{"2.0", "4.0", ""} {
+			for _, groesse := range []int{-1, 0, 1, 2, 999, 1000, 1001} {
+				if modus == "hybrid" && version == "2.0" {
+					continue
+				}
+				pruefeBuildPageSize(t, modus, version, groesse)
+			}
+		}
+	}
+}
+
+func pruefeBuildPageSize(t *testing.T, modus, version string, groesse int) {
+	t.Helper()
+	t.Run(fmt.Sprintf("%s/%s/%d", modus, version, groesse), func(t *testing.T) {
+		ctx := context.Background()
+		v := neuVersionHaken()
+		k := versionKonfig(t.TempDir(), modus, []string{version})
+		k.Dienste[0].PageSize = groesse
+		h, err := bootstrap.BuildMit(ctx, k, nil, v.bauteile())
+		if h != nil {
+			t.Cleanup(func() { _ = h.Herunterfahren(ctx) })
+		}
+		if groesse < 0 || groesse > 1000 || version != "2.0" && groesse != 0 {
+			if h != nil || !errors.Is(err, model.ErrUngueltig) || v.oeffnen != 0 {
+				t.Errorf("Build: Handle %t, Fehler %v, Ablage %d-mal geöffnet", h != nil, err, v.oeffnen)
+			}
+			return
+		}
+		if err != nil || h == nil {
+			t.Fatalf("Build: Handle %t, Fehler %v", h != nil, err)
+		}
+		want := groesse
+		if version == "2.0" && groesse == 0 {
+			want = 1000
+		}
+		if got := bootstrap.PageSizeVon(h, 0); got != want || k.Dienste[0].PageSize != groesse {
+			t.Errorf("PageSize im Handle %d, erwartet %d, Eingabe %d, erwartet %d", got, want, k.Dienste[0].PageSize, groesse)
+		}
+	})
+}
