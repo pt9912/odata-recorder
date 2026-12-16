@@ -4776,7 +4776,7 @@ ODataSchreiber.SchreibeAnzahl(ctx context.Context, dst io.Writer, n int64) (mode
 ODataSchreiber.SchreibeFehler(ctx context.Context, dst io.Writer, f model.Fehlerobjekt) (model.Darstellung, error)
 ODataSchreiber.Adresse(m model.ServiceModel, wurzel, entitySet, schluessel string) (string, error)
 model.EntityAntwort{Wurzel, Set string; Entity Entity; Auswahl, Accept []string}
-model.CollectionAntwort{Wurzel, Set string; Entities []Entity; Anzahl Anzahl; Auswahl, Accept []string}
+model.CollectionAntwort{Wurzel, Set string; Entities []Entity; Anzahl Anzahl; FolgeLink string; Auswahl, Accept []string}
 model.Darstellung{ContentType string; Kennzeichen Kopfzeile}      model.Kopfzeile{Name, Wert string}
 jsoncodec.NewSchreiber() *Schreiber                               (der Schreiber hat kein Feld)
 ```

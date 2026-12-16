@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-177` Nr. 1 bis 3 und 7 (Leser, Folge-Link, Schreiber, Token) · `SPEC-173` Nr. 4 und 11 (`$skiptoken`, Menge der Optionen) · `SPEC-172` Nr. 6 b und 7 (Schreiben, Gegenstück) · `SPEC-168` (Folge-Link der Collection) · `SPEC-169` (Version `4.0` unverändert) · `SPEC-160` Nr. 8 (Einhängestelle) · `ARC-004`, `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 1 bis 4 und 7 (Leser, Folge-Link, Schreiber, Token) · `SPEC-173` Nr. 4, 6, 10 e und 11 (`$skiptoken`, Menge der Optionen) · `SPEC-172` Nr. 6 b und 7 (Schreiben, Gegenstück) · `SPEC-168` (Folge-Link der Collection) · `SPEC-169` (Version `4.0` unverändert) · `SPEC-160` Nr. 8 (Einhängestelle) · `ARC-004`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -31,11 +31,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle. Der Schreiber gibt einen Folge-Link als `__next` aus. Am V2-Mock des gestarteten Binary ergibt `$skiptoken` `ODR-E6006` (HTTP 501), Zeile B15. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a). Der Grenztest des Tokens greift über `export_test.go` auf dessen Prüfung zu.
+**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle. Der Schreiber gibt einen Folge-Link als `__next` aus. Am V2-Mock des gestarteten Binary ergibt `$skiptoken` `ODR-E6006` (HTTP 501), Zeile B15. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a). Der Grenztest des Tokens greift über `export_test.go` auf dessen Prüfung zu. Der öffentliche Leser prüft die Token- und Query-Grenzen gemeinsam mit der Einhängestelle. Er bewahrt den Vorrang eines ungültigen Werts vor einer unverträglichen Optionskombination.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Seitengröße, Konfiguration, Mock-Dienst, Handbuch — [`slice-v2-paging`](../open/slice-v2-paging.md) (dessen §1 nimmt sie an).
+- Seitengröße, Konfiguration, Mock-Dienst, Handbuch — [`slice-v2-paging`](../open/slice-v2-paging.md) (dessen §1 nimmt sie an). Dort wird auch die Folge-Link-Länge an der Query-Grenze behandelt (F-8, §6).
 - Serverseitiges Blättern für Version `4.0` — Out-of-Scope der Welle.
 - Das Folgen von `__next` beim Import — geliefert (`SPEC-175` Nr. 4).
 
@@ -81,20 +81,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/urlparserv2` | update | Einhängestelle und `$skiptoken` |
 | `src/adapters/driven/odata/jsoncodecv2` | update | `__next` schreiben |
 | `src/adapters/driven/odata/jsoncodec` | update | nur, falls der Vertrag dort eine Abweisung des Feldes verlangt |
-| Tests der Pakete | neu / update | Externe Tests für Leser und Schreiber. `export_test.go` macht allein die Token-Prüfung für B1 erreichbar. Die Verträglichkeitstabelle gehört `TestBlaetternVertraeglichkeit`. |
+| Tests der Pakete | neu / update | Externe Tests für Leser und Schreiber. `export_test.go` macht allein die Token-Prüfung für B1 erreichbar. `TestBlaetternVertraeglichkeit` und `TestBlaetternRang` führen die fünf unverträglichen Paare. `TestBlaetternTokenLaenge` führt die öffentliche Einhängestelle. |
 | `tests/e2e/stufe_mock_test.go` | update | $skiptoken am gestarteten V2-Mock nach `SPEC-173` Nr. 11, B15 |
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; je Zeile eine Mutation, vom Implementer rot gesehen; Ort in Klammern):
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| B1 | `$skiptoken`: 1 bis 16384 Unicode-Codepunkte nach dem Dekodieren. Längenfehler gehen Alphabetfehlern vor (`SPEC-177` Nr. 1 a) | `TestBlaetternTokenAlphabet` je ASCII-Zeichen, `TestPruefeTokenGrenze` für Längengrenze mit und ohne alphabetfremdes Zeichen auch mit mehreren Bytes | Alphabet zu weit (`=`, `+`, `/`), Grenze 16385, Bytes statt Codepunkte, Alphabet vor Länge | andere |
-| B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | `TestBlaetternPaging` | Vergleich ohne Beachtung der Schreibweise | andere |
-| B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | `TestBlaetternGroesse` | Obergrenze 1001; führende Null zugelassen | andere |
+| B1 | `$skiptoken`: 1 bis 16384 Unicode-Codepunkte nach dem Dekodieren. Längenfehler gehen Alphabetfehlern vor (`SPEC-177` Nr. 1 a) | `TestBlaetternTokenAlphabet` je ASCII-Zeichen, `TestPruefeTokenGrenze` für Längengrenze mit und ohne alphabetfremdes Zeichen auch mit mehreren Bytes, `TestBlaetternTokenLaenge` an der Einhängestelle mit den getrennten Query-Grenzen | Alphabet zu weit (`=`, `+`, `/`), Grenze 16385, Bytes statt Codepunkte, Alphabet vor Länge | andere |
+| B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | `TestBlaetternPaging` | Vergleich ohne Beachtung der Schreibweise, Leerraum entfernen, vierten Modus annehmen | andere |
+| B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | `TestBlaetternGroesse` | Obergrenze 1001; führende Null oder Leerraum zugelassen | andere |
 | B4 | Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | `TestBlaetternDoppelt` | zweiter Wert gilt still | andere |
 | B5 | Verträglichkeit: `snapshot` mit `$top`/`$skip`, `cursor` mit `$orderby`/`$top`/`$skip` sind `option`, Ort die spätere (Nr. 1 e) | `TestBlaetternVertraeglichkeit` | Ort die frühere | andere |
-| B6 | `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | `TestBlaetternRang` | Rangfolge vertauscht | andere |
-| B7 | Der Leser deutet das Token nicht (Nr. 1 a); fremd, abgeschnitten, hinter dem Ende und verfallen liest er als gültige Form (Nr. 7 c) | `TestBlaetternDeutetNichtToken` | Leser dekodiert das Token | andere |
+| B6 | `ungueltig` geht `option` voraus (Nr. 1 e, `SPEC-173` Nr. 6) | `TestBlaetternRang`, fünf Paare in beiden Reihenfolgen, jede Fehlerstelle | vor der Prüfung eines späteren Optionsfehlers abbrechen | andere |
+| B7 | Der Leser übernimmt formgültige Tokens unverändert (`SPEC-177` Nr. 1 a). Gültigkeit für den Mock und Position im aktuellen Bestand folgen Nr. 4 und 7 c. | `TestBlaetternDeutetNichtToken` | Leser dekodiert das Token | andere |
 | B8 | `urlparser` (Version 4) unverändert: `$skiptoken` ist `option_nicht_unterstuetzt`, `paging` in `Sonstige` (Nr. 1) | `TestBlaetternNichtGelesen` | Leser der Version 4 liest `$skiptoken` | andere |
 | B9 | Leer schreibt kein `__next`. Ein nichtleerer Folge-Link beginnt mit `Wurzel/Set?`, hat gültiges UTF-8 und kein Zeichen unter U+0020. Ein Verstoß ergibt `ErrUngueltig` (Nr. 3). | `TestFolgeLinkLeer`, `TestFolgeLinkSetUndWurzel`, `TestFolgeLinkAbgewiesen` | Host nicht geprüft | andere |
 | B10 | `"__next"` steht als letztes Mitglied hinter `results` und vor nichts (Nr. 3, `SPEC-172` Nr. 6 b) | `TestFolgeLinkAusgabe` | `__next` vor `__count` | andere |
@@ -107,6 +107,16 @@ Aussagen-Berührung steht hier gar nicht.
 | B17 | Link schreiben: Wiederholung gibt gleiche Bytes (`SPEC-168` Nr. 9) | `TestFolgeLinkWiederholung`, direkt und nach einem anderen Link am selben Schreiber sowie an einem zweiten Schreiber | Zähler an den ausgegebenen Link hängen | andere |
 
 **Mutationsnachweis, Implementer, 2026-12-16.** Die Übergabe meldet 63 rote Leser- und Schreiber-Mutationen auf `01d88dc8`. Die Einzelprotokolle dieses Laufs liegen nicht im Worktree. Die Tabelle nennt die Fänger der Zusagen.
+
+**Fixrunde nach dem [Review-Bericht](../../../reviews/2026-12-16-slice-v2-paging-bausteine-review.md).** F-1 prüft die fünf unverträglichen Paare in beiden Reihenfolgen an je drei Positionen eines weiteren Fehlers. Pro Stellung gibt es elf Fälle zu Optionsname, Kodierung und Werten, zwei weitere Kompatibilitätsfehler und zwei Duplikate (450 Fälle). F-2 prüft den öffentlichen Parser mit 8192 Byte Rohquery und in einer temporären Integration mit `slice-v2-filter-in` mit 32768 Byte Rohquery. F-3 führt 25 dekodierte Leerraumzeichen an jeder Stelle aller drei Moduswörter und je beider Grenzen der Ziffernlänge von 1 bis 1000 (575 Fälle für `paging`, 575 für `customPageSize`). Die 16 ASCII-Schreibweisen von `auto` ergeben `wert`. F-4 bis F-7 korrigieren Raster, Vertragsnachweis, Port-Signatur und Gate-Stand. F-8 steht im Anschlussplan.
+
+| Befund | Mutation | Roter Fänger |
+|---|---|---|
+| F-1 | Nach `snapshot` und `$skip` vor einem späteren ungültigen Wert abbrechen | `TestBlaetternRang` |
+| F-2 | Nur mit `WithBlaettern` auf 8192 Byte begrenzen. Token-Längenfehler in `wert` umsetzen. | `TestBlaetternTokenLaenge` in der temporären Integration |
+| F-3 | Vertikaltab am Anfang von `paging` entfernen. Modus `AuTo` annehmen. Form-Feed nach `customPageSize` entfernen. | `TestBlaetternPaging`, `TestBlaetternGroesse` |
+
+Fokusläufe des Lesers getrennt und in der temporären Integration mit `f24d553e` grün. Vier von vier Mutationen im Paging-Zweig und zwei von zwei in der temporären Integration rot im benannten Fänger, je ein Prozess ohne Detektor. Hostlast 7,27 bis 7,51 bei vier Container-CPUs, gemessen durch `SPEC-210`. `blaettern_test.go`, Spezifikation und beide Slice-Pläne auf Rohbytes gegengelesen.
 
 | Zusage | Mutation | Roter Test |
 |---|---|---|
@@ -185,7 +195,7 @@ dasteht.
 
 - Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
 - Aktivierung vor Anschluss an den Mock — **Ausgang:** entfallen (B15 in §3). Ohne Token erreicht die Anfrage die Workspace-Prüfung mit `ODR-E7001`. Mit Token ergibt sie am unveränderten Binary `ODR-E6006`.
-- Vollständiges Gate — **Ausgang:** weiter offen bis zur Wiederholung nach den zwei Lint-Korrekturen. Der begrenzte Lauf hat `make test` und `make test-race` grün ausgeführt.
+- Vollständiges Gate des Review-Stands `b9a115e4` — **Ausgang:** entfallen. Der serielle Lauf mit Ressourcenlimits und die [GitHub-Prüfung](https://github.com/pt9912/odata-recorder/actions/runs/49735547129) sind grün.
 - Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](slice-v2-filter-in.md) läuft zugleich in eigenem Zweig und Arbeitsbaum und ändert dort `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
@@ -200,7 +210,9 @@ dasteht.
 | `$skiptoken` über 16384 Unicode-Codepunkte und zugleich ein Zeichen außerhalb des Alphabets | `zu_lang` | `SPEC-177` Nr. 1 a | `TestPruefeTokenGrenze` über beide Seiten der Grenze und alphabetfremde Zeichen mit einem und mehreren Bytes |
 | `$skiptoken` zweimal | `option_doppelt` | `SPEC-177` Nr. 1 d | Test |
 | `$skiptoken` zugleich mit `paging` | lesbar (der Mock prüft die Übereinstimmung) | `SPEC-177` Nr. 1 e | Test |
-| Token fremd, abgeschnitten, hinter dem Ende, verfallen | im Leser gültig (Form), im Mock `wert` | `SPEC-177` Nr. 7 c | der Mock-Slice; hier: Test, dass der Leser sie annimmt |
+| Formgültiges Token, das der Mock später wegen Herkunft, unvollständiger Daten oder Ablauf abweist | unverändert an den Mock | `SPEC-177` Nr. 1 a; Entscheidung im Mock Nr. 7 c | `TestBlaetternDeutetNichtToken` |
+| Formgültiges Offset-Token, Position hinter dem aktuellen Fenster | unverändert an den Mock, dort leere Seite ohne Link | `SPEC-177` Nr. 1 a und 4 | B7 prüft den Leser. Die Abnahme des Mock steht im [Anschlussplan](../open/slice-v2-paging.md). |
+| `paging` oder `customPageSize` mit Leerraum an einer beliebigen Stelle, `paging` mit fremdem Modus | `wert` | `SPEC-177` Nr. 1 b und c | `TestBlaetternPaging`, `TestBlaetternGroesse` |
 | `$skiptoken` in Version `4.0` | `option_nicht_unterstuetzt` wie bisher | `SPEC-177` Nr. 1 | vorhandener Test |
 | Link schreiben: fremder Host, fremdes Set, leer, Steuerzeichen | `ErrUngueltig` / kein `__next` bei leer | `SPEC-177` Nr. 3 | Test je Form |
 | Link schreiben: Abbruch (`ctx` beendet), Fehler von `dst` | wie `SPEC-168` Nr. 1 und 6 | `SPEC-168` Nr. 1, 6 | vorhandene Tests, ein Fall mit Link |
@@ -218,15 +230,21 @@ dasteht.
 
 | Paar von Verstößen am selben Lauf | Entscheidung | Fänger |
 |---|---|---|
-| ungültiges Token und `snapshot` mit `$top` (beide Stellungen, je drei Stellen) | die Ursache `wert` oder `kodierung` des Tokens, Ort die Option des Tokens | `TestBlaetternRang`, 18 Fälle |
+| Ungültiger Optionsname oder Optionswert und `snapshot` mit `$top` | `ungueltig`, Ort der fehlerhaften Option | `TestBlaetternRang`, beide Paarreihenfolgen, drei Positionen |
+| Ungültiger Optionsname oder Optionswert und `snapshot` mit `$skip` | `ungueltig`, Ort der fehlerhaften Option | `TestBlaetternRang`, beide Paarreihenfolgen, drei Positionen |
+| Ungültiger Optionsname oder Optionswert und `cursor` mit `$orderby` | `ungueltig`, Ort der fehlerhaften Option | `TestBlaetternRang`, beide Paarreihenfolgen, drei Positionen |
+| Ungültiger Optionsname oder Optionswert und `cursor` mit `$top` | `ungueltig`, Ort der fehlerhaften Option | `TestBlaetternRang`, beide Paarreihenfolgen, drei Positionen |
+| Ungültiger Optionsname oder Optionswert und `cursor` mit `$skip` | `ungueltig`, Ort der fehlerhaften Option | `TestBlaetternRang`, beide Paarreihenfolgen, drei Positionen |
 | Verbindung und ein früheres `$expand` | `option` am `$expand` (der erste im Text) | `TestBlaetternRang` |
 | Verbindung und ein späteres `$expand` oder `$format=xml` | `option` an der Verbindung (der erste im Text) | `TestBlaetternRang` |
 | Verbindung und `option_doppelt` einer der beiden Optionen | `option_doppelt` | `TestBlaetternRang` |
 | `$skiptoken` zugleich mit `paging` und `customPageSize`, jede Reihenfolge | lesbar, kein Modus aus dem Token | `TestBlaetternVerbindung`, 28 Fälle |
 
 - Länge und Alphabet des `$skiptoken` — **Ausgang:** entschieden (Architect, `SPEC-177` Nr. 1 a). Der Leser zählt Unicode-Codepunkte des dekodierten Werts und prüft die Länge vor dem Alphabet. Die rohe Query hat eine eigene Grenze in Bytes. Der Testzugang in `export_test.go` hält die Randfälle auch bei der früher greifenden Query-Grenze erreichbar.
-- **Akzeptiertes Negativ (Implementer, 2026-12-03; `AGENTS.md` §3.15):** die Grenze von 16384 und 16385 Zeichen am `ParseURL` ist bis zum Merge von `slice-v2-filter-in` nicht erreichbar, weil `maxQuery` (8192) sie davor abweist. *Grund:* `parser.go` ändert dort allein jener Slice. *Ungefangene Klasse:* die Abbildung `zu_lang` des Tokens am `ParseURL` (eine Mutation von `return fehler(u, ort)` in `leseBlaettern` zu `URLWert` bleibt für Werte über der Grenze grün, 1 von 1 Zeile; für jeden anderen Verstoß ist sie rot). *Folge:* `TestBlaetternTokenLaenge` fängt sie nach dem Merge ohne Änderung, denn der Test erlaubt dann beide Ausgänge nur an den Orten `query` und `query/1`; ein Review nach dem Merge löst sie einmal auf. *Ausgang:* weiter offen (bis zum Merge des zweiten).
+- **Abweichung aus F-5:** Der Code in `01d88dc8` ging der ausdrücklichen Entscheidung über Codepunkte und den Vorrang der Länge voraus. **Ausgang:** eingetreten. `a0264955` trägt die Entscheidung in `SPEC-177` Nr. 1 a. Der Verifier prüft den geltenden Vertrag gegen beide Seiten der Grenze.
+- **Akzeptiertes Negativ vor I3** (`AGENTS.md` §3.15): Bei 8192 Byte Rohquery-Grenze ist die öffentliche Abbildung des ersten überlangen Tokens ungefangen (1 von 1 Zeilenarm). Grund: Stufe 0 weist die Query ab, bevor der Tokenleser ausgeführt wird. `TestPruefeTokenGrenze` prüft den Tokenleser direkt. `TestBlaetternTokenLaenge` fordert am Paging-Parser genau die erreichbare Grenze: bis 8192 Byte vor `in`, bis 16384 Tokenzeichen und striktes `zu_lang` an `query/1` mit `in`. Ein kurzer Filter am separaten V2-Leser stellt den Stand von `in` fest. Eine Absenkung der Query-Grenze allein für `WithBlaettern` lässt den Kurzfilter unberührt und macht den Test nach Integration von I3 rot.
 - **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](../open/slice-v2-paging.md) und [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
+- **Folge-Link bei maximaler Query-Länge (F-8)** — **Ausgang:** eingetreten. Die Integrationsbedingung zur Länge eines Folgeverweises steht im [Anschlussplan](../open/slice-v2-paging.md) §1 und in seiner DoD. Der Architect entscheidet den Grenzfall vor dessen Start.
 
 ## 7. Closure-Notiz
 

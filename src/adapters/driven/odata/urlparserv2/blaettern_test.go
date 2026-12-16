@@ -87,37 +87,60 @@ func TestBlaetternTokenAlphabet(t *testing.T) {
 	}
 }
 
-// TestBlaetternTokenLaenge (B1): Länge 1 und die größte Länge, die die Query fasst, gelten; die Grenze 16384 und 16385 prüft
-// TestPruefeTokenGrenze am Leser des Tokens, denn `rawQuery` ist auf die Länge des Pakets begrenzt (SPEC-160 Nr. 6).
+// TestBlaetternTokenLaenge prueft die wirksame Grenze am oeffentlichen Leser mit eingebundenem Blaettern.
 func TestBlaetternTokenLaenge(t *testing.T) {
-	for _, n := range []int{1, 2, 63, 64, 65, 1000, 4096, 8000} {
+	const name = "$skiptoken="
+	const tokengrenze = 16384
+	querygrenze := 8192
+	// Der Nachbarslice liefert in und I3 im selben Zweig. Sein Kurzfilter erkennt die Integration ohne Abfrage der Längengrenze.
+	filter := urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()))
+	_, err := filter.ParseURL("/S", "$filter=Name%20in%20%27a%27")
+	if err == nil {
+		querygrenze = 32768
+	} else {
+		var kf *model.KompatFehler
+		if !errors.As(err, &kf) || kf.Ursache != model.KompatFilter {
+			t.Fatalf("V2-Kurzfilter mit in: %v", err)
+		}
+	}
+
+	laengstesToken := min(tokengrenze, querygrenze-len(name))
+	for _, n := range []int{1, 2, 63, 64, 65, 1000, 4096, laengstesToken - 1, laengstesToken} {
 		tok := strings.Repeat("aZ0-_", n/5+1)[:n]
-		pruefe(t, mitBlaettern(), "/S", "$skiptoken="+tok, blOk(model.Blaettern{Token: tok}))
+		pruefe(t, mitBlaettern(), "/S", name+tok, blOk(model.Blaettern{Token: tok}))
 	}
-	// Die Grenze selbst: 16385 Zeichen sind `zu_lang`, an der Gesamtform der Query (`query`) oder am Token (`query/1`), je nach
-	// Länge von `rawQuery`, die das Paket zulässt; 16384 Zeichen sind das Token oder an der Gesamtform `zu_lang`.
-	lang := strings.Repeat("a", 16385)
-	_, err := mitBlaettern().ParseURL("/S", "$skiptoken="+lang)
-	var uf *model.URLFehler
-	if !errors.As(err, &uf) || uf.Ursache != model.URLZuLang || (uf.Ort != "query" && uf.Ort != "query/1") {
-		t.Errorf("16385 Zeichen: %v, erwartet zu_lang an query oder query/1", err)
+	pruefe(t, mitBlaettern(), "/S", name+strings.Repeat("a", querygrenze-len(name)+1), ung(model.URLZuLang, "query"))
+
+	if querygrenze == 32768 {
+		pruefe(t, mitBlaettern(), "/S", name+strings.Repeat("a", tokengrenze+1), ung(model.URLZuLang, "query/1"))
+		for i, ursache := range []model.URLUrsache{model.URLWert, model.URLZuLang} {
+			token := strings.Repeat("a", tokengrenze-1+i) + pct(zeichen(0xe9))
+			pruefe(t, mitBlaettern(), "/S", name+token, ung(ursache, "query/1"))
+		}
 	}
-	u, err := mitBlaettern().ParseURL("/S", "$skiptoken="+lang[:16384])
-	switch {
-	case err == nil && u.Blaettern.Token != lang[:16384]:
-		t.Errorf("16384 Zeichen: Token %d Zeichen", len(u.Blaettern.Token))
-	case err != nil && (!errors.As(err, &uf) || uf.Ursache != model.URLZuLang || uf.Ort != "query"):
-		t.Errorf("16384 Zeichen: %v, erwartet das Token oder zu_lang an query", err)
+}
+
+// blLeerraum prueft die Leerraumzeichen an jeder Stelle eines gueltigen Optionswerts.
+func blLeerraum(t *testing.T, name, wert string) {
+	t.Helper()
+	leerraum := []int{9, 10, 11, 12, 13, 32, 0x85, 0xa0, 0x1680,
+		0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
+		0x2028, 0x2029, 0x202f, 0x205f, 0x3000}
+	for _, z := range leerraum {
+		for i := 0; i <= len(wert); i++ {
+			pruefe(t, mitBlaettern(), "/S", name+"="+wert[:i]+pct(zeichen(z))+wert[i:], ung(model.URLWert, "query/1"))
+		}
 	}
 }
 
 // TestBlaetternPaging (B2): genau `offset`, `snapshot`, `cursor`, klein geschrieben; jede Abweichung ist `wert`: ein Buchstabe groß an
-// jeder Stelle, jedes echte Präfix, Zusatz hinten und vorn, jedes andere Wort. Menge 3 + 3 + 20 + 20 + 9 + 12 + 3 + 3.
+// jeder Stelle, echte Präfixe, Zusätze, Leerraum und andere Modusnamen.
 func TestBlaetternPaging(t *testing.T) {
 	modi := []model.BlaetternModus{model.BlaetternOffset, model.BlaetternSnapshot, model.BlaetternCursor}
 	n := 0
 	for _, m := range modi {
 		w := string(m)
+		blLeerraum(t, "paging", w)
 		pruefe(t, mitBlaettern(), "/S", "paging="+w, blOk(model.Blaettern{Modus: m}))
 		pruefe(t, mitBlaettern(), "/S", "%70aging="+pct(w), blOk(model.Blaettern{Modus: m}))
 		n += 2
@@ -138,6 +161,9 @@ func TestBlaetternPaging(t *testing.T) {
 		pruefe(t, mitBlaettern(), "/S", "paging="+strings.ToUpper(w), ung(model.URLWert, "query/1"))
 		n += 2
 	}
+	for _, w := range flSchreibweisen("auto") {
+		pruefe(t, mitBlaettern(), "/S", "paging="+w, ung(model.URLWert, "query/1"))
+	}
 	for _, w := range []string{"x", "all", "0", "1", "true", "none", "page", "Offset"} {
 		pruefe(t, mitBlaettern(), "/S", "paging="+w, ung(model.URLWert, "query/1"))
 		n++
@@ -150,8 +176,11 @@ func TestBlaetternPaging(t *testing.T) {
 }
 
 // TestBlaetternGroesse (B3): `customPageSize` ist 1 bis 1000 in Dezimalschreibweise; jede Zahl von 0 bis 10000 trägt das Orakel, dazu
-// jede Form mit führender Null, Vorzeichen, Bruch, Exponent, Leerraum und Ziffern jenseits von ASCII. Menge 10001 + 1000 + 100 + 22.
+// Formen mit führender Null, Vorzeichen, Bruch, Exponent, Leerraum und Ziffern jenseits von ASCII.
 func TestBlaetternGroesse(t *testing.T) {
+	for _, zahl := range []string{"1", "9", "10", "99", "100", "999", "1000"} {
+		blLeerraum(t, "customPageSize", zahl)
+	}
 	n := 0
 	for v := 0; v <= 10000; v++ {
 		e := ung(model.URLWert, "query/1")
@@ -277,34 +306,44 @@ func TestBlaetternVertraeglichkeit(t *testing.T) {
 	}
 }
 
-// TestBlaetternRang (B6): ein Verstoß der Klasse `ungueltig` geht der Verbindung `option` vor, gleich ob er vor oder hinter ihr steht;
-// unter mehreren Kompatibilitätsfehlern gilt der erste im Text. Menge 3 Verstöße x 3 Stellungen x 2 Verbindungen + 6.
+// TestBlaetternRang prueft alle unvertraeglichen Paare mit beiden Reihenfolgen und jeder Position eines weiteren Fehlers.
 func TestBlaetternRang(t *testing.T) {
-	verbindungen := [][]string{{"paging=snapshot", "$top=1"}, {"$skip=1", "paging=cursor"}}
+	parser := urlparserv2.New(urlparserv2.WithBlaettern(), urlparserv2.WithFilter(urlparserv2.NewFilterLeser()))
+	verbindungen := [][2]string{
+		{"paging=snapshot", "$top=1"}, {"paging=snapshot", "$skip=1"},
+		{"paging=cursor", "$orderby=Name"}, {"paging=cursor", "$top=1"}, {"paging=cursor", "$skip=1"},
+	}
 	verstoesse := []struct {
 		q string
 		u model.URLUrsache
-	}{{"$skiptoken=", model.URLWert}, {"$skiptoken=a%3Db", model.URLWert}, {"$skiptoken=%FF", model.URLKodierung}}
-	n := 0
-	for _, v := range verbindungen {
-		for _, x := range verstoesse {
+	}{
+		{"$skiptoken=", model.URLWert}, {"$skiptoken=a%3Db", model.URLWert}, {"$skiptoken=%FF", model.URLKodierung},
+		{"customPageSize=0", model.URLWert}, {"customPageSize=1001", model.URLWert}, {"customPageSize=%FF", model.URLKodierung},
+		{"%FF=w", model.URLKodierung}, {"%3F=w", model.URLOptionName}, {"$inlinecount=0", model.URLWert},
+		{"$filter=Name%20eq%201x", model.URLLiteral}, {"$filter=Name%20eq%20%28", model.URLWert},
+	}
+	for _, paar := range verbindungen {
+		for _, v := range [2][2]string{paar, {paar[1], paar[0]}} {
 			for stelle := range 3 {
-				teile := append([]string(nil), v...)
-				teile = append(teile[:stelle], append([]string{x.q}, teile[stelle:]...)...)
-				pruefe(t, mitBlaettern(), "/S", strings.Join(teile, "&"), ung(x.u, "query/"+strconv.Itoa(stelle+1)))
-				n++
+				teile := func(q string) string {
+					return strings.Join(slices.Insert([]string{v[0], v[1]}, stelle, q), "&")
+				}
+				for _, x := range verstoesse {
+					pruefe(t, parser, "/S", teile(x.q), ung(x.u, "query/"+strconv.Itoa(stelle+1)))
+				}
+				ort := "query/" + strconv.Itoa(min(stelle+1, 2))
+				pruefe(t, parser, "/S", teile("$expand=x"), kmp(model.KompatOption, ort))
+				ursache := model.KompatOption
+				if stelle < 2 {
+					ursache = model.KompatFormat
+				}
+				pruefe(t, parser, "/S", teile("$format=xml"), kmp(ursache, ort))
+				for pos, q := range v {
+					ort := "query/" + strconv.Itoa(max(stelle+1, pos+2))
+					pruefe(t, parser, "/S", teile(q), ung(model.URLOptionDoppelt, ort))
+				}
 			}
 		}
-	}
-	pruefe(t, mitBlaettern(), "/S", "$expand=x&paging=snapshot&$top=1", kmp(model.KompatOption, "query/1"))
-	pruefe(t, mitBlaettern(), "/S", "paging=snapshot&$top=1&$expand=x", kmp(model.KompatOption, "query/2"))
-	pruefe(t, mitBlaettern(), "/S", "paging=snapshot&$expand=x&$top=1", kmp(model.KompatOption, "query/2"))
-	pruefe(t, mitBlaettern(), "/S", "paging=snapshot&$top=1&$format=xml", kmp(model.KompatOption, "query/2"))
-	pruefe(t, mitBlaettern(), "/S", "$format=xml&paging=snapshot&$top=1", kmp(model.KompatFormat, "query/1"))
-	pruefe(t, mitBlaettern(), "/S", "paging=snapshot&$top=1&$top=2", ung(model.URLOptionDoppelt, "query/3"))
-	n += 6
-	if n != 2*3*3+6 {
-		t.Errorf("Menge %d, erwartet 24", n)
 	}
 }
 
