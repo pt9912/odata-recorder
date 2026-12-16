@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Ein von Hand gebauter Dienst erhält dieselbe Vorgabe und wird vor dem Öffnen der Ablage geprüft.
+**Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Von Hand gebaute Dienste erhalten ihre jeweilige Vorgabe und werden vor dem Öffnen der Ablage geprüft.
 
 **Übernimmt** von [`slice-v2-paging`](../open/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
 
@@ -75,9 +75,9 @@ Aussagen-Berührung steht hier gar nicht.
 | G01 | Beide Einstellwege akzeptieren die Unter- und Obergrenze und speichern je Service den wirksamen Wert (`SPEC-110` Nr. 20). | Bootstrap-Fälle je Einstellweg mit 1, 1000 und zwei unterschiedlichen Werten in einer V2-Dienstliste. | Einen der Einstellwege überspringen, die untere oder obere Grenze exklusiv behandeln oder den Wert für alle Dienste teilen. | andere |
 | G02 | Fehlender, leerer oder nur aus Rand-Leerraum bestehender Wert und `null` in der Datei liefern die Vorgabe je Version (`SPEC-110` Nr. 20). | Bootstrap-Fälle je Form und Version; ungesetzten V4-Dienst mit impliziter Version zusätzlich prüfen. | Leeren Wert als gesetzte 0 behandeln oder die Vorgabe nach V4 anwenden. | andere |
 | G03 | Eine ungültige Form oder ein Bereichsverstoß stoppt den Start mit `ODR-E2001` (`SPEC-110` Nr. 20). | Bootstrap-Matrix je Einstellweg über Grenztripel, Vorzeichen, Nichtziffern, Dezimal-/Exponentform und Überlauf; Binary-Start je Quelle mit Randverstoß. | Eine nicht vereinbarte Form akzeptieren, Fehler verwerfen oder den Start trotz Fehler fortsetzen. | andere |
-| G04 | Einstellung an V4, unbekannte Version, falscher JSON-Typ und Fehlerpaare halten den vereinbarten Rang ein (`SPEC-110` Nr. 9 und 20). | Bootstrap-Raster zu gesetztem/ungesetztem Wert, Format-, Typ- und Versionspaaren, je falschem JSON-Typ. | Versionsfehler verdoppeln oder eine vereinbarte Rangstufe vertauschen. | andere |
+| G04 | Einstellung an V4, unbekannte Version, falscher JSON-Typ und Fehlerpaare halten den vereinbarten Rang ein (`SPEC-110` Nr. 9 und 20). | Bootstrap-Raster zu gesetztem und ungesetztem Wert, Format-, Typ- und Versionspaaren, je falschem JSON-Typ und je Modus für beide Quellen. | Versionsfehler verdoppeln oder eine vereinbarte Rangstufe vertauschen. | andere |
 | G05 | SERVICES_FILE regelt Konflikt und Wiederholung wie der bestehende Dienstmechanismus (`SPEC-110` Nr. 9 und 20). | Bootstrap-Fälle mit gesetztem beziehungsweise leerem Einzelschlüssel und wiederholtem Feld je relevanter Wertefolge. | Beide Einstellwege für einen Dienst annehmen oder den ersten Feldwert verwenden. | andere |
-| G06 | Direkt gebaute Konfiguration unterliegt derselben Dienst- und Bereichsprüfung (`SPEC-139` Nr. 2). | Build-Tests für `Dienst.PageSize=0`, Grenzen, negative und zu große Werte je Version einschließlich leerer Version. Beim Fehler prüfen, dass keine Ablage geöffnet wird. | Build akzeptiert einen unzulässigen Wert oder verwirft einen gültigen Dienst. | andere |
+| G06 | Direkt gebaute Konfiguration unterliegt derselben Dienst- und Bereichsprüfung (`SPEC-139` Nr. 2). | Build-Tests für `Dienst.PageSize=0`, Grenzen, negative und zu große Werte je Version einschließlich leerer Version. Beim Fehler prüfen, dass keine Ablage geöffnet wird. Mehrere Dienste tragen getrennte Werte im Handle. | Build akzeptiert einen unzulässigen Wert oder verwirft einen gültigen Dienst. | andere |
 | G07 | Katalog und Handbuch nennen Einstellung, Vorgabe und den Beginn der Wirkung (`SPEC-177` Nr. 10, `SPEC-179`, `SPEC-201`). | `make katalog-check`; Handbuchabschnitt bei der Übergabe mit beiden Einstellwegen und dem Zwischenstand lesen. | Katalogzuordnung entfernen oder Wirkung vor der Offset-Verdrahtung zusagen. | andere |
 
 Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. `TestPageSizeASCII` durchläuft je Quelle alle 128 ASCII-Zeichen an drei Stellen eines dreistelligen Wertes (768 Fälle). `TestPageSizeLetztesFeld` bildet für zwei Vorkommen das Kreuzprodukt der sechs Formen (36 Fälle). Der Slice braucht keinen weiteren Port-Fake oder Testserver.
@@ -143,7 +143,7 @@ dasteht.
 
 | Fehlerpaar am selben Schlüssel | Vertragsort | Fänger |
 |---|---|---|
-| Formatfehler und Dienstversion 4.0 | `SPEC-110` Nr. 20 | G04 je Quelle |
+| Formatfehler und Dienstversion 4.0 | `SPEC-110` Nr. 20 | `TestPageSizeInJedemModus` je Quelle und Modus |
 | Falscher Dateityp und Dienstversion 4.0 | `SPEC-110` Nr. 9 und 20 | G04 je Typ |
 | Ungültige Dienstversion und ungültiger oder gültiger Größenwert | `SPEC-110` Nr. 20 | G04 je Wertegruppe und Quelle |
 | Ungültiger Einzelschlüssel gleichzeitig mit SERVICES_FILE | `SPEC-110` Nr. 9 und 20 | G05 je Wertegruppe |

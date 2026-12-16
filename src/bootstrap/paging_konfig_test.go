@@ -271,3 +271,46 @@ func pruefeBuildPageSize(t *testing.T, modus, version string, groesse int) {
 		}
 	})
 }
+
+func TestPageSizeInJedemModus(t *testing.T) {
+	formen := []struct{ wert, grund string }{{"5", "nur für Version 2.0"}, {"01", pageGrund}}
+	zahl := 0
+	for _, modus := range []string{"record", "replay", "mock", "hybrid"} {
+		for _, f := range formen {
+			feld := pageFeld(`"4.0"`, versionJSON(t, f.wert)) + `,"upstream_url":"https://example.test/odata"`
+			pageLies(t, append(plusDateiUmgebung(t, feld), "MODE="+modus), zeile(pageDatei, f.grund))
+			pageLies(t, versionEinzel(t, "MODE="+modus, "SERVICE_ODATA_VERSION=4.0", pageEnv+"="+f.wert), zeile(pageEnv, f.grund))
+			zahl += 2
+		}
+	}
+	zaehle(t, "Modus × Form × Quelle", zahl, 4*2*2)
+}
+
+func TestBuildPageSizeDienste(t *testing.T) {
+	versionen := []string{"2.0", "4.0", "2.0", "2.0"}
+	werte := []int{7, 0, 0, 42}
+	wirksam := []int{7, 0, 1000, 42}
+	for _, tausch := range []bool{false, true} {
+		if tausch {
+			slices.Reverse(versionen)
+			slices.Reverse(werte)
+			slices.Reverse(wirksam)
+		}
+		ctx := context.Background()
+		k := versionKonfig(t.TempDir(), "mock", versionen)
+		for i, wert := range werte {
+			k.Dienste[i].PageSize = wert
+		}
+		v := neuVersionHaken()
+		h, err := bootstrap.BuildMit(ctx, k, nil, v.bauteile())
+		if err != nil || h == nil {
+			t.Fatalf("Build: Handle %t, Fehler %v", h != nil, err)
+		}
+		t.Cleanup(func() { _ = h.Herunterfahren(ctx) })
+		for i, soll := range wirksam {
+			if got := bootstrap.PageSizeVon(h, i); got != soll || k.Dienste[i].PageSize != werte[i] {
+				t.Errorf("Dienst %d: größe %d, erwartet %d, Eingabe %d, erwartet %d", i, got, soll, k.Dienste[i].PageSize, werte[i])
+			}
+		}
+	}
+}
