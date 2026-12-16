@@ -21,6 +21,8 @@ const v2FilterMetadaten = `<?xml version="1.0" encoding="utf-8"?>
         <Key><PropertyRef Name="Id"/></Key>
         <Property Name="Id" Type="Edm.Int32" Nullable="false"/>
         <Property Name="Name" Type="Edm.String"/>
+        <Property Name="Status" Type="Edm.String"/>
+        <Property Name="Typ" Type="Edm.String"/>
       </EntityType>
       <EntityContainer Name="Container">
         <EntitySet Name="Products" EntityType="Ref.Product"/>
@@ -28,6 +30,14 @@ const v2FilterMetadaten = `<?xml version="1.0" encoding="utf-8"?>
     </Schema>
   </edmx:DataServices>
 </edmx:Edmx>`
+
+const v2FilterEntitaeten = `{"d":{"results":[
+{"__metadata":{"uri":"http://%[1]s/odata/Products(1)","type":"Ref.Product"},"Id":1,"Name":"Anvil","Status":"a","Typ":"x"},
+{"__metadata":{"uri":"http://%[1]s/odata/Products(2)","type":"Ref.Product"},"Id":2,"Name":"Bolt","Status":"b","Typ":"x"},
+{"__metadata":{"uri":"http://%[1]s/odata/Products(3)","type":"Ref.Product"},"Id":3,"Name":"Cap","Status":"a","Typ":"y"},
+{"__metadata":{"uri":"http://%[1]s/odata/Products(4)","type":"Ref.Product"},"Id":4,"Name":"Dog","Status":"c","Typ":"x"},
+{"__metadata":{"uri":"http://%[1]s/odata/Products(5)","type":"Ref.Product"},"Id":5,"Name":"End","Status":"c","Typ":"y"}
+]}}`
 
 // v2FilterAmBinary nimmt einen V2-Dienst auf und prüft die Treffer nach dem Import am gestarteten V2-Mock.
 func v2FilterAmBinary(t *testing.T) {
@@ -38,7 +48,7 @@ func v2FilterAmBinary(t *testing.T) {
 			_, _ = io.WriteString(w, v2FilterMetadaten)
 		case collPfad:
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = fmt.Fprintf(w, `{"d":{"results":[{"__metadata":{"uri":"http://%s/odata/Products(1)","type":"Ref.Product"},"Id":1,"Name":"Anvil"},{"__metadata":{"uri":"http://%s/odata/Products(2)","type":"Ref.Product"},"Id":2,"Name":"Bolt"}]}}`, r.Host, r.Host)
+			_, _ = fmt.Fprintf(w, v2FilterEntitaeten, r.Host)
 		default:
 			http.NotFound(w, r)
 		}
@@ -88,7 +98,9 @@ func v2FilterAmBinary(t *testing.T) {
 		werte[i] = "'v" + strconv.Itoa(i) + "'"
 	}
 	werte[len(werte)-1] = "'Bolt'"
+	pruefe("Collection", holen(t, mock.adresse, anfrage{pfad: collPfad, header: map[string][]string{wsKopf: {ws}}}), 1, 2, 3, 4, 5)
 	for _, form := range []string{"(%s)", "%s"} {
+		pruefe("Happy Path i", frage(url.PathEscape("Status in "+fmt.Sprintf(form, "'a','b'")+" and Typ eq 'x'")), 1, 2)
 		pruefe("in", frage(url.PathEscape("Name in "+fmt.Sprintf(form, "'Anvil','Bolt'"))), 1, 2)
 		pruefe("in und eq", frage(url.PathEscape("Name in "+fmt.Sprintf(form, "'Anvil','Bolt'")+" and Id eq 2")), 2)
 		pruefe("1000 Werte", frage("Name%20in%20"+fmt.Sprintf(form, strings.Join(werte, ","))), 2)

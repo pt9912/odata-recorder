@@ -252,12 +252,26 @@ func flInFehlerklassen() []struct {
 	}
 }
 
-// TestFlInReihenfolge prueft jede geordnete Paarung der Fehlerklassen in beiden Listenformen.
+// TestFlInReihenfolge prueft jede geordnete Paarung der Fehlerklassen an jedem Stellenpaar
+// einer Liste mit drei Werten und an den Raendern einer Liste mit 1000 Werten, je in beiden Formen.
 func TestFlInReihenfolge(t *testing.T) {
+	stellen := [][3]int{{3, 0, 1}, {3, 0, 2}, {3, 1, 2}, {1000, 0, 1}, {1000, 0, 999}, {1000, 998, 999}}
+	for _, stelle := range stellen {
+		flInFehlerpaare(t, stelle[0], stelle[1], stelle[2])
+	}
+}
+
+func flInFehlerpaare(t *testing.T, laenge, frueh, spaet int) {
+	t.Helper()
 	klassen := flInFehlerklassen()
+	liste := make([]string, laenge)
+	for i := range liste {
+		liste[i] = "'a'"
+	}
 	for _, a := range klassen {
 		for _, b := range klassen {
-			for _, text := range flInFormen("Name in", []string{"'a'", a.text, b.text}) {
+			liste[frueh], liste[spaet] = a.text, b.text
+			for _, text := range flInFormen("Name in", liste) {
 				flFehler(t, text, a.v)
 			}
 		}
@@ -271,6 +285,15 @@ func TestFlInStrukturReihenfolge(t *testing.T) {
 		"Name in ($wert),'b'", "Name in ($wert) 'b'", "Name in ($wert))",
 		"Name in $wert,", "Name in $wert,,'b'", "Name in $wert 'b'", "Name in $wert)",
 	}
+	// Jeder Rest beginnt mit einem Wort, Literal oder Strukturzeichen hinter der Listenschliessklammer.
+	anschluesse := []string{"x", "'b'", "'b", "(", ")", ","}
+	for _, abstand := range []string{"", " "} {
+		for _, erster := range anschluesse {
+			for _, zweiter := range append([]string{""}, anschluesse...) {
+				formen = append(formen, "Name in ($wert)"+abstand+erster+zweiter)
+			}
+		}
+	}
 	for _, form := range formen {
 		flFehler(t, strings.Replace(form, "$wert", "'a'", 1), flU(model.URLWert))
 		for _, fall := range flInFehlerklassen() {
@@ -281,7 +304,14 @@ func TestFlInStrukturReihenfolge(t *testing.T) {
 
 func TestFlInRechterRand(t *testing.T) {
 	for _, text := range flInFormen("Name in", []string{"'a'"}) {
-		for _, abstand := range []string{" ", "  "} {
+		grenze := 32768 - len("$filter=") - len(text)
+		laengen := make([]int, 0, 67)
+		for n := 1; n <= 64; n++ {
+			laengen = append(laengen, n)
+		}
+		laengen = append(laengen, grenze-1, grenze, grenze+1)
+		for _, n := range laengen {
+			abstand := strings.Repeat(" ", n)
 			flFehler(t, text+abstand, flU(model.URLWert))
 			flGut(t, text+abstand+"and Id eq 2", flBin("and",
 				flIn("Name", flZkLit("'a'")), flBin("eq", flEig("Id"), flZahl("2"))))

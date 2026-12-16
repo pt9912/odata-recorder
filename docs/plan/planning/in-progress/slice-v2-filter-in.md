@@ -6,7 +6,7 @@
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage i, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen und Query-Grenze; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `SPEC-164` Nr. 2 (Leerzeichen am Textrand) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-173` Nr. 10 (`in` lesen und Query-Grenze; Nr. 5 und 11 geändert) · `SPEC-165` Nr. 6 (Knoten `FilterIn`) · `SPEC-167` Nr. 3 f und Nr. 7 (Typprüfung) · `SPEC-191` Nr. 2 e (Auswertung) · `SPEC-174` (Kompatibilitätsfehler) · `SPEC-164` Nr. 2 und *Ungeprüft* (Leerzeichen am Textrand, V4-Abgrenzung) · `SPEC-170` Kopf, Nr. 2 und 3 (V2-Umfang) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -17,7 +17,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Ein V2-Dienst im Modus `mock` beantwortet `$filter=Name in ('a','b')` und `$filter=Name in 'a','b'`, allein und verknüpft mit `eq` und `and` (`LH-FA-17` Zusage i).
+**Ziel:** Ein V2-Dienst im Modus `mock` beantwortet `$filter=Name in ('a','b')` und `$filter=Name in 'a','b'`, allein und verknüpft mit `eq` und `and` (`LH-FA-17` Zusage i). Die Abnahme prüft an einer Collection mit fünf Entities die Schnittmenge für `Status in ('a','b') and Typ eq 'x'`. Der unterstützte Umfang ist in `SPEC-170` dokumentiert.
 
 **Bedarf** (Beleg, `/Development/open-iam/spec/specification.md`): SPEC-505 Nr. 6 (zweite Abfrage „gefiltert mit `in` in Blöcken von höchstens 1000 Werten“), Nr. 7 („ein `in`-Filter höchstens 1000 Werte“), SPEC-507 Nr. 4 (`status in 't','f','T','F','e','d'` bei jedem Lesen von `User`: **ohne Klammer**).
 
@@ -40,7 +40,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 ## 2. Definition of Done
 
 - [ ] Leser von `$filter` V2 liest `in` nach dem Vertrag, Auswertung im Interpreter ohne Verzweigung nach der Version; ungültige Formen sind Fehler nach dem Raster (§6).
-- [ ] Am Binary belegt: Abfrage mit `in` allein (beide Formen), mit `and` und `eq`, mit 1000 Werten; Kapitel zu V2 im Handbuch und Kataloge nachgezogen.
+- [ ] Am Binary belegt: Abfrage mit `in` allein (beide Formen), mit `and` und `eq` an fünf Entities nach Happy Path i, mit 1000 Werten; Kapitel zu V2 im Handbuch und Kataloge nachgezogen.
 - [ ] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6 (Pflichten nach `AGENTS.md` §6 und Modul 5).
 
 ## 3. Plan (vor Code)
@@ -50,7 +50,8 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | `src/adapters/driven/odata/urlparserv2` (Filter-Leser, Grenze der Query) | update | `in` lesen, Obergrenze 1000, Query bis 32768 Bytes |
 | `src/hexagon/model` (Filter-AST, `PruefeFilter`, `FilterNamen`) und `src/hexagon/services/mock/deuten.go`, Interpreter | update | Knoten `FilterIn`, Prüfung, Auswertung |
 | Referenzdienst V2, Handbuch, Kataloge | update | Beleg und Kapitel |
-| `tests/e2e/stufe_v2_filter_test.go` und `tests/e2e/stufe_admin_test.go` | neu / update | Aufnahme, Import und V2-Mock am gebauten Binary. Beide Listenformen, `and` mit `eq`, 1000 und 1001 Werte. |
+| `spec/spezifikation.md` | update | V2-Umfang von `in`, V4-Abgrenzung und Zahl der Filterknoten mit dem Vertrag abgleichen |
+| `tests/e2e/stufe_v2_filter_test.go` und `tests/e2e/stufe_admin_test.go` | neu / update | Aufnahme, Import und V2-Mock am gebauten Binary. Beide Listenformen, Happy Path i mit fünf Entities, `and` mit `eq`, 1000 und 1001 Werte. |
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; Mutation je Zeile vom Implementer selbst rot zu sehen; Ort der Zusage in Klammern):
 
@@ -115,6 +116,16 @@ Im Werkzeug `SPEC-210` roter zuständiger Test bei 23 von 23 Leser-Mutationen, 3
 | F-3 | Abschließenden Leerraum im dekodierten Filter mit `in` trimmen | `TestFlInRechterRand` |
 
 Fünf von fünf Mutationen waren im jeweiligen Fänger rot, je ein Prozess ohne Detektor. Im Werkzeug `SPEC-210` gemessene Hostlast 7,10 bis 7,19 bei vier Container-CPUs. Der fokussierte Lauf über das Leserpaket und die V2-Integrationsfälle war grün. `fl_in_test.go`, das Handbuch und der Slice-Plan wurden auf Rohbytes gegengelesen.
+
+**Nachzug der Verifier-Befunde.** `SPEC-170` (Kopf, Filterzeile und Menge der Operatoren), V4-Aussage in `SPEC-164`, Zahl der Knotentypen in `SPEC-165` und Abschluss der Liste im Handbuch stimmen mit dem Vertrag überein. `TestE2EAdmin/V2_in` belegt zuerst die fünf aufgenommenen Entities und fragt dann `Status in ('a','b') and Typ eq 'x'` in beiden Formen ab. `TestFlInReihenfolge` führt 25 Ursachenpaare × 6 Positionspaare × 2 Listenformen. `TestFlInStrukturReihenfolge` führt die elf ursprünglichen Formen und 84 Kombinationen der Anschlüsse an die Schließklammer, mit je fünf Fehlern und einem gültigen Wert als Kontrolle. `TestFlInRechterRand` führt je Listenform 67 Leerraumlängen am Textrand und als inneren Abstand vor `and`. Die Prüfgrenzen stehen in §6.
+
+| Befund | Rote Mutationen des Implementers | Fänger |
+|---|---|---|
+| V-2, Stellen | `wert` nach `literal_typ` auf dem ersten Wertplatz vorziehen; `literal_typ` nach `literal` auf dem 999. Wertplatz vorziehen | `TestFlInReihenfolge` |
+| V-2, Struktur | `wert` für an `)` angehängtes Literal vor einer Überlänge melden; `wert` für an `)` angehängten Lauf mit `(` vor `filter` melden | `TestFlInStrukturReihenfolge` |
+| V-3 | Genau drei oder genau 17 Leerzeichen am rechten Textrand entfernen | `TestFlInRechterRand` |
+
+Sechs von sechs Mutationen waren im benannten Fänger rot, je ein Prozess ohne Detektor mit vier Container-CPUs. Hostlast 6,86 bis 7,27, gemessen durch `SPEC-210`. Gegengelesen auf Rohbytes wurden `fl_in_test.go`, `stufe_v2_filter_test.go`, die Spezifikation, das Handbuch und der Slice-Plan.
 
 ## 4. Trigger
 
@@ -222,7 +233,13 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | `zu_lang` | `literal_typ` | `TestFlInReihenfolge` |
 | `zu_lang` | `zu_lang` | `TestFlInReihenfolge` |
 
-`TestFlInStrukturReihenfolge` führt zu jeder der fünf frühen Ursachen elf konkrete nachfolgende Strukturfehler mit Urteil `wert`. Ein gültiger Wert in derselben Struktur belegt den späteren Verstoß. Die Liste enthält fehlende, zusätzliche und fehlplatzierte `)`, fehlende und doppelte `,`, fehlende Werte und einen Rest nach der Liste.
+`TestFlInStrukturReihenfolge` führt zu jeder der fünf frühen Ursachen einen gültigen Wert in derselben Struktur als Kontrolle des späteren Verstoßes. Hinter der Listenschließklammer kombiniert er einen Anschluss aus Wort, offenem Literal, geschlossenem Literal, `(`, `)` und `,` mit jedem zweiten solchen Anschluss oder dem Textende, direkt und mit Leerzeichen. Das sind 84 Kombinationen zusätzlich zu den elf Formen für fehlende, doppelte und fehlplatzierte Trenner, Klammern und Werte.
+
+**Prüfgrenzen zur Verifier-Fixrunde** (`AGENTS.md` §3.15 und §3.17):
+
+- `TestFlInReihenfolge` führt alle 3 von 3 Positionspaaren bei drei Werten und 3 von 499500 bei 1000 Werten. Die Menge der Abstände und Positionen dazwischen bleibt stichprobenartig: der Code beurteilt den ersten Fehler im einheitlichen Wertleser, mit eigenem Grenztest am 1001. Wertplatz. Eine positionsabhängige Regression zwischen den Prüfstellen könnte ein anderes Urteil liefern.
+- Anschlüsse hinter der Klammer: Die sechs Formen des Fängers bilden die Zeichen- und Strukturklassen bis zwei Anschlüsse ab. Längere Folgen und weitere Schreibweisen der Zeichenklassen sind ungeprüft. Ein längenabhängiger Fehler im Rest könnte den früheren Wertfehler verdecken; der Lexer und die Struktur behandeln je das nächste Token.
+- `TestFlInRechterRand` führt alle U+0020-Folgen der Längen 1 bis 64, zwei an der Query-Grenze und zusätzlich je einen Wert darüber am direkten Leser. Ungeprüft an den beiden kurzen Beispielen sind bei unkodiertem Abstand 32681 von 32747 Längen hinter `)` und 32683 von 32749 hinter dem Literal. Die 64 kurzen Folgen prüfen denselben Leerraum-Lauf, die Grenzproben prüfen lange Läufe. Ein von einer ungeprüften Anzahl abhängiger Fehler könnte einen Filter statt HTTP 400 durchlassen. `TestFlInQueryLaenge` führt getrennt das rohe Query-Limit vor der Dekodierung.
 
 - Kollision mit `slice-v2-filter-funktionen` auf `urlparserv2` — **Ausgang:** entfallen; der Slice liegt in `done/` und auf `main` (Stand `48b6cb35`, am Start geprüft).
 - Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
@@ -231,6 +248,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 - Vollständiges Gate des Review-Stands `86f18977` — **Ausgang:** entfallen. Der serielle Lauf mit Ressourcenlimits und die [GitHub-Prüfung](https://github.com/pt9912/odata-recorder/actions/runs/49735546887) sind grün.
 - 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze`, `TestFlInReihenfolge` und `TestFlInStrukturReihenfolge` führen die Wert-, Längen- und Strukturfehler.
 - `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` führt freie Wörter, Aufrufanfänge und Literalpräfixe mit Form- und Längengrenzen.
+- Dokumentierter Filterumfang und Abnahmefall des Verifier-Berichts — **Ausgang:** eingetreten. `SPEC-170` führt `in` im V2-Umfang der Filteroption, der Handbuchsatz folgt der Grammatik, der Binary-Fall prüft die fünf Entities der Abnahme.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
 - Folge im Betrieb im [Handbuch](../../../user/benutzerhandbuch.md#operator-in-in-filter) (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** eingetreten. Die Grenze gilt für die gesamte Query vor dem Dekodieren. Längere Blöcke werden aufgeteilt.
 
