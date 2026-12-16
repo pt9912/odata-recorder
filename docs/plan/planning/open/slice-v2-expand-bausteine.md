@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 3 · `SPEC-171` Nr. 4, 6 (heute ist `ReferentialConstraint` ein Fund) · `SPEC-172` Nr. 6 (Schreiber) · `SPEC-173` Nr. 4 · `SPEC-262` · `SPEC-264` Nr. 1 (Datenbasis, mit und ohne Bedingung), Nr. 2 · `SPEC-266` Nr. 5 (die Version `2.0` lehnt Erweiterungen heute ab) · `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 3 · `SPEC-171` Nr. 4 und 6 (Deklaration und Auswertung der Bedingung) · `SPEC-172` Nr. 6 (Schreiber) · `SPEC-173` Nr. 4 · `SPEC-262` · `SPEC-264` Nr. 1 (Datenbasis, mit und ohne Bedingung), Nr. 2 · `SPEC-266` Nr. 5 (die Version `2.0` lehnt Erweiterungen heute ab) · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Ausführen im Mock, Handbuch, Rundlauf — [`slice-v2-expand`](slice-v2-expand.md) (dessen §1 nimmt sie an).
 - `model.Beziehungen`, `model.Erweiterung` und die Fassung für Version `4.0` — [`slice-expand-bausteine`](slice-expand-bausteine.md), den dieser Slice in `done/` voraussetzt.
 - Mehr als eine Ebene (`A/B`), `__deferred` für nicht erweiterte Navigationen — Out-of-Scope der Welle.
-- Die Datenbasis einer Navigation ohne Referenzbedingung (Paare aus der Aufzeichnung, Lesen eingebetteter Entities beim Import, Ablage) — [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
+- Importiertes `link_evidence` liefert [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Den daraus abgeleiteten Linkzustand liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
 
 **Nimmt an** (Geber [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), `AGENTS.md` §3.13): für eine Navigation ohne Referenzbedingung liefert `model.Beziehungen` die Paare des Gebers; dieser Slice schreibt die so verknüpften Entities eingebettet wie die einer Navigation mit Bedingung. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
@@ -81,7 +81,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/csdlv2` | update | Referenzbedingungen lesen |
+| `src/adapters/driven/odata/csdlv2` | update | Inhalt und Richtung von Referenzbedingungen auswerten. Die Deklaration für die Linkspur steht in `SPEC-171` Nr. 6 |
 | `src/adapters/driven/odata/jsoncodecv2` | update | eingebettete Entities schreiben |
 | `src/adapters/driven/odata/urlparserv2` | update | `$expand` und passende `$select`-Navigationspfade hinter der Einhängestelle, mehrere Navigationen auf einer Ebene |
 | Tests der Pakete und `outboundtest` | neu / update | Happy, Boundary, Negative nach `LH-FA-16` |
@@ -120,7 +120,7 @@ dasteht.
 - **W6, Datenbasis:** `$expand` verknüpft allein nach den Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1; für Version `4.0` vom User am 2026-11-28 angenommen, [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6). Ob die `$metadata` der IAM-Dienste des Users für V2 `ReferentialConstraint` führen, ist nicht geprüft; ohne sie antwortet `$expand` mit `501`. **Vorschlag** des Planners: dieselbe Datenbasis, die Grenze im Handbuch; der User prüft an einem `$metadata` seines Dienstes — **Ausgang:** beantwortet, User 2026-12-01 (Toleranz, [Welle](../welle-odata-v2-iam.md) §5): `$expand` gilt mit und ohne Referenzbedingung, ohne Prüfung an einem Mandanten. Mit Bedingung bleibt die Datenbasis dieses Slice. Ohne Bedingung bleibt allein, was eine Aufzeichnung zeigt (eingebettete Entities einer Antwort mit `$expand`); das ist ein neues Element unter [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md), das der Architect vor dem Code gegen deren Bedingungen (a) bis (d) prüft. Die Rückführung „die Antwort zu W6 verlangt eine andere Datenbasis“ (§4, vor dem Start) ist damit eingetreten — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis ist ein eigener Slice, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), vor diesem (§1, §4); der Vertrag und die Prüfung gegen [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) liegen dort beim Architect.
 - **W6, Risiko erhöht** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): eine Referenzbedingung kommt im Handbuch des Herstellers nicht vor, seine Metadaten-Abschnitte nennen Rollen und Multiplizität. Führt das echte `$metadata` keine, liefert dieser Slice an einem Dienst von SuccessFactors nichts. **Änderung des Vorschlags:** vor dem Start der beiden Slices zu `$expand` wird ein echtes `$metadata` darauf geprüft (ohne Daten); ob und wie es sich abrufen und importieren lässt, hängt an offener Entscheidung 44 — **Ausgang:** beantwortet mit W6 oben (keine Prüfung an einem Mandanten, beide Fälle) und mit Nr. 44 der [offenen Entscheidungen](../README.md#frühere-liste-offener-entscheidungen) (jeder XML-Typ, User 2026-12-01).
 - **W8, `$select` und `$expand`** — **Ausgang:** entschieden (Owner, 2026-12-16). Mehrere Navigationen auf einer Ebene und `$select`-Pfade zu diesen Navigationen gehören zum V2-Umfang. Für verschachtelte Navigationen wie `$expand=manager/department` bleibt der Kompatibilitätsfehler. Der Architect beschreibt Projektion, Randformen und Fehlervorrang im Vertrag. Der Planner berücksichtigt sie beim Schnitt.
-- `SPEC-171` Nr. 4 führt `ReferentialConstraint` als Fund `konstrukt`; der Fund entfällt für die gelesene Form und bleibt für jede andere — **Ausgang:** offen; Architect.
+- Die Linkspur erhält die Angabe einer deklarierten Bedingung nach `SPEC-171` Nr. 6 mit unverändertem Fund. Die konkrete Auswertung und der Fund nach ihr folgen dem Vertrag dieses Slice — **Ausgang:** offen; Architect.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Bedingung lesen, Entity eingebettet schreiben, `$expand` lesen; Argumentarten: fehlende Rolle oder Property, ungleiche Zahl der Properties, Richtung 1 zu n und n zu 1, leere Navigation, Pfad mit `/`, doppelt — **Ausgang:** offen; Architect.
 - Umfang des Lesers und Schreibers nach W8 — **Ausgang:** offen; Architect für Vertrag und Randformen vor dem Code.
 
