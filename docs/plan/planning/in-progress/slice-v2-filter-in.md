@@ -25,7 +25,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 - **Beide Formen:** geklammert (`in ('a','b')`, Wortlaut der Zusage i) und ohne Klammer (`in 'a','b'`, die Form, die der Bedarf schreibt). Der Plan des Planners kannte nur die geklammerte; der Bedarf entscheidet.
 - `in` ist ein eigener Knoten `FilterIn{Eigenschaft, Werte}`, keine Umschreibung zu `eq` und `or` (1000 Werte ergäben rund 4000 Knoten und verletzten die Grenzen von `SPEC-164` Nr. 7); die Wirkung ist die von `eq` mit `or`, ohne unbekannt (`null` trifft nie).
-- Links steht allein eine Property; Werte sind Literale (Zusage i), `null` und Properties in der Liste sind `501`; 1 bis 1000 Werte, der 1001. ist `zu_viele` (`400`).
+- Links steht eine Property, in der Liste stehen Literale. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele` (HTTP 400). `not` und Funktionsanfänge am Wertplatz folgen `SPEC-173` Nr. 10 c.
 - **Abweichung vom Plan der Anlage:** `in` gilt ohne Beachtung der ASCII-Schreibweise wie jedes Schlüsselwort (`SPEC-164` Nr. 3; die Zeile „`IN`, `In` nicht lesbar“ und „klein geschrieben (wie `eq`)“ widersprach der Regel, die `eq` selbst hat).
 - **Länge der Query:** für `urlparserv2` bis 32768 Bytes statt 8192 (`SPEC-173` Nr. 10 e); mit 8192 passten 1000 Werte nur bis 7 Zeichen je Wert, der Bedarf liest in Blöcken von 1000. Der Implementer zieht die Grenzfälle der Länge im Leser von V2 nach (die Zahl 8192 steht in `SPEC-173` Nr. 1 nicht mehr); `urlparser` (Version 4) behält 8192.
 - Version `4.0` bleibt unverändert.
@@ -56,7 +56,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | I1 | Jeder Wert der Liste trifft (ein Fall je Position: erste, mittlere, letzte; geklammert und ohne Klammer) (`SPEC-191` Nr. 2 e) | Test über Schleife der Positionen und beider Formen | letzter Wert nicht geprüft | andere |
-| I2 | 1000 Werte gehen, 1001 nicht (`SPEC-173` Nr. 10 d), geklammert und ohne Klammer | Test 1000 / 1001 je Form | Grenze 1001 | andere |
+| I2 | 1000 Werte sind lesbar. Ein Lauf oder eine Zeichenkette am 1001. Wertplatz ist `zu_viele`, ein Strukturzeichen oder fehlender Wert ist `wert` (`SPEC-173` Nr. 10 b, d) | `TestFlInGrenze` je Listenform, `TestFlInReihenfolge` für frühere Verstöße | Grenze 1001, Wertprüfung vor Zähler, Zähler vor Strukturprüfung | andere |
 | I3 | 1000 Werte von 29 Zeichen gehen, mehr als 32768 Bytes der Query sind `zu_lang` (`SPEC-173` Nr. 10 e) | Test an der Grenze der Query in Bytes, beide Seiten | Grenze 8192 für V2 belassen; Grenze 32769 | andere |
 | I4 | Beide Formen ergeben denselben Baum, `in('a')`, `( 'a' , 'b' )`, `IN` (`SPEC-173` Nr. 10 a, b) | Test `reflect.DeepEqual` über die Schreibweisen | `IN` nicht lesbar; Leerraum um `,` nicht erlaubt | andere |
 | I5 | `in` und `eq` und `and` verknüpft liefern die Schnittmenge, `or` die Vereinigung (`SPEC-191` Nr. 2 e) | Test Verknüpfung | `and` als `or` | andere |
@@ -65,7 +65,7 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 | I8 | Jeder Typ der Property nimmt Literale seiner Klasse und weist andere ab, `literal_bereich` je Wert der Liste (`SPEC-167` Nr. 3 f) | Test Schleife über die acht Typen und alle sechs Literalarten | nur der erste Wert geprüft | andere |
 | I9 | Eine Property im Knoten wird wie jede Property geprüft (unbekannt, nicht unterstützt, nicht beobachtet, `redigiert`) (`SPEC-165` Nr. 5, `SPEC-167` Nr. 3 a) | Test je Ursache | `FilterNamen` überspringt `FilterIn` | andere |
 | I10 | Links ein anderer Operand als eine Property ist `filter` (`SPEC-173` Nr. 10 a) | Test je Operand (Literal, `null`, Aufruf, `not Name`, Vergleich, zweites `in`, Pfad) | Aufruf links zugelassen | andere |
-| I11 | `null`, Property, Aufruf als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | Test je Form des Rasters | Property als Wert zugelassen; `,` am Ende zugelassen | andere |
+| I11 | `null`, Property, `not` und Aufrufanfang als Wert sind `filter`; Syntaxformen der Liste sind `wert` (`SPEC-173` Nr. 10 b, c) | `TestFlInWerte` und `TestFlInStruktur` je Listenform, `TestFlInReihenfolge` für Fehlerpaare | Property als Wert zugelassen; `,` am Ende zugelassen | andere |
 | I12 | Version `4.0` unverändert, `in` bleibt dort `filter` (`SPEC-173` Nr. 10 g) | Test an V4-Dienst: Antwort wie vor dem Slice | Leser der Version 4 liest `in` | andere |
 | I13 | Kein Treffer ist gültig leer | Test leere Menge, V2-Format | leere Menge als Fehler | andere |
 | I14 | `+` statt `%20` im Query wie bei `eq` (Einstellung je Dienst) (`SPEC-173` Nr. 10 g) | Test mit beiden Formen und beiden Einstellungen | `in` liest `+` stets als Leerzeichen | andere |
@@ -126,11 +126,12 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 |---|---|---|---|
 | fehlende Liste (`in` am Textende), leere Liste `()`, `,` am Ende oder Anfang, `,,`, fehlendes `)`, Rest hinter `)` | `wert` (`400`) | `SPEC-173` Nr. 10 b | Test je Form |
 | geklammert / ohne Klammer, mit Leerraum um `(`, `,`, `)` | gleicher Baum | `SPEC-173` Nr. 10 b | Test |
-| ein Wert / 1000 / 1001 Werte | Treffer / Treffer / `zu_viele` | `SPEC-173` Nr. 10 d | Test 1000 / 1001 je Form |
+| ein Wert / 1000 / Lauf oder Zeichenkette am 1001. Wertplatz | lesbar / lesbar / `zu_viele` | `SPEC-173` Nr. 10 d | `TestFlInGrenze` je Form |
+| 1001. Wertplatz mit `(`, `)` oder `,`, fehlend oder nur Leerzeichen | `wert` | `SPEC-173` Nr. 10 b, d | `TestFlInGrenze` je Form |
 | Query über 32768 Bytes | `zu_lang` | `SPEC-173` Nr. 10 e | Test |
 | Wert anderen Typs als die Property | `typ_unvertraeglich` (`400`) | `SPEC-167` Nr. 3 f | Test je Typ |
 | Zahl außerhalb des Bereichs von `Edm.Int32` / `Edm.Int64` | `literal_bereich` | `SPEC-167` Nr. 3 f | Test je Wert der Liste |
-| `null` oder Property oder Aufruf als Wert | `filter` (`501`) | `SPEC-173` Nr. 10 c | Test |
+| `null`, Property, `not` oder Funktionsanfang als Wert | `filter` (`501`) | `SPEC-173` Nr. 10 c | `TestFlInWerte` |
 | `IN`, `In` | lesbar wie `in` | `SPEC-173` Nr. 10 a | Test |
 | Links Literal, Aufruf, `not Name`, Vergleich, zweites `in` | `filter` (`501`) | `SPEC-173` Nr. 10 a | Test je Operand |
 | unbekannte Property / nicht beobachtet | `400` / `ODR-E6003` | `SPEC-167` Nr. 3 a | Test |
@@ -145,6 +146,8 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 - Kollision mit [`slice-v2-paging-bausteine`](slice-v2-paging-bausteine.md) (läuft zugleich, eigener Zweig und Arbeitsbaum): gemeinsam ist allein `urlparserv2/parser.go` (hier `maxQuery`, dort die Einhängestelle `WithBlaettern` und ihr Feld im `Parser`); `query.go`, `url_ast.go` und `schreiben.go` ändert nur der andere, `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 verlangt keinen Eintrag `teilt`). Der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf. — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` Zeilen des anderen Slice an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Implementer merged `main` nicht vor dem Handoff, es sei denn, der Planner verlangt es.
 - Die Länge der Query für V2 (32768) ändert Fälle im Leser, die 8192 nennen — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 e); der Implementer zieht die Tests des Lesers von V2 nach.
+- 1001. Wertplatz und Rangfolge der Fehler — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 b, d und f). `TestFlInGrenze` und `TestFlInReihenfolge` tragen die Fälle.
+- `not` und Funktionsanfang am Wertplatz — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 10 c). `TestFlInWerte` prüft das Urteil unabhängig vom restlichen Operanden.
 - Laufzeit der Auswertung (1000 Werte mal Entities): keine Zusage; **akzeptiertes Negativ** — Grund: eine Menge von 1000 Vergleichen je Entity ist linear und der Mock liest ohnehin alle Entities des Sets (`SPEC-196` Nr. 5); Folge: ein Set von 300000 Entities mit 1000 Werten rechnet rund 3 · 10^8 Vergleiche (Sekunden); ein Fänger der Zeit fehlt (Maß: einmalig an dem einen Fall gemessen, falls der Implementer es misst, im Plan).
 - Folge im Betrieb im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 
