@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle, und der Schreiber gibt einen Folge-Link als `__next` aus; ohne Verdrahtung bleibt jede Antwort des Binary wie heute (`$skiptoken` ist `ODR-E6006`).
+**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle, und der Schreiber gibt einen Folge-Link als `__next` aus. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -87,7 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| B1 | `$skiptoken`: 1 bis 16384 Zeichen aus dem Alphabet, jedes andere Zeichen `wert`, 16385 `zu_lang` (`SPEC-177` Nr. 1 a) | Test: Schleife über jedes Zeichen von ASCII außer dem Alphabet, Länge 1 / 16384 / 16385 | Alphabet zu weit (`=`, `+`, `/`); Grenze 16385 | andere |
+| B1 | `$skiptoken`: 1 bis 16384 Unicode-Codepunkte nach dem Dekodieren. Längenfehler gehen Alphabetfehlern vor (`SPEC-177` Nr. 1 a) | `TestBlaetternTokenAlphabet` je ASCII-Zeichen, `TestPruefeTokenGrenze` für Längengrenze mit und ohne alphabetfremdes Zeichen auch mit mehreren Bytes | Alphabet zu weit (`=`, `+`, `/`), Grenze 16385, Bytes statt Codepunkte, Alphabet vor Länge | andere |
 | B2 | `paging`: genau drei Werte, alles andere `wert` (Nr. 1 b) | Test Schleife über die drei und `Snapshot`, `SNAPSHOT`, leer, `offset `, `x` | Vergleich ohne Beachtung der Schreibweise | andere |
 | B3 | `customPageSize`: 1 und 1000 gehen; 0, 1001, `-1`, `01`, `1.0`, `+5`, `1e3`, leer sind `wert` (Nr. 1 c) | Test beider Seiten beider Grenzen und je Form | Obergrenze 1001; führende Null zugelassen | andere |
 | B4 | Doppelte Option je Name: `option_doppelt` (Nr. 1 d) | Test je Name | zweiter Wert gilt still | andere |
@@ -177,7 +177,7 @@ dasteht.
 | `$skiptoken` fehlend / leer / nur Leerraum | nichts gesetzt / `wert` / `wert` | `SPEC-177` Nr. 1 a | Test je Form |
 | `$skiptoken` Zeichen außerhalb des Alphabets (`=`, `+`, `/`, `%`-kodiertes Fremdzeichen, NBSP) | `wert` | `SPEC-177` Nr. 1 a | Schleife über Zeichen |
 | `$skiptoken` 16384 / 16385 Zeichen | gültig / `zu_lang` | `SPEC-177` Nr. 1 a | `TestPruefeTokenGrenze` am Leser des Tokens (beide Seiten, 14 Fälle); am `ParseURL` `TestBlaetternTokenLaenge`, soweit `rawQuery` es fasst (Negativ unten) |
-| `$skiptoken` über 16384 Zeichen und zugleich ein Zeichen außerhalb des Alphabets; Länge in Zeichen oder Bytes | `zu_lang` (die Länge in Zeichen geht der Form vor, wie beim Literal) | **offen** (`SPEC-177` Nr. 1 a nennt beide Verstöße je allein) | `TestPruefeTokenGrenze` hält die Wahl (Zeilen `16385 mit fremdem Zeichen` und `16385 Zeichen zu 32770 Bytes`) |
+| `$skiptoken` über 16384 Unicode-Codepunkte und zugleich ein Zeichen außerhalb des Alphabets | `zu_lang` | `SPEC-177` Nr. 1 a | `TestPruefeTokenGrenze` über beide Seiten der Grenze und alphabetfremde Zeichen mit einem und mehreren Bytes |
 | `$skiptoken` zweimal | `option_doppelt` | `SPEC-177` Nr. 1 d | Test |
 | `$skiptoken` zugleich mit `paging` | lesbar (der Mock prüft die Übereinstimmung) | `SPEC-177` Nr. 1 e | Test |
 | Token fremd, abgeschnitten, hinter dem Ende, verfallen | im Leser gültig (Form), im Mock `wert` | `SPEC-177` Nr. 7 c | der Mock-Slice; hier: Test, dass der Leser sie annimmt |
@@ -204,7 +204,7 @@ dasteht.
 | Verbindung und `option_doppelt` einer der beiden Optionen | `option_doppelt` | `TestBlaetternRang` |
 | `$skiptoken` zugleich mit `paging` und `customPageSize`, jede Reihenfolge | lesbar, kein Modus aus dem Token | `TestBlaetternVerbindung`, 28 Fälle |
 
-- **Randform ohne Ort (Implementer, 2026-12-03; `AGENTS.md` §3.12, §3.13):** ein `$skiptoken` über 16384 Zeichen, das zugleich ein Zeichen außerhalb des Alphabets trägt, und die Einheit der Länge (Zeichen oder Bytes) sind in `SPEC-177` Nr. 1 a nicht entschieden: der Wortlaut nennt `wert` und `zu_lang` je allein. Der Code folgt der Regel des Literals (`SPEC-173` Nr. 3: die Länge geht der Form vor) und zählt Zeichen (`utf8.RuneCountInString`); die Entscheidung steht in einer Funktion (`pruefeToken`) und in zwei Zeilen von `TestPruefeTokenGrenze`. — **Ausgang:** offen; Adresse: Architect (entscheidet die Reihenfolge und die Einheit in `SPEC-177` Nr. 1 a; ändert er sie, ändern sich genau diese Funktion und diese zwei Zeilen). Am `ParseURL` ist der Fall bis zum Merge von [`slice-v2-filter-in`](slice-v2-filter-in.md) nicht erreichbar (`rawQuery` ist auf 8192 Bytes begrenzt, `SPEC-173` Nr. 10 e hebt sie auf 32768 an): ein Wert über 8181 Zeichen ist dort `zu_lang` an der Query.
+- Länge und Alphabet des `$skiptoken` — **Ausgang:** entschieden (Architect, `SPEC-177` Nr. 1 a). Der Leser zählt Unicode-Codepunkte des dekodierten Werts und prüft die Länge vor dem Alphabet. Die rohe Query hat eine eigene Grenze in Bytes.
 - **Akzeptiertes Negativ (Implementer, 2026-12-03; `AGENTS.md` §3.15):** die Grenze von 16384 und 16385 Zeichen am `ParseURL` ist bis zum Merge von `slice-v2-filter-in` nicht erreichbar, weil `maxQuery` (8192) sie davor abweist. *Grund:* `parser.go` ändert dort allein jener Slice. *Ungefangene Klasse:* die Abbildung `zu_lang` des Tokens am `ParseURL` (eine Mutation von `return fehler(u, ort)` in `leseBlaettern` zu `URLWert` bleibt für Werte über der Grenze grün, 1 von 1 Zeile; für jeden anderen Verstoß ist sie rot). *Folge:* `TestBlaetternTokenLaenge` fängt sie nach dem Merge ohne Änderung, denn der Test erlaubt dann beide Ausgänge nur an den Orten `query` und `query/1`; ein Review nach dem Merge löst sie einmal auf. *Ausgang:* weiter offen (bis zum Merge des zweiten).
 - **Bedarf von open-iam (Architect, 2026-12-03):** der Slice rückt auf Schritt 2 der Reihenfolge nach Bedarf (nach `slice-v2-filter-in`, vor [`slice-v2-paging`](../open/slice-v2-paging.md) und [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)); `$skiptoken` ist undurchsichtig und trägt Modus und Position (W7, entschieden) — **Ausgang:** entschieden (Architect); der Vertrag zum Token entsteht vor dem Start.
 
