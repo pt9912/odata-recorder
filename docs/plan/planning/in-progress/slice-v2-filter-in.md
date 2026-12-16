@@ -39,9 +39,9 @@ Der Verweis zeigt **aufwärts**: Die Spezifikation nennt diesen Slice nie.
 
 ## 2. Definition of Done
 
-- [ ] Leser von `$filter` V2 liest `in` nach dem Vertrag, Auswertung im Interpreter ohne Verzweigung nach der Version; ungültige Formen sind Fehler nach dem Raster (§6).
-- [ ] Am Binary belegt: Abfrage mit `in` allein (beide Formen), mit `and` und `eq` an fünf Entities nach Happy Path i, mit 1000 Werten; Kapitel zu V2 im Handbuch und Kataloge nachgezogen.
-- [ ] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6 (Pflichten nach `AGENTS.md` §6 und Modul 5).
+- [x] Leser von `$filter` V2 liest `in` nach dem Vertrag, Auswertung im Interpreter ohne Verzweigung nach der Version; ungültige Formen sind Fehler nach dem Raster (§6).
+- [x] Am Binary belegt: Abfrage mit `in` allein (beide Formen), mit `and` und `eq` an fünf Entities nach Happy Path i, mit 1000 Werten; Kapitel zu V2 im Handbuch und Kataloge nachgezogen.
+- [x] `make gates` grün auf `fa62c00e`; unabhängiger Review und Verifikation, Closure-Notiz und Ausgänge in §6. Registerbelege nimmt der Planner mit der Integration auf (`AGENTS.md` §6, Parallelbetrieb Nr. 4).
 
 ## 3. Plan (vor Code)
 
@@ -256,7 +256,15 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 **Start-Notiz** (Planner, 2026-12-03): Zustand `in-progress` auf `main` (Move-Commit `54e4f963`), Marke 2200 gesetzt (Schätzung 1610), Roadmap *In Arbeit*; der Zweig `slice-v2-filter-in` im Arbeitsbaum `/Development/odata-recorder-wt-filterin` entsteht danach aus `main`. §1 *Ausdrücklich NICHT* und DoD der Nehmer gelesen (`AGENTS.md` §3.13): dieser Slice weist keinem anderen eine Sendung zu. Die Tabelle *Zusage · Fänger* trägt die fünf Köpfe nach `SPEC-128` Nr. 3 a; die Zeilen I14 bis I17 sind aus dem Raster in §6 nachgetragen (je Zeile mit Ort und Fänger dort), die Spalte *Mutation* nennt die geplante Mutation, die der Implementer rot sieht und mit dem roten Test einträgt (`AGENTS.md` §3.10).
 
-*Die Closure-Notiz wird bei der Closure gefüllt.*
+**Closure** (Planner, 2026-12-16, `fa62c00e`). Der Mock liest `in` mit bis zu 1000 Werten in beiden Listenformen und verarbeitet zusammen mit `eq` und `and` die Schnittmenge aus Happy Path i. Das Binary belegt die erwarteten Treffer in der Collection mit fünf Entities und die Grenze 1000/1001. Handbuch und Spezifikation führen den Umfang.
+
+**Prüfrunden.** Review `2026-12-16-slice-v2-filter-in`; Verifikation `2026-12-16-slice-v2-filter-in-verifikation`. Alle Befunde sind geschlossen. Sechs Mutationen der letzten Fixrunde wurden vom vorgesehenen Fänger erkannt. Der unabhängige Nachlauf prüfte fünf Leser-Mutanten und den Binary-Rundlauf mit Gegenprobe. Die 18 historischen Modellmutationen stammen aus der Übergabe, ihre Einzelprotokolle sind nicht verfügbar.
+
+**Gates und Größe.** Serielles `make gates` auf `fa62c00e` unter der Rechner-Sperre mit CPU- und RAM-Limits (4 CPUs, 4 GiB). Messpunkt nach `SPEC-128` Nr. 9 `zeilen=17 nebenlaeufig=0 fakes=0 produktcode=250 schaetzung=1610 marke=2200 messung=1767`. Stand `Ende`, Produktcode von Hand nicht gemessen. Auslastung 0,80.
+
+**Lerneintrag.** Im Rangfolgetest gehören Wertplatz und Abstand zur Zusage. Eine spätere Ursache konnte vorgezogen werden, wenn der frühe Fehler an einem bislang ungeprüften Wertplatz stand. Der Fix führt alle drei Positionspaare bei drei Werten und die Grenzpositionen der großen Liste (§6). Beleg für `BEO-REPO/allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle`; die Regel ist in `AGENTS.md` §3.15 verkörpert. Die Übersicht unter `SPEC-170` nennt den gleichen Filterumfang wie der Detailvertrag. Beleg für `BEO-REPO/berichtigung-erreicht-nicht-jede-stelle`.
+
+**Risiko-Ausgänge.** Eingetreten und bearbeitet sind die Dokumentation der Grenzwerte, die Erweiterung der Testklassen und der Abgleich der Umfangstabelle. Die Größenmarke hält, die Grenze für das gleichzeitige Paging bleibt bis zu dessen Integration zu prüfen, wie in §6 beschrieben. Für das Laufzeitverhalten der Auswertung gilt das dort benannte akzeptierte Negativ.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
