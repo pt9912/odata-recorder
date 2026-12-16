@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-127` Nr. 19 e, f, g, h und l; Nr. 10 h und 17; `SPEC-105` Nr. 8. Der Verweis zeigt **aufwärts**.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-linknachweis-modell)
 
 **Autor:** pt9912. **Datum:** 2026-12-16.
 
@@ -87,14 +87,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Trigger der [Welle](../welle-odata-v2-iam.md#2-trigger-welle-startet) ist eingetreten. Vertrag und Raster liegen auf `main`. Die Marke aus der Pfadliste wird vor dem ersten Code-Commit abgeschlossen.
 
-**Größenmarke** (`SPEC-128` Nr. 1): Schätzung 1130, vorläufige Marke 1600. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+**Größenmarke** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Schätzung 1130, Marke 1600. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
 ~~~groessenmarke
+basis: 334b5f086f7413d05c9636f238b247e7d1416d9e
 pfad: src/hexagon/model/linknachweis.go
 pfad: src/hexagon/model/linknachweis_test.go
 pfad: src/hexagon/model/konflikt.go
 produktcode: 250
 fakes: 0
+schaetzung: 1130
+marke: 1600
 ~~~
 
 **Kollisionen:** Der Zeitwerte-Slice misst das gesamte Modellpaket. Die beiden Slices ändern getrennte Dateien. Vor dem Handoff prüft der Planner die Integrationsreihenfolge und die Zuordnung der gemessenen Zeilen. Der Baseline-Linknachweis-Importer konsumiert diesen Vertrag nach seiner Closure.
@@ -165,6 +168,6 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist der Default `*` der Modus-Deklaration in `harness/conventions.md`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Der Baseline-Import belegt `BEO-REPO/randform-erst-im-review-entschieden` und `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation`. §3 und §6 führen Argumentformen und Fänger schon vor dem Code.
+**Vorgelagert — offene Beobachtungen sichten:** Das Register führt `BEO-REPO/randform-erst-im-review-entschieden` (54×) und `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation` (7×). Beide Einträge haben einen Beleg des Baseline-Imports. §3 und §6 führen Argumentformen und Fänger vor dem Code.
 
 Alle berührten Sub-Areas GF.
