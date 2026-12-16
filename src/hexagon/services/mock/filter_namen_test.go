@@ -13,9 +13,10 @@ type fnStelle struct {
 	o    model.Optionen
 }
 
-// fnRedigiertStellen sind die Stellen von Name allein im Argument einer Funktion: die neun Argumentstellen der sechs Funktionen
-// und zwei in der Tiefe (eine Funktion im Argument einer Funktion, unter not). Jede Stelle trägt zusätzlich eine unbekannte
-// Property: fehlt die Prüfung des Dienstes an der Stelle, meldet der Interpreter ODR-E6005 statt ODR-E9001.
+// fnRedigiertStellen sind die Stellen von Name allein im Argument einer Funktion oder als Eigenschaft von `in`: die neun
+// Argumentstellen der sechs Funktionen, zwei in der Tiefe (eine Funktion im Argument einer Funktion, unter not) und `in` allein und
+// unter not. Jede Stelle trägt zusätzlich eine unbekannte Property: fehlt die Prüfung des Dienstes an der Stelle, meldet der
+// Interpreter ODR-E6005 statt ODR-E9001.
 func fnRedigiertStellen() []fnStelle {
 	name := model.FilterEigenschaft{Name: "Name"}
 	text := model.FilterLiteral{Literal: model.Literal{Art: model.LiteralZeichenkette, Text: "'a'"}}
@@ -33,11 +34,14 @@ func fnRedigiertStellen() []fnStelle {
 	}
 	tief := model.FilterFunktion2{Name: model.FunktionSubstringof, Erstes: text,
 		Zweites: model.FilterFunktion1{Name: model.FunktionTolower, Argument: model.FilterFunktion1{Name: model.FunktionTrim, Argument: name}}}
-	return append(r, stelle("substringof('a',tolower(trim(Name)))", tief), stelle("not substringof('a',tolower(trim(Name)))", model.FilterNicht{Operand: tief}))
+	in := model.FilterIn{Eigenschaft: name, Werte: []model.Literal{text.Literal, {Art: model.LiteralZeichenkette, Text: "'b'"}}}
+	return append(r, stelle("substringof('a',tolower(trim(Name)))", tief), stelle("not substringof('a',tolower(trim(Name)))", model.FilterNicht{Operand: tief}),
+		stelle("Name in ('a','b')", in), stelle("not (Name in ('a','b'))", model.FilterNicht{Operand: in}))
 }
 
 // TestRedigiertImArgument hält F4 (SPEC-196 Nr. 4 e, SPEC-165 Nr. 5): ein Wert `redigiert` in einer Property, die allein im Argument
-// einer Funktion steht, ist ODR-E9001 vor der Auswertung, an jeder der 11 Stellen, auch bei nur einer Entity unter dreien; der
+// einer Funktion oder als Eigenschaft von `in` steht, ist ODR-E9001 vor der Auswertung, an jeder der 13 Stellen, auch bei nur einer
+// Entity unter dreien; der
 // Schreiber wird nicht gerufen. Ohne den Wert und ohne die unbekannte Property gilt derselbe Baum.
 func TestRedigiertImArgument(t *testing.T) {
 	stellen := fnRedigiertStellen()
@@ -59,7 +63,7 @@ func TestRedigiertImArgument(t *testing.T) {
 			t.Errorf("%s ohne redigiert: %v", s.name, err)
 		}
 	}
-	if len(stellen) != 11 {
-		t.Errorf("%d Stellen, erwartet 11", len(stellen))
+	if len(stellen) != 13 {
+		t.Errorf("%d Stellen, erwartet 13", len(stellen))
 	}
 }

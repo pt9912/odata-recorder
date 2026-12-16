@@ -172,8 +172,9 @@ func namenListe(n int) []string {
 	return out
 }
 
-// TestGrenzen (Zeile 4): jede Grenze von SPEC-160 Nr. 6 ist erlaubt, die nächste Zahl der Verstoß. 13 Grenzen × beide Seiten = 26
-// Fälle: pfad 2048, rawQuery 8192, Segmente 16, Segmente der Query 64, Teile 16, Literal 512, Name 128 an fünf Stellen (Set-Name,
+// TestGrenzen (Zeile 4): jede Grenze von SPEC-160 Nr. 6 und SPEC-173 Nr. 10 e ist erlaubt, die nächste Zahl der Verstoß.
+// 13 Grenzen × beide Seiten = 26 Fälle: pfad 2048, rawQuery 32768 Bytes, Segmente 16, Segmente der Query 64, Teile 16, Literal 512,
+// Name 128 an fünf Stellen (Set-Name,
 // Schlüsselname, Optionsname, Name in `$select`, Name in `$orderby`), Elemente von `$select` 256 und von `$orderby` 32.
 func TestGrenzen(t *testing.T) {
 	a := func(n int) string { return strings.Repeat("a", n) }
@@ -214,8 +215,8 @@ func TestGrenzen(t *testing.T) {
 	}{
 		{"pfad 2048", fuellePfad(2048), "", kmp(model.KompatPfad, "pfad/2")},
 		{"pfad 2049", fuellePfad(2049), "", ung(model.URLZuLang, "pfad")},
-		{"query 8192", "/S", "x=" + a(8190), ok(mengeR("S"), model.Optionen{Sonstige: []model.SonstigeOption{{Name: "x", Wert: a(8190)}}})},
-		{"query 8193", "/S", "x=" + a(8191), ung(model.URLZuLang, "query")},
+		{"query 32768", "/S", "x=" + a(32766), ok(mengeR("S"), model.Optionen{Sonstige: []model.SonstigeOption{{Name: "x", Wert: a(32766)}}})},
+		{"query 32769", "/S", "x=" + a(32767), ung(model.URLZuLang, "query")},
 		{"segmente 16", segmente(16), "", kmp(model.KompatPfad, "pfad/2")},
 		{"segmente 17", segmente(17), "", ung(model.URLZuViele, "pfad")},
 		{"query-segmente 64", "/S", strings.Join(qsegs65[:64], "&"), ok(mengeR("S"), model.Optionen{Sonstige: sonstige(64)})},
@@ -270,7 +271,7 @@ func stufe0Query(lang, viele, dahinter bool) string {
 		segs, laenge = 65, 4*64+2
 	}
 	if lang {
-		laenge = 9000
+		laenge = 33000
 	}
 	teile := []string{"a=" + strings.Repeat("v", laenge-2-4*(segs-1))}
 	for range segs - 1 {
@@ -356,7 +357,7 @@ func TestWaechter(t *testing.T) {
 	var alle []eingabe
 	for _, fam := range []string{"'", "%", ",", "(", "&", "/"} {
 		pf := "/S(" + strings.Repeat(fam, 2044) + ")"
-		q := "x=" + strings.Repeat(fam, 8190)
+		q := "x=" + strings.Repeat(fam, 32766)
 		alle = append(alle, eingabe{pf, ""}, eingabe{"/S", q}, eingabe{pf, q}, eingabe{"/" + strings.Repeat(fam, 2047), ""})
 	}
 	var teile16 []string
@@ -367,7 +368,7 @@ func TestWaechter(t *testing.T) {
 	alle = append(alle,
 		eingabe{"/S(" + strings.Join(teile16, ",") + ")", ""},
 		eingabe{"/S(datetime'2020-01-02T03:04')", ""},
-		eingabe{"/S(A='" + gross + "',B='" + gross + "',C='" + gross + "')", "x=" + strings.Repeat("v", 8190)},
+		eingabe{"/S(A='" + gross + "',B='" + gross + "',C='" + gross + "')", "x=" + strings.Repeat("v", 32766)},
 		eingabe{"/S('" + strings.Repeat("''", 250) + "')", "$select=" + strings.Repeat("a,", 200) + "b"},
 		eingabe{"/S", "$orderby=" + strings.Repeat("a,", 20) + "b%20desc&x=" + strings.Repeat("%41", 2000)},
 	)

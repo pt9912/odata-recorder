@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-filter-in
+**Fund:** V-1 im Bericht `2026-12-16-slice-v2-filter-in-verifikation`. Der Detailvertrag `SPEC-173` Nr. 10 und der ausgelieferte Leser tragen `in`. Der Kopf von `SPEC-170` nennt ihn gleichzeitig als Abstand zur Abnahme, dessen Umfangstabelle lässt ihn aus. Die Fixrunde zog den Kopf, die Tabelle, die Operatoren und die Zahl der Knotentypen gemeinsam nach. Beleg im Slice-Plan §3.

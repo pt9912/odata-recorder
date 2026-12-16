@@ -11,7 +11,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/adapters/driving/cli"
 )
 
-// C1: Menge W = Aufrufmuster {nil, leere Liste, version, start} × Start {gesetzt, nil} = 8.
+// C1: Menge W = Aufrufmuster {nil, leere Liste, version, start} × Start {gesetzt, nil} = 8; ohne Argument ist die Kurzhilfe.
 func TestKommandoWahl(t *testing.T) {
 	muster := []struct {
 		name string
@@ -34,12 +34,15 @@ func TestKommandoWahl(t *testing.T) {
 				var out, errw bytes.Buffer
 				code := cli.Run(m.args, konfig("1.2.3", start, NewFakeSignale(), &out, &errw))
 				wantCode, wantOut, wantErr, wantAufrufe := 0, "odata-recorder 1.2.3\n", "", 0
+				if len(m.args) == 0 {
+					wantOut = sollHilfe("1.2.3")
+				}
 				if m.name == "start" {
 					wantOut = ""
 					if gesetzt {
 						wantAufrufe = 1
 					} else {
-						wantCode, wantErr = 2, "Unbekanntes Kommando: start\n"
+						wantCode, wantErr = 2, "Unbekanntes Kommando: start\n"+hinweis
 					}
 				}
 				aufrufe := 0
@@ -58,7 +61,8 @@ func TestKommandoWahl(t *testing.T) {
 	}
 }
 
-// C2: Menge A × P (24 Formen × 4 Positionen) und 4 Sonderfälle = 100.
+// C2: Menge A × P (24 Formen × 4 Positionen, ohne die drei Fälle, in denen ein Hilfe-Wort allein steht) und
+// 4 Sonderfälle = 97.
 func TestAblehnung(t *testing.T) {
 	nbsp := string([]byte{0xC2, 0xA0})
 	bom := string([]byte{0xEF, 0xBB, 0xBF})
@@ -79,15 +83,17 @@ func TestAblehnung(t *testing.T) {
 	}
 	var faelle []fall
 	for _, f := range formen {
+		if f != "--help" && f != "-h" && f != "help" {
+			faelle = append(faelle, fall{"P1", []string{f}, false, f})
+		}
 		faelle = append(faelle,
-			fall{"P1", []string{f}, false, f},
 			fall{"P2", []string{f, "x"}, false, f},
 			fall{"P3", []string{"version", f}, false, "version"},
 			fall{"P4", []string{"start", f}, false, "start"},
 		)
 	}
-	if len(faelle) != 96 {
-		t.Fatalf("Menge A × P hat %d Elemente, erwartet 96", len(faelle))
+	if len(faelle) != 93 {
+		t.Fatalf("Menge A × P hat %d Elemente, erwartet 93", len(faelle))
 	}
 	faelle = append(faelle,
 		fall{"S1", []string{"start"}, true, "start"},
@@ -95,8 +101,8 @@ func TestAblehnung(t *testing.T) {
 		fall{"S3", []string{"version", "x", "y"}, false, "version"},
 		fall{"S4", []string{"start", "x", "y"}, false, "start"},
 	)
-	if len(faelle) != 100 {
-		t.Fatalf("Menge hat %d Elemente, erwartet 100", len(faelle))
+	if len(faelle) != 97 {
+		t.Fatalf("Menge hat %d Elemente, erwartet 97", len(faelle))
 	}
 	for _, f := range faelle {
 		t.Run(f.name+"/"+strings.Join(f.args, "|"), func(t *testing.T) {
@@ -113,7 +119,7 @@ func TestAblehnung(t *testing.T) {
 			if out.Len() != 0 {
 				t.Errorf("stdout %q, erwartet leer", out.String())
 			}
-			if want := "Unbekanntes Kommando: " + f.wantErster + "\n"; errw.String() != want {
+			if want := "Unbekanntes Kommando: " + f.wantErster + "\n" + hinweis; errw.String() != want {
 				t.Errorf("stderr %q, erwartet %q", errw.String(), want)
 			}
 			if start != nil && start.Zustand().Aufrufe != 0 {
@@ -126,12 +132,12 @@ func TestAblehnung(t *testing.T) {
 	}
 }
 
-// C3: Menge Version {5} × {nil, version} = 10.
+// C3: Menge Version {5} × {version} = 5; der Aufruf ohne Argument ist die Kurzhilfe (TestHilfeVersionKlasse).
 func TestVersionAusgabe(t *testing.T) {
 	versionen := []string{"1.2.3", "dev", "", " x ", "a\tb"}
 	n := 0
 	for _, v := range versionen {
-		for _, args := range [][]string{nil, {"version"}} {
+		for _, args := range [][]string{{"version"}} {
 			n++
 			start := NewFakeStart(t, 0)
 			sig := NewFakeSignale()
@@ -145,12 +151,12 @@ func TestVersionAusgabe(t *testing.T) {
 			}
 		}
 	}
-	if n != 10 {
-		t.Fatalf("Menge hat %d Elemente, erwartet 10", n)
+	if n != 5 {
+		t.Fatalf("Menge hat %d Elemente, erwartet 5", n)
 	}
 }
 
-// C4: Writer {nil, Schreibfehler} × Seite {stdout, stderr, beide} × Kommando {version, foo, start} = 18.
+// C4: Writer {nil, Schreibfehler} × Seite {stdout, stderr, beide} × Kommando {version, help, foo, start} = 24.
 func TestWriterRandformen(t *testing.T) {
 	kommandos := []struct {
 		name string
@@ -158,6 +164,7 @@ func TestWriterRandformen(t *testing.T) {
 		code int
 	}{
 		{"version", []string{"version"}, 0},
+		{"help", []string{"help"}, 0},
 		{"foo", []string{"foo"}, 2},
 		{"start", []string{"start"}, 0},
 	}
@@ -203,8 +210,8 @@ func TestWriterRandformen(t *testing.T) {
 			}
 		}
 	}
-	if n != 18 {
-		t.Fatalf("Menge Z hat %d Elemente, erwartet 18", n)
+	if n != 24 {
+		t.Fatalf("Menge Z hat %d Elemente, erwartet 24", n)
 	}
 }
 
@@ -308,30 +315,34 @@ func TestNurStandardbibliothek(t *testing.T) {
 // einem umgeschalteten Buchstaben und jedes echte Präfix. Orakel: Verstoß, Meldung nennt das erste Argument.
 // Elemente: 2 Kommandos × 2 Seiten × 256 Bytes = 1024, dazu 5 + 7 umgeschaltete Buchstaben und
 // 4 + 6 echte Präfixe = 1046; dazu als Zusatzargument hinter dem Kommando jedes Byte,
-// 2 Kommandos × 256 = 512; zusammen 1558.
+// 2 Kommandos × 256 = 512; zusammen 1558. Dieselben Formen für die drei Hilfe-Wörter help, --help und -h:
+// 3 × 768 Bytefolgen, je Wort die umgeschalteten Buchstaben (4, 4, 1) und die echten Präfixe (3, 5, 1);
+// zusammen 3880.
 func TestAblehnungKlasse(t *testing.T) {
 	var aufrufe [][]string
-	for _, w := range []string{"start", "version"} {
+	for _, w := range []string{"start", "version", "help", "--help", "-h"} {
 		for b := 0; b < 256; b++ {
 			bs := string([]byte{byte(b)})
 			aufrufe = append(aufrufe, []string{w + bs}, []string{bs + w}, []string{w, bs})
 		}
 		for i := range w {
-			aufrufe = append(aufrufe, []string{w[:i] + strings.ToUpper(w[i:i+1]) + w[i+1:]})
+			if g := strings.ToUpper(w[i : i+1]); g != w[i:i+1] {
+				aufrufe = append(aufrufe, []string{w[:i] + g + w[i+1:]})
+			}
 			if i > 0 {
 				aufrufe = append(aufrufe, []string{w[:i]})
 			}
 		}
 	}
-	if len(aufrufe) != 1558 {
-		t.Fatalf("Klasse hat %d Elemente, erwartet 1558", len(aufrufe))
+	if len(aufrufe) != 3880 {
+		t.Fatalf("Klasse hat %d Elemente, erwartet 3880", len(aufrufe))
 	}
 	for _, args := range aufrufe {
 		start := NewFakeStart(t, 0)
 		sig := NewFakeSignale()
 		var out, errw bytes.Buffer
 		code := cli.Run(args, konfig("1.2.3", start, sig, &out, &errw))
-		if code != 2 || out.Len() != 0 || errw.String() != "Unbekanntes Kommando: "+args[0]+"\n" ||
+		if code != 2 || out.Len() != 0 || errw.String() != "Unbekanntes Kommando: "+args[0]+"\n"+hinweis ||
 			start.Zustand().Aufrufe != 0 || sig.Anmeldungen() != 0 {
 			t.Errorf("Aufruf %q: Code %d, stdout %q, stderr %q, Aufrufe %d, Anmeldungen %d",
 				args, code, out.String(), errw.String(), start.Zustand().Aufrufe, sig.Anmeldungen())
@@ -344,6 +355,21 @@ func TestAblehnungKlasse(t *testing.T) {
 // der Mitte (4 · 256 = 1024), dazu 5 Mehrbyte-Folgen (é, NBSP, BOM, U+FFFD, abgeschnittene Folge),
 // 3 Längen (100, 1000, 100000 Zeichen) und 3 Formatfolgen (%s, %d, %!): 1035.
 func TestVersionKlasse(t *testing.T) {
+	versionen := versionenKlasse()
+	if len(versionen) != 1035 {
+		t.Fatalf("Klasse hat %d Elemente, erwartet 1035", len(versionen))
+	}
+	for _, v := range versionen {
+		var out, errw bytes.Buffer
+		code := cli.Run([]string{"version"}, konfig(v, nil, nil, &out, &errw))
+		if want := "odata-recorder " + v + "\n"; code != 0 || out.String() != want || errw.Len() != 0 {
+			t.Errorf("Version %q: Code %d, stdout %q, stderr %q; erwartet 0, %q, leer", v, code, out.String(), errw.String(), want)
+		}
+	}
+}
+
+// versionenKlasse ist die Klasse der Werte von Version (TestVersionKlasse, TestHilfeVersionKlasse).
+func versionenKlasse() []string {
 	var versionen []string
 	for b := 0; b < 256; b++ {
 		bs := string([]byte{byte(b)})
@@ -355,14 +381,5 @@ func TestVersionKlasse(t *testing.T) {
 		strings.Repeat("v", 100), strings.Repeat("v", 1000), strings.Repeat("v", 100000),
 		"%s", "%d", "%!",
 	)
-	if len(versionen) != 1035 {
-		t.Fatalf("Klasse hat %d Elemente, erwartet 1035", len(versionen))
-	}
-	for _, v := range versionen {
-		var out, errw bytes.Buffer
-		code := cli.Run([]string{"version"}, konfig(v, nil, nil, &out, &errw))
-		if want := "odata-recorder " + v + "\n"; code != 0 || out.String() != want || errw.Len() != 0 {
-			t.Errorf("Version %q: Code %d, stdout %q, stderr %q; erwartet 0, %q, leer", v, code, out.String(), errw.String(), want)
-		}
-	}
+	return versionen
 }

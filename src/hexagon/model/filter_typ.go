@@ -64,8 +64,36 @@ func (p filterPruefer) knoten(a FilterAusdruck) (knotenTyp, error) {
 		return p.funktion1(n)
 	case FilterFunktion2:
 		return p.funktion2(n)
+	case FilterIn:
+		return p.zugehoerigkeit(n)
 	}
 	return knotenTyp{}, formFehler("Knoten des Filters")
+}
+
+// zugehoerigkeit prüft `in` (SPEC-167 Nr. 3 f): zuerst die Property, dann die Werte in der Folge des Textes, je Wert Klasse und
+// Bereich wie bei einem Vergleich der Property mit dem Literal; der Typ des Knotens ist Wahrheit. Ein leeres Werte ist ein
+// Programmfehler (Nr. 7).
+func (p filterPruefer) zugehoerigkeit(n FilterIn) (knotenTyp, error) {
+	eig, err := p.eigenschaft(n.Eigenschaft.Name)
+	if err != nil {
+		return knotenTyp{}, err
+	}
+	if len(n.Werte) == 0 {
+		return knotenTyp{}, formFehler("Werte von in")
+	}
+	for _, w := range n.Werte {
+		l, err := literalTyp(w)
+		if err != nil {
+			return knotenTyp{}, err
+		}
+		if l.klasse != eig.klasse {
+			return knotenTyp{}, verstoss(FilterTypUnvertraeglich)
+		}
+		if !bereichGueltig(l, eig) {
+			return knotenTyp{}, verstoss(FilterLiteralBereich)
+		}
+	}
+	return wahrheitTyp(), nil
 }
 
 // funktion1 prüft tolower, toupper und trim: das Argument, dann den Namen; der Typ ist Text (SPEC-167 Nr. 2, 3 e, 7).

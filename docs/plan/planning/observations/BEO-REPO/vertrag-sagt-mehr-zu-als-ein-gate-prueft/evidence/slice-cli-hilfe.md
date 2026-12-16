@@ -1,0 +1,2 @@
+**Vorgang:** slice-cli-hilfe
+**Fund:** F-2 (Review, MEDIUM): „kein Wert aus der Umgebung in der Hilfe“ ohne Fänger (`os.Getenv` in `Run` blieb grün), behoben mit `TestHilfeOhneUmgebungswerte`. V-1 (Verifikation, LOW): die Zeile „zwei Aufrufe nacheinander“ des Rasters stand mit Fänger im Code, nicht in der Tabelle des Plans (Zeile H9 bei der Closure). V-2 (LOW): zwei Sätze der Handbuch-Prosa (Nr. 12 b) ohne Fänger, an den Architect. Beleg: Reports `2026-12-03-slice-cli-hilfe-review` (F-2), `2026-12-03-slice-cli-hilfe-verifikation` (V-1, V-2).

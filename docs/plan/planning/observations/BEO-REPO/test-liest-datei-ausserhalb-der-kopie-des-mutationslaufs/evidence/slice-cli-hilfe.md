@@ -1,0 +1,2 @@
+**Vorgang:** slice-cli-hilfe
+**Fund:** F-6 (Review, INFO): `src/bootstrap/hilfe_test.go` liest `docs/user/benutzerhandbuch.md`; die Wegwerfkopie des Mutationslaufs enthält die Datei nicht, die Nullprobe von `src/bootstrap` ist rot. Die Mutationen H4 fuhr der Implementer von Hand im Container. Übergeben an `slice-mutationslauf-handbuch`. Beleg: Report `2026-12-03-slice-cli-hilfe-review` (F-6), Plan `slice-cli-hilfe` §3 und §6.

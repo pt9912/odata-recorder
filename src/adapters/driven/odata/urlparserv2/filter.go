@@ -45,6 +45,7 @@ type filterLauf struct {
 	tiefe    int  // offene `(` und `not` ohne gelesenen Operand
 	klammern int  // offene `(`
 	komma    bool // das erste Argument eines Aufrufs von `name2` wird gelesen: ein `,` beendet den Operanden; einer Gruppe dazwischen fehlt dann die `)`
+	imAufruf bool // die innerste offene `(` ist die eines Aufrufs: ein `,` beendet die Liste von `in` ohne Klammer (SPEC-173 Nr. 10 b)
 }
 
 // Die Stufen der Rangfolge von schwach nach stark (SPEC-164 Nr. 3).
@@ -84,6 +85,10 @@ func (p *filterLauf) stufe(s int) (interface{ IstFilterAusdruck() }, error) {
 			return links, nil
 		}
 		p.z.weiter()
+		if op == "in" {
+			links, err = p.zugehoerigkeit(links)
+			continue
+		}
 		var rechts interface{ IstFilterAusdruck() }
 		if rechts, err = p.stufe(s + 1); err == nil {
 			links = knoten(op, links, rechts)
@@ -103,8 +108,9 @@ func knoten(op string, links, rechts interface{ IstFilterAusdruck() }) interface
 }
 
 // operator beurteilt das nächste Token am Platz eines Operators (SPEC-164 Nr. 4): ein Operatorwort des V2-Umfangs liefert seine
-// Kleinschreibung, das Ende des Operanden (Textende, passendes `)`) den leeren Text; `has`, `in`, `add`, `sub`, `mul`, `div`,
-// `divby` und `mod` sind die Kompatibilitätsursache `filter` (SPEC-173 Nr. 5), alles andere ist ungültig.
+// Kleinschreibung (darunter `in`, SPEC-173 Nr. 10), das Ende des Operanden (Textende, passendes `)`) den leeren Text; `has`,
+// `add`, `sub`, `mul`, `div`, `divby` und `mod` sind die Kompatibilitätsursache `filter` (SPEC-173 Nr. 5), alles andere ist
+// ungültig.
 func (p *filterLauf) operator() (string, error) {
 	t := p.z.peek()
 	switch t.art {
@@ -120,9 +126,9 @@ func (p *filterLauf) operator() (string, error) {
 		}
 	case tokLauf:
 		switch t.klein {
-		case "eq", "ne", "gt", "ge", "lt", "le", "and", "or":
+		case "eq", "ne", "gt", "ge", "lt", "le", "and", "or", "in":
 			return t.klein, nil
-		case "has", "in", "add", "sub", "mul", "div", "divby", "mod":
+		case "has", "add", "sub", "mul", "div", "divby", "mod":
 			return "", kompatFehler(model.KompatFilter)
 		}
 	}
@@ -199,7 +205,8 @@ func (p *filterLauf) aufruf(name model.FunktionName) (interface{ IstFilterAusdru
 		return nil, err
 	}
 	p.klammern++
-	altes := p.komma
+	altes, altImAufruf := p.komma, p.imAufruf
+	p.imAufruf = true
 	var knotenWert interface{ IstFilterAusdruck() }
 	switch name {
 	case model.FunktionSubstringof, model.FunktionStartswith, model.FunktionEndswith:
@@ -230,9 +237,79 @@ func (p *filterLauf) aufruf(name model.FunktionName) (interface{ IstFilterAusdru
 		return nil, fehler(model.URLWert, "")
 	}
 	p.z.weiter()
-	p.komma, p.klammern = altes, p.klammern-1
+	p.komma, p.imAufruf, p.klammern = altes, altImAufruf, p.klammern-1
 	p.tiefe--
 	return knotenWert, nil
+}
+
+// zugehoerigkeit liest die Liste hinter dem verbrauchten `in` (SPEC-173 Nr. 10): geklammert, wenn das nächste Token `(` ist, sonst
+// ohne Klammer. Links muss eine Property sein, jeder andere Operand ist `filter`; das Urteil darüber geht der Liste voraus. Die
+// `(` der Liste zählt zur Tiefe bis zu ihrer `)`. Ohne Klammer beendet ein `,` die Liste, wenn die innerste offene `(` die eines
+// Aufrufs ist; der Aufruf nimmt das `,` dann selbst.
+func (p *filterLauf) zugehoerigkeit(links interface{ IstFilterAusdruck() }) (interface{ IstFilterAusdruck() }, error) {
+	eigenschaft, ok := links.(model.FilterEigenschaft)
+	if !ok {
+		return nil, kompatFehler(model.KompatFilter)
+	}
+	geklammert := p.z.peek().art == tokKlammerAuf
+	if geklammert {
+		p.z.weiter()
+		if err := p.betrete(); err != nil {
+			return nil, err
+		}
+	}
+	var werte []model.Literal
+	for {
+		wert, err := p.listenwert(len(werte))
+		if err != nil {
+			return nil, err
+		}
+		werte = append(werte, wert)
+		if p.z.peek().art != tokKomma || (!geklammert && p.imAufruf) {
+			break
+		}
+		p.z.weiter()
+	}
+	if geklammert {
+		if p.z.peek().art != tokKlammerZu {
+			return nil, fehler(model.URLWert, "")
+		}
+		p.z.weiter()
+		p.tiefe--
+	}
+	return model.FilterIn{Eigenschaft: eigenschaft, Werte: werte}, nil
+}
+
+// listenwert liest den Wert an der Stelle n (ab 0) der Liste von `in` (SPEC-173 Nr. 10 c, d): ein Literal. Ein Token, das keinen
+// Wert beginnen kann (Textende, `,`, `(`, `)`), ist `wert`; beginnt es einen Wert und sind schon 1000 gelesen, ist es `zu_viele`,
+// bevor das Token selbst beurteilt wird. `null`, eine Property, ein Aufruf (auch der sechs Funktionen: der Lauf vor `(` ist ein
+// Name, sein Inhalt wird nicht gelesen), `not` und jeder andere Operand, den Nr. 5 gültig liest, sind `filter`.
+func (p *filterLauf) listenwert(n int) (model.Literal, error) {
+	t := p.z.peek()
+	if t.art != tokLauf && t.art != tokZeichenkette {
+		return model.Literal{}, fehler(model.URLWert, "")
+	}
+	if n >= model.MaxFilterInWerte {
+		return model.Literal{}, fehler(model.URLZuViele, "")
+	}
+	p.z.weiter()
+	var (
+		operand interface{ IstFilterAusdruck() }
+		err     error
+	)
+	if t.art == tokZeichenkette {
+		operand, err = zeichenketteOperand(t)
+	} else {
+		operand, err = laufOperand(t)
+	}
+	if err != nil {
+		return model.Literal{}, err
+	}
+	literal, ok := operand.(model.FilterLiteral)
+	if !ok {
+		return model.Literal{}, kompatFehler(model.KompatFilter)
+	}
+	return literal.Literal, nil
 }
 
 // gruppe liest `(` oder `)`; die Klammer ist kein Knoten (SPEC-164 Nr. 3).
@@ -242,6 +319,8 @@ func (p *filterLauf) gruppe() (interface{ IstFilterAusdruck() }, error) {
 		return nil, err
 	}
 	p.klammern++
+	altImAufruf := p.imAufruf
+	p.imAufruf = false
 	inneres, err := p.stufe(stufeOder)
 	if err != nil {
 		return nil, err
@@ -251,6 +330,7 @@ func (p *filterLauf) gruppe() (interface{ IstFilterAusdruck() }, error) {
 	}
 	p.z.weiter()
 	p.klammern--
+	p.imAufruf = altImAufruf
 	p.tiefe--
 	return inneres, nil
 }

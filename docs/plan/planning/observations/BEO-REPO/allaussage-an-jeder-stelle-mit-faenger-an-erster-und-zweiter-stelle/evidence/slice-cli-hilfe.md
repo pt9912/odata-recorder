@@ -1,0 +1,2 @@
+**Vorgang:** slice-cli-hilfe
+**Fund:** F-1 (Review, MEDIUM) und F-4 (LOW): „jeder Name der Hilfe ist ein Schlüssel der Konfiguration“ hatte einen Fänger, der für fünf von neun Namen rot wurde und für die vier `ADMIN_*` nicht; „keine Beachtung der Schreibweise“ führte `--HELP` und `?` nicht (beide als Hilfe angenommen, grün), in der Fixrunde als Klasse mit 35 Elementen geführt. Beleg: Reports `2026-12-03-slice-cli-hilfe-review` (F-1, F-4), `2026-12-03-slice-cli-hilfe-verifikation`.

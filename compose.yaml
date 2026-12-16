@@ -1,0 +1,18 @@
+services:
+  recorder:
+    image: odata-recorder:image
+    pull_policy: never
+    cpus: 4.0
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      MODE: record
+      LISTEN: 0.0.0.0:8080
+      UPSTREAM_URL: ${UPSTREAM_URL:?Setze UPSTREAM_URL auf den OData-Dienst}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - odata-daten:/data
+
+volumes:
+  odata-daten:

@@ -9,8 +9,8 @@ import (
 )
 
 // TestFlSchluesselwoerter (Zeile 6): die zwölf Schlüsselwörter in jeder ASCII-Schreibweise (108) ergeben den Baum der
-// Kleinschreibung, die acht Operatorwörter von V4 (84 Schreibweisen) sind alle `filter`, Namen behalten ihre Schreibweise.
-// Menge 196 = 108 + 84 + 4.
+// Kleinschreibung, die sieben Operatorwörter von V4 ohne `in` (80 Schreibweisen) sind alle `filter`, `in` (4 Schreibweisen) ist
+// lesbar, Namen behalten ihre Schreibweise. Menge 196 = 108 + 80 + 4 + 4.
 func TestFlSchluesselwoerter(t *testing.T) {
 	n := 0
 	a, b := flEig("a"), flEig("b")
@@ -36,11 +36,15 @@ func TestFlSchluesselwoerter(t *testing.T) {
 	if n != 108 {
 		t.Fatalf("%d Schreibweisen der Schlüsselwörter", n)
 	}
-	for _, w := range []string{"has", "in", "add", "sub", "mul", "div", "divby", "mod"} {
+	for _, w := range []string{"has", "add", "sub", "mul", "div", "divby", "mod"} {
 		for _, s := range flSchreibweisen(w) {
 			flFehler(t, "Id "+s+" 1", flK(model.KompatFilter))
 			n++
 		}
+	}
+	for _, s := range flSchreibweisen("in") { // der Operator von SPEC-173 Nr. 10, in jeder ASCII-Schreibweise
+		flGut(t, "Id "+s+" 1", flIn("Id", flZahlLit("1")))
+		n++
 	}
 	if n != 192 {
 		t.Fatalf("%d Schreibweisen", n)

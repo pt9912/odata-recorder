@@ -11,10 +11,10 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// Die Grenzen des Lesers (SPEC-173 Nr. 1 mit SPEC-160 Nr. 6); jede Zahl ist erlaubt, die nächste der Verstoß.
+// Die Grenzen des Lesers (SPEC-173 Nr. 1 und 10 e mit SPEC-160 Nr. 6); jede Zahl ist erlaubt, die nächste der Verstoß.
 const (
 	maxPfad          = 2048
-	maxQuery         = 8192
+	maxQuery         = 32768
 	maxPfadSegmente  = 16
 	maxQuerySegmente = 64
 	maxTeile         = 16
