@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-12`, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 9 und 10 (Folge-Link, Modus `offset`, Token, Ressourcen, Seitengröße) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 18 (Muster der Einstellung je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 9 und 10 (Folge-Link, Modus `offset`, Token, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 18 (Muster der Einstellung je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -35,9 +35,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md), `AGENTS.md` §3.13): Einhängen von `$skiptoken`, Setzen des Folge-Links, Seitengröße, Handbuch. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 
+**Folge-Link an der Query-Grenze** (F-8, Review zu `slice-v2-paging-bausteine`). Der V2-Mock liefert einen direkt aufrufbaren `__next` auch nach einer Abfrage mit 32768 rohen Query-Bytes und 64 nichtleeren Segmenten. `SPEC-173` Nr. 12 bindet das Zusatzbudget an das letzte `$skiptoken` in der vom Mock ausgegebenen Form. `SPEC-177` Nr. 2 bindet den Schreiber an diese Form.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Leser und Schreiber selbst — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md).
+- Grammatik der drei Blätteroptionen und Ausgabe des JSON-Felds `__next` — [`slice-v2-paging-bausteine`](../in-progress/slice-v2-paging-bausteine.md). Die Prüfung des zusätzlichen Budgets der Folgeseite gehört hierher.
 - `@odata.nextLink` für Version `4.0` — Out-of-Scope der Welle.
 - `paging=cursor` und `paging=snapshot` samt Kopf `X-SF-Paging` — Zusage (`LH-FA-17` d) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md), das diesen Slice in `done/` braucht (W7 ist entschieden, §6); dieser Slice trägt allein das Blättern ohne `paging` (Modus `offset`) und `customPageSize`.
 - Blättern innerhalb eingebetteter Collections — Out-of-Scope der Welle.
@@ -61,7 +63,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Konfiguration der Seitengröße je Dienst nach dem Vertrag; ungültige Werte und die Einstellung an einem Dienst der Version `4.0` verhindern den Start (`ODR-E2001`), ohne Wert gilt die Vorgabe 1000 (W4, §6).
-- [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt.
+- [ ] Mock: Seiten zusammen mit `$filter`, `$orderby`, `$top`, `$skip`, `$select` und `$inlinecount`; `__next` absolut aus der öffentlichen Basis-URL; vollständig, ohne Doppel und wiederholbar (`LH-QA-02`), am Binary belegt. Der unverändert aufgerufene Folge-Link funktioniert auch an der Byte- und Segmentgrenze der Ausgangsabfrage (`SPEC-173` Nr. 12).
 - [ ] Kapitel zu V2 im Handbuch und Kataloge nachgezogen (Schlüssel, Verhalten, Folge nach Reset).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -82,6 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/hexagon/services/mock` | update | Seiten und Folge-Link, ohne Verzweigung nach der Version |
+| `src/adapters/driven/odata/urlparserv2` | update | Gesamtform der Anfrage für Folgeseiten prüfen (`SPEC-173` Nr. 12) |
 | `src/bootstrap` (Konfiguration, Wahl je Dienst) | update | Schlüssel und Weitergabe |
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
 | `docs/user/benutzerhandbuch.md` und Kataloge der Spezifikation | update | Schlüssel und Kapitel |
@@ -123,6 +126,7 @@ dasteht.
 - Eine Reihenfolge ohne `$orderby`, die zwischen zwei Seiten wechselt, verlöre oder verdoppelte Entities — **Ausgang:** entfallen: die Ordnung ist total und nach dem Schlüssel (`SPEC-191` Nr. 3 d, `SPEC-177` Nr. 4); der Fänger ist der Test mit gemischter Reihenfolge der Eingabe.
 - Eine Änderung des Bestands zwischen zwei Seiten (Reset, Restore, Schreiben) — **Ausgang:** entschieden (Architect, 2026-12-03): `offset` liest je Seite neu und kann eine Entity doppelt oder gar nicht liefern; das ist eine *Folge im Betrieb* des Modus ohne Zustand (`SPEC-177` Nr. 4), `snapshot` und `cursor` sind der Weg dagegen ([`slice-v2-paging-modi`](slice-v2-paging-modi.md)); das Handbuch nennt es.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
+- **F-8, Query-Grenze beim Folge-Link** — **Ausgang:** entschieden (Architect, `SPEC-173` Nr. 12 und `SPEC-177` Nr. 2). Eine Erhöhung des gemeinsamen Budgets würde auch Erstabfragen betreffen und ein Kunde könnte erneut eine Query ohne Platz für den Folgeverweis senden. Das separate Budget gilt für das letzte rohe `$skiptoken` in Ausgabeform. Das Raster führt die beiden unabhängigen Grenzen sowie die Rangfolge.
 - **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage d und Happy Path d, Negative d):** `paging=cursor` und `paging=snapshot` werden angenommen und bedient; ein Plan, der sie abweist (W7, Vorschlag), ist überholt. Form des Folgeverweises und Token, Verhalten bei fremdem oder abgelaufenem Token — **Ausgang:** entschieden (Architect, 2026-12-03): `SPEC-177` Nr. 2 und 7 (Link absolut mit allen Optionen und `$skiptoken` zuletzt; jedes fremde oder verfallene Token ist `ODR-E6005`, `400`, kein neuer Code); die Bestätigung des Owners ersetzt der Bedarf (`LH-FA-17` d nennt `X-SF-Paging` und die Modi); der Planner schneidet den Slice vor dem Start neu (§1, §2, §3 nachziehen).
 - **Randformen** (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster:
 
@@ -138,6 +142,12 @@ dasteht.
 | Collection lesen × `customPageSize` über der Einstellung des Service | gilt (ersetzt in beide Richtungen) | `SPEC-177` Nr. 10 | Test mit Einstellung 5 und `customPageSize=7` |
 | Folgeseite lesen × Token gültig / abgeschnitten / fremd (anderer Service, andere Option, andere Reihenfolge der Optionen) / hinter dem Ende | Seite / `ODR-E6005` / `ODR-E6005` / leere Seite ohne Link (Position hinter W) | `SPEC-177` Nr. 7 c, 4 | Test je Form |
 | Folgeseite lesen × Token des Modus `snapshot` oder `cursor` an einer Anfrage `offset` | `ODR-E6005` | `SPEC-177` Nr. 7 c | Test |
+| Query bei aktivem Blättern × Länge der übrigen rohen Query unter / an / über 32768 Byte | normal lesen / normal lesen / `zu_lang` an `query`, mit und ohne Token | `SPEC-173` Nr. 10 e und 12 b | Parser-Test über Grenztripel; am Binary genau 32768 und über 32768 |
+| Query bei aktivem Blättern × nichtleere übrige Segmente 63 / 64 / 65 | normal lesen / normal lesen / `zu_viele` an `query`, mit und ohne Token | `SPEC-173` Nr. 1 und 12 b | Parser-Test über Grenztripel; am Binary genau 64 und über 64 |
+| Zusatzbudget × letzter Tokenwert 1 / 16384 / 16385 Bytes | eigenes Budget / eigenes Budget / allgemeine Grenze | `SPEC-173` Nr. 12 und Nr. 12 a | Parser-Test bei 32768 übrigen Bytes, je Wert mit reinem Alphabet und an beiden Rändern |
+| Zusatzbudget × Name oder Wert prozentkodiert, Token fehlt / leer / alphabetfremd / nicht letztes Segment, ein `&` hinter dem Token, Einhängestelle aus | allgemeines Budget der Query; Fehler nach dem bisherigen Leser innerhalb der allgemeinen Grenze | `SPEC-173` Nr. 12 a, Nr. 11, `SPEC-177` Nr. 1 | Parser-Test je Form innerhalb und jenseits der Byte- und der Segmentgrenze |
+| Zusatzbudget × Fehlerpaare der Gesamtform, Pfadsyntaxfehler und doppeltes Token | Reihenfolge Pfadlänge, Query-Länge, Pfadsegmentzahl, Query-Segmentzahl, Pfadsyntax, Optionsprüfung | `SPEC-160` Nr. 5, `SPEC-173` Nr. 12 b, `SPEC-177` Nr. 1 d | Parser-Test über geordnete Fehlerpaare mit und ohne Zusatzbudget; doppelte Option in beiden Namensformen bei gültigem Pfad |
+| Tatsächlichen Folge-Link wiederholen × Maximalgrenze der ersten Seite / erste Seite mit gültigem nicht-terminalem Token | weiterblättern / alter Token entfällt und neuer Token steht zuletzt | `SPEC-177` Nr. 2, Nr. 4 und 7; `SPEC-173` Nr. 12 | Binary-Rundlauf am Limit in Bytes und Segmenten zugleich; unveränderte Folge-URL und Wiederholung prüfen |
 | `/$count` × `customPageSize`, `paging`, `$skiptoken` | ohne Wirkung, ohne Wirkung, `option` | `SPEC-177` Nr. 9 | Test |
 | Einzel-Entity × jede der drei Optionen | `option` (501) | `SPEC-177` Nr. 9, `SPEC-174` Nr. 3 | Test je Option |
 | Kopf `X-SF-Paging` × Collection erste Seite / Folgeseite / leer | `offset` je Antwort | `SPEC-177` Nr. 8 (Modus `offset`; die Modi `snapshot` und `cursor` liefert `slice-v2-paging-modi`) | Test je Seite |
