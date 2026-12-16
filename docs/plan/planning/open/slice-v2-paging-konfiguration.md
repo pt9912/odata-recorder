@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-110` Nr. 9 und 20 · `SPEC-139` Nr. 2 · `SPEC-175` Nr. 8 · `SPEC-177` Nr. 10 · `SPEC-179` · `SPEC-201`.
 Der Verweis zeigt **aufwärts**.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-paging-konfiguration)
 
 **Autor:** pt9912. **Datum:** 2026-12-16.
 
@@ -88,9 +88,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [`slice-v2-query-plus`](../done/slice-v2-query-plus.md) liegt in `done/`, W4 ist beantwortet und `SPEC-110` Nr. 20 liegt auf `main`.
 
-**Größenmarke** (`SPEC-128` Nr. 1): Vorläufige Schätzung 700, Marke 1000. Der Planner trägt Basis und abschließende Marke vor dem ersten Code-Commit ein. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen.
+**Größenmarke** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Schätzung 700, Marke 1000. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen.
 
 ~~~groessenmarke
+basis: 954bc82fcf8d5b8e3aa40abc6e7e570ae7803679
 pfad: src/bootstrap/konfig.go
 pfad: src/bootstrap/konfig_dienste.go
 pfad: src/bootstrap/konfig_version.go
@@ -99,9 +100,11 @@ pfad: src/bootstrap/paging_konfig_test.go
 pfad: tests/integration/v2_paging_konfig_test.go
 produktcode: 140
 fakes: 0
+schaetzung: 700
+marke: 1000
 ~~~
 
-**Kollisionen:** `src/bootstrap/version.go` ist mit [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) geteilt. Der Offset-Slice startet nach dieser Closure. Der Planner prüft den Arbeitsstand von Datumsversatz beim Start erneut.
+**Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](slice-v2-paging.md) startet nach dieser Closure.
 
 **Rückführungen**
 
