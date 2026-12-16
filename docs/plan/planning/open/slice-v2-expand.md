@@ -82,7 +82,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/bootstrap` (Satz der Version `2.0`) | update | `$expand` einhängen |
 | `src/hexagon/services/mock` | update | V2-Ausführung, Auswahl der eingebetteten Properties durch passende `$select`-Navigationspfade (W8) |
-| Rundlauf V2 und Referenzdienst V2 | neu / update | Rundlauf für mehrere Navigationen, Projektion und die getrennten Nachweise für Entity-Sets und Verknüpfungen (W9) |
+| Rundlauf V2 und Referenzdienst V2 | neu / update | W9-Beleg nach `SPEC-127` Nr. 19: gewöhnliche vollständige Quell-/Ziel-Ketten und getrennte `$expand`-Ketten. Je eine belegte leere, eine teilweise und eine unbekannte Navigation unterscheiden. |
 | `docs/user/benutzerhandbuch.md` | update | Kapitel zu V2 |
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu, nach dem Merge von `slice-expand-ausfuehrung`): `src/bootstrap/expand_wurzel_test.go`, der Fall „Version 2.0 ergibt `501`“ der Tests zu `SPEC-265` Nr. 1, die Wahl je Version unter `src/bootstrap`, die Aussagen zu `$expand` im Handbuch.
@@ -118,11 +118,11 @@ dasteht.
 
 - Die Ausführung für Version `4.0` legt für `2.0` ein `501` fest (`SPEC-265` Nr. 1); die Änderung braucht den Architect und die dortigen Tests — **Ausgang:** offen; Architect.
 - `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster. Zum `$select` mit Navigationspfad: W8 in [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6.
-- **W9, Aufnahmerezept:** Zuerst für jedes Quell- und Ziel-Entity-Set eine ungefilterte Collection ohne `$select`, `$expand` oder `$inlinecount` aufnehmen und der obersten `__next`-Kette bis zur letzten Seite folgen. Die Coverage des Sets folgt `SPEC-127` Nr. 8 i und 12 sowie `SPEC-175` Nr. 4. Danach die Navigationen mit `$expand` abrufen und deren obersten Folgelinks folgen. Der Import verwendet eingebettete Entities als Beleg für die beobachteten Paare. Eine fehlende oder abgebrochene Aufnahme belegt keine leere Navigation. — **Ausgang:** Aufnahmerezept festgelegt; Architect schärft den Importnachweis im Vertrag, Planner übernimmt den Beleg in den Rundlauf.
+- **W9, Aufnahmerezept** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 a–c). Gewöhnliche vollständige Quell-/Ziel-Collections und `$expand`-Ketten getrennt aufnehmen, alle obersten `__next` verfolgen. Im Rundlauf die Set-Coverage getrennt vom Kenntnisstand je Navigation belegen.
 - **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: die zweite Datenbasis liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md); §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
-- **Importnachweis** (`LH-FA-17` g, `LH-FA-11`): Der Vertrag unterscheidet leere von nicht beobachteter Navigation und regelt den Abbruch einer Kette und widersprüchliche Beobachtungen. Die Set-Coverage folgt weiterhin dem vorhandenen Nachweis. — **Ausgang:** offen; Architect vor dem Start.
+- **Importnachweis** (`LH-FA-17` g, `LH-FA-11`) — **Ausgang:** entschieden für Beobachtung, Ketten, Abgleich und Widerspruch (`SPEC-127` Nr. 19). Der Laufzeitvertrag muss die Kenntnisstände der Datenbasis aus [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) unterscheiden; Darstellung und Ports stehen in dessen §6 zur Entscheidung.
 
 - **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag zur Aufnahme und zum Import parallel zum Bedarfspfad vorbereiten. Der Start der Implementierung folgt §4. Die Entscheidung zum Umfang steht unter W8, die Aufnahmeschritte unter W9.
 
