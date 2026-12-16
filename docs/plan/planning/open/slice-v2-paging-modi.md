@@ -22,6 +22,8 @@
 
 **Entscheidungen des Architect** (der Bedarf entscheidet die Form, kein Owner-Entscheid): **W7 entschieden:** `paging` kennt `snapshot`, `cursor` und `offset` (Vorgabe, Verhalten von `slice-v2-paging`); jeder andere Wert ist ein Fehler. `__next` ist absolut (öffentliche Basis-URL, wie der Bedarf es verlangt: „unverändert gefolgt“, Fremdhost verworfen) und trägt `paging`, `customPageSize` und alle übrigen Optionen sowie ein undurchsichtiges `$skiptoken`. Kopf `X-SF-Paging`: Wert des angewandten Modus, bei jeder Collection-Antwort einer Version `2.0` (ohne Parameter `offset`); Einzel-Entity und `/$count` tragen ihn nicht. `snapshot`: die erste Seite hält die Ergebnisfolge im Speicher; Folgeseiten kommen aus ihr, auch wenn der Workspace sich ändert; sie verfällt mit `reset` und `restore` und nach einer Obergrenze offener Folgen je Dienst (fest 8, nicht einstellbar; die älteste verfällt); ein verfallenes Token ist ein Fehler. **Abweichung vom Plan der Anlage** (Architect, 2026-12-03, `SPEC-177` Nr. 6): die Folge verfällt *nicht* mit dem Ende der Folge: ein Client, der die letzte Seite wiederholt (Abbruch der Verbindung), erhält sonst einen Fehler für eine Seite, die er gelesen haben könnte; dazu höchstens 300000 Entities je Folge (ein größeres Ergebnis ist Kompatibilitätsfehler `option`) und kein Zeitablauf. `cursor`: die Position ist der Schlüssel der letzten Entität; Änderungen hinter der Position erscheinen auf Folgeseiten. `snapshot` mit `$top` oder `$skip` und `cursor` mit `$orderby`, `$top` oder `$skip` sind Kompatibilitätsfehler (der Bedarf nennt keine dieser Optionen).
 
+**Übernimmt** von [`slice-v2-paging`](slice-v2-paging.md) den Wechsel von der Offset-Lieferstufe zu ausführbaren `snapshot`- und `cursor`-Collections nach `SPEC-177` Nr. 4 a, 5 und 6.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md) und [`slice-v2-paging`](slice-v2-paging.md) (Voraussetzung).
@@ -39,7 +41,7 @@
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/services/mock` | update | Modi, Folgen im Speicher, Token |
+| `src/hexagon/services/mock` | update | Modi, Folgen im Speicher, Token. Ersetzt die Abweisung der beiden Modi aus `SPEC-177` Nr. 4 a auf Collections. |
 | `src/adapters/driven/odata/urlparserv2`, `jsoncodecv2`, HTTP-Adapter | update | Option `paging`, `__next` mit Optionen, Kopf |
 | `src/bootstrap` | update | Obergrenze je Dienst |
 | Referenzdienst V2, Handbuch, Kataloge | update | Beleg, Kapitel, Schlüssel |
@@ -74,7 +76,8 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Operation × Argumentart | Entscheidung | Fänger |
 |---|---|---|
 | Collection lesen × `paging` fehlend / `snapshot` / `cursor` / `offset` / leer / unbekannt / andere Schreibweise (`Snapshot`) | Vorgabe `offset` / angenommen / angenommen / angenommen / Fehler / Fehler / Fehler (Name und Wert kleingeschrieben) | Test je Wert |
-| Folgeseite lesen × Token fehlend / fremd / verfallen / abgeschnitten | Fehler, keine Seite (Negative d) | Test je Form |
+| Wechsel zur Ausführung × `snapshot` und `cursor` auf einer Collection | Beide Modi liefern Seiten nach `SPEC-177` Nr. 5 und 6, nach der Offset-Abweisung in Nr. 4 a | Am Binary beide Werte ohne und mit Folgetoken, einschließlich Fehler bei syntaktisch ungültiger Option |
+| Folge lesen × Token fehlt / leer / fremd / verfallen / abgeschnitten | Ohne Token beginnt die erste Seite. Ein leerer Token-Wert ist `wert` nach `SPEC-177` Nr. 1 a. Fremde, verfallene und abgeschnittene Token sind `ODR-E6005` nach Nr. 7 c | Test je Form und Modus |
 | Folgeseite × Seitengröße geändert in der URL | Token gewinnt nicht: abweichende Option ist ein Fehler | Test |
 | `/$count`, Einzel-Entity × `paging` | `paging` ohne Wirkung auf die Zahl; auf Einzel-Entity Kompatibilitätsfehler | Test |
 | `snapshot` × `$top`/`$skip`; `cursor` × `$orderby`/`$top`/`$skip` | Kompatibilitätsfehler | Test je Paar |
