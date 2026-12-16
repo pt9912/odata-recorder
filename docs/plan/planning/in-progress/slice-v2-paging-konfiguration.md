@@ -82,6 +82,40 @@ Aussagen-Berührung steht hier gar nicht.
 
 Die Fänger verwenden die vorhandenen Bootstrap- und Prozesshilfen. `TestPageSizeASCII` durchläuft je Quelle alle 128 ASCII-Zeichen an drei Stellen eines dreistelligen Wertes (768 Fälle). `TestPageSizeLetztesFeld` bildet für zwei Vorkommen das Kreuzprodukt der sechs Formen (36 Fälle). Der Slice braucht keinen weiteren Port-Fake oder Testserver.
 
+**Mutationsnachweis des Implementers, 2026-12-16.** Die Paket-Nullprobe des Werkzeugs nach `SPEC-210` brach mit `Ausgangsstand rot: src/bootstrap` ab. Der Repo-Unit-Testlauf war grün. Die gezielte Ausgangsprobe führte die Paging-Tests des Bootstrap-Pakets im netzlosen Docker-Container aus. Im Anschluss wurden 24 benannte Tests in 24 Einzelprozessen ohne Detektor rot. Der Mutationslauf maß je Probe eine Hostlast von 11,58 bis 17,33 bei 4 Container-CPUs. Jede Zeile beruht auf `--- FAIL` des benannten Tests. Die Katalogmutation lief separat mit `make katalog-check` in einer Wegwerfkopie.
+
+| Zusage | Mutation | Roter Fänger |
+|---|---|---|
+| G01 | Feld der Datei ignorieren | `TestPageSizeLesen` |
+| G01 | Wert aus der Umgebung ignorieren | `TestPageSizeLesen` |
+| G01 | Seitengröße vom vorherigen Dienst übernehmen | `TestPageSizeDienste` |
+| G01 | Obere Grenze ausschließen | `TestPageSizeLesen` |
+| G01 | Untere Grenze ausschließen | `TestPageSizeLesen` |
+| G02 | V2-Vorgabe entfernen | `TestPageSizeLesen` |
+| G02 | Vorgabe auch an V4 setzen | `TestPageSizeLesen` |
+| G02 | `null` mit einem gesetzten Textwert gleichsetzen | `TestPageSizeDienste` |
+| G03 | Formfehler verwerfen | `TestPageSizeFormUndVersion` |
+| G03 | Ziffernprüfung übergehen und Pluszeichen annehmen | `TestPageSizeASCII` |
+| G03 | 1001 als Seitengröße akzeptieren | `TestPageSizeFormUndVersion` |
+| G03 | Führende Null akzeptieren | `TestPageSizeASCII` |
+| G04 | Falschen JSON-Typ still übergehen | `TestPageSizeDateityp` |
+| G04 | Konfigurationsprüfung im Modus `hybrid` überspringen | `TestPageSizeInJedemModus` |
+| G04 | V4-Abweisung vor Formprüfung ziehen | `TestPageSizeFormUndVersion` |
+| G04 | Bei ungültiger Version auch einen Versionsgrund zur Seitengröße melden | `TestPageSizeFormUndVersion` |
+| G05 | Einzelschlüssel neben Datei erlauben | `TestPageSizeQuellen` |
+| G05 | Erstes Vorkommen des Feldes übernehmen | `TestPageSizeLetztesFeld` |
+| G06 | 1001 bei Build zulassen | `TestBuildPageSize` |
+| G06 | Gesetzten Wert bei Build eines V4-Dienstes zulassen | `TestBuildPageSize` |
+| G06 | Negative Größe bei Build zulassen | `TestBuildPageSize` |
+| G06 | Vorgabe direkt in das Dienstslice des Aufrufers schreiben | `TestBuildPageSize` |
+| G06 | Wirksame Seitengröße eines anderen Dienstes übernehmen | `TestBuildPageSizeDienste` |
+| G06 | Vorgabe für direkt gebaute V2-Dienste entfernen | `TestBuildPageSize` |
+| G07 | Tabellenzeile für `SERVICE_PAGE_SIZE` im Handbuch löschen | `make katalog-check` meldet die fehlende Handbuchzeile. |
+
+`make test-integration` fuhr alle elf Stufen grün. `TestE2EProzess` prüft je Einstellweg die Startgrenzen 1 und 1000 sowie die Ablehnung von 0 und 1001 mit Exit 1, genauer Meldung und ohne neu angelegtes Datenverzeichnis.
+
+Die Phase im Handbuch ist manuell gegen `SPEC-177` Nr. 10 gegengelesen. Die Rohbyte-Prüfung umfasst die geänderten Zeilen des Plans, der Spezifikation, des Handbuchs und der Go-Dateien.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -107,6 +141,8 @@ fakes: 0
 schaetzung: 700
 marke: 1000
 ~~~
+
+**Messung:** 446 Zeilen von Marke 1000 nach der Metrik des Blocks.
 
 **Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](../open/slice-v2-paging.md) startet nach dieser Closure.
 
