@@ -37,7 +37,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) die V2-Linkspur, den Lesebefund und die Ablage in der Baseline. Der Geber konsumiert anschließend den Nachweis beim Aufbau des Workspace.
 
+**Übernimmt** von [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md) die Nutzung der Modelloperationen. Der Import bildet und übergibt die normalisierten Beobachtungen in Prüffolge und schreibt das Modellergebnis samt Belegen ins Manifest (`SPEC-127` Nr. 19 l).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Das Zusammenführen normalisierter Beobachtungen, die fachlichen Konflikte und die kanonische logische Ergebnisreihenfolge liefert [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md).
 
 - Effektiver Workspace-Zustand, seine Schreib-, Snapshot-, Reset- und Restore-Pfade und ihre Ports gehören [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md). Dieser Slice veröffentlicht die unveränderliche Baseline.
 - Ausführung von `$expand` und Herleitung von Links aus Referenzbedingungen bleiben beim vorhandenen Auftrag der Expand-Slices. Dieser Slice erkennt lediglich, dass die Assoziation eine Bedingung deklariert.
@@ -83,7 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model`, `src/hexagon/ports/outbound` | update | vorhandene Set-/Entity-/Navigationsidentitäten und optionaler Linkseitenleser |
+| `src/hexagon/model`, `src/hexagon/ports/outbound` | update | vorhandene Set-/Entity-/Navigationsidentitäten, optionaler Linkseitenleser und Nutzung der Operationen des Modell-Slice |
 | `src/adapters/driven/odata/csdlv2` und `jsoncodecv2` | update | deklarierte Bedingung, V2-Linkseiten und kanonische Schlüssel |
 | `src/bootstrap` | update | optionalen Linkseitenleser im V2-Importsatz binden (`SPEC-175` Nr. 4) |
 | `src/hexagon/services/baselineimport` | update | Kandidatenauswahl, Teilbefund, Konflikt und kanonisches Manifestglied im vorhandenen `StateBlob` |
@@ -107,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): die beiden Voraussetzungen der [Welle](../welle-odata-v2-iam.md#2-trigger-welle-startet) liegen in `done/`, der Vertrag `SPEC-127` Nr. 19 und `SPEC-171` Nr. 6 samt diesem Raster liegt auf `main`, und der Planner führt die Aufteilung in der Welle und setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code. Der Baseline-Import verwendet die vorhandenen `NavigationBinding`, Schlüssel und Publikations-Ports. Die gemeinsame Beziehungsauflösung im Mock wird erst vom Nachfolger gebraucht.
+**Start** (`next` → `in-progress`): die beiden Voraussetzungen der [Welle](../welle-odata-v2-iam.md#2-trigger-welle-startet) und [`slice-v2-linknachweis-modell`](slice-v2-linknachweis-modell.md) liegen in `done/`. Der Vertrag `SPEC-127` Nr. 19 und `SPEC-171` Nr. 6 samt Raster liegt auf `main`. Der Planner setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code. Der Baseline-Import verwendet die vorhandenen `NavigationBinding`, Schlüssel und Publikations-Ports. Die gemeinsame Beziehungsauflösung im Mock wird erst vom Nachfolger gebraucht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
