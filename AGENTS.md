@@ -67,9 +67,10 @@ In dieser Reihenfolge:
 
 
 
-Prüfungen laufen über GNU `make` und Docker mit gepinnten Images, `--network none`
-und ohne schreibbaren Mount. Kein Host-Toolchain-Install. `schema-*` nutzt
-`docker cp` und Tar ohne Mount. Doku-Gates mounten das Repo `:ro`.
+Builds und Prüfungen laufen über GNU `make` und Docker mit per Digest gepinnten Images.
+Prüfungen laufen mit `--network none` und ohne schreibbaren Mount.
+Kein Host-Toolchain-Install. `schema-*` nutzt `docker cp` und Tar ohne Mount.
+Doku-Gates mounten das Repo `:ro`.
 
 Schwere lokale Läufe brauchen CPU- und RAM-Limits für Builder und Container.
 Auf Linux mit systemd laufen sie per `systemd-run` unter der Rechner-Sperre.
