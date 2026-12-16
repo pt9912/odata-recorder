@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-v2-datetimeoffset](slice-v2-datetimeoffset.md).
+In Arbeit: [slice-v2-datetimeoffset](slice-v2-datetimeoffset.md), [slice-v2-paging-konfiguration](slice-v2-paging-konfiguration.md).
 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
