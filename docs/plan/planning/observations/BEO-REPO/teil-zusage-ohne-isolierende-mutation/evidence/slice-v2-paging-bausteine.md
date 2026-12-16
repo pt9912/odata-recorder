@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-bausteine
+**Fund:** F-2 und B17 aus der Verifikation `2026-12-16-slice-v2-paging-bausteine-verifikation`. Die Token-Längenprobe reizte bei aktiver Einhängestelle die Rohquery-Grenze nicht aus. Die Mutation an 32768 Byte blieb grün. Die Wiederholungsprobe beobachtete die Body-Bytes; ein Mutant mit wechselndem Darstellungskopf machte allein den getrennten Strukturtest rot. Der Fix beobachtet beide Teile der Antwort und führt das Query-Grenztripel getrennt von der Token-Grenze (§3 und §6 des Slice-Plans).

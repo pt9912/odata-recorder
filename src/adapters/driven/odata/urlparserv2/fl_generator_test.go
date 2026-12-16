@@ -10,7 +10,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-const flLaeufe = 2000
+const flLaeufe = 2500
 
 // flTextTyp ist ein Entity-Typ, dessen Properties alle Namen der erzeugten Bäume tragen, alle als `Edm.String`.
 func flTextTyp() model.EntityType {
@@ -31,6 +31,7 @@ type flZufall struct {
 	arten        map[string]int
 	einsprengsel bool
 	verstoesse   []flVerstoss
+	imAufruf     bool // der Renderer steht in den Argumenten eines Aufrufs: `in` mit mehreren Werten steht dort geklammert
 }
 
 // flVerstoss ist ein Einsprengsel mit seiner Klasse und dem Urteil, das der Leser an seiner Stelle fällen muss.
@@ -66,6 +67,49 @@ func (z *flZufall) atom() interface{ IstFilterAusdruck() } {
 	return flLit(model.LiteralZeitpunkt, "2020-01-02T03:04:05Z")
 }
 
+// wertLiteral wählt ein Literal für die Liste von `in`: alle Arten außer `null` (SPEC-173 Nr. 10 c).
+func (z *flZufall) wertLiteral() model.Literal {
+	switch z.r.IntN(5) {
+	case 0:
+		return flZahlLit(z.wahl("42", "-1.5", "0", "7.25"))
+	case 1:
+		return flZkLit(z.wahl("'a'", "'O''Hara'", "''", "'a b(c),d'", "'x)y'"))
+	case 2:
+		return flLiteral(model.LiteralWahrheitswert, z.wahl("true", "false"))
+	case 3:
+		return flLiteral(model.LiteralGUID, flGUIDZufall)
+	}
+	return flLiteral(model.LiteralZeitpunkt, "2020-01-02T03:04:05Z")
+}
+
+// zugehoerigkeit wählt einen Knoten `in`: eine Property und 1 bis 4 Werte.
+func (z *flZufall) zugehoerigkeit() interface{ IstFilterAusdruck() } {
+	z.arten["in"]++
+	werte := make([]model.Literal, 1+z.r.IntN(4))
+	for i := range werte {
+		werte[i] = z.wertLiteral()
+	}
+	return flIn(z.wahl("Id", "Name", "x_1", "and", "has", "eq", "in", "Nullx", flRune(0xE4)+"b"), werte...)
+}
+
+// renderIn schreibt `in` in einer der beiden Formen (SPEC-173 Nr. 10) mit Leerraum und Schreibweise des Wortes zufällig; in den
+// Argumenten eines Aufrufs steht eine Liste mit mehreren Werten geklammert, weil ein `,` dort die Liste ohne Klammer beendet
+// (Nr. 10 b).
+func (z *flZufall) renderIn(n model.FilterIn) string {
+	var liste strings.Builder
+	for i, l := range n.Werte {
+		if i > 0 {
+			liste.WriteString(z.leer(0, 2) + "," + z.leer(0, 2))
+		}
+		liste.WriteString(z.literalText(l))
+	}
+	kopf := n.Eigenschaft.Name + z.leer(1, 3) + z.schreibweise("in")
+	if z.r.IntN(2) == 0 || (z.imAufruf && len(n.Werte) > 1) {
+		return kopf + z.leer(0, 2) + "(" + z.leer(0, 2) + liste.String() + z.leer(0, 2) + ")"
+	}
+	return kopf + z.leer(1, 3) + liste.String()
+}
+
 // funktion wählt eine der sechs Funktionen mit der Zahl der Argumente.
 func (z *flZufall) funktion(stellig int) model.FunktionName {
 	var namen []model.FunktionName
@@ -78,11 +122,13 @@ func (z *flZufall) funktion(stellig int) model.FunktionName {
 }
 
 func (z *flZufall) baum(tiefe int) interface{ IstFilterAusdruck() } {
-	k := z.r.IntN(7)
+	k := z.r.IntN(8)
 	if tiefe == 0 || k == 0 {
 		return z.atom()
 	}
 	switch k {
+	case 7:
+		return z.zugehoerigkeit()
 	case 1:
 		z.arten["nicht"]++
 		return flNicht(z.baum(tiefe - 1))
@@ -126,7 +172,7 @@ func flEinsprengsel() map[string]struct {
 		formen []string
 		v      flV
 	}{
-		"operator": {[]string{"add", "sub", "mul", "div", "mod", "has", "in", "divby"}, f},
+		"operator": {[]string{"add", "sub", "mul", "div", "mod", "has", "divby"}, f},
 		"funktion": {[]string{"foo(1)", "length(Name)", "contains(Id,1)", "Items/any(x)"}, f},
 		"pfad":     {[]string{"a/b", "a/b/c", "Ns.Typ"}, f},
 		"minus":    {[]string{"-Id", "-(1)", "$it"}, f},
@@ -183,6 +229,8 @@ func (z *flZufall) render(a flBaum) (string, int) {
 		return z.aufruf(n.Name, n.Argument), 5
 	case model.FilterFunktion2:
 		return z.aufruf(n.Name, n.Erstes, n.Zweites), 5
+	case model.FilterIn:
+		return z.renderIn(n), 3
 	case model.FilterVergleich:
 		return z.binaer(string(n.Op), n.Links, n.Rechts)
 	case model.FilterVerknuepfung:
@@ -206,6 +254,9 @@ func (z *flZufall) render(a flBaum) (string, int) {
 // Argumente stehen ohne Klammer, ein `,` darin gehört nur dem Aufruf.
 func (z *flZufall) aufruf(name model.FunktionName, args ...flBaum) string {
 	s := z.schreibweise(string(name)) + "(" + z.leer(0, 3)
+	alt := z.imAufruf
+	z.imAufruf = true
+	defer func() { z.imAufruf = alt }()
 	for i, a := range args {
 		if i > 0 {
 			s += z.leer(0, 3) + "," + z.leer(0, 3)
@@ -237,8 +288,9 @@ func (z *flZufall) binaer(op string, l, r flBaum) (string, int) {
 // (Schreibweise der Schlüsselwörter, der Literale und 1 bis 3 Leerzeichen zufällig), vom Leser gelesen, ergibt denselben Baum;
 // mit einem Einsprengsel aus den Klassen außerhalb (Operator, Funktion, Pfad, Minus, Literal fremden Typs, V4-Form) an
 // zufälliger Stelle ist die Ursache die des ersten Verstoßes im Text. Orakel ist der Renderer mit seiner Verdikt-Regel, nie der
-// Leser. Menge: 2000 Läufe, Saat 1 bis 2000, in jeder zweiten Saat mit Einsprengseln. Prüfgrenze: die Klasse der Ausdrücke ist
-// unbeschränkt, die Saaten sind eine Auswahl.
+// Leser. Menge: 2500 Läufe, Saat 1 bis 2500, in jeder zweiten Saat mit Einsprengseln; der Knoten `in` ist eine von acht Knotenarten
+// (beide Formen, 1 bis 4 Werte, in den Argumenten eines Aufrufs mit mehreren Werten geklammert). Prüfgrenze: die Klasse der
+// Ausdrücke ist unbeschränkt, die Saaten sind eine Auswahl.
 func TestFlGenerator(t *testing.T) {
 	z := &flZufall{arten: map[string]int{}}
 	ersteKlassen := map[string]int{}
@@ -265,7 +317,7 @@ func TestFlGenerator(t *testing.T) {
 		}
 	}
 	for _, art := range []string{"eigenschaft", "null", "zahl", "zeichenkette", "wahrheitswert", "guid", "zeitpunkt", "nicht", "verknuepfung", "vergleich",
-		"funktion1", "funktion2"} {
+		"funktion1", "funktion2", "in"} {
 		if z.arten[art] < flLaeufe/10 {
 			t.Errorf("Art %s nur %d-mal erzeugt", art, z.arten[art])
 		}

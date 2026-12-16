@@ -374,6 +374,10 @@ Lauf vom 2026-12-01, 11:11:38 bis 11:13:08, Messender der Orchestrator (Integrat
 - **Nr. 5 d:** grün (240 Fälle, 0 rot) und nicht wiederholt; der Stempel steht mit `1529cf50`, die Zeit wertet niemand. Kein Befund.
 - **Re-Evaluierungs-Trigger** von [ADR-0033](../../docs/plan/adr/0033-gegenproben-ohne-image-export-soll-bleibt.md): der Lauf zählt **nicht**, er ist ungültig. Die Zählung steht weiter bei null von drei. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
 
+Lauf vom 2026-12-16, Messender der Planner im Integrationsschritt auf `17ca0f47`, **ohne** Export des Images. Alle 240 Fälle sind grün. Last (1 Minute) 12,58 vorher und 40,97 nachher bei 20 Host-Kernen. Die Zeitmessung ist nach Nr. 3 ungültig. Der Stempel `2421283e` gilt nach Nr. 5 d. Der Builder lief mit acht CPUs und 8 GiB ohne Swap. `MemAvailable` vorher 12314068 KiB, Minimum 10581796 KiB. `SwapFree` vorher 8650736 KiB und nachher 7889136 KiB.
+
+Lauf vom 2026-12-16, Messender der Planner im Integrationsschritt auf `a80f0fd2`, **ohne** Export des Images. Alle 240 Fälle sind grün. Last (1 Minute) 11,40 vorher und 42,33 nachher bei 20 Host-Kernen. Die Zeitmessung ist nach Nr. 3 ungültig. Der Stempel `52eff40b` gilt nach Nr. 5 d. Der Builder lief mit acht CPUs und 8 GiB ohne Swap. `MemAvailable` vorher 14340296 KiB, Minimum 11892684 KiB. `SwapFree` vorher 7461104 KiB und nachher 7457776 KiB.
+
 *Eichung* (Nr. 7). Die Messung vom 2026-11-29, 08:48:18, ist der erste gültige Lauf und steht als Eichung. Zur Ruhe des Hosts: der Lauf lag unter der Sperre der schweren Läufe, Fremdlast lag an (9,43 vor dem Lauf), und ob Läufe von `make` ohne Sperre daneben liefen, belegt das Protokoll nicht. Ausgang nach Nr. 5:
 - **b), das Soll hält nicht:** grün und mit 215 s über 120 s. Der Befund geht an den Planner; der Lauf bleibt grün und hat den Stempel geschrieben. Nicht a), und nicht c): kein Fall trägt `Zeit überschritten`.
 - **Re-Evaluierungs-Trigger** von [ADR-0013](../../docs/plan/adr/README.md): erster von drei gültigen Läufen über 120 s, nicht ausgelöst. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.

@@ -102,15 +102,16 @@ func TestGleichzeitig(t *testing.T) {
 	}
 }
 
-// eingabenFunktionen sind 15 Werte von `$filter` mit Aufrufen: 8 Erfolge, 4 Verstöße der Klasse `ungueltig`, 3
+// eingabenFunktionen sind 20 Werte von `$filter` mit Aufrufen und mit `in`: 11 Erfolge, 5 Verstöße der Klasse `ungueltig`, 4
 // Kompatibilitätsfehler.
 func eingabenFunktionen() [][2]string {
 	texte := []string{
 		"substringof('a',tolower(Name))", "startswith(Name,'a') and endswith(Name,'b')", "tolower(trim(Name)) eq 'x'",
 		"toupper(Name) eq 'A' or substringof('b,c',Name)", "substringof( 'a' , Name )", "not endswith(Name,'a')",
 		"trim(Name) eq tolower(Name)", "substringof('x',Name) and (startswith(Name,'y') or endswith(Name,'z'))",
-		"substringof('a')", "tolower(Name,'a')", "substringof(,Name)", "startswith(Name,'a'",
-		"length(Name) eq 1", "substringof(length(Name),'a')", "tolower(X'AA')",
+		"Name in 'a','b'", "Name in ('a','b') and Id eq 1", "startswith(Name in 'a','b')",
+		"substringof('a')", "tolower(Name,'a')", "substringof(,Name)", "startswith(Name,'a'", "Name in ('a'",
+		"length(Name) eq 1", "substringof(length(Name),'a')", "tolower(X'AA')", "1 in 'a'",
 	}
 	out := make([][2]string, len(texte))
 	for i, t := range texte {
@@ -120,7 +121,7 @@ func eingabenFunktionen() [][2]string {
 }
 
 // TestGleichzeitigFunktionen (F15): gleichzeitige Aufrufe des Lesers mit Aufrufen von Funktionen ergeben dieselben Bäume und
-// Fehler wie ein einzelner Aufruf; der Leser hält keinen Zustand (SPEC-164 Nr. 8). Menge: 16 Goroutinen × 15 Eingaben × 10
+// Fehler wie ein einzelner Aufruf; der Leser hält keinen Zustand (SPEC-164 Nr. 8). Menge: 16 Goroutinen × 20 Eingaben × 10
 // Runden, auf einer und auf zwei Instanzen; der Fänger zählt die abweichenden Ergebnisse (Wirkung), `make test-race` meldet
 // das Datenrennen.
 func TestGleichzeitigFunktionen(t *testing.T) {
@@ -139,8 +140,8 @@ func TestGleichzeitigFunktionen(t *testing.T) {
 			arten["kompat"]++
 		}
 	}
-	if arten["erfolg"] != 8 || arten["ungueltig"] != 4 || arten["kompat"] != 3 {
-		t.Fatalf("Arten der Eingaben %v, erwartet 8, 4, 3", arten)
+	if arten["erfolg"] != 11 || arten["ungueltig"] != 5 || arten["kompat"] != 4 {
+		t.Fatalf("Arten der Eingaben %v, erwartet 11, 5, 4", arten)
 	}
 	for _, instanzen := range []int{1, 2} {
 		ps := make([]*urlparserv2.Parser, instanzen)
@@ -169,7 +170,7 @@ func TestGleichzeitigFunktionen(t *testing.T) {
 		close(start)
 		wg.Wait()
 		if abweichend.Load() != 0 {
-			t.Errorf("%d Instanzen: %d von %d Ergebnissen weichen vom einzelnen Aufruf ab", instanzen, abweichend.Load(), 16*15*10)
+			t.Errorf("%d Instanzen: %d von %d Ergebnissen weichen vom einzelnen Aufruf ab", instanzen, abweichend.Load(), 16*20*10)
 		}
 	}
 }

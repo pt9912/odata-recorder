@@ -11,10 +11,10 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// Die Grenzen des Lesers (SPEC-173 Nr. 1 mit SPEC-160 Nr. 6); jede Zahl ist erlaubt, die nächste der Verstoß.
+// Die Grenzen des Lesers (SPEC-173 Nr. 1 und 10 e mit SPEC-160 Nr. 6); jede Zahl ist erlaubt, die nächste der Verstoß.
 const (
 	maxPfad          = 2048
-	maxQuery         = 8192
+	maxQuery         = 32768
 	maxPfadSegmente  = 16
 	maxQuerySegmente = 64
 	maxTeile         = 16
@@ -44,10 +44,17 @@ func WithPlusLeerzeichen(an bool) Option {
 	return func(p *Parser) { p.plusLeerzeichen = an }
 }
 
+// WithBlaettern schaltet das Lesen von `$skiptoken`, `paging` und `customPageSize` ein (SPEC-173 Nr. 11, SPEC-177 Nr. 1); ohne
+// sie ist `$skiptoken` die Kompatibilitätsursache `option`, und `paging` und `customPageSize` stehen in `Sonstige`.
+func WithBlaettern() Option {
+	return func(p *Parser) { p.blaettern = true }
+}
+
 // Parser setzt outbound.URLCodec um. Nach New hat er keinen veränderlichen Zustand (SPEC-160 Nr. 7).
 type Parser struct {
 	filter          FilterLeser
 	plusLeerzeichen bool
+	blaettern       bool
 }
 
 // New bildet einen Parser; ohne WithFilter ist `$filter` die Kompatibilitätsursache `filter`.
@@ -92,7 +99,7 @@ func (p *Parser) ParseURL(pfad, rawQuery string) (model.ODataURL, error) {
 	if err := l.lesePfad(pfad, &u.Ressource); err != nil {
 		return model.ODataURL{}, err
 	}
-	if err := l.leseQuery(segs, &u.Optionen); err != nil {
+	if err := l.leseQuery(segs, &u.Optionen, &u.Blaettern); err != nil {
 		return model.ODataURL{}, err
 	}
 	if l.erstes != nil {

@@ -362,8 +362,9 @@ func TestWahlSatz(t *testing.T) {
 }
 
 // TestWahlFilterLeser fängt A17: der URL-Leser beider Sätze trägt den Leser von `$filter` (SPEC-139 Nr. 11 b, SPEC-160 Nr. 8,
-// SPEC-173 Nr. 5 und 9). Menge 6: (4.0, Id eq 1), (4.0, Name eq 'a' and Id gt 1), (4.0, substringof: Aufruf, `filter`), (2.0, Id eq 1),
-// (2.0, substringof: gelesen als Knoten `FilterFunktion2`), (2.0, length: außerhalb des Umfangs von V2).
+// SPEC-173 Nr. 5, 9 und 10). Menge 10: (4.0, Id eq 1), (4.0, Name eq 'a' and Id gt 1), (4.0, substringof: Aufruf, `filter`), (4.0,
+// `in` mit und ohne Klammer: `filter`), (2.0, Id eq 1), (2.0, substringof: gelesen als Knoten `FilterFunktion2`), (2.0, length:
+// außerhalb des Umfangs von V2), (2.0, `in` mit und ohne Klammer: gelesen als Knoten `FilterIn`).
 func TestWahlFilterLeser(t *testing.T) {
 	v, _ := versionBau(t, "mock", []string{"4.0", "2.0"}, false)
 	dienste := v.mock[0].Dienste
@@ -377,11 +378,16 @@ func TestWahlFilterLeser(t *testing.T) {
 		kompat   bool // Version 2.0: KompatFehler `filter`
 		url      bool // Version 4.0: URLFehler `filter` der Klasse nicht_unterstuetzt
 		funktion bool
+		zugehoer bool // Version 2.0: gelesen als Knoten `FilterIn`
 	}{
-		{0, "Id eq 1", false, false, false}, {0, "Name eq 'a' and Id gt 1", false, false, false}, {0, "substringof('a',Name)", false, true, false},
-		{1, "Id eq 1", false, false, false}, {1, "substringof('a',Name)", false, false, true}, {1, "length(Name)%20eq%201", true, false, false},
+		{0, "Id eq 1", false, false, false, false}, {0, "Name eq 'a' and Id gt 1", false, false, false, false},
+		{0, "substringof('a',Name)", false, true, false, false}, {0, "Name%20in%20('a','b')", false, true, false, false},
+		{0, "Name%20in%20'a','b'", false, true, false, false},
+		{1, "Id eq 1", false, false, false, false}, {1, "substringof('a',Name)", false, false, true, false},
+		{1, "length(Name)%20eq%201", true, false, false, false}, {1, "Name%20in%20('a','b')", false, false, false, true},
+		{1, "Name%20in%20'a','b'", false, false, false, true},
 	}
-	zaehle(t, "Fälle", len(faelle), 6)
+	zaehle(t, "Fälle", len(faelle), 10)
 	for _, f := range faelle {
 		u, err := dienste[f.dienst].Codecs.URL.ParseURL("/Products", "$filter="+f.filter)
 		var kf *model.KompatFehler
@@ -396,6 +402,10 @@ func TestWahlFilterLeser(t *testing.T) {
 		case f.funktion:
 			if _, ok := u.Optionen.Filter.Ausdruck.(model.FilterFunktion2); !ok {
 				t.Errorf("Version %s, %s: Ausdruck %#v, erwartet den Knoten FilterFunktion2", dienste[f.dienst].Codecs.Version, f.filter, u.Optionen.Filter.Ausdruck)
+			}
+		case f.zugehoer:
+			if _, ok := u.Optionen.Filter.Ausdruck.(model.FilterIn); !ok {
+				t.Errorf("Version %s, %s: Ausdruck %#v, erwartet den Knoten FilterIn", dienste[f.dienst].Codecs.Version, f.filter, u.Optionen.Filter.Ausdruck)
 			}
 		}
 	}

@@ -150,6 +150,24 @@ func TestE2EMock(t *testing.T) {
 	if code := p.beende(); code != 0 {
 		t.Errorf("SIGTERM nach dem Reset: Exit %d\nstderr: %s", code, p.fehl)
 	}
+	t.Run("V2 ohne Blättern", v2OhneBlaettern)
+}
+
+// v2OhneBlaettern prüft die URL am gestarteten V2-Mock mit einem syntaktisch gültigen, unbekannten Workspace.
+func v2OhneBlaettern(t *testing.T) {
+	p := starte(t, konfig{modus: "mock", dir: t.TempDir(), extra: []string{"SERVICE_ODATA_VERSION=2.0"}})
+	p.bereit()
+	an := anfrage{pfad: collPfad, header: map[string][]string{wsKopf: {"nicht-vorhanden"}}}
+	pruefeFehler(t, "Collection", holen(t, p.adresse, an), http.StatusNotFound, "ODR-E7001")
+	an.pfad += "?$skiptoken=abc"
+	r := holen(t, p.adresse, an)
+	pruefeFehler(t, "$skiptoken", r, http.StatusNotImplemented, "ODR-E6006")
+	if got := r.header.Get("DataServiceVersion"); got != "2.0" {
+		t.Errorf("DataServiceVersion %q, erwartet 2.0", got)
+	}
+	if code := p.beende(); code != 0 {
+		t.Errorf("SIGTERM: Exit %d\nstderr: %s", code, p.fehl)
+	}
 }
 
 // zuordnungsFormen sind die sechs Formen des Headers `X-Recorder-Workspace` (SPEC-195 Nr. 5, 8): fünf sind

@@ -181,3 +181,63 @@ func TestEinhaengungRang(t *testing.T) {
 		t.Errorf("%d Fälle, erwartet 13", n)
 	}
 }
+
+// TestEinhaengungBlaettern (B15, SPEC-173 Nr. 11): ohne WithBlaettern verhält sich der Leser für `$skiptoken`, `paging` und
+// `customPageSize` wie vor der Einhängestelle (`$skiptoken` ist `option` mit jedem Wert und beliebig oft, die anderen beiden stehen
+// mit jedem Wert in `Sonstige`); mit ihr werden sie gelesen. Die Einhängestelle hängt an der Instanz, nicht am Paket, und ist von
+// der Reihenfolge der Optionen von New unabhängig. Menge 3 Namen x 7 Werte, je ohne und mit, dazu 4.
+func TestEinhaengungBlaettern(t *testing.T) {
+	ohne := urlparserv2.New()
+	mit := urlparserv2.New(urlparserv2.WithBlaettern())
+	n := 0
+	werte := map[string][]struct {
+		wert string
+		ok   model.Blaettern // mit der Einhängestelle; ein Verstoß steht in verstoss
+		u    model.URLUrsache
+	}{
+		"$skiptoken": {{"x", model.Blaettern{Token: "x"}, ""}, {"", model.Blaettern{}, model.URLWert}, {"%", model.Blaettern{}, model.URLKodierung},
+			{"a=b", model.Blaettern{}, model.URLWert}, {"abc-_9", model.Blaettern{Token: "abc-_9"}, ""}, {"%FF", model.Blaettern{}, model.URLKodierung},
+			{"a%20b", model.Blaettern{}, model.URLWert}},
+		"paging": {{"snapshot", model.Blaettern{Modus: model.BlaetternSnapshot}, ""}, {"", model.Blaettern{}, model.URLWert},
+			{"Snapshot", model.Blaettern{}, model.URLWert}, {"x", model.Blaettern{}, model.URLWert}, {"offset", model.Blaettern{Modus: model.BlaetternOffset}, ""},
+			{"cursor", model.Blaettern{Modus: model.BlaetternCursor}, ""}, {"%FF", model.Blaettern{}, model.URLKodierung}},
+		"customPageSize": {{"5", model.Blaettern{Groesse: 5}, ""}, {"0", model.Blaettern{}, model.URLWert}, {"1001", model.Blaettern{}, model.URLWert},
+			{"", model.Blaettern{}, model.URLWert}, {"1000", model.Blaettern{Groesse: 1000}, ""}, {"01", model.Blaettern{}, model.URLWert},
+			{"x", model.Blaettern{}, model.URLWert}},
+	}
+	for name, fs := range werte {
+		for _, f := range fs {
+			q := name + "=" + f.wert
+			// ohne die Einhängestelle: `$skiptoken` ist `option`, der Wert wird nicht einmal dekodiert; die beiden anderen stehen in `Sonstige`.
+			if name == "$skiptoken" {
+				pruefe(t, ohne, "/S", q, kmp(model.KompatOption, "query/1"))
+			} else if f.wert == "%FF" {
+				pruefe(t, ohne, "/S", q, ung(model.URLKodierung, "query/1"))
+			} else {
+				pruefe(t, ohne, "/S", q, optOk(sonstige(name, f.wert)))
+			}
+			switch {
+			case f.u != "":
+				pruefe(t, mit, "/S", q, ung(f.u, "query/1"))
+			default:
+				pruefe(t, mit, "/S", q, blOk(f.ok))
+			}
+			n++
+		}
+	}
+	pruefe(t, ohne, "/S", "$skiptoken=a&$skiptoken=b", kmp(model.KompatOption, "query/1"))
+	pruefe(t, ohne, "/S", "paging=a&paging=b", optOk(sonstige("paging", "a", "paging", "b")))
+	pruefe(t, ohne, "/S", "$skiptoken=x&paging=snapshot&customPageSize=5", kmp(model.KompatOption, "query/1"))
+	pruefe(t, ohne, "/S", "paging=snapshot&customPageSize=5", optOk(sonstige("paging", "snapshot", "customPageSize", "5")))
+	n += 4
+	// Die Einhängestelle gilt je Instanz und in jeder Reihenfolge der Optionen von New.
+	mitFilter := urlparserv2.New(urlparserv2.WithFilter(&fakeFilterLeser{}), urlparserv2.WithBlaettern(), urlparserv2.WithPlusLeerzeichen(true))
+	umgekehrt := urlparserv2.New(urlparserv2.WithPlusLeerzeichen(true), urlparserv2.WithBlaettern(), urlparserv2.WithFilter(&fakeFilterLeser{}))
+	for _, p := range []*urlparserv2.Parser{mitFilter, umgekehrt, mit} {
+		pruefe(t, p, "/S", "$skiptoken=t&paging=cursor", blOk(model.Blaettern{Modus: model.BlaetternCursor, Token: "t"}))
+		pruefe(t, ohne, "/S", "$skiptoken=t&paging=cursor", kmp(model.KompatOption, "query/1"))
+	}
+	if n != 3*7+4 {
+		t.Errorf("%d Fälle, erwartet 25", n)
+	}
+}

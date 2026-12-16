@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-bausteine
+**Fund:** F-1 und F-3 aus der Verifikation `2026-12-16-slice-v2-paging-bausteine-verifikation`. Die Rangprobe führte die drei Stellen eines zusätzlichen Fehlers, ließ aber unter anderem den ungültigen `$select`-Wert nach einem erfassten Konflikt aus. Der Leerraum-Fänger führte sieben Größen an den Zifferngrenzen und keine Innenposition von `42`. Die zusätzlichen Mutanten blieben im vorhandenen Leserpaket grün. Der Fix prüft Wertformen je Option und die Einfügepositionen aller 1000 gültigen Größen (§3 des Slice-Plans).

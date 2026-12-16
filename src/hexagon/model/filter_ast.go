@@ -81,6 +81,19 @@ type FilterFunktion2 struct {
 	Zweites FilterAusdruck
 }
 
+// MaxFilterInWerte ist die Obergrenze der Werte eines FilterIn (SPEC-165 Nr. 6, LH-FA-17).
+const MaxFilterInWerte = 1000
+
+// FilterIn ist `Eigenschaft in Werte`: der Wert der Property ist gleich einem der Werte (SPEC-165 Nr. 6). Werte hat 1 bis
+// MaxFilterInWerte Elemente in der Folge des Textes, ein Duplikat bleibt stehen.
+type FilterIn struct {
+	Eigenschaft FilterEigenschaft
+	Werte       []Literal
+}
+
+// IstFilterAusdruck macht FilterIn zu einem FilterAusdruck.
+func (FilterIn) IstFilterAusdruck() {}
+
 // IstFilterAusdruck macht FilterVergleich zu einem FilterAusdruck.
 func (FilterVergleich) IstFilterAusdruck() {}
 
@@ -106,8 +119,8 @@ func (FilterFunktion1) IstFilterAusdruck() {}
 func (FilterFunktion2) IstFilterAusdruck() {}
 
 // FilterNamen liefert den Name jeder FilterEigenschaft des Baums an jeder Stelle, in der Folge des Textes und jedes Vorkommen
-// einmal (SPEC-165 Nr. 5). Ein Kind nil und ein Knoten außerhalb der acht Typen tragen nichts bei; ohne Eigenschaft ist das
-// Ergebnis leer. Interpreter und Mock-Dienst sammeln die Namen allein hier.
+// einmal (SPEC-165 Nr. 5); die Eigenschaft eines FilterIn steht einmal an der Stelle des Knotens. Ein Kind nil und ein Knoten
+// außerhalb der neun Typen tragen nichts bei; ohne Eigenschaft ist das Ergebnis leer. Interpreter und Mock-Dienst sammeln die Namen allein hier.
 func FilterNamen(a FilterAusdruck) []string { return filterNamen(a, nil) }
 
 // filterNamen hängt die Namen des Teilbaums an namen an: Links vor Rechts, Erstes vor Zweites.
@@ -115,6 +128,8 @@ func filterNamen(a FilterAusdruck, namen []string) []string {
 	switch n := a.(type) {
 	case FilterEigenschaft:
 		return append(namen, n.Name)
+	case FilterIn:
+		return append(namen, n.Eigenschaft.Name)
 	case FilterNicht:
 		return filterNamen(n.Operand, namen)
 	case FilterVerknuepfung:

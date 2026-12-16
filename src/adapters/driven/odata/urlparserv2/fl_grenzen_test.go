@@ -6,8 +6,38 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pt9912/odata-recorder/src/adapters/driven/odata/urlparserv2"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
+
+// TestFlInQueryLaenge (I3, SPEC-173 Nr. 10 e): 1000 Werte mit je 29 Zeichen passen in beiden Listenformen in die V2-Query.
+// Die Grenze liegt bei 32768 Bytes vor dem Dekodieren der Query.
+func TestFlInQueryLaenge(t *testing.T) {
+	const grenze = 32768
+	texte, _ := flInWerte(1000)
+	literale := make([]model.Literal, len(texte))
+	for i, text := range texte {
+		wert := strings.Trim(text, "'")
+		texte[i] = "'" + wert + strings.Repeat("x", 29-len(wert)) + "'"
+		literale[i] = flZkLit(texte[i])
+	}
+	p := urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()))
+	for _, text := range flInFormen("Name in", texte) {
+		query := "$filter=" + strings.ReplaceAll(text, " ", "%20")
+		padding := grenze - len(query)
+		if padding < len("&x=%61") {
+			t.Fatalf("Query mit 1000 Werten: %d Bytes", len(query))
+		}
+		raw := query + "&x=%61" + strings.Repeat("x", padding-len("&x=%61"))
+		wert := "a" + strings.Repeat("x", padding-len("&x=%61"))
+		want := ok(mengeR("S"), model.Optionen{
+			Filter:   &model.FilterOption{Text: text, Ausdruck: flIn("Name", literale...)},
+			Sonstige: []model.SonstigeOption{{Name: "x", Wert: wert}},
+		})
+		pruefe(t, p, "/S", raw, want)
+		pruefe(t, p, "/S", raw+"x", ung(model.URLZuLang, "query"))
+	}
+}
 
 func flRng(saat uint64) *rand.Rand { return rand.New(rand.NewPCG(saat, 0x6f64)) }
 
@@ -152,7 +182,7 @@ func flAlloc(text string) uint64 {
 }
 
 // TestFlWaechter (Zeile 34): die Knoten des Baums sind höchstens die Länge des Textes, die Zuteilung eines Aufrufs höchstens
-// 64 · n + 65536, auch für den Kompatibilitätsfehler. Menge 48 = 12 Familien × n = 8192 und 4096 + 24 Eingaben aus Bruchstücken
+// 64 · n + 65536, auch für den Kompatibilitätsfehler. Menge 48 = 12 Familien × n = 32768 und 4096 + 24 Eingaben aus Bruchstücken
 // mit rohen Bytes (darunter Aufrufe); die Knoten werden an den 40 Gutfällen gezählt. Die Familien mit Aufrufen sind die Eingaben
 // aus lauter `tolower(` und `substringof(` mit leerer Zeichenkette und zwei Folgen von Aufrufen, deren Zahl die Tiefe übersteigt.
 func TestFlWaechter(t *testing.T) {
@@ -160,7 +190,7 @@ func TestFlWaechter(t *testing.T) {
 		{"-", ""}, {"x'", ""}, {"tolower(", ""}, {"substringof('',", ""}, {"tolower(a) and ", "tolower(a)"}, {"startswith(a,'') or ", "a"}}
 	var texte []string
 	for _, f := range familien {
-		for _, n := range []int{8192, 4096} {
+		for _, n := range []int{32768, 4096} {
 			texte = append(texte, flWiederholt(f.einheit, (n-len(f.ende))/len(f.einheit))+f.ende)
 		}
 	}
