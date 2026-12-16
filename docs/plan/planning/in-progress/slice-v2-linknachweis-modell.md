@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-FA-18`, `LH-FA-11`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md).
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 e bis h und l (Reducer und Konflikt); Nr. 10 h und 17 (Fehler); `SPEC-105` Nr. 8. Der Verweis zeigt **aufwärts**.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 e bis h und l (Kenntnisstand, Reducer und Konflikt); Nr. 10 h und 17 (Fehler); `SPEC-105` Nr. 8. Der Verweis zeigt **aufwärts**.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-linknachweis-modell)
 
@@ -30,7 +30,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `model.Linknachweise` übernimmt je Aufruf eine normalisierte Beobachtung und liefert geordnete, eigenständige Linknachweise. Ein gültiger Konflikt nennt den ersten widersprechenden Beleg in Aufruffolge und den Beleg des aktuellen Mitglieds. Eine abgelehnte Beobachtung lässt die Nachweise und die Bindungen der Belegseiten bestehen. Ausbleibende Beobachtung, leerer Teilbeleg und vollständige Leere bleiben unterscheidbar.
+**Ziel:** `model.Linknachweise` übernimmt je Aufruf eine normalisierte Beobachtung und liefert geordnete, eigenständige Linknachweise. Ein gültiger Konflikt nennt den ersten widersprechenden Beleg in Aufruffolge und den Beleg des aktuellen Mitglieds. Eine abgelehnte Beobachtung lässt die Nachweise und die Bindungen der Belegseiten bestehen. Ausbleibende Beobachtung, `LinkPartial` bei offener Zielmenge und `LinkComplete` bei vollständiger Zielmenge bleiben auch ohne Ziele unterscheidbar.
 
 **Übernimmt** von [`slice-v2-linknachweis-baseline`](../open/slice-v2-linknachweis-baseline.md) das Zusammenführen, den Konflikt einschließlich seiner Belegkennung und die kanonische logische Ergebnisreihenfolge (`SPEC-127` Nr. 19 f, g, h und l).
 
@@ -80,7 +80,7 @@ Aussagen-Berührung steht hier gar nicht.
 | B10 | Gruppeninvarianten und Belegidentität gelten vor dem fachlichen Vergleich. | `TestLinkGlobaleBelegidentitaet` prüft Session und beide Zuordnungsrichtungen innerhalb einer Beobachtung in beiden Folgen sowie über verschiedene Beobachtungen mit gleichen und verschiedenen Quelltripeln. `TestLinkBindung` variiert Ziel-Set und Kardinalität einzeln und gemeinsam. Die Fehlerfälle erhalten den vorigen Zustand. | Vergleich nur innerhalb der aktuellen Liste, Zielbindung überschreiben oder vor Repräsentation fachlich vergleichen. | andere |
 | B11 | Beobachten und Ausgabe besitzen keine Alias-Wirkung. | `TestLinkEigenstaendigeDaten` ändert beide Eingabelisten nach Erfolg und alle Ergebnisfelder und -listen nach Ausgabe. Zweite Ausgabe, erneute Abfrage und spätere gültige Beobachtung sind getrennte Beobachtungspunkte. Die Listen sind bei Annahme und bei Konflikt unverändert. | Eingabe direkt sortieren, Slice eines Arguments im Reducer behalten oder Ausgabeslice des Reducers zurückgeben. | andere |
 
-Der Reducer hält je Richtung die erste Beobachtung jedes positiven Ziels und den ersten vollständigen Befund mit ihrem Aufrufrang. Bei einem Konflikt zählt der kleinste Aufrufrang der kollidierenden Belege. Die Sequenznummer bestimmt ausschließlich die Reihenfolge der Ausgabeprovenienz. Ein ungültiger oder widersprechender Aufruf wird vor dem Schreiben in die Ergebnis- und Belegindizes abgewiesen.
+Der Statusblock unterscheidet offene und vollständig belegte Zielmengen. Der Reducer hält je Richtung die erste Beobachtung jedes positiven Ziels und den ersten vollständigen Befund mit ihrem Aufrufrang. Bei einem Konflikt zählt der kleinste Aufrufrang der kollidierenden Belege. Die Sequenznummer bestimmt ausschließlich die Reihenfolge der Ausgabeprovenienz. Ein ungültiger oder widersprechender Aufruf wird vor dem Schreiben in die Ergebnis- und Belegindizes abgewiesen.
 
 **Mutationsnachweis, Implementer, 2026-12-16.** Die unveränderten Modell-Fänger waren grün. 56 von 56 Mutationen wurden mit der vorgesehenen Ursache rot, je ein Prozess ohne Detektor. Ein-Minuten-Hostlast vor den einzelnen Prozessen 6,68 bis 8,80, danach 6,68 bis 8,80, gemessen durch den Implementer bei vier Container-CPUs. Der Lauf verwendet den Produktcode aus `6297d6df` und die nachgezogenen Fänger mit SHA-256 `ec4738161a9b90695841cd42214c61666b483d8cf401dd882cd92bedf28e41c5`. Das Gesamtprotokoll und die einzelnen Testausgaben liegen unter `/tmp/linknachweis-implementer/`. Die drei Modellquellen und dieser Plan wurden auf Rohbytes gegengelesen.
 
@@ -142,7 +142,7 @@ dasteht.
 
 | Operation | Fehlend oder leer | Fremd oder unbekannt | Ungültig oder widersprüchlich | Abbruch | Wiederholung | Fänger |
 |---|---|---|---|---|---|---|
-| Modell füttern | Ausbleibendes Mitglied wird nicht übergeben, (e) und (l). Beide Formen der leeren Zielliste sind gültig. Leere Identität oder Provenienz nach (l) ungültig. | Kein Status für unbekannt, ein fremder Status oder von der zuerst angenommenen Session abweichende Session nach (l) ungültig. Fachliche Fremdheit am Aufrufer, (d). | Fehlender Hauptbeleg, Sequenzgrenzen, ungültige Bytes, Belegidentität, Bindungs- oder Kardinalitätswechsel nach (l). Inhaltlicher Widerspruch nach (f) und (g). | Modellargumentfehler oder Widerspruch lässt Nachweise und Belegindizes bestehen, (l). I/O und Kontext gelten nicht, Vorgang ist synchron und portfrei. Abbruch des Imports nach (g) beim Aufrufer. | Identische Beobachtungen und kompatible Teilbelege nach (f), stabile Ansicht nach (l). | B1–B6, B8–B11 |
+| Modell füttern | Ausbleibendes Mitglied wird nicht übergeben, (e) und (l). Beide Formen der leeren Zielliste sind gültig. Leere Identität oder Provenienz nach (l) ungültig. | Die Statuswerte sind `LinkPartial` und `LinkComplete`. Unbekannt hat keinen Eingabestatus. Ein fremder Status oder von der zuerst angenommenen Session abweichende Session nach (l) ungültig. Fachliche Fremdheit am Aufrufer, (d). | Fehlender Hauptbeleg, Sequenzgrenzen, ungültige Bytes, Belegidentität, Bindungs- oder Kardinalitätswechsel nach (l). Inhaltlicher Widerspruch nach (f) und (g). | Modellargumentfehler oder Widerspruch lässt Nachweise und Belegindizes bestehen, (l). I/O und Kontext gelten nicht, Vorgang ist synchron und portfrei. Abbruch des Imports nach (g) beim Aufrufer. | Identische Beobachtungen und kompatible Teilbelege nach (f), stabile Ansicht nach (l). | B1–B6, B8–B11 |
 | Einträge abfragen | Leerer Wert liefert eine nicht-nil leere Ausgabe, vorhandener Eintrag behält leere Zielliste, (l). | Gilt nicht, keine weiteren Argumente. | Gilt nicht, Ausgabe besteht aus angenommenen Beobachtungen. | Gilt nicht, die Abfrage hat weder I/O noch Fehlerpfad. | Byteordnung und unabhängige Ausgabe nach (h) und (l). | B1, B2, B7, B11 |
 
 | Konkurrierende Verstöße oder Modi | Rang | Fänger |

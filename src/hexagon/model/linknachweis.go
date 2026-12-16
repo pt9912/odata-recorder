@@ -10,7 +10,10 @@ import (
 type Linkstatus string
 
 const (
-	LinkPartial  Linkstatus = "partial"
+	// LinkPartial belegt beobachtete Ziele bei offener Zielmenge.
+	LinkPartial Linkstatus = "partial"
+
+	// LinkComplete belegt die vollständige Zielmenge.
 	LinkComplete Linkstatus = "complete"
 )
 
