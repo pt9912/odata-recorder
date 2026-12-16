@@ -206,7 +206,7 @@ dasteht.
 
 **Abnahmefälle** (`LH-FA-17` f):
 
-Der Aufnahme- und Lesepfad ist am Binary prüfbar. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
+Der Aufnahme- und Lesepfad ist am Binary prüfbar. Die Fälle mit schreibenden HTTP-Anfragen brauchen die Verdrahtung aus [`slice-v2-mutationen`](../open/slice-v2-mutationen.md). Solange sie fehlt, prüft dieser Slice den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
 
 - **Happy Path:** Der V2-Referenzdienst liefert einen Zeitpunkt mit `+02:00`. Aufnahme, Import und Mock-Lesen ergeben denselben Zeitpunkt und Versatz. Beim Schreiben im Mock wird ein zweiter Versatz eingetragen und über Lesen, Snapshot und Restore beibehalten.
 - **Boundary:** Zwei Entities tragen denselben UTC-Zeitpunkt mit unterschiedlichem Versatz, eine dritte einen anderen Zeitpunkt. Filter und Sortierung prüfen Gleichheit und Ordnung. Nach dem Filtern und Sortieren behält jede Entity ihren Versatz. Beide URL-Literalformen und der Aufruf über die vom Mock gelieferte Adresse führen zum erwarteten Ergebnis.
