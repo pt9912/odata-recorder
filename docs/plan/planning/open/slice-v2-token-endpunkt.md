@@ -22,11 +22,11 @@
 
 **Entscheidungen des Architect:** Je Dienst einschaltbar mit `oauth` in der `SERVICES_FILE` (`company_id`, `client_id`, Lebensdauer des Tokens, Vorgabe 3600 s, Entitäten ohne Recht); Vorgabe aus (ein Dienst ohne die Einstellung verlangt kein Token, Bestand unverändert). `/oauth/token` ist ein Pfad am Listener des Mock; höchstens ein Dienst schaltet ihn ein (sonst `ODR-E2001`). Der Aufruf prüft: Methode `POST`, Parameter vollständig (Form-Kodierung), `grant_type` gleich dem SAML-Bearer-Wert, `company_id` und `client_id` gleich der Einstellung, `assertion` nicht leer und gültiges base64; Antwort `200` mit `access_token`, `token_type` `Bearer`, `expires_in` (Format RFC 6749), Fehler im Format von RFC 6749 (`400 invalid_request` / `unsupported_grant_type`, `401 invalid_client`). Das Token ist zufällig, nur im Speicher, nie in Log, Journal, Audit oder Telemetrie im Klartext (`LH-QA-04`). Ein Aufruf des Dienstes ohne `Authorization: Bearer <token>`, mit unbekanntem oder abgelaufenem Token ist `401` im V2-Fehlerobjekt; eine Entität ohne Recht ist `403`. Die Uhr ist die des Mock (Fake-Uhr der Tests).
 
-**Nicht entschieden vom Bedarf, Frage an den Owner:** siehe §6 F2 (Signatur der Assertion).
+**Signatur der Assertion:** Formprüfung nach §1. Die Entscheidung zur Signatur steht in §6 F2 und im Lastenheft (`LH-FA-17` Out-of-Scope).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Signaturprüfung der SAML-Assertion — F2; Out-of-Scope in `LH-FA-17` bis zur Antwort.
+- Signaturprüfung der SAML-Assertion — `LH-FA-17` Out-of-Scope, Entscheidung F2 in §6.
 - Token-Abruf des Recorders bei einem fremden Dienst (Record, Hybrid) — Out-of-Scope in `LH-FA-17`.
 - Fehlerinjektion `401`/`403`/`429` — [`slice-v2-fehlerinjektion`](slice-v2-fehlerinjektion.md).
 - Rechte je Benutzer oder Rolle — der Bedarf kennt allein „Recht auf Entität“.
@@ -60,7 +60,7 @@
 
 ## 4. Trigger
 
-**Start:** [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-upsert`](slice-v2-upsert.md) in `done/` (Bedarf-Reihenfolge; technisch unabhängig), F2 beantwortet, Vertrag auf `main`. **Marke:** setzt der Planner nach `SPEC-128` Nr. 1.
+**Start:** [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-upsert`](slice-v2-upsert.md) in `done/` (Bedarf-Reihenfolge; technisch unabhängig), Vertrag auf `main`. **Marke:** setzt der Planner nach `SPEC-128` Nr. 1.
 
 ## 5. Closure-Trigger
 

@@ -1,0 +1,2 @@
+**Vorgang:** slice-cli-hilfe
+**Fund:** Marke 1000 (*b* = 8, *p* = 100) stand vor dem ersten Code-Commit; die Verifikation fand die Zeile „zwei Aufrufe nacheinander“ des Rasters ohne Zeile in der Tabelle, der Planner ergänzte H9 bei der Closure (*b* = 9, Schätzung 820, Marke 1200, `ersetzt: 1000` im Block von §4). Die Messung (629) lag unter beiden. Beleg: Plan `slice-cli-hilfe` §4, Report `2026-12-03-slice-cli-hilfe-verifikation` (V-1).

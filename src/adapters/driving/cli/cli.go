@@ -21,12 +21,51 @@ const (
 	exitSonstige = 143
 )
 
-// Namen der Kommandos und der Version (SPEC-138 Nr. 2, 3).
+// Namen der Kommandos und der Version (SPEC-138 Nr. 2, 3); die Schalter sind zwei Schreibweisen von help.
 const (
 	kommandoName    = "odata-recorder"
 	kommandoStart   = "start"
 	kommandoVersion = "version"
+	kommandoHelp    = "help"
+	schalterLang    = "--help"
+	schalterKurz    = "-h"
 )
+
+// Die Kurzhilfe (SPEC-138 Nr. 3 b) ohne die Zeile (1): ein Abschnitt je Konstante in der Reihenfolge des Vertrags.
+// Der Text ist fest und enthält keinen Wert aus der Umgebung.
+const (
+	hilfeAufruf = `
+Aufruf: odata-recorder [Kommando]
+`
+	hilfeKommandos = `
+Kommandos:
+  start    Startet den Dienst mit den Einstellungen aus den Umgebungsvariablen.
+  version  Gibt die Software-Version aus.
+  help     Zeigt diese Hilfe; ebenso --help und -h.
+Ohne Argument zeigt der Aufruf diese Hilfe. Hinter einem Kommando steht kein weiteres Argument.
+`
+	hilfeEinstellungen = `
+Einstellungen (Umgebungsvariablen, Auswahl):
+Es gibt keine Optionen für Adresse oder Port; sie kommen aus diesen Variablen.
+  MODE                   Betriebsart: record, replay, mock oder hybrid. Standard: mock
+  UPSTREAM_URL           URL des Upstreams; Pflicht in record.
+  LISTEN                 Adresse und Port des OData-Listeners. Standard: 127.0.0.1:8080
+  ADMIN_LISTEN           Adresse und Port der Verwaltungsschnittstelle. Standard: 127.0.0.1:8081
+  ADMIN_TLS_CERT         PEM-Datei mit dem Zertifikat der Verwaltungsschnittstelle.
+  ADMIN_TLS_KEY          PEM-Datei mit dem privaten Schlüssel dazu.
+  ADMIN_ALLOW_PLAINTEXT  Erlaubt ADMIN_LISTEN außerhalb von Loopback ohne TLS. Standard: false
+  DATA_DIR               Verzeichnis der Daten. Standard: data
+  PUBLIC_BASE_URL        Öffentliche Basis der Links; Pflicht in mock und hybrid bei einem LISTEN außerhalb von Loopback.
+`
+	hilfeSchluss = `
+Beispiel: LISTEN=127.0.0.1:9000 odata-recorder start
+Alle Einstellungen: docs/user/benutzerhandbuch.md
+`
+	kurzhilfe = hilfeAufruf + hilfeKommandos + hilfeEinstellungen + hilfeSchluss
+)
+
+// hinweisZeile ist die zweite Zeile der Ablehnung (SPEC-138 Nr. 4).
+const hinweisZeile = "Hilfe: " + kommandoName + " " + kommandoHelp + "\n"
 
 // signalKanal ist die Größe des Kanals der Laufzeit-Anmeldung: Platz für das erste und das zweite Signal.
 const signalKanal = 2
@@ -52,14 +91,22 @@ func Run(args []string, k Konfig) int {
 		k.Stderr = io.Discard
 	}
 	switch {
-	case len(args) == 0 || (len(args) == 1 && args[0] == kommandoVersion):
+	case len(args) == 0 || (len(args) == 1 && istHilfe(args[0])):
+		_, _ = fmt.Fprintf(k.Stdout, "%s %s\n%s", kommandoName, k.Version, kurzhilfe)
+		return exitOK
+	case len(args) == 1 && args[0] == kommandoVersion:
 		_, _ = fmt.Fprintf(k.Stdout, "%s %s\n", kommandoName, k.Version)
 		return exitOK
 	case len(args) == 1 && args[0] == kommandoStart && k.Start != nil:
 		return starten(k)
 	}
-	_, _ = fmt.Fprintf(k.Stderr, "Unbekanntes Kommando: %s\n", args[0])
+	_, _ = fmt.Fprintf(k.Stderr, "Unbekanntes Kommando: %s\n%s", args[0], hinweisZeile)
 	return exitAufruf
+}
+
+// istHilfe sagt, ob a eine der drei Schreibweisen von help ist; der Vergleich ist bytegleich.
+func istHilfe(a string) bool {
+	return a == kommandoHelp || a == schalterLang || a == schalterKurz
 }
 
 // starten meldet die Signale an, ruft Start und wartet auf dessen Rückkehr; das erste Signal bricht

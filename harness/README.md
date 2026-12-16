@@ -101,6 +101,60 @@ Diese Datei dupliziert sie nicht.
 
 **Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser Zeile.
 
+### Schwere lokale Prüfläufe
+
+Alle Arbeitsbäume auf demselben Docker-Rechner verwenden die Sperre `/tmp/odata-recorder-heavy.lock`. Auf Linux mit systemd begrenzt `systemd-run --user --scope` die Prozesse des Aufrufs. Docker begrenzt Builder und gestartete Container separat. Scope und Builder erhalten im Beispiel vier CPUs und 4 GiB RAM ohne zusätzlichen Swap. Ein Container behält die Speicher- und CPU-Limits seines Sensors, der Wrapper ergänzt fehlende Limits.
+
+Richte den lokalen Builder einmal ein. Das Beispiel bindet ihn an die CPUs `0-3`. Auf einem Rechner mit anderer CPU-Zuordnung setze dort vier für Docker verfügbare CPUs ein.
+
+```bash
+systemd-run --user --scope -p CPUQuota=400% -p MemoryMax=4G -p MemorySwapMax=0 \
+  flock /tmp/odata-recorder-heavy.lock docker buildx create \
+  --name odata-recorder-begrenzt --driver docker-container \
+  --driver-opt image=moby/buildkit@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c \
+  --driver-opt cpu-period=100000,cpu-quota=400000,cpuset-cpus=0-3,memory=4g,memory-swap=4g,default-load=true \
+  --bootstrap
+```
+
+Der Wrapper leitet die Builds an den eingerichteten Builder. Der folgende Aufruf startet `make gates` im Arbeitsbaum.
+
+```bash
+pruefpfad=$(mktemp -d)
+ODATA_DOCKER_BIN=$(command -v docker)
+export ODATA_DOCKER_BIN
+cat > "$pruefpfad/docker" <<'SH'
+#!/bin/sh
+aktion=$1
+case "$aktion" in
+  build)
+    shift
+    exec "$ODATA_DOCKER_BIN" buildx build --builder odata-recorder-begrenzt "$@"
+    ;;
+  run|create)
+    shift
+    ram=nein
+    cpu=nein
+    for argument do
+      case "$argument" in
+        --memory|--memory=*) ram=ja ;;
+        --cpus|--cpus=*|--cpu-quota|--cpu-quota=*) cpu=ja ;;
+      esac
+    done
+    [ "$ram" = ja ] || set -- --memory=4g --memory-swap=4g "$@"
+    [ "$cpu" = ja ] || set -- --cpus=4 "$@"
+    exec "$ODATA_DOCKER_BIN" "$aktion" "$@"
+    ;;
+  *) exec "$ODATA_DOCKER_BIN" "$@" ;;
+esac
+SH
+chmod +x "$pruefpfad/docker"
+PATH="$pruefpfad:$PATH" systemd-run --user --scope \
+  -p CPUQuota=400% -p MemoryMax=4G -p MemorySwapMax=0 \
+  flock /tmp/odata-recorder-heavy.lock make gates DOCKER="$pruefpfad/docker"
+```
+
+Für einen gezielten schweren Sensor oder Mutationslauf verwende dieselbe Sperre, denselben Scope und denselben Docker-Wrapper. Compose-Dienste deklarieren ihre Laufzeitgrenzen direkt in der jeweiligen Compose-Datei.
+
 ## Traceability rules
 
 - PRs/Commits **müssen** mindestens eine `<LH-*>` oder `ADR-*`-ID nennen.
