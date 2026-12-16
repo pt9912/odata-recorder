@@ -31,12 +31,12 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein V2-Dienst im Modus `mock` weist die entschiedenen Optionen ohne `$` mit dem Kompatibilitätsfehler `ODR-E6006` ab, statt sie still zu ignorieren und ein Ergebnis zu liefern, das die Einschränkung nicht trägt; jeder andere Name ohne `$` bleibt ohne Wirkung.
+**Ziel:** Ein V2-Dienst im Modus `mock` verarbeitet die fünf dokumentierten Optionen ohne `$` nach `SPEC-173` Nr. 11. Namen mit Präfix `sap-` und Parameter-Aliase bleiben ohne Wirkung. Alle anderen Namen ohne `$` ergeben `ODR-E6006`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging-modi`](slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist allein jeden *anderen* Namen ohne `$` ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes), nicht mehr die genannten fünf.
-- Dienste der Version `4.0` — unverändert, solange W5 nichts anderes entscheidet.
+- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging-modi`](slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist fremde Namen nach `SPEC-173` Nr. 11 c ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes).
+- Dienste der Version `4.0` — ihre Lesart von Optionen ohne `$` bleibt nach W5 bestehen.
 - Record, Replay und Import — die Aufzeichnung und der Match-Key führen die Query unverändert, und der Import liest den URL-Leser nie.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -57,7 +57,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Leser V2 weist jeden Namen der entschiedenen Menge in jeder Schreibweise nach dem Vertrag ab (`LH-FA-17` Negative, `LH-RB-01`), Rang zu anderen Fehlern nach `SPEC-174`; `sap-client` und Parameter-Aliase bleiben ohne Wirkung.
+- [ ] Der Leser V2 weist jeden Namen der entschiedenen Menge in jeder Schreibweise nach dem Vertrag ab (`LH-FA-17` Negative, `LH-RB-01`), Rang zu anderen Fehlern nach `SPEC-174`; Namen mit Präfix `sap-` und Parameter-Aliase bleiben ohne Wirkung.
 - [ ] Am Binary belegt: `asOfDate` am V2-Mock ergibt `501` mit `ODR-E6006`; dieselbe Anfrage an Version `4.0` und im Replay verhält sich wie vorher.
 - [ ] Kapitel zu V2 im Handbuch nennt die Namen und die Abweichung zur Version `4.0`.
 - [ ] `make gates` grün.
@@ -78,7 +78,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/urlparserv2` | update | Klasse der abgewiesenen Namen |
+| `src/adapters/driven/odata/urlparserv2` | update | Klasse der abgewiesenen Namen, Ausnahmen für Präfix `sap-` und Aliase, Name bytegleich nach Dekodierung |
 | Rundlauf V2 | update | Beleg am Binary |
 | `docs/user/benutzerhandbuch.md` | update | Kapitel zu V2 |
 
@@ -121,7 +121,7 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Query lesen je Ressource; Argumentarten: Name in anderer Schreibweise oder kodiert, ohne `=`, leerer Wert, doppelt, zusammen mit ungültiger oder anderer nicht unterstützter Option — **Ausgang:** offen; Architect.
 - **Lastenheft 1.1.0 (Owner, 2026-12-03, `LH-FA-17` Zusage e und Happy Path e, Boundary e, Negative e):** Optionen ohne `$`, die der dokumentierte Umfang nennt (`asOfDate`, `fromDate`, `toDate` und weitere), werden **verarbeitet**, nicht allein abgewiesen; nur eine nicht genannte Option, die das Ergebnis ändern würde, ist ein Kompatibilitätsfehler. Dieser Slice plante allein das Abweisen; die Verarbeitung (Wirkung je Name auf die Datenbasis des Mock, Import nach `LH-FA-18.a`) ist Umfang, den der Planner neu schneidet — **Ausgang:** offen; User (Menge und Wirkung je Name, Empfehlung in W5 von [welle-odata-v2-iam](../welle-odata-v2-iam.md) §5), Architect (Vertrag).
 
-- **Bedarf von open-iam (Architect, 2026-12-03):** **W5 entschieden:** die Menge der verarbeiteten Namen ist `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging` (Beleg SPEC-505 Nr. 5, 6); `sap-client` und Aliase bleiben ohne Wirkung; jeder andere Name ohne `$` ist `ODR-E6006` (Negative e). Der Ausgang oben „asOfDate am V2-Mock ergibt `501`“ gilt damit nur noch bis [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md); der Start dieses Slice folgt auf `slice-v2-zeitscheiben` und `slice-v2-paging-modi` in `done/` (derselbe Leser, die Menge ist erst dann bekannt) — **Ausgang:** entschieden (Architect); der Planner zieht §1, §2, Start und Test-Bezug beim Start nach.
+- **Bedarf von open-iam (Architect, 2026-12-03):** **W5 entschieden:** die Menge der verarbeiteten Namen ist `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging` (Beleg SPEC-505 Nr. 5, 6); Namen mit Präfix `sap-` und Parameter-Aliase bleiben ohne Wirkung; jeder andere Name ohne `$` ist `ODR-E6006` (Negative e). Der Ausgang oben „asOfDate am V2-Mock ergibt `501`“ gilt damit nur noch bis [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md); der Start dieses Slice folgt auf `slice-v2-zeitscheiben` und `slice-v2-paging-modi` in `done/` (derselbe Leser, die Menge ist erst dann bekannt) — **Ausgang:** entschieden (Architect); der Planner zieht §1, §2, Start und Test-Bezug beim Start nach.
 
 ## 7. Closure-Notiz
 
