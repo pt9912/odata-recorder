@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -355,16 +357,19 @@ func pageRangUmgebung(t *testing.T, datei bool, modus string, version, groesse p
 	return env, pageEnv, "SERVICE_ODATA_VERSION"
 }
 
-func pruefePageSizeRang(t *testing.T, datei bool, modus string, version pageRangVersion, groesse pageRangGroesse) {
-	t.Helper()
-	env, gSchluessel, vSchluessel := pageRangUmgebung(t, datei, modus, version.wert, groesse.wert)
-	var meldungen []string
+func pageModusGrund(modus string, hatV2 bool) string {
 	switch {
 	case modus == "fremd":
-		meldungen = append(meldungen, zeile("MODE", "Wert nicht in der Aufzählung: record, replay, mock, hybrid"))
-	case modus == "hybrid" && version.wirksam == "2.0":
-		meldungen = append(meldungen, zeile("MODE", "Modus hybrid für Version 2.0 nicht unterstützt"))
+		return "Wert nicht in der Aufzählung: record, replay, mock, hybrid"
+	case modus == "hybrid" && hatV2:
+		return "Modus hybrid für Version 2.0 nicht unterstützt"
+	default:
+		return ""
 	}
+}
+
+func pageRangMeldungen(version pageRangVersion, groesse pageRangGroesse, gSchluessel, vSchluessel string) []string {
+	var meldungen []string
 	if version.grund != "" {
 		meldungen = append(meldungen, zeile(vSchluessel, version.grund))
 	}
@@ -374,13 +379,26 @@ func pruefePageSizeRang(t *testing.T, datei bool, modus string, version pageRang
 	case groesse.zahl != 0 && version.wirksam == "4.0":
 		meldungen = append(meldungen, zeile(gSchluessel, "nur für Version 2.0"))
 	}
+	return meldungen
+}
+
+func pageRangWirksameGroesse(version pageRangVersion, groesse pageRangGroesse) int {
+	if version.wirksam == "2.0" && groesse.zahl == 0 {
+		return 1000
+	}
+	return groesse.zahl
+}
+
+func pruefePageSizeRang(t *testing.T, datei bool, modus string, version pageRangVersion, groesse pageRangGroesse) {
+	t.Helper()
+	env, gSchluessel, vSchluessel := pageRangUmgebung(t, datei, modus, version.wert, groesse.wert)
+	meldungen := pageRangMeldungen(version, groesse, gSchluessel, vSchluessel)
+	if grund := pageModusGrund(modus, version.wirksam == "2.0"); grund != "" {
+		meldungen = append(meldungen, zeile("MODE", grund))
+	}
 	k := pageLies(t, env, meldungen...)
 	if len(meldungen) == 0 {
-		want := groesse.zahl
-		if version.wirksam == "2.0" && want == 0 {
-			want = 1000
-		}
-		pageWerte(t, k, want)
+		pageWerte(t, k, pageRangWirksameGroesse(version, groesse))
 	}
 }
 
@@ -400,6 +418,130 @@ func TestPageSizeInJedemModus(t *testing.T) {
 		}
 	}
 	zaehle(t, "Modus × Version × Form je Quelle", zahl, 6*(6*26+11*31))
+}
+
+type pageDateiDienst struct {
+	version pageRangVersion
+	groesse pageRangGroesse
+}
+
+func pageDateiKontrollen(modus string, anzahl int) []pageDateiDienst {
+	dienste := make([]pageDateiDienst, anzahl)
+	for i := range dienste {
+		dienste[i].version = pageRangVersion{wert: pageStartwert{text: "4.0"}, wirksam: "4.0"}
+		if modus != "hybrid" && i%2 == 0 {
+			wert := 71 + i
+			dienste[i] = pageDateiDienst{
+				version: pageRangVersion{wert: pageStartwert{text: "2.0"}, wirksam: "2.0"},
+				groesse: pageRangGroesse{wert: pageStartwert{text: strconv.Itoa(wert)}, zahl: wert},
+			}
+		}
+	}
+	return dienste
+}
+
+func pruefePageDatei(t *testing.T, modus, pfad, daten string, dienste []pageDateiDienst) {
+	t.Helper()
+	eintraege := make([]string, len(dienste))
+	var meldungen []string
+	hatV2 := false
+	for i, d := range dienste {
+		id := fmt.Sprintf("s%d", i)
+		felder := pageFeld(d.version.wert.json(t), d.groesse.wert.json(t))
+		eintraege[i] = fmt.Sprintf(`{"id":%q,"service_root":%q,"upstream_url":"https://example.test/odata"%s}`, id, "/"+id, felder)
+		ort := fmt.Sprintf("SERVICES_FILE[%d]", i)
+		meldungen = append(meldungen, pageRangMeldungen(d.version, d.groesse, ort+".page_size", ort+".odata_version")...)
+		hatV2 = hatV2 || d.version.wirksam == "2.0"
+	}
+	if grund := pageModusGrund(modus, hatV2); grund != "" {
+		meldungen = append(meldungen, zeile("MODE", grund))
+	}
+	schreibeDatei(t, pfad, "["+strings.Join(eintraege, ",")+"]", 0o600)
+	k := pageLies(t, []string{"MODE=" + modus, "DATA_DIR=" + daten, "SERVICES_FILE=" + pfad}, meldungen...)
+	pruefePageDateiErgebnis(t, daten, dienste, k, len(meldungen) == 0)
+}
+
+func pruefePageDateiErgebnis(t *testing.T, daten string, dienste []pageDateiDienst, k bootstrap.Konfiguration, gueltig bool) {
+	t.Helper()
+	info, err := os.Stat(daten)
+	if gueltig {
+		if err != nil || !info.IsDir() {
+			t.Errorf("Datei geladen: DATA_DIR kein Verzeichnis, Stat meldet %v", err)
+		}
+		if len(k.Dienste) != len(dienste) {
+			t.Errorf("Dienste %d, erwartet %d", len(k.Dienste), len(dienste))
+		} else {
+			for i, d := range dienste {
+				id := fmt.Sprintf("s%d", i)
+				want := pageRangWirksameGroesse(d.version, d.groesse)
+				if got := k.Dienste[i]; got.ID != id || got.Root != "/"+id || got.Version != d.version.wirksam || got.PageSize != want {
+					t.Errorf("Dienst %d: id %q, Root %q, Version %q, Größe %d, erwartet %s, /%s, %q, %d",
+						i, got.ID, got.Root, got.Version, got.PageSize, id, id, d.version.wirksam, want)
+				}
+			}
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("Datei abgewiesen: DATA_DIR wurde berührt, Stat meldet %v", err)
+	}
+	if err == nil {
+		if err := os.Remove(daten); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestPageSizeDateiDienstposition(t *testing.T) {
+	zahl := 0
+	versionen, groessen := pageRangVersionen(true), pageRangGroessen(true)
+	for _, modus := range []string{"record", "replay", "mock", "hybrid", "", "fremd"} {
+		for n := 1; n <= 4; n++ {
+			for pos := range n {
+				t.Run(fmt.Sprintf("Modus=%q/Länge=%d/Index=%d", modus, n, pos), func(t *testing.T) {
+					basis := t.TempDir()
+					pfad, daten := filepath.Join(basis, "services.json"), filepath.Join(basis, "data")
+					dienste := pageDateiKontrollen(modus, n)
+					for _, version := range versionen {
+						for _, groesse := range groessen {
+							dienste[pos] = pageDateiDienst{version, groesse}
+							pruefePageDatei(t, modus, pfad, daten, dienste)
+							zahl++
+						}
+					}
+				})
+			}
+		}
+	}
+	zaehle(t, "Modus × Version × Größe × Listenposition", zahl, 6*11*31*10)
+}
+
+func TestPageSizeDateiFehlerMehrererDienste(t *testing.T) {
+	fehler := pageDateiDienst{
+		version: pageRangVersion{wert: pageStartwert{datei: "[]"}, grund: "muss eine Zeichenkette sein"},
+		groesse: pageRangGroesse{wert: pageStartwert{text: "01"}, grund: pageGrund},
+	}
+	v4 := pageDateiDienst{
+		version: pageRangVersion{wert: pageStartwert{text: "4.0"}, wirksam: "4.0"},
+		groesse: pageRangGroesse{wert: pageStartwert{text: "2"}, zahl: 2},
+	}
+	zahl := 0
+	for _, modus := range []string{"record", "replay", "mock", "hybrid", "", "fremd"} {
+		basis := t.TempDir()
+		pfad, daten := filepath.Join(basis, "services.json"), filepath.Join(basis, "data")
+		for n := 2; n <= 4; n++ {
+			for i := range n {
+				for j := range n {
+					if i == j {
+						continue
+					}
+					dienste := pageDateiKontrollen(modus, n)
+					dienste[i], dienste[j] = fehler, v4
+					pruefePageDatei(t, modus, pfad, daten, dienste)
+					zahl++
+				}
+			}
+		}
+	}
+	zaehle(t, "Modi × geordnete Paare verschiedener Positionen", zahl, 6*(2+6+12))
 }
 
 func TestBuildPageSizeDienste(t *testing.T) {
