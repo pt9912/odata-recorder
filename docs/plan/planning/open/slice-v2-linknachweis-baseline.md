@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17.g`, `LH-FA-18`, `LH-FA-11`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 14, 15 und 19 · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5 · `SPEC-264` Nr. 5. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · `SPEC-175` Nr. 3 und 4.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 14, 15 und 19 · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5 · `SPEC-264` Nr. 5 · `SPEC-175` Nr. 4. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · `SPEC-175` Nr. 3.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -33,7 +33,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein neuer V2-Import legt gerichtete Linknachweise aus separat aufgezeichneten `$expand`-Collections im unveränderlichen Baseline-Manifest ab. Ein ausdrücklich vollständig leerer Befund, ein teilweise beobachteter Befund und fehlende Beobachtung bleiben unterscheidbar. Widersprüche beenden den Import vor der Veröffentlichung, gewöhnliche Entities und Set-Coverage beruhen weiter allein auf ihren normalen Aufnahmen (`SPEC-127` Nr. 19).
+**Ziel:** Ein neuer V2-Import legt gerichtete Linknachweise aus separat aufgezeichneten `$expand`-Collections im unveränderlichen Baseline-Manifest ab. Ein ausdrücklich vollständig leerer Befund, ein teilweise beobachteter Befund und fehlende Beobachtung bleiben unterscheidbar. Widersprüche beenden den Import vor der Veröffentlichung, gewöhnliche Entities und Set-Coverage beruhen weiter allein auf ihren normalen Aufnahmen (`SPEC-127` Nr. 19). Der eigene Datenpfad im V2-Importsatz folgt `SPEC-175` Nr. 4.
 
 **Übernimmt** von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) die V2-Linkspur, den Lesebefund und die Ablage in der Baseline. Der Geber konsumiert anschließend den Nachweis beim Aufbau des Workspace.
 
@@ -85,7 +85,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `src/hexagon/model`, `src/hexagon/ports/outbound` | update | vorhandene Set-/Entity-/Navigationsidentitäten und optionaler Linkseitenleser |
 | `src/adapters/driven/odata/csdlv2` und `jsoncodecv2` | update | deklarierte Bedingung, V2-Linkseiten und kanonische Schlüssel |
-| `src/bootstrap` | update | optionalen Linkseitenleser im V2-Importsatz binden |
+| `src/bootstrap` | update | optionalen Linkseitenleser im V2-Importsatz binden (`SPEC-175` Nr. 4) |
 | `src/hexagon/services/baselineimport` | update | Kandidatenauswahl, Teilbefund, Konflikt und kanonisches Manifestglied im vorhandenen `StateBlob` |
 | Testdateien der betroffenen Pakete und Import-Rundlauf | update | Aufnahme, Metadaten- und Dekodierfälle, Fehler, Rohbytes, vorhandenen Workspace aus neuer Baseline anlegen |
 
