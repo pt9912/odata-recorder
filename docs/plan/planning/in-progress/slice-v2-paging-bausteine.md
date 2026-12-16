@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle, und der Schreiber gibt einen Folge-Link als `__next` aus. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a).
+**Ziel:** Der URL-Leser der Version `2.0` liest `$skiptoken` hinter einer Einhängestelle. Der Schreiber gibt einen Folge-Link als `__next` aus. Am V2-Mock des gestarteten Binary ergibt `$skiptoken` `ODR-E6006` (HTTP 501), Zeile B15. Die Länge des dekodierten Tokens zählt Unicode-Codepunkte (`SPEC-177` Nr. 1 a).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -82,6 +82,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/adapters/driven/odata/jsoncodecv2` | update | `__next` schreiben |
 | `src/adapters/driven/odata/jsoncodec` | update | nur, falls der Vertrag dort eine Abweisung des Feldes verlangt |
 | Tests der Pakete | neu / update | Happy, Boundary, Negative nach `LH-FA-17` |
+| `tests/e2e/stufe_mock_test.go` | update | $skiptoken am gestarteten V2-Mock nach `SPEC-173` Nr. 11, B15 |
 
 **Zusage · Fänger** (`AGENTS.md` §3.15; je Zeile eine Mutation, vom Implementer rot gesehen; Ort in Klammern):
 
@@ -101,9 +102,9 @@ Aussagen-Berührung steht hier gar nicht.
 | B12 | Schreiber der Version 4 lehnt einen Folge-Link ab (Nr. 3) | Test | Version 4 schreibt `__next` | andere |
 | B13 | `$skiptoken` fehlend setzt nichts; leer und nur Leerraum sind `wert` (Nr. 1 a) | Test je Form | leerer Wert als nicht gesetzt | andere |
 | B14 | `$skiptoken` zugleich mit `paging` ist lesbar, der Mock prüft die Übereinstimmung (Nr. 1 e) | Test mit allen drei Werten von `paging` | Verbindung als `option` abgewiesen | andere |
-| B15 | Einhängestelle: ohne `WithBlaettern` bleibt `$skiptoken` `option`, `paging` und `customPageSize` bleiben in `Sonstige`; mit ihr gelesen (`SPEC-173` Nr. 11); das Binary liest `$skiptoken` weiter als `ODR-E6006` | Test je Name mit und ohne die Einhängestelle; ein Fall am Binary-Stand der V2-Dienste | Einhängestelle fest eingeschaltet | andere |
+| B15 | Einhängestelle: ohne `WithBlaettern` bleibt `$skiptoken` `option`, `paging` und `customPageSize` bleiben in `Sonstige`; mit ihr gelesen (`SPEC-173` Nr. 11); das Binary weist `$skiptoken` mit `ODR-E6006` ab | `TestEinhaengungBlaettern` je Name mit und ohne Einhängestelle; `TestE2EMock/V2_ohne_Blättern` vergleicht die HTTP-Antwort mit und ohne `$skiptoken` | Einhängestelle fest eingeschaltet oder im Composition Root gesetzt | andere |
 | B16 | Link schreiben: `ctx` beendet und Fehler von `dst` wie ohne Link (`SPEC-168` Nr. 1, 6) | vorhandene Tests, je ein Fall mit Link | Link vor der Prüfung von `ctx` geschrieben | andere |
-| B17 | Link schreiben: Wiederholung gibt gleiche Bytes (`SPEC-168` Nr. 9) | Test zwei Aufrufe | Link aus Uhr oder Zähler | andere |
+| B17 | Link schreiben: Wiederholung gibt gleiche Bytes (`SPEC-168` Nr. 9) | `TestFolgeLinkWiederholung`, direkt und nach einem anderen Link am selben Schreiber sowie an einem zweiten Schreiber | Zähler an den ausgegebenen Link hängen | andere |
 
 **Leser des geänderten Verhaltens** (gesucht am Start, 2026-12-03, `grep` nach `skiptoken` unter `src/`, `tests/`, `tools/`, `harness/vertraege/`, `docs/user/`; Treffer außerhalb des Blocks, die der Implementer prüft und bei Änderung als Pfad nachträgt: `src/bootstrap/v2_ursache_test.go` (Ursache `$skiptoken` am V2-Dienst), `src/hexagon/ports/outbound/outboundtest/odata_codec_v2_huelle.go` und `odata_codec_v2_entity.go`/`odata_codec_v2_lesen.go` (Suite des Ports: `__next` im Leser; ein Schreiber mit Link ist dort kein Fall), `src/hexagon/services/baselineimport/` und `record/capture/parameter_test.go` (Version 4, unverändert); in `docs/user/` kein Treffer): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go` (`$skiptoken=x` als `option`), `urlparserv2/helfer_test.go` (Liste der Optionen außerhalb); die Aufrufer von `SchreibeCollection` und die Fakes des Schreibers.
 
@@ -137,6 +138,7 @@ pfad: src/adapters/driven/odata/jsoncodec/schreiber_bau.go
 pfad: src/adapters/driven/odata/jsoncodec/schreiber_folge_test.go
 pfad: src/adapters/driven/odata/urlparser/blaettern_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/e2e/stufe_mock_test.go
 produktcode: 280
 fakes: 0
 basis: d91cc5d1
@@ -165,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Form und Inhalt des Tokens und sein Verhalten nach Reset und Restore — **Ausgang:** entschieden (Architect, 2026-12-03): Alphabet und Länge im Leser, Inhalt und Zusagen in `SPEC-177` Nr. 1 und 7 (der Leser deutet nicht; das Token trägt Modus, Service, Fingerabdruck der Query und Position; bei `snapshot` die Kennung der Folge); nach `reset` und `restore` verfällt `snapshot`, `offset` und `cursor` lesen den neuen Bestand (`SPEC-177` Nr. 4 bis 6). Abweichung vom Vorschlag „ohne Zustand“: allein `snapshot` hält Zustand, und der gehört dem Slice [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md).
-- Ein Leser, der `$skiptoken` annimmt, ohne dass der Mock blättert, lieferte still die erste Seite; die Einhängestelle verhindert das; ihr Fänger am Binary-Stand dieses Slice ist die Zeile B15 der Tabelle in §3 — **Ausgang:** weiter offen (bis zur Closure: der Fall am Binary muss rot werden, wenn die Einhängestelle fest eingeschaltet ist).
+- Aktivierung vor Anschluss an den Mock — **Ausgang:** weiter offen bis zum Mutationsnachweis B15 in §3. Mit `$skiptoken` prüft der Test HTTP 501 und `ODR-E6006`. Die Anfrage ohne Token erreicht die Workspace-Prüfung mit `ODR-E7001`.
 - Zweiter Schreiber an `urlparserv2/parser.go`: [`slice-v2-filter-in`](slice-v2-filter-in.md) läuft zugleich in eigenem Zweig und Arbeitsbaum und ändert dort `maxQuery`; hier kommen `WithBlaettern` und ein Feld des `Parser` hinzu, in anderen Zeilen. `filter*.go`, `filter_ast.go`, `filter_typ.go` und `abfrage_filter.go` ändert nur jener, `query.go`, `url_ast.go` und `schreiben.go` nur dieser. Der Block nennt Dateien, kein Verzeichnis (`SPEC-128` Nr. 11 a: kein Eintrag `teilt` nötig); der zweite Merge nach `main` löst einen Konflikt in `parser.go` im selben Commit auf — **Ausgang:** weiter offen (bis zum Merge des zweiten).
 - Die Messung zählt nach einem Merge von `main` fremde Zeilen an `parser.go` mit (`SPEC-128` Nr. 10 g; `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen`, 7 Belege) — **Ausgang:** weiter offen; der Eintrag `ueberschreitung` nennt es dann als Grund.
 - Randformen (`AGENTS.md` §3.12, §3.16) — **Ausgang:** entschieden (Architect, 2026-12-03), Raster unten; die Deutung (fremd, hinter dem Ende, verfallen) gehört dem Mock-Dienst ([`slice-v2-paging`](../open/slice-v2-paging.md), [`slice-v2-paging-modi`](../open/slice-v2-paging-modi.md)), nicht dem Leser.
@@ -184,7 +186,7 @@ dasteht.
 | `$skiptoken` in Version `4.0` | `option_nicht_unterstuetzt` wie bisher | `SPEC-177` Nr. 1 | vorhandener Test |
 | Link schreiben: fremder Host, fremdes Set, leer, Steuerzeichen | `ErrUngueltig` / kein `__next` bei leer | `SPEC-177` Nr. 3 | Test je Form |
 | Link schreiben: Abbruch (`ctx` beendet), Fehler von `dst` | wie `SPEC-168` Nr. 1 und 6 | `SPEC-168` Nr. 1, 6 | vorhandene Tests, ein Fall mit Link |
-| Link schreiben: Wiederholung | gleiche Bytes | `SPEC-168` Nr. 9 | Test |
+| Link schreiben: Wiederholung | gleiche Bytes | `SPEC-168` Nr. 9 | `TestFolgeLinkWiederholung`, B17 in §3 |
 | Version `4.0` mit Link | `ErrUngueltig` | `SPEC-177` Nr. 3 | Test |
 
 **Zusatztabelle: Verträglichkeit je Modus und je Paar von Verstößen** (`AGENTS.md` §3.16; Ort: `SPEC-177` Nr. 1 e, `SPEC-173` Nr. 6; Fänger: `TestBlaetternVertraeglichkeit` je Zelle in beiden Reihenfolgen und mit einer Option dazwischen, `TestBlaetternRang`):
