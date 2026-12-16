@@ -220,32 +220,37 @@ func TestFolgeLinkVertrag(t *testing.T) {
 	z.leer(t, "ungültiger Link und dst-Fehler")
 }
 
-// TestFolgeLinkWiederholung (B17): derselbe Aufruf gibt dieselben Bytes, gleich darauf, nach einem anderen Link und mit einem
+// TestFolgeLinkWiederholung (B17): derselbe Aufruf gibt dieselben Bytes und dieselbe Darstellung, gleich darauf, nach einem anderen Link und mit einem
 // zweiten Schreiber. Jeder Aufruf schreibt in ein frisches Ziel.
 func TestFolgeLinkWiederholung(t *testing.T) {
 	m := testModell()
 	s := schreiber()
-	schreibe := func(was string, c model.CollectionAntwort) string {
+	type antwort struct {
+		body        string
+		darstellung model.Darstellung
+	}
+	schreibe := func(was string, c model.CollectionAntwort) antwort {
 		t.Helper()
 		z := neuesZiel()
-		if _, err := s.SchreibeCollection(context.Background(), z, m, c); err != nil {
+		d, err := s.SchreibeCollection(context.Background(), z, m, c)
+		if err != nil {
 			t.Fatalf("%s: %v", was, err)
 		}
 		z.nurEinWrite(t, was)
-		return z.body()
+		return antwort{body: z.body(), darstellung: d}
 	}
 
 	c := mitLink(folgeBasis + "$top=5&$skiptoken=Zm9v")
 	erst := schreibe("erster Aufruf", c)
 	if got := schreibe("direkte Wiederholung", c); got != erst {
-		t.Errorf("direkte Wiederholung: %s, erwartet %s", got, erst)
+		t.Errorf("direkte Wiederholung: %+v, erwartet %+v", got, erst)
 	}
 	schreibe("anderer Link", mitLink(folgeBasis+"x"))
 	if got := schreibe("Wiederholung nach anderem Link", c); got != erst {
-		t.Errorf("Wiederholung nach anderem Link: %s, erwartet %s", got, erst)
+		t.Errorf("Wiederholung nach anderem Link: %+v, erwartet %+v", got, erst)
 	}
 	s = schreiber()
 	if got := schreibe("zweiter Schreiber", c); got != erst {
-		t.Errorf("zweiter Schreiber: %s, erwartet %s", got, erst)
+		t.Errorf("zweiter Schreiber: %+v, erwartet %+v", got, erst)
 	}
 }

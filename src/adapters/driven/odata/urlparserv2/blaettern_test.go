@@ -120,15 +120,57 @@ func TestBlaetternTokenLaenge(t *testing.T) {
 	}
 }
 
+// TestBlaetternQueryGrenze fuehrt die rohe Query-Laenge am oeffentlichen Leser mit und ohne Token.
+func TestBlaetternQueryGrenze(t *testing.T) {
+	const grenze = 32768
+	const puffer = "sap-puffer="
+	parser := mitBlaettern()
+	vorspanne := []struct {
+		text string
+		wert model.Blaettern
+	}{
+		{"", model.Blaettern{}},
+		{"paging=offset&", model.Blaettern{Modus: model.BlaetternOffset}},
+		{"customPageSize=7&", model.Blaettern{Groesse: 7}},
+		{"$skiptoken=Az-0_&", model.Blaettern{Token: "Az-0_"}},
+		{"paging=offset&customPageSize=7&%24skiptoken=Az-0_&", model.Blaettern{Modus: model.BlaetternOffset, Groesse: 7, Token: "Az-0_"}},
+	}
+	for _, v := range vorspanne {
+		for _, symbol := range []string{"a", "%61", zeichen(0xe9)} {
+			for _, n := range []int{grenze - 1, grenze, grenze + 1} {
+				rest := n - len(v.text) - len(puffer)
+				roh := v.text + puffer + strings.Repeat(symbol, rest/len(symbol)) + strings.Repeat("a", rest%len(symbol))
+				blPruefeQueryGrenze(t, parser, roh, v.wert, n <= grenze)
+			}
+		}
+	}
+}
+
+func blPruefeQueryGrenze(t *testing.T, parser *urlparserv2.Parser, roh string, want model.Blaettern, lesbar bool) {
+	t.Helper()
+	got, err := parser.ParseURL("/S", roh)
+	if lesbar {
+		if err != nil || got.Blaettern != want {
+			t.Errorf("Query mit %d Bytes: %+v, %v, erwartet %+v", len(roh), got.Blaettern, err, want)
+		}
+		return
+	}
+	var uf *model.URLFehler
+	if !errors.As(err, &uf) || uf.Ursache != model.URLZuLang || uf.Ort != "query" {
+		t.Errorf("Query mit %d Bytes: %v, erwartet zu_lang an query", len(roh), err)
+	}
+}
+
 // blLeerraum prueft die Leerraumzeichen an jeder Stelle eines gueltigen Optionswerts.
 func blLeerraum(t *testing.T, name, wert string) {
 	t.Helper()
+	parser := mitBlaettern()
 	leerraum := []int{9, 10, 11, 12, 13, 32, 0x85, 0xa0, 0x1680,
 		0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
 		0x2028, 0x2029, 0x202f, 0x205f, 0x3000}
 	for _, z := range leerraum {
 		for i := 0; i <= len(wert); i++ {
-			pruefe(t, mitBlaettern(), "/S", name+"="+wert[:i]+pct(zeichen(z))+wert[i:], ung(model.URLWert, "query/1"))
+			pruefe(t, parser, "/S", name+"="+wert[:i]+pct(zeichen(z))+wert[i:], ung(model.URLWert, "query/1"))
 		}
 	}
 }
@@ -161,9 +203,6 @@ func TestBlaetternPaging(t *testing.T) {
 		pruefe(t, mitBlaettern(), "/S", "paging="+strings.ToUpper(w), ung(model.URLWert, "query/1"))
 		n += 2
 	}
-	for _, w := range flSchreibweisen("auto") {
-		pruefe(t, mitBlaettern(), "/S", "paging="+w, ung(model.URLWert, "query/1"))
-	}
 	for _, w := range []string{"x", "all", "0", "1", "true", "none", "page", "Offset"} {
 		pruefe(t, mitBlaettern(), "/S", "paging="+w, ung(model.URLWert, "query/1"))
 		n++
@@ -175,11 +214,30 @@ func TestBlaetternPaging(t *testing.T) {
 	}
 }
 
+// TestBlaetternFremdeModi prueft alle Folgen bis Laenge zwei ueber dem ASCII-Namensalphabet und die Schreibweisen zweier Namen.
+func TestBlaetternFremdeModi(t *testing.T) {
+	parser := mitBlaettern()
+	fehler := ung(model.URLWert, "query/1")
+	pruefe(t, parser, "/S", "paging=", fehler)
+	for i := range len(tokenAlphabet) {
+		erstes := tokenAlphabet[i : i+1]
+		pruefe(t, parser, "/S", "paging="+erstes, fehler)
+		for j := range len(tokenAlphabet) {
+			pruefe(t, parser, "/S", "paging="+erstes+tokenAlphabet[j:j+1], fehler)
+		}
+	}
+	for _, name := range []string{"auto", "legacy"} {
+		for _, w := range flSchreibweisen(name) {
+			pruefe(t, parser, "/S", "paging="+w, fehler)
+		}
+	}
+}
+
 // TestBlaetternGroesse (B3): `customPageSize` ist 1 bis 1000 in Dezimalschreibweise; jede Zahl von 0 bis 10000 trägt das Orakel, dazu
 // Formen mit führender Null, Vorzeichen, Bruch, Exponent, Leerraum und Ziffern jenseits von ASCII.
 func TestBlaetternGroesse(t *testing.T) {
-	for _, zahl := range []string{"1", "9", "10", "99", "100", "999", "1000"} {
-		blLeerraum(t, "customPageSize", zahl)
+	for v := 1; v <= 1000; v++ {
+		blLeerraum(t, "customPageSize", strconv.Itoa(v))
 	}
 	n := 0
 	for v := 0; v <= 10000; v++ {
@@ -321,14 +379,24 @@ func TestBlaetternRang(t *testing.T) {
 		{"customPageSize=0", model.URLWert}, {"customPageSize=1001", model.URLWert}, {"customPageSize=%FF", model.URLKodierung},
 		{"%FF=w", model.URLKodierung}, {"%3F=w", model.URLOptionName}, {"$inlinecount=0", model.URLWert},
 		{"$filter=Name%20eq%201x", model.URLLiteral}, {"$filter=Name%20eq%20%28", model.URLWert},
+		{"$select=", model.URLWert}, {"$select=Id,,Name", model.URLWert}, {"$select=1Name", model.URLWert},
+		{"$orderby=", model.URLWert}, {"$orderby=Name%20auf", model.URLWert}, {"$orderby=Name,Name", model.URLWert},
+		{"$top=", model.URLWert}, {"$top=-1", model.URLWert}, {"$top=1.5", model.URLWert},
+		{"$skip=", model.URLWert}, {"$skip=-1", model.URLWert}, {"$skip=1.5", model.URLWert},
+		{"$format=", model.URLWert}, {"$format=%FF", model.URLKodierung},
 	}
 	for _, paar := range verbindungen {
 		for _, v := range [2][2]string{paar, {paar[1], paar[0]}} {
+			blVerstossImPaar(t, parser, v)
 			for stelle := range 3 {
 				teile := func(q string) string {
 					return strings.Join(slices.Insert([]string{v[0], v[1]}, stelle, q), "&")
 				}
 				for _, x := range verstoesse {
+					name, _, _ := strings.Cut(x.q, "=")
+					if strings.HasPrefix(v[0], name+"=") || strings.HasPrefix(v[1], name+"=") {
+						continue
+					}
 					pruefe(t, parser, "/S", teile(x.q), ung(x.u, "query/"+strconv.Itoa(stelle+1)))
 				}
 				ort := "query/" + strconv.Itoa(min(stelle+1, 2))
@@ -343,6 +411,24 @@ func TestBlaetternRang(t *testing.T) {
 					pruefe(t, parser, "/S", teile(q), ung(model.URLOptionDoppelt, ort))
 				}
 			}
+		}
+	}
+}
+
+// blVerstossImPaar prueft jedes fehlerhafte Ende des Paars in beiden Leserpositionen.
+func blVerstossImPaar(t *testing.T, parser *urlparserv2.Parser, paar [2]string) {
+	t.Helper()
+	schlechterWert := map[string]string{"paging": "auto", "$orderby": "Name%20auf", "$top": "-1", "$skip": "-1"}
+	for i, option := range paar {
+		name, _, _ := strings.Cut(option, "=")
+		verstoesse := []struct {
+			wert    string
+			ursache model.URLUrsache
+		}{{"", model.URLWert}, {"%FF", model.URLKodierung}, {schlechterWert[name], model.URLWert}}
+		for _, v := range verstoesse {
+			teile := paar
+			teile[i] = name + "=" + v.wert
+			pruefe(t, parser, "/S", strings.Join(teile[:], "&"), ung(v.ursache, "query/"+strconv.Itoa(i+1)))
 		}
 	}
 }
