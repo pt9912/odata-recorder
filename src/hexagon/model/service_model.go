@@ -3,11 +3,12 @@ package model
 import "slices"
 
 // Property ist eine Property eines Entity-Typs (SPEC-125 Nr. 11); EdmType ist nach Auflösung der
-// Aliase qualifiziert.
+// Aliase qualifiziert. VersatzErhalten bezeichnet eine Property, die den Versatz ihres Zeitwerts trägt.
 type Property struct {
-	Name     string
-	EdmType  string
-	Nullable bool
+	Name            string
+	EdmType         string
+	Nullable        bool
+	VersatzErhalten bool
 }
 
 // UnterstuetzteEDMTypen liefert die acht unterstützten EDM-Typen in der Reihenfolge von SPEC-049

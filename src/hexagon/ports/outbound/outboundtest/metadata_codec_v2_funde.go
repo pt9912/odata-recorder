@@ -140,7 +140,7 @@ func g1Eigene() []g1Fall {
 		{gut("sap:label an der AssociationSet", doc14(nil, map[string]string{"AssociationSet": `xmlns:sap="urn:sap" sap:creatable="false"`})), k(model.FundErweiterung, "Ns.C/AS", "{urn:sap}creatable")},
 		{gut("sap:label am End der AssociationSet", doc14(nil, map[string]string{"SetEnd": `xmlns:sap="urn:sap" sap:x="1"`})), k(model.FundErweiterung, "Ns.C/AS", "{urn:sap}x")},
 		{gut("Property mit Edm.Double", eins2(typ("T", prop("P", "Edm.Double")))), k(model.FundPropertyTyp, "Ns.T/P", "Edm.Double")},
-		{gut("Property mit Edm.DateTimeOffset", eins2(typ("T", prop("P", "Edm.DateTimeOffset")))), k(model.FundPropertyTyp, "Ns.T/P", "Edm.DateTimeOffset")},
+		{gut("Property mit Edm.DateTimeOffset", eins2(typ("T", prop("P", "Edm.DateTimeOffset")))), []model.Fund{}},
 		{gut("Annotation im Inhalt eines Konstrukts ist Inhalt", doc14(map[string]string{"Schema": `<Function xmlns="` + v2EdmNs + `" Name="Fn"><X/></Function>`}, nil)), k(model.FundKonstrukt, "Ns.Fn", "Function")},
 	}
 }
@@ -268,7 +268,7 @@ func zeileV2G5(t *testing.T, neu CodecNeu) {
 			fund[fu.Name] = fu.Art == model.FundPropertyTyp || fund[fu.Name]
 		}
 		for ty, nicht := range ohne {
-			if nicht != fund[ty] && ty != "Edm.DateTimeOffset(V2)" {
+			if nicht != fund[ty] {
 				t.Errorf("%s: Typ %s: nicht unterstützt %v, Fund property_typ %v", f.name, ty, nicht, fund[ty])
 			}
 		}

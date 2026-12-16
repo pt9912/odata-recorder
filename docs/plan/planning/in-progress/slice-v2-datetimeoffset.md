@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-125` Nr. 11 · `SPEC-126` Nr. 10 · `SPEC-127` Nr. 10, 11 · `SPEC-166` Nr. 2 · `SPEC-170` Nr. 2 bis 4 · `SPEC-171` Nr. 5, 7, 8 · `SPEC-172` Nr. 4 bis 9 · `SPEC-173` Nr. 3, 5, 10 · `SPEC-175` Nr. 8 · `SPEC-193` Nr. 3 · `SPEC-196` Nr. 3, 7 · `LH-FA-17.a` · `ARC-001`, `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-datetimeoffset)
@@ -32,6 +32,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine V2-Property vom Typ `Edm.DateTimeOffset` behält Zeitpunkt und Versatz in Aufzeichnung, Import, Mock-Lesen und Schreiben. Schlüssel, Filter und Sortierung verwenden den UTC-Zeitpunkt. Der Mock schreibt standardmäßig die SAP-Form mit ISO 8601 für Submillisekunden. `iso8601` ist je V2-Dienst einstellbar (`SPEC-110` Nr. 19, `SPEC-172` Nr. 9).
+
+Der Metadaten-Leser unterscheidet die beiden Zeitdeklarationen beim Aufbau der wirksamen Properties. Dieselbe Unterscheidung gilt für direkt deklarierte und geerbte Schlüssel.
 
 **Übernimmt** (Geber [`slice-v2-adresse-schluessel`](../done/slice-v2-adresse-schluessel.md), `AGENTS.md` §3.13): die Adresse in `__metadata.uri` und `Adresse` für einen Schlüsselteil des neuen Typs trägt das Literal dieses Typs, unterschieden vom `datetime'…'` einer Property aus `Edm.DateTime` (W1, §6); die Form entscheidet der Architect an `SPEC-172` Nr. 6 h.
 
@@ -85,7 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/adapters/driven/odata/csdlv2` | update | `Edm.DateTimeOffset` unterstützen und `VersatzErhalten` an der Property setzen |
+| `src/adapters/driven/odata/csdlv2` | update | Unterstützte Zeitdeklaration und Versatzmerkmal aus dem deklarierten Typ. Vertragsproben für Funde, direkte und geerbte Schlüssel und Properties. |
 | `src/adapters/driven/odata/jsoncodecv2` | update | Wert lesen und schreiben (`LH-FA-17` Happy Path) |
 | `src/adapters/driven/odata/urlparserv2` | update | Literal im Schlüssel und im Ausdruck (`LH-FA-17` Negative für die Fehlformen) |
 | `src/hexagon/model` | update | Merkmal der Property, Versatz am Wert, Kanonform für Payload und Vergleich nach UTC |
@@ -94,12 +96,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `tests/`, Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2, Tabelle der Konfiguration |
 
-**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `DateTimeOffset(V2)` und `datetimeoffset`; der Planner sucht beim Start neu): `src/adapters/driven/odata/csdlv2/namen.go`; unter `src/hexagon/ports/outbound/outboundtest` die Dateien `metadata_codec_v2_aufloesen.go`, `metadata_codec_v2_funde.go`, `odata_codec_v2_vertrag.go`, `odata_codec_v2_zeit.go`; `jsoncodecv2/schreiber_entity_test.go`, `jsoncodecv2/schreiber_helfer_test.go`; `urlparserv2/helfer_test.go` (führt das Literal als `literal_typ`); für den Schlüssel (am 2026-12-01 nach `odata_version` gesucht) `src/bootstrap/konfig_version.go`, `lebenszyklus.go`, die Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go` und `make katalog-check`. Die Spezifikation bindet den neuen Vertragsstand über die Stellen im Kopf.
+**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `DateTimeOffset(V2)` und `datetimeoffset`; der Planner sucht beim Start neu): `src/adapters/driven/odata/csdlv2/namen.go`; unter `src/hexagon/ports/outbound/outboundtest` die Dateien `metadata_codec_v2_aufloesen.go`, `metadata_codec_v2_funde.go`, `metadata_codec_v2_modell.go`, `odata_codec_v2_vertrag.go`, `odata_codec_v2_zeit.go`; `jsoncodecv2/schreiber_entity_test.go`, `jsoncodecv2/schreiber_helfer_test.go`; `urlparserv2/helfer_test.go` (führt das Literal als `literal_typ`); für den Schlüssel (am 2026-12-01 nach `odata_version` gesucht) `src/bootstrap/konfig_version.go`, `lebenszyklus.go`, die Tests `konfig_version_test.go`, `version_anlage_test.go`, `wurzel_test.go` und `make katalog-check`. Die Spezifikation bindet den neuen Vertragsstand über die Stellen im Kopf.
 **Zusage · Fänger** (Planung vor Code). Die benannten Mutationen sind beim Implementer-Handoff einzeln zu belegen.
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | CSDL-Vertragsprobe je direkter und geerbter Property und Schlüssel, Vergleich mit `Edm.DateTime`. | Merkmal bei geerbter Property verlieren. | andere |
+| D1 | `Edm.DateTimeOffset` in V2-Properties und Schlüsseln, auch geerbt, setzt `VersatzErhalten` (`SPEC-171` Nr. 5, 7, 8). | `TestVertrag/D4_Schlüsseltypen` (beide Zeittypen als Property und Schlüssel über Basis und zwei Ableitungen), dazu die Modell- und Fundproben F5, G1 und G5. | Merkmal bei geerbter Property verlieren. | andere |
 | D2 | Die Menge unterstützter Typen gilt für Antwortleser, Schreiber und Client-Body-Leser (`SPEC-170` Nr. 4, `SPEC-172` Nr. 4, 6 und 8 g). | Derselbe Satz unterstützter und bekannter fremder Typen an allen drei Einstiegspunkten. | Einen der drei Pfade auf die alte Menge beschränken. | andere |
 | D3 | SAP-JSON-Formen `/Date(ms)/` und `/Date(ms±hhmm)/` erhalten denselben UTC-Zeitpunkt und den angegebenen Versatz (`SPEC-172` Nr. 9 a und b). | Vorzeichen der Millisekunden und der Zone kreuzen, je Randpunkt des lokalen und des UTC-Jahres. | Den Versatz zweimal auf `ms` anwenden. | andere |
 | D4 | ISO-JSON-Formen erhalten die genaue Präzision und Zone (`SPEC-172` Nr. 9 a und b). | Minuten, Sekunden, jede Bruchlänge von 1 bis 12 samt nachlaufender Null, ohne Zone, mit `Z` und mit beiden Vorzeichen, einschließlich Nullversatz. | Bei neun Nachkommastellen abschneiden. | andere |
@@ -118,6 +120,14 @@ Aussagen-Berührung steht hier gar nicht.
 | D17 | Fehlerrang, Doppelsatz, Versionsfehler und `ODR-E2001` vor `DATA_DIR` (`SPEC-110` Nr. 11, 12, 18 b und 19). | Geordnete Verstoßpaare je Schlüssel und je Format, Meldung und Arbeitsverzeichnis prüfen. | Gültige Einstellung an V4 annehmen oder den Wert im Fehler ausgeben. | andere |
 | D18 | Der gewählte Schreiber wirkt nur für den jeweiligen V2-Service im Mock (`SPEC-110` Nr. 19 c, `SPEC-175` Nr. 8). | Zwei unterschiedlich konfigurierte Dienste im selben Prozess und Kontrollfälle für Record, Replay und Import. | Schreibform des ersten Service auf alle Schreiber übertragen. | andere |
 | D19 | V2-Aufnahme, Import und Mock-Lesen erfüllen Happy Path und Boundary f, V4 und V2-`Edm.DateTime` behalten ihre Datenform (`LH-FA-17` f, `SPEC-172` Nr. 9). | Rundlauf am gestarteten Binary mit Schlüssel, Vergleich und Sortierung für beide Zeittypen, gültigen Legacy-Werten und Fehlerfällen; Wiederverwendung des V2-Referenzdiensts. | Die vollständige Oberfläche auf UTC ohne Versatz umstellen. | andere |
+
+**Mutationsnachweis für D1 (Implementer).** Die Nullprobe `TestVertrag/D4_Schlüsseltypen` ist grün. Die Gegenproben liefen in einem ressourcenbegrenzten Docker-Container. Je Mutation lief ein eigener Testprozess ohne Detektor.
+
+| Zusage | Mutation | Roter Test |
+|---|---|---|
+| D1: Merkmal an geerbter Property und geerbtem Schlüssel | Beim Modellaufbau das Merkmal nur für direkt deklarierte Properties setzen. | `TestVertrag/D4_Schlüsseltypen`: Beide Ableitungen verlieren das Merkmal an `Seit` und `Ende`. |
+| D1: Die Deklaration `Edm.DateTime` hat das Merkmal im Nullwert. | Das Merkmal für beide Zeittypen setzen. | `TestVertrag/D4_Schlüsseltypen`: `Tag` und `Beginn` sowie direkt deklarierte Felder tragen das Merkmal. |
+| D1: `Edm.DateTimeOffset` ist als Property und Schlüssel unterstützt. | Die Deklaration wieder auf den fremden Modelltyp abbilden. | `TestVertrag/D4_Schlüsseltypen`: `schluesseltyp` am gültigen Schlüssel und abweichender Modelltyp der Property. |
 
 ## 4. Trigger
 
@@ -142,6 +152,7 @@ pfad: src/hexagon/services/mock/schluessel.go
 pfad: src/hexagon/services/mock/datetimeoffset_test.go
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_aufloesen.go
 pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_funde.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_modell.go
 pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_vertrag.go
 pfad: src/hexagon/ports/outbound/outboundtest/odata_codec_v2_zeit.go
 pfad: src/bootstrap/konfig.go
@@ -187,11 +198,14 @@ dasteht.
 - **Handbuch und Katalog** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`): Ausgabeform, `%2B` in der URL und der erneute Import für bisher übersprungene Werte stehen bei Lieferung im Handbuch. `SPEC-110` Nr. 2 führt den neuen Schlüssel ab demselben Stand — **Ausgang:** offen, Implementer.
 - **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Vertrag liegt nach dem Merge auf `main`. Die Implementierung startet nach §4 mit Größe und Schnitt vor dem ersten Code-Commit.
 
+- **Unpräfigiertes ISO-Literal im Filter (D7, D8) — Ausgang offen, Architect.** `SPEC-173` Nr. 5 nennt `2020-01-01T00:00:00Z` ohne Präfix als `wert`. Dieselbe Nummer verlangt unter *Literal-Lauf ohne Präfix*, die Form nach Nr. 3 als `LiteralZeitpunkt` zu lesen und bei ungültiger ISO-Form `literal` zu melden. Die Entscheidung betrifft Vergleich und Liste.
+- **Metadaten und Modell (D1):** Das Merkmal wird aus der deklarierten Zeit-Property abgeleitet und bleibt beim Aufbau jedes abgeleiteten Typs erhalten. Die Vertragsproben unterscheiden die Zeittypen im selben Modell und halten die übrigen Typ- und Fundurteile fest.
+
 ### Randformen des Vertrags
 
 | Operation | Fehlend oder leer | Unbekannt oder ungültig | Grenze und Sonderwert | Abbruch und Wiederholung |
 |---|---|---|---|---|
-| CSDL: Property und Schlüssel | `SPEC-171` Nr. 10 a (`Type`) | `SPEC-171` Nr. 5 und 7 (bekannt, fremd, Schlüssel) | `SPEC-171` Nr. 8 (geerbtes Merkmal) | `SPEC-171` Nr. 1 |
+| CSDL: deklarierte und geerbte Property und Schlüssel | `SPEC-171` Nr. 10 a (`Type`) | `SPEC-171` Nr. 5 und 7 (bekannt, fremd, Schlüssel) | `SPEC-171` Nr. 8 (geerbtes Merkmal) | `SPEC-171` Nr. 1 |
 | JSON-Antwort: Entity und Collection | `SPEC-172` Nr. 3 und 5 (nicht beobachtet, Pflicht beim Schlüssel) | `SPEC-172` Nr. 9 a und b (`typ` oder `wert`) | `SPEC-172` Nr. 4 und 9 a und b (Jahre, Präzision, Zone, `null`, Marker) | `SPEC-172` Nr. 1 |
 | Client-Body: Insert, Replace, Patch | `SPEC-172` Nr. 8 h; `SPEC-180` Nr. 2 (nicht genannt je Art) | `SPEC-172` Nr. 8 f und g und Nr. 9 b | `SPEC-172` Nr. 8 g und Nr. 9 a und b (Grenzen, `null`, Marker als Text) | `SPEC-172` Nr. 8 a, c und i; `SPEC-180` Nr. 1 |
 | URL: Schlüssel, Vergleich und Liste | `SPEC-173` Nr. 2, 3, 5 und 10 (Struktur, fehlender Operand) | `SPEC-173` Nr. 3 und 5 (`literal`, `literal_typ`); `SPEC-167` Nr. 3 (Klassen) | `SPEC-173` Nr. 1, 5, 8 und 10 (Länge und Plus); `SPEC-172` Nr. 9 a und c | `SPEC-173` Nr. 1 (Wiederholung, kein `ctx` im Parser) |

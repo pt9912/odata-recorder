@@ -18,11 +18,12 @@ const (
 	ArtRedigiert      WertArt = "redigiert"
 )
 
-// Wert ist ein gelesener Wert; Text ist seine kanonische Schreibweise (SPEC-126 Nr. 10), bei ArtNull und
-// ArtRedigiert leer.
+// Wert ist ein gelesener Wert (SPEC-126 Nr. 10). Text ist seine kanonische Schreibweise und bei ArtNull und
+// ArtRedigiert leer. Versatz trägt bei einem konkreten Zeitwert mit Versatzerhalt die Zone als ±hh:mm.
 type Wert struct {
-	Art  WertArt
-	Text string
+	Art     WertArt
+	Text    string
+	Versatz string
 }
 
 // PropertyWert ist eine Property, die der Body nennt, mit ihrem Wert.
