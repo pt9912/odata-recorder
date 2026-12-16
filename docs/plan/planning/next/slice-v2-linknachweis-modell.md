@@ -32,9 +32,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Das Modell führt normalisierte Beobachtungen einer gerichteten Navigation in Prüffolge zusammen und liefert den geordneten Linknachweis oder den Konflikt am ersten widersprechenden Befund. Unbekannte, teilweise und vollständig beobachtete Navigationen bleiben unterscheidbar.
 
-**Übernimmt** von [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md) das Zusammenführen, den Konflikt einschließlich seiner Belegkennung und die kanonische logische Ergebnisreihenfolge (`SPEC-127` Nr. 19 f, g, h und l).
+**Übernimmt** von [`slice-v2-linknachweis-baseline`](../open/slice-v2-linknachweis-baseline.md) das Zusammenführen, den Konflikt einschließlich seiner Belegkennung und die kanonische logische Ergebnisreihenfolge (`SPEC-127` Nr. 19 f, g, h und l).
 
-**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Schlüsselabgleich, die Folgekette, das Schreiben des Manifestglieds und die Veröffentlichung bleiben bei [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md), das das Modellergebnis konsumiert.
+**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Schlüsselabgleich, die Folgekette, das Schreiben des Manifestglieds und die Veröffentlichung bleiben bei [`slice-v2-linknachweis-baseline`](../open/slice-v2-linknachweis-baseline.md), das das Modellergebnis konsumiert.
 
 ## 2. Definition of Done
 
