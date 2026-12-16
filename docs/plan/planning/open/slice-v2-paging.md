@@ -90,12 +90,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/services/mock` | update | Offset-Seiten, Token und Folge-Link. Die Ressourcenregeln und die Abweisung von `snapshot` und `cursor` folgen `SPEC-177` Nr. 4 a und 9. |
 | `src/adapters/driven/odata/urlparserv2` | update | Gesamtform der Anfrage für Folgeseiten prüfen (`SPEC-173` Nr. 12) |
 | `src/bootstrap/version.go` und Verdrahtung des Mock-Dienstes | update | Übergabe der typisierten Größe und der Blätter-Einhängung an den V2-Mock |
-| Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary |
+| `tests/e2e/stufe_mock_test.go` und `tests/e2e/stufe_v2_paging_test.go` | update / neu | Beleg am Binary mit der Aufnahme- und Importhilfe des V2-Rundlaufs |
 | `docs/user/benutzerhandbuch.md` und Kataloge der Spezifikation | update | Schlüssel und Kapitel |
 
-**Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu): `src/hexagon/services/mock/lesen.go` (Collection), die Tests der Konfiguration und der Wahl je Version unter `src/bootstrap`, `make katalog-check` (neuer Schlüssel), die Aussagen zu `$skiptoken` im Handbuch.
+**Leser des geänderten Verhaltens:** `src/hexagon/services/mock/mock.go` verarbeitet Methode, URL und Ressourcenweg. `lesen.go` bildet Fenster und Antwort. `src/bootstrap/wurzel.go` baut den Dienst mit dem Versionssatz aus `version.go`. Die Rundlaufhilfe für das Binary steht in `tests/e2e/stufe_v2_filter_test.go`; die Offset-Fälle bekommen eine eigene Testdatei, die `TestE2EMock` aufruft.
 
-**Fänger für die Lieferstufe.** Der direkte Diensttest führt beide weiteren Modi mit und ohne syntaktisch gültiges Token, bei unbekanntem Set und bei fehlerhafter URL. Er prüft Status, Ursache, Ort und das Ausbleiben von Token-Deutung, Coverage und Entity-Lesen. Der Binary-Lauf prüft die V2-Fehlerform, fehlenden `X-SF-Paging`-Kopf und fehlenden Folge-Link. Offset-Folgelinks führen wörtliche und kodierte Token-Namen und erhalten alle übrigen Segmente einschließlich ihrer Escapes und Leersegmente. Die Konfigurationsprobe prüft Einzelschlüssel und Dateifeld mit der Versions- und Fehlerrangfolge aus §6. Ein direkter `Build`-Test prüft den Nullwert und beide Seiten der Grenzen je Version sowie die Abweisung vor der Ablage und Verdrahtung.
+**Fänger für die Lieferstufe.** Der direkte Diensttest führt beide weiteren Modi mit und ohne syntaktisch gültiges Token, bei unbekanntem Set und bei fehlerhafter URL. Er prüft Status, Ursache, Ort und das Ausbleiben von Token-Deutung, Coverage und Entity-Lesen. Der Binary-Lauf prüft die V2-Fehlerform, fehlenden `X-SF-Paging`-Kopf und fehlenden Folge-Link. Offset-Folgelinks führen wörtliche und kodierte Token-Namen und erhalten alle übrigen Segmente einschließlich ihrer Escapes und Leersegmente. Die Einstellwege und die Startfehlerränge stehen im Konfigurationsslice. P05 prüft hier die Ausgabe mit zwei getrennt konfigurierten V2-Diensten und mit der Vorgabe.
 
 **Zusage · Fänger** (vor Code).
 
@@ -113,10 +113,10 @@ Aussagen-Berührung steht hier gar nicht.
 | P10 | Offset liest nach einer Bestandsänderung das neue Fenster (`SPEC-177` Nr. 4). | Zwischen erster und zweiter Seite den Bestand ändern, erwartete Folge aus neuer Ordnung und alter Position prüfen. | Die Ausgabefolge beim ersten Aufruf speichern und wiederverwenden. | andere |
 | P11 | Der Link enthält die öffentliche Basis, Service-Root und Modell-Schreibweise des Sets (`SPEC-177` Nr. 2). | Wurzel mit Basispfad und eigenem Service-Root, fremder Host-Header, Modellname. | Aus dem Header `Host` bilden oder einen Pfadbestandteil auslassen. | andere |
 | P12 | Der Link erhält rohe Segmente und deren Folge, ersetzt genau den dekodierten alten Token-Namen und endet mit dem kanonischen Token (`SPEC-177` Nr. 2). | Je Optionsart, Schreibweise und Position, einschließlich kodiertem Token-Namen; Link und Wiederholung byteweise prüfen. | Query dekodieren und neu sortieren, den kodierten Token-Namen behalten oder den Folgetoken nicht zuletzt setzen. | andere |
-| P13 | Der Token ist deterministisch und an Modus, Service und den Fingerabdruck der übrigen rohen Query gebunden (`SPEC-177` Nr. 7). | Gleichheit bei gleicher Eingabe sowie `ODR-E6005` für getrennte Änderungen je Bindungsachse, abgeschnittene, geänderte und ursprungslose Token. | Eine Bindungsachse weglassen oder einen falsch gebildeten Token akzeptieren. | andere |
+| P13 | Der Token ist deterministisch und an Modus, Service und den Fingerabdruck der übrigen rohen Query gebunden (`SPEC-177` Nr. 7). | Gleichheit bei gleicher Eingabe. `ODR-E6005` an `query/<n>` je Bindungsachse, bei abgeschnittenem, geändertem oder ursprungslosem Token sowie negativen, nicht ganzzahligen und nicht darstellbaren Positionen. | Eine Bindungsachse weglassen, eine ungültige Position übernehmen oder den Token-Ort durch einen allgemeinen Ort ersetzen. | andere |
 | P14 | Eine gültige Position am oder hinter dem Ende liefert eine leere Seite ohne Link (`SPEC-177` Nr. 4 und 7). | Gültigen Folgelink nach Verkleinerung des Bestands an und hinter das Fensterende führen. | Einen Positionierungsfehler melden oder am Ende einen Link ausgeben. | andere |
 | P15 | Genau ein `X-SF-Paging: offset` steht auf jedem V2-Mock-Collection-Erfolg (`SPEC-177` Nr. 8). | Header je Erfolgs- und Fehlerart, Collection-Seite und Ressource zählen, auch bei leerer Seite. | Kopf auf einer Seite auslassen oder im Fehler- und Ressourcenpfad setzen. | andere |
-| P16 | Einzel-Entity, `/$count` und `$metadata` behandeln die drei Optionen ressourcengerecht (`SPEC-177` Nr. 9). | Kreuzprodukt der Ressourcen und gültigen Einzeloptionen aus dem Vertragsraster. | Eine Option auf Einzel-Entities nutzen, beim `/$count` den Token akzeptieren oder eine erlaubte Option dort ablehnen. | andere |
+| P16 | Einzel-Entity, `/$count` und `$metadata` behandeln die drei Optionen ressourcengerecht (`SPEC-177` Nr. 9). | Kreuzprodukt aus Ressourcen, Methoden, Optionsarten und Reihenfolge der konkurrierenden Optionen aus §6. Status und Optionsort, fehlender Kopf und Link sowie ausbleibende Coverage-/Entity-Zugriffe bei Abweisung prüfen. | Eine Option auf Einzel-Entities nutzen, beim `/$count` den Token akzeptieren, eine erlaubte Option dort ablehnen oder die spätere Option melden. | andere |
 | P17 | Die übrige Query hält das eigene Budget von 32768 Byte mit und ohne Token (`SPEC-173` Nr. 12 b). | Grenztripel der rohen Bytes bei konstanter Segmentzahl je Token-Anwesenheit. | Tokenlänge auf das Budget der übrigen Query addieren oder ein Byte mehr annehmen. | andere |
 | P18 | Die übrige Query hält das eigene Budget von 64 nichtleeren Segmenten mit und ohne Token (`SPEC-173` Nr. 12 b). | Grenztripel der Segmentzahl bei konstanter Bytezahl je Token-Anwesenheit. | Token als 65. übriges Segment zählen oder das Segmentlimit erhöhen. | andere |
 | P19 | Das zusätzliche Tokenbudget gilt von 1 bis 16384 Bytes (`SPEC-173` Nr. 12 a). | Leere Eingabe und Grenzwerte 1, 16383, 16384, 16385 bei gefülltem übrigem Budget. | Die Obergrenze inklusiv falsch anwenden oder Leerstring freistellen. | andere |
@@ -136,7 +136,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
-**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. Mit [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) sind die Pfade in URL-Leser, Bootstrap, Referenzdienst und Handbuch beim Start zu prüfen.
+~~~groessenmarke
+pfad: src/adapters/driven/odata/urlparserv2/parser.go
+pfad: src/adapters/driven/odata/urlparserv2/blaettern.go
+pfad: src/adapters/driven/odata/urlparserv2/folgerahmen_test.go
+pfad: src/hexagon/model/query_segmente.go
+pfad: src/hexagon/services/mock/mock.go
+pfad: src/hexagon/services/mock/lesen.go
+pfad: src/hexagon/services/mock/blaettern.go
+pfad: src/hexagon/services/mock/blaettern_test.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/wurzel.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/e2e/stufe_mock_test.go
+pfad: tests/e2e/stufe_v2_paging_test.go
+produktcode: 310
+fakes: 0
+~~~
+
+**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. [`slice-v2-datetimeoffset`](slice-v2-datetimeoffset.md) teilt den Bootstrap-Versionssatz und das Handbuch. Der Planner prüft beim Start außerdem `urlparserv2/parser.go` gegen die tatsächlichen Änderungen des Zeitwertslices. Der Offset-Binary-Test liegt separat vom bestehenden Integrationsrundlauf für Zeitwerte.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
