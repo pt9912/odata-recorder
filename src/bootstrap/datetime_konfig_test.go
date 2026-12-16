@@ -307,7 +307,7 @@ func TestDateTimeFormatBuild(t *testing.T) {
 				if k.Dienste[0] != vorher {
 					t.Errorf("%s: Dienstliste verändert: %+v", was, k.Dienste)
 				}
-				if datetimeBuildFormatGueltig(version, format) && !(version == "2.0" && modus == "hybrid") {
+				if datetimeBuildFormatGueltig(version, format) && (version != "2.0" || modus != "hybrid") {
 					if err != nil || h == nil {
 						t.Errorf("%s: Build liefert %v, erwartet Handle", was, err)
 					} else if modus == "mock" {

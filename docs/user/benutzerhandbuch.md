@@ -624,7 +624,7 @@ Der Mock verwendet die Schreibform des jeweiligen Services. Mit der Vorgabe `sap
 
 Schlüssel, Vergleiche und Sortierung verwenden den UTC-Zeitpunkt. In `$filter` sind `datetimeoffset'1970-01-01T02:00:00%2B02:00'` und `1970-01-01T00:00:00Z` gleichwertig. Schreibe ein positives Vorzeichen in der Query als `%2B`, damit es zu jeder Einstellung von `SERVICE_QUERY_PLUS` passt. Die ausgegebene Eigenschaft behält ihren Versatz.
 
-Importiere eine Aufnahme mit einer neuen `import_id`, wenn ihre Baseline Zeitwerte dieses Typs früher übersprungen hat. Lege den Workspace aus der neuen Baseline an. Der Mock behandelt diese Eigenschaften im bisherigen Bestand weiterhin als unbeobachtet.
+In einem Workspace aus einer Baseline mit übersprungenen Zeitwerten gelten die betroffenen `Edm.DateTimeOffset`-Eigenschaften als unbeobachtet. Um die Werte zu übernehmen, importiere die Aufnahme mit einer neuen `import_id` und lege einen Workspace aus der daraus entstandenen Baseline an.
 
 ### Pluszeichen in der Abfrage
 
