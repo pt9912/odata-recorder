@@ -38,7 +38,7 @@ func satzVersion2(d Dienst) outbound.CodecSatz {
 	return outbound.CodecSatz{
 		Version: version2, Metadaten: csdlv2.New(), Daten: jsoncodecv2.New(),
 		URL: urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
-			urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich)),
+			urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich), urlparserv2.WithBlaettern()),
 		Schreiber: jsoncodecv2.NewSchreiber(optionen...), NurLesend: true,
 	}
 }

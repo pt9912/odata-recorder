@@ -427,7 +427,7 @@ func (h *Handle) baueMock(db *sqlite.DB, r ablageRepos, waechter *maintenance.Bl
 	dienste := make([]mock.Dienst, len(k.Dienste))
 	for i, d := range k.Dienste {
 		satz := h.wahl.Dienste[i]
-		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled)}
+		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled), PageSize: d.PageSize}
 	}
 	rueckfall := h.wahl.Rueckfall
 	return h.b.NeuerMock(mock.Konfig{

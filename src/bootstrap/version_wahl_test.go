@@ -806,3 +806,60 @@ func TestWahlQueryPlus(t *testing.T) {
 		_ = h.Herunterfahren(context.Background())
 	}
 }
+
+// TestWahlPaging (P01/P05) prüft die wirksame Größe und die Leser-Einhängung je Satz in allen zulässigen Belegungen des Mock.
+func TestWahlPaging(t *testing.T) {
+	for _, b := range alleBelegungen() {
+		for _, explizit := range []bool{false, true} {
+			ctx := context.Background()
+			k := versionKonfig(t.TempDir(), "mock", b)
+			for i, version := range b {
+				if version == "2.0" && explizit {
+					k.Dienste[i].PageSize = i + 2
+				}
+			}
+			v := neuVersionHaken()
+			h, err := bootstrap.BuildMit(ctx, k, nil, v.bauteile())
+			if err != nil || h == nil {
+				t.Fatalf("Build %v: %v", b, err)
+			}
+			t.Cleanup(func() { _ = h.Herunterfahren(ctx) })
+			dienste := v.mock[0].Dienste
+			zaehle(t, "Dienste mit Blätter-Fähigkeit", len(dienste), len(b))
+			for i, d := range dienste {
+				g := k.Dienste[i].PageSize
+				if b[i] == "2.0" && g == 0 {
+					g = 1000
+				}
+				if d.PageSize != g {
+					t.Errorf("Dienst %d/%v: Größe %d, erwartet %d", i, b, d.PageSize, g)
+				}
+				for _, modus := range []model.BlaetternModus{model.BlaetternOffset, model.BlaetternCursor, model.BlaetternSnapshot} {
+					q := "customPageSize=7&paging=" + string(modus)
+					u, err := d.Codecs.URL.ParseURL("/Products", q)
+					if err != nil {
+						t.Fatalf("Version %s: %v", b[i], err)
+					}
+					if b[i] == "2.0" {
+						if u.Blaettern != (model.Blaettern{Groesse: 7, Modus: modus}) || len(u.Optionen.Sonstige) != 0 {
+							t.Errorf("V2-Optionen: %+v", u)
+						}
+						u, err = d.Codecs.URL.ParseURL("/Products", q+"&$skiptoken=Az")
+						if err != nil || u.Blaettern.Token != "Az" {
+							t.Errorf("V2-Token: %+v, %v", u.Blaettern, err)
+						}
+					} else {
+						if u.Blaettern != (model.Blaettern{}) || len(u.Optionen.Sonstige) != 2 {
+							t.Errorf("V4-Optionen: %+v", u)
+						}
+						_, err = d.Codecs.URL.ParseURL("/Products", q+"&$skiptoken=Az")
+						var f *model.URLFehler
+						if !errors.As(err, &f) || f.Ursache != model.URLOptionNichtUnterstuetzt || f.Ort != "query/3" {
+							t.Errorf("V4-Token: %v", err)
+						}
+					}
+				}
+			}
+		}
+	}
+}
