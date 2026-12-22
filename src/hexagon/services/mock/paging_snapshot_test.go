@@ -17,6 +17,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/supporttest"
 	"github.com/pt9912/odata-recorder/src/hexagon/services/mock"
 )
@@ -1422,6 +1423,146 @@ func TestSnapshotFolgeseiteSchreiberfehler(t *testing.T) {
 				if !reflect.DeepEqual(got, want) {
 					t.Errorf("Folgeseite nach Schreiberfehler %+v, erwartet %+v", got, want)
 				}
+			}
+		}
+	}
+}
+
+func TestSnapshotSpanfolge(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, fall := range []string{"Erste", "Folge", "Tokenform", "UnbekannteFolge", "Workspace", "Mit"} {
+			u := snapshotUmg(t, 1)
+			m := u.mocker()
+			basis := "paging=snapshot"
+			q := basis
+			switch fall {
+			case "Folge":
+				q = snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+			case "Tokenform":
+				q += "&$skiptoken=A"
+			case "UnbekannteFolge":
+				q += "&$skiptoken=" + snapshotTokenOrakel(dienstID, basis, snapshotKennung(999), "1")
+			case "Workspace":
+				u.ws.entferne(wsID)
+			case "Mit":
+				u.p.setzeFehler("Paging.Mit", model.ErrUngueltig)
+			}
+			u.tel.setzeMitProt()
+			u.paging.Station = func(ctx context.Context, phase string) {
+				if phase == supporttest.PagingFreigabe {
+					if e := u.p.beginn(ctx, "Paging.Freigabe"); e != nil {
+						t.Error(e)
+					}
+				}
+			}
+			a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{})
+			want := []string{"URL.ParseURL", "Paging.Mit"}
+			if fall != "Mit" {
+				want = append(want, "Workspaces.Get")
+			}
+			if fall == "Workspace" {
+				want = append(want, "Paging.Freigabe")
+			} else if fall != "Mit" {
+				want = append(want, "Telemetrie.StartSpan", "Metadaten.Get", "Blobs.Open", "MetadatenCodec.ParseMetadata", "Span.Set recorder.entity_set")
+				switch fall {
+				case "Erste":
+					want = append(want, "Coverage.Get", "Span.Set recorder.coverage_status", "Entities.ListSet", "PagingIDs.PagingID", "Schreiber.SchreibeCollection", "Paging.Freigabe")
+				case "Folge":
+					want = append(want, "Span.Set recorder.coverage_status", "Paging.Freigabe", "Schreiber.SchreibeCollection")
+				default:
+					want = append(want, "Paging.Freigabe")
+				}
+				want = append(want, "Span.End")
+			}
+			if !slices.Equal(u.p.ops(), want) {
+				t.Errorf("%s %s: Span-/Mit-Folge %v, erwartet %v", methode, fall, u.p.ops(), want)
+			}
+			if fall == "Erste" || fall == "Folge" {
+				if e != nil {
+					t.Fatal(e)
+				}
+				lies(t, a)
+			} else if e == nil || !reflect.DeepEqual(a, inbound.Antwort{}) {
+				t.Errorf("Fehler %s: %+v %v", fall, a, e)
+			}
+			for _, ev := range u.p.von("Telemetrie.StartSpan") {
+				if ev.ctx != u.ctx || !reflect.DeepEqual(ev.args, []any{support.SpanMockQuery}) {
+					t.Errorf("Spanargumente %+v", ev)
+				}
+			}
+		}
+	}
+}
+
+func TestSnapshotEinzelseiteFenster(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for n := 0; n <= 2; n++ {
+			u := snapshotUmg(t, 2)
+			u.en.setze(setProducts, []model.EntityState{produkt(1, "a"), produkt(2, "b")}[:n]...)
+			m := u.mocker()
+			ctx := context.WithValue(context.Background(), snapshotKontext{}, "einzeln")
+			u.ctx = ctx
+			adminCtx := context.WithValue(context.Background(), snapshotKontext{}, "Verfall")
+			adminStart, adminFertig := make(chan struct{}), make(chan struct{})
+			adminErr := make(chan error, 1)
+			var begonnen atomic.Bool
+			u.paging.Station = func(c context.Context, phase string) {
+				if c == adminCtx && phase == supporttest.PagingAufruf {
+					close(adminStart)
+				}
+				if c == ctx && phase == supporttest.PagingFreigabe && begonnen.Load() {
+					<-adminFertig
+				}
+			}
+			u.p.haken = func(stelle string) {
+				if stelle != "Schreiber.SchreibeCollection" {
+					return
+				}
+				aktiv := false
+				for _, e := range u.paging.Ereignisse() {
+					if e.Ctx() == ctx {
+						if e.Phase == supporttest.PagingEintritt {
+							aktiv = true
+						}
+						if e.Phase == supporttest.PagingFreigabe {
+							aktiv = false
+						}
+					}
+				}
+				begonnen.Store(true)
+				go func() {
+					defer close(adminFertig)
+					adminErr <- u.paging.Mit(adminCtx, func(b *model.PagingFolgen) error {
+						b.VerwirfDienst(dienstID)
+						u.en.setze(setProducts, produkt(8, "neu"), produkt(9, "neu"))
+						return nil
+					})
+				}()
+				<-adminStart
+				if !aktiv {
+					<-adminFertig
+					t.Error("Ausgabe der Einzelseite außerhalb der Ordnung")
+				}
+			}
+			a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, "paging=snapshot", model.Optionen{})
+			if e != nil || a.Status != 200 {
+				t.Fatalf("Einzelseite %v", e)
+			}
+			pagingModusKopf(t, a, "snapshot")
+			body := lies(t, a)
+			if methode == "HEAD" && len(body) != 0 {
+				t.Errorf("HEAD-Body %q", body)
+			}
+			c := u.letzteCollection()
+			if !begonnen.Load() {
+				t.Fatal("Schreiber nicht erreicht")
+			}
+			<-adminFertig
+			if e := <-adminErr; e != nil {
+				t.Fatal(e)
+			}
+			if len(c.Entities) != n || c.FolgeLink != "" || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Paging.Mit") != 2 || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 {
+				t.Errorf("Einzelseite nach geordnetem Verfall %+v", c)
 			}
 		}
 	}

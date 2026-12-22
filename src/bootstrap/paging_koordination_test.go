@@ -74,6 +74,11 @@ func (c *pagingWarteKontext) Done() <-chan struct{} {
 	return c.pagingKontextMethoden.Done()
 }
 
+func (c *pagingWarteKontext) Err() error {
+	c.einmal.Do(func() { close(c.wartet) })
+	return c.pagingKontextMethoden.Err()
+}
+
 type pagingAbbruchBeimEintritt struct {
 	pagingKontextMethoden
 	pruefungen atomic.Int32
@@ -128,10 +133,20 @@ func TestPagingRootMit(t *testing.T) {
 		t.Error("Callback vor Freigabe")
 	}
 	ab()
-	if e := <-zweite; e != context.Canceled {
-		t.Errorf("Warteabbruch %v", e)
+	zweiteFertig := false
+	select {
+	case e := <-zweite:
+		zweiteFertig = true
+		if e != context.Canceled {
+			t.Errorf("Warteabbruch %v", e)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("Beendeter wartender Kontext kehrt erst nach Freigabe des ersten Callbacks zurück")
 	}
 	close(los)
+	if !zweiteFertig {
+		<-zweite
+	}
 	if e := <-erste; e != errProbe {
 		t.Errorf("Callbackfehler %v", e)
 	}
