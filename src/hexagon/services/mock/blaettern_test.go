@@ -300,6 +300,7 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 			parallel <- struct{}{}
 			t.Cleanup(func() { <-parallel })
 			u := pagingUmg(t, 1)
+			t.Cleanup(u.journalAbschnitt)
 			u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
 			m := u.mocker()
 			c, _ := pagingCollection(u, m, "GET", basis, o)
@@ -320,7 +321,7 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 					t.Fatalf("Token %s an %d: Seite %s, Link %q", name, i, ids(seite.Entities), seite.FolgeLink)
 				}
 				if (j+1)%128 == 0 {
-					u.telemetrieAbschnitt()
+					u.journalAbschnitt()
 				}
 			}
 		})

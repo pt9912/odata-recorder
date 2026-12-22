@@ -63,6 +63,14 @@ func (p *PagingKoordination) Ereignisse() []PagingEreignis {
 	return slices.Clone(p.ereignisse)
 }
 
+// LeereEreignisse gibt das Journal frei. Der gehaltene Bestand und die Test-Haltepunkte bleiben wirksam.
+func (p *PagingKoordination) LeereEreignisse() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	clear(p.ereignisse)
+	p.ereignisse = p.ereignisse[:0]
+}
+
 func (p *PagingKoordination) protokoll(ctx context.Context, phase string, callback func(*model.PagingFolgen) error) {
 	p.mu.Lock()
 	p.ereignisse = append(p.ereignisse, PagingEreignis{Phase: phase, ctx: halten(ctx), callback: callback})

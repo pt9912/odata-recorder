@@ -238,6 +238,7 @@ func TestSnapshotTokenNamen(t *testing.T) {
 				parallel <- struct{}{}
 				t.Cleanup(func() { <-parallel })
 				u := snapshotUmg(t, 1)
+				t.Cleanup(u.journalAbschnitt)
 				m := u.mocker()
 				snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
 				ordinal := 0
@@ -299,7 +300,7 @@ func pruefeSnapshotNamensorte(t *testing.T, u *umg, m *mock.Mocker, methode stri
 				t.Errorf("Folgeseite %s an %d: %v", name, pos, u.p.ops())
 			}
 			if (i+1)%128 == 0 {
-				u.telemetrieAbschnitt()
+				u.journalAbschnitt()
 			}
 			if t.Failed() {
 				t.Fatalf("Snapshot Tokenform %d, %s an Rohstelle %d/%d", art, name, pos, ordinal)
@@ -314,6 +315,7 @@ func TestSnapshotTokenOrte(t *testing.T) {
 			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
 				t.Parallel()
 				u := snapshotUmg(t, 1)
+				t.Cleanup(u.journalAbschnitt)
 				m := u.mocker()
 				for pos := 0; pos < n; pos++ {
 					if n == 65 && pos != 64 {
@@ -765,7 +767,6 @@ func TestSnapshotGehalteneKopie(t *testing.T) {
 func TestSnapshotMengengrenze(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		t.Run(methode, func(t *testing.T) {
-			t.Parallel()
 			u := snapshotUmg(t, 1)
 			idProp := model.Property{Name: "Id", EdmType: "Edm.Int32"}
 			modell := func(ps []model.Property) model.ServiceModel {

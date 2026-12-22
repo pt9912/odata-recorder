@@ -59,3 +59,71 @@ func TestPagingFakeFreigabe(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPagingFakeJournal(t *testing.T) {
+	p := supporttest.NewPagingKoordination()
+	type schluessel struct{}
+	ctx := context.WithValue(context.Background(), schluessel{}, "journal")
+	bindung := model.PagingBindung{DienstID: "dienst", WorkspaceID: "arbeitsraum", Set: "menge"}
+	kennung := "pgf-0123456789abcdef0123456789abcdef"
+	vor, nach := 0, 0
+	var stationen []string
+	p.Vor = func(c context.Context) error {
+		if c != ctx {
+			t.Errorf("Vor-Kontext %v", c)
+		}
+		vor++
+		return nil
+	}
+	p.Nach = func(c context.Context, bestand *model.PagingFolgen) {
+		if c != ctx || bestand == nil {
+			t.Error("Nach-Argumente")
+		}
+		nach++
+	}
+	p.Station = func(c context.Context, phase string) {
+		if c != ctx {
+			t.Errorf("Stationskontext %v", c)
+		}
+		stationen = append(stationen, phase)
+	}
+	if err := p.Mit(ctx, func(b *model.PagingFolgen) error {
+		return b.Veroeffentliche(model.PagingFolge{Bindung: bindung, Kennung: kennung, Coverage: model.CoverageComplete, Entities: []model.Entity{{Schluessel: "1"}, {Schluessel: "2"}}}, 1)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	erste := p.Ereignisse()
+	p.LeereEreignisse()
+	p.LeereEreignisse()
+	if e := p.Ereignisse(); len(e) != 0 {
+		t.Errorf("Journal nach Leerung: %v", e)
+	}
+	if err := p.Mit(ctx, func(b *model.PagingFolgen) error {
+		seite, ok, err := b.NehmeAn(bindung, kennung, 1, 1)
+		if err != nil || !ok || seite.Anzahl != 2 || seite.Coverage != model.CoverageComplete || len(seite.Entities) != 1 || seite.Entities[0].Schluessel != "2" {
+			t.Errorf("Bestand nach Journal-Leerung: %+v, %t, %v", seite, ok, err)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	phasen := []string{supporttest.PagingAufruf, supporttest.PagingEintritt, supporttest.PagingRueckkehr, supporttest.PagingFreigabe}
+	for _, es := range [][]supporttest.PagingEreignis{erste, p.Ereignisse()} {
+		if len(es) != len(phasen) {
+			t.Fatalf("Journalabschnitt %v", es)
+		}
+		for i, e := range es {
+			if e.Ctx() != ctx || e.Phase != phasen[i] || (e.Callback() != nil) != (i == 0) {
+				t.Errorf("Journalphase %d: %+v", i, e)
+			}
+		}
+	}
+	if vor != 2 || nach != 2 || len(stationen) != 8 {
+		t.Fatalf("Haltepunkte %d/%d/%v", vor, nach, stationen)
+	}
+	for i, phase := range stationen {
+		if phase != phasen[i%len(phasen)] {
+			t.Errorf("Haltepunkt %d: %s", i, phase)
+		}
+	}
+}

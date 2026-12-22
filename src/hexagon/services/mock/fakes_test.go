@@ -764,10 +764,33 @@ func (u *umg) pruefeSpans() {
 	}
 }
 
-// telemetrieAbschnitt schließt einen geprüften Journalabschnitt zwischen synchronen Aufrufen großer Fängerraster ab.
-func (u *umg) telemetrieAbschnitt() {
+// journalAbschnitt schließt einen geprüften Journalabschnitt zwischen synchronen Aufrufen großer Fängerraster ab.
+func (u *umg) journalAbschnitt() {
 	u.t.Helper()
 	u.pruefeSpans()
+	for _, s := range u.bl.strome() {
+		if n := s.geschlossen(); n != 1 {
+			u.t.Errorf("Metadatenstrom: %d Close, erwartet 1", n)
+		}
+	}
+	u.bl.mu.Lock()
+	clear(u.bl.stroeme)
+	u.bl.stroeme = u.bl.stroeme[:0]
+	u.bl.mu.Unlock()
+	if u.paging != nil {
+		ereignisse := u.paging.Ereignisse()
+		phasen := []string{supporttest.PagingAufruf, supporttest.PagingEintritt, supporttest.PagingRueckkehr, supporttest.PagingFreigabe}
+		if len(ereignisse)%len(phasen) != 0 {
+			u.t.Errorf("Unvollständige Paging-Phasen: %d", len(ereignisse))
+		}
+		for i, e := range ereignisse {
+			phase := phasen[i%len(phasen)]
+			if e.Phase != phase || e.Ctx() != u.ctx || (e.Callback() != nil) != (phase == supporttest.PagingAufruf) {
+				u.t.Errorf("Paging-Phase %d: %s, erwartet %s mit Aufrufkontext und Callback am Aufruf", i, e.Phase, phase)
+			}
+		}
+		u.paging.LeereEreignisse()
+	}
 	u.tel.FakeTelemetry = supporttest.NewFakeTelemetry()
 }
 
