@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-11`, `LH-QA-02`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
 
-**Berührte Spec-Stellen:** `SPEC-265` (Ausführen im Mock) · `SPEC-264` Nr. 3, 4 und `SPEC-266` Nr. 1, 2, 5 (als Aufrufer) · `LH-FA-16.a`, `LH-FA-11.a` · `SPEC-044`, `SPEC-262`, `SPEC-263` · die Zeiger in `SPEC-192`, `SPEC-193`, `SPEC-195` bis `SPEC-198`, `SPEC-290` · `SPEC-049` (Zeile `ODV4-E-03` c), `SPEC-042` Nr. 5 · `SPEC-200` Nr. 1 und 6 d, `SPEC-044` Absatz *Handbuch* (Form des Handbuchs) · `ARC-001`, `ARC-004`.
+**Berührte Spec-Stellen:** `SPEC-265` (Ausführen im Mock) · `SPEC-264` Nr. 3, 4 und `SPEC-266` Nr. 1, 2, 5 (als Aufrufer) · `LH-FA-16.a`, `LH-FA-11.a` · `SPEC-044`, `SPEC-262`, `SPEC-263` · die Zeiger in `SPEC-192`, `SPEC-193`, `SPEC-195` bis `SPEC-198`, `SPEC-290` · `SPEC-049` (Zeile `ODV4-E-03` c), `SPEC-042` Nr. 5 · `SPEC-200` Nr. 1 und 6 d, `SPEC-044` Absatz *Handbuch* (Form des Handbuchs) · `ARC-001`, `ARC-004` · `SPEC-266` Nr. 1/2 (eigenständiger Ausgabe-Wert), `SPEC-264` Nr. 4 (Resolver-Stufe).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -40,6 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - `model.Beziehungen` läuft erst nach `PruefeExpand` (`SPEC-264` Nr. 3, `SPEC-265` Nr. 2); `*model.ExpandFehler` wird abgebildet, `model.ErrUngueltig` ist `ODR-E9001` (`SPEC-264` Nr. 4). Zeile `C3`.
 - Allein der Mock setzt `Erweiterungen`, nach `FuehreAus` (`SPEC-266` Nr. 1); sie bestehen die Prüfung von `SPEC-266` Nr. 2 (Name, Art, Set, höchstens ein Element ohne `Sammlung`, keine zweite Ebene). Zeilen `C12`, `C19`.
 - An der Version 2.0 setzt der Dienst keine (`SPEC-266` Nr. 5). Zeile `C1`.
+
+**Annahme der getrennten Lieferwerte** von [`slice-expand-bausteine`](slice-expand-bausteine.md): A liefert den reinen Resolver mit Paaren und Fehler-/Rangvertrag. B liefert die direkte Schreiberprüfung und den reinen Ausgabe-Wert (`SPEC-266` Nr. 1/2). C3 belegt A einschließlich des Vorrangs von Programmfehlern vor Datenzugriffen; C12/C19 belegen die vom Mock gesetzten, eine Ebene tiefen B-Werte erst nach `FuehreAus`. Falls vorher die zweite Datenbasis geliefert ist, übergibt die V4-Ausführung an die dann erweiterte Resolver-Signatur die gebundene gerichtete Fähigkeit `false` des Satzes; die V4-Wirkung und die vorhandenen Fänger bleiben nach `SPEC-264` erhalten. Der Planner trägt die tatsächliche B-Kennung nach dem Schnitt in diese Annahme ein.
 
 **Übernimmt (Verdrahtung, Sendung von `slice-expand-parser` und `slice-expand-validator`, `AGENTS.md` §3.13):** das Einschalten von `$expand` im Parser (`urlparser.WithExpand`), den Aufruf von `model.PruefeExpand` vor der Ausführung, die Abbildung seiner Fehler und die Änderung der Fixtures, deren Antwort sich damit ändert: `ODV4-E-03` c fragt `$expand=*` und bleibt `501` (`SPEC-049`, `abnahme_matrix_test.go`; `$expand=Foo` wäre danach `400`), `SPEC-042` Nr. 5 und `tests/integration/vertrag_fehlerklassen_test.go` fragen `$expand=GEHEIM-Q(` und bleiben `501` (`$expand=GEHEIM-Q` wäre danach `400`), und `TestSatzVersion4OhneExpand` in `src/bootstrap/expand_wurzel_test.go` hält statt der Abweisung das Lesen fest. Spezifikation, Werkzeug-Vertrag und Tests ändern sich im selben Commit (`AGENTS.md` §3.9). Bis zur Verdrahtung antwortet das Binary auf `$expand` mit `501`.
 
@@ -149,12 +151,14 @@ fakes: 0
 - Mengen sind Generatoren oder Schleifen aus dem Wortlaut der Zusage (Generator-Pflicht, `.claude/commands/implement-slice.md` Schritt 14; Stellen-Regel, Schritt 19; `AGENTS.md` §3.17), nie eine Liste der Fälle, die einfielen.
 - Eine Abweichung vom Plan oder eine Rückgabe an eine andere Rolle steht im selben Commit in §6 mit Ausgang *offen* und der Adresse (`AGENTS.md` §3.13). Der Handoff ist **ein Commit für Code und Plan** (`AGENTS.md` §3.9); der Stempel `harness/gegenproben.stempel` entsteht nur im Integrationsschritt, nach dem letzten Commit unter den Eingabepfaden (`BEO-REPO/stempel-gehoert-zu-keinem-committeten-stand`).
 
+**Liefergrenze der Bausteine:** C3 übernimmt das A-Ergebnis, C12/C19 setzen und schreiben den B-Wert nach den Prüfungen aus `SPEC-266`. C1 behält die V2-Abweisung bis zur V2-Aktivierung. Die tatsächliche Verknüpfung gegen die Daten aus `SPEC-265` ist hier zu fangen (G3 im Geber).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `welle-mock` liegt in `done/` (Trigger der Welle), `slice-expand-parser`, `slice-expand-validator` und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. Der Vertrag samt Randformen steht in `SPEC-264` bis `SPEC-266`.
+**Start** (`next` → `in-progress`): `welle-mock` liegt in `done/` (Trigger der Welle), `slice-expand-parser`, `slice-expand-validator` und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. Der Vertrag samt Randformen steht in `SPEC-264` bis `SPEC-266`. Vor dem Start sind A sowie der getrennte B-Schreiber-Lieferwert in `done/`; der Empfang beider Lieferungen ist mit der tatsächlichen B-Kennung in §1 verankert.
 
 - **Voraussetzungen, geprüft am Stand des Vertrags:** `welle-mock` liegt in `done/` (Interpreter, Schreiber, `MockUseCase`, Coverage, Workspace-Zugriff vorhanden); Parser (`urlparser.WithExpand`) und Validator (`model.PruefeExpand`) liegen vor und sind nicht verdrahtet. Datenbasis im Modell und Schreiber der eingebetteten Entities liefert [`slice-expand-bausteine`](slice-expand-bausteine.md).
 - **Binary und Handbuch:** Modus `mock` und Kataloge-Gate liegen vor. Dazu liegt [slice-handbuch-mock](../done/slice-handbuch-mock.md) in `done/` (Kapitel `Modus mock` mit der Tabelle des Teilumfangs, DoD).
@@ -217,6 +221,8 @@ Die Zeilen des Rasters zu den Angaben des `$metadata`, zur Bestimmung der Bezieh
 | `STRICT_COVERAGE` falsch, Collection-Ziel unvollständig | bekannte Entities, Header nennt den Zustand | `C13` |
 | `ETAG_ENABLED` an und aus | verknüpfte Entities mit und ohne `@odata.etag` | `C12` |
 | Version 2.0 | `501` | `C1` |
+
+- Annahme der getrennten Lieferungen — **Ausgang:** offen; Planner für A/B-Kennung und Starttrigger; Architektur entschieden durch `SPEC-264` Nr. 4 und `SPEC-266` Nr. 1/2. Der Ausführungsplan belegt die Verknüpfung über tatsächliche Daten, während der direkte Schreiber die übergebenen Werte prüft und darstellt (C3/C12/C19).
 
 ## 7. Closure-Notiz
 

@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17` g, `LH-FA-18`, `LH-FA-11`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-264` Nr. 1, 3 a und 5 · `SPEC-044` · `SPEC-108` · `SPEC-129` Nr. 6, 10, 16 und 20 · `SPEC-260`. **Vorgänger-Vertrag:** `SPEC-127` Nr. 19 h und i (Baseline-Nachweis).
+**Berührte Spec-Stellen:** `SPEC-264` Nr. 1, 3 a und 5 · `SPEC-044` · `SPEC-108` · `SPEC-129` Nr. 6, 10, 16 und 20 · `SPEC-260`. **Vorgänger-Vertrag:** `SPEC-127` Nr. 19 h und i (Baseline-Nachweis) · `SPEC-264` Nr. 1/2/4 (Annahme des reinen A-Resolvers).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -34,6 +34,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Der Workspace übernimmt den gerichteten Linknachweis ohne deklarierte Referenzbedingung aus seiner Baseline. Vollständig belegte, teilweise beobachtete und unbekannte Verknüpfungen bleiben beim Anlegen, Lesen, Reset, Snapshot und Restore unterscheidbar. Für die spätere Link-Mutation braucht der Workspace einen transaktionalen Port.
 
 **Übernimmt** von [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) das optionale Baseline-Manifestglied und dessen Gültigkeitsgrenze (`SPEC-127` Nr. 19 h und i). Aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6 übernimmt er die zweite Datenbasis. Aus [`slice-v2-links`](slice-v2-links.md) §6 S6 übernimmt er die schreibbare Ablage der Verknüpfungen, einschließlich vieler Ziele und Quellen.
+
+**Nimmt an** (A-Lieferung von [`slice-expand-bausteine`](slice-expand-bausteine.md)): `model.Beziehungen` mit drei Argumenten, geerbten Angaben und unabhängiger Kopie der Paare, Vorrang der Programmfehler und unveränderter V2-Deklarationsmarker nach `SPEC-171` Nr. 6 und `SPEC-264` Nr. 2/4. Die zweite Datenbasis ergänzt später die ausdrücklich gebundene Satzfähigkeit und den Linkbefund des Modells (`SPEC-264` Nr. 5). Die vorbereitete Port- und Modellpräzisierung dieser zweiten Datenbasis muss vor Code auf main liegen. Der eigenständige B-Schreiber-Lieferwert ist keine Voraussetzung; der Workspace materialisiert Linkzustand unabhängig vom Ausgabe-Wert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -60,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `model.Beziehungen` wählt für eine beschriebene Navigation die Referenzbedingung. Die zweite Datenbasis verwendet den Linkzustand des Workspace und trennt unbekannt, teilweise und vollständig.
+- [ ] `model.Beziehungen` bewahrt die gelieferten Paar-/Rang-/Bindingfälle der V4-Referenzbedingungen aus A; es wählt bei deklarierter Bedingung auch den Referenzzweig gemäß `SPEC-264` Nr. 5. Die zweite Datenbasis verwendet den Linkzustand des Workspace und trennt unbekannt, teilweise und vollständig.
 - [ ] Zustand, Reset, Snapshot und Restore geben die Linkbestände und ihren Kenntnisstand nach dem vorab festgelegten Vertrag wieder (`LH-FA-16` Boundary, `LH-FA-09`, `LH-FA-10`). Der Fall Baseline ohne das optionale Glied ist belegt.
 - [ ] Der Port kann Verknüpfungen atomar lesen, setzen und lösen. Seine Aufruferpflichten sind in den beiden Nehmern verankert.
 
@@ -89,12 +91,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Vor Code:** Der Architect trägt Speicherform, Altbestand, Fehlerrang, Testfälle und Wirkungs-Fänger je Transaktionsfenster nach. Die Ports aus `SPEC-107` und `SPEC-108` stammen aus dem Bestand. `ImportRepository.Publish` liefert die Baseline, `WorkspaceStores` führt heute Workspace, Entity, Cursor und Snapshot.
 
+**Annahme-Fänger:** Die spätere Erweiterung des Resolvers um die gerichtete Satzfähigkeit bewahrt alle A-Resolver-Fälle und den Fehler-Rang, auch bei deaktivierter Fähigkeit. Der schon gelieferte Deklarationsmarker hat Vorrang auch bei unbrauchbarer Bedingung; fehlende Deklaration allein aktiviert die neue Datenbasis nur bei der ausdrücklich gesetzten Fähigkeit. Die tatsächlichen Portformen und Fänger der zweiten Datenbasis sind vor Code auf main zu übernehmen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. Der Architect hat den Workspace-, Port-, Gültigkeits- und Snapshot-Vertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
+**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. A bezeichnet die getrennte Metadaten-/Resolver-Lieferung; B ist keine Voraussetzung. Der Architect hat den Workspace-, Port-, Gültigkeits- und Snapshot-Vertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -120,6 +124,8 @@ dasteht.
 - **Veränderlicher Linkzustand und Port** — **Ausgang:** offen; Architect. Zu entscheiden sind atomare Materialisierung aus der Baseline, Gültigkeit bei Änderung oder Löschen eines Endpunkts, Regeln für Setzen und Lösen, Speicherdarstellung und Fehler bei inkonsistenter Identität. Vor dem Code brauchen `slice-v2-expand-bausteine` und `slice-v2-links` je Aufruf ihre angenommenen Pflichten (`AGENTS.md` §3.13).
 - **Snapshot und Altbestand** — **Ausgang:** offen; Architect. `SPEC-129` Nr. 20 und `SPEC-260` führen heute nur Entity-State. Für alte Baselines und Workspace-Snapshots ist der fehlende Linkbestand im Vertrag zu behandeln. Die Prüfung umfasst Metadatenwechsel, Reset und Restore sowie Abbruch vor und nach Bestätigung. Erfordert die Speicherdarstellung eine zweite SQLite-Schemaversion, ist die Migrationskette vor dem Start zu klären.
 - **Modellwahl** — **Ausgang:** offen; Architect. Die effektive Beziehung im Workspace braucht den Nachweis der Bedingungen (a) bis (d) von [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) und je Gang einen Fänger. Der Baseline-Teil bringt die vorhandenen Set- und Schlüsselidentitäten mit.
+
+- A-Geber und getrennte Schreiber-Lieferung — **Ausgang:** entschieden (`SPEC-264` Nr. 4/5); der Resolver wird unabhängig vom Ausgabe-Wert ergänzt. Geber-Closure von A und Übernahme des vorbereiteten Datenbasisvertrags bleiben Startbedingungen.
 
 ## 7. Closure-Notiz
 

@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-FA-11`, `LH-FA-12`, `LH-QA-02`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-175` Nr. 3 · `SPEC-265` Nr. 1 (die Version `2.0` antwortet dort mit `501`) · `SPEC-264`, `SPEC-266` (als Aufrufer) · `LH-FA-16.a`, `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-175` Nr. 3 · `SPEC-265` Nr. 1 (die Version `2.0` antwortet dort mit `501`) · `SPEC-264`, `SPEC-266` (als Aufrufer) · `LH-FA-16.a`, `LH-FA-17.a` · `SPEC-177` Nr. 6 i (Ausgabe-Wert im gehaltenen W).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -34,6 +34,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Ein V2-Dienst im Modus `mock` beantwortet `$expand` über eine oder mehrere Navigationen auf einer Ebene mit eingebetteten Entities, und der Rundlauf am Binary belegt das Closure-Kriterium der Welle.
 
 **Übernimmt** (`AGENTS.md` §3.13): von [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) Ausführen, Handbuch und Rundlauf; vom Welle-Plan den Rundlauf der Welle. Die Pflichten, die die Verträge dem Aufrufer stellen, führt der Architect vor dem Code hier mit ihren Nummern.
+
+**Nimmt an** (Sendung aus dem B-Schreiber-Lieferwert und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)): Die technische Kopiergrenze von `SPEC-177` Nr. 6 i wird erst bei der verbundenen W8-Expand-/Snapshot-Ausführung erweitert. Dann darf die direkte W eine gültige Erweiterungsebene tragen; jede Erweiterungs- und Kind-Entity-Liste samt den strukturellen Listen ist bei Veröffentlichung und Seitenübernahme eigenständig zu kopieren. Tiefere Formen bleiben vor Publikation/Verdrängung ungültig. Die vorhandene offene Frage zur konkreten Ausführung, Projektion, Coverage und Rang entscheidet der Ausführungsvertrag vor Code (§6); die Datenform allein schaltet keine Ausführungsfähigkeit ein.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -87,6 +89,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des geänderten Verhaltens** (am Stand der Anlage; der Planner sucht beim Start neu, nach dem Merge von `slice-expand-ausfuehrung`): `src/bootstrap/expand_wurzel_test.go`, der Fall „Version 2.0 ergibt `501`“ der Tests zu `SPEC-265` Nr. 1, die Wahl je Version unter `src/bootstrap`, die Aussagen zu `$expand` im Handbuch.
 
+**W-Kopie (bei verbundener W8-Ausführung):** `SPEC-177` Nr. 6 i. Fänger am direkten gehaltenen W und bei der Ausführung: nil/leer/gültige einfache Erweiterung, mehrere Navigationen und Kind-Entities, jede W-/Erweiterungs-/Kindposition; die Eingabe nach Veröffentlichung und die übernommene Seite nach dem Lesen samt `Properties`/`Uebersprungen`, Namen, Set, Sammlung, Reihenfolge und skalaren Werten verändern und Wiederholung gegen das gehaltene Orakel prüfen. Eine tiefer erweiterte Kind-Entity je Position ergibt vor Bestandsänderung `ErrUngueltig`; acht vorhandene Folgen bleiben, gültige Kontrolle veröffentlicht. Mutation: jeweils eine Liste/Position nur flach übernehmen oder Tiefenprüfung entfernen. Eigene Fängerklasse bei tatsächlicher gemeinsamer Aktivierung; Pfade und Marke beim Planner.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -125,6 +129,8 @@ dasteht.
 - **Importnachweis** (`LH-FA-17` g, `LH-FA-11`) — **Ausgang:** entschieden für Beobachtung, Ketten, Abgleich und Widerspruch (`SPEC-127` Nr. 19). Der Laufzeitvertrag muss die Kenntnisstände der Datenbasis aus [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) unterscheiden; Darstellung und Ports stehen in dessen §6 zur Entscheidung.
 
 - **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag zur Aufnahme und zum Import parallel zum Bedarfspfad vorbereiten. Der Start der Implementierung folgt §4. Die Entscheidung zum Umfang steht unter W8, die Aufnahmeschritte unter W9.
+
+- Gehaltener Wert in verbundener Ausführung — **Ausgang:** entschieden für die Form und Kopie (`SPEC-177` Nr. 6 i): strukturell oder eine gültige Erweiterungsebene bei aktivierter Kombination. Tiefe über eins ist am direkten Eingang ungültig. Der darüberstehende Ausführungs-/Rangvertrag zu Blättern, `$expand` und `$select` bleibt vor Code offen; Fänger W-Kopie in §3.
 
 ## 7. Closure-Notiz
 
