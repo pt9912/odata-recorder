@@ -245,9 +245,11 @@ func (i *Importer) verarbeite(ctx context.Context, a inbound.ImportAnfrage, exs 
 	r.quellen = append(r.quellen, quelle{art: "metadata", exchangeID: doc.ex.ID, seq: doc.ex.SequenceNo})
 	z := neuZusammen()
 	var gelesen []*antwort
-	ketten := kettenlauf{exchanges: exs, gelesen: map[string]*antwort{}, dienst: i.dienstVon(a.ServiceID), regeln: i.k.Regeln}
+	dienst := i.dienstVon(a.ServiceID)
+	mitLinkspur := dienst.Codecs != nil && dienst.Codecs.Linkseiten != nil
+	ketten := kettenlauf{exchanges: exs, gelesen: map[string]*antwort{}, dienst: dienst, regeln: i.k.Regeln}
 	for _, e := range exs {
-		u := klassifiziere(e, &doc.modell)
+		u := linkQuellenurteil(e, doc.modell, mitLinkspur)
 		if e.ID == doc.ex.ID {
 			u = urteil{spur: spurMetadaten}
 		} else if u.spur == spurMetadaten && u.grund == "" {
@@ -284,6 +286,11 @@ func (i *Importer) verarbeite(ctx context.Context, a inbound.ImportAnfrage, exs 
 	r.beobachtungen = z.beobachtungen
 	r.maskiert = z.maskierte()
 	r.nichtUnterst = z.nichtUnterstuetzt()
+	links, err := i.linknachweise(ctx, r, exs, doc.modell, z, dienst)
+	if err != nil {
+		return ergebnis{}, err
+	}
+	r.links = links
 	return r, nil
 }
 
