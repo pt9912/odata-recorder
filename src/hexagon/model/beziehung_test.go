@@ -407,9 +407,12 @@ func TestBeziehungenUntauglich(t *testing.T) {
 			f.paare[1].Quelle = f.paare[0].Quelle
 		}
 		bezPruefe(t, f, true)
-		// Das gebundene abgeleitete Zielset ersetzt den Navigationstyp nicht.
+		// Die Property im gebundenen Kind ersetzt keine fehlende Property
+		// des Navigationstyps; bei Singular prüft dies den direkten Modellwert
+		// mit inkonsistentem Schlüssel, bei Collection die Nichtschlüssel-Property.
 		f = bezWelt(sammlung, bezForm{abgeleitet: true}, []int{0}, []int{0})
-		f.typen[1].Properties = slices.Delete(f.typen[1].Properties, bezFeld(sammlung, 1, 0), bezFeld(sammlung, 1, 0)+1)
+		feld := bezFeld(sammlung, 1, 0)
+		f.typen[1].Properties = slices.Delete(slices.Clone(f.typen[1].Properties), feld, feld+1)
 		bezPruefe(t, f, false)
 		for _, marker := range []bool{false, true} {
 			f := bezEinfach(sammlung)

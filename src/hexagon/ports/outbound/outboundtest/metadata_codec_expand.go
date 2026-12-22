@@ -96,31 +96,37 @@ func navBedingung(a, b navAttribut) (string, model.Referenzbedingung, []model.Fu
 	return `<ReferentialConstraint` + a.roh + b.roh + `/>`, model.Referenzbedingung{Property: a.wert, ReferencedProperty: b.wert}, funde
 }
 
-// A2: alle Attribute unabhängig an jeder Position in Listen mit 1 bzw. 3
-// Kindern; die übrigen Angaben tragen unterscheidbare Werte.
+// A2: alle Attribute unabhängig an jeder Position in Listen bis zur
+// Feldgrenze; die übrigen Angaben tragen unterscheidbare Werte.
 func testNavigationBedingungen(t *testing.T, neu CodecNeu) {
-	for _, n := range []int{1, 3} {
+	var standardQ, standardZ []navAttribut
+	for i := range 32 {
+		standardQ = append(standardQ, navAttribute("Property", fmt.Sprint("Q", i))[2])
+		standardZ = append(standardZ, navAttribute("ReferencedProperty", fmt.Sprint("Z", i))[2])
+	}
+	qFormen, zFormen := navAttribute("Property", "Q"), navAttribute("ReferencedProperty", "Z")
+	for n := 1; n <= 32; n++ {
 		for pos := range n {
-			for _, a := range navAttribute("Property", "Q") {
-				for _, z := range navAttribute("ReferencedProperty", "Z") {
-					var kinder string
-					var want []model.Referenzbedingung
-					var funde []model.Fund
+			for _, a := range qFormen {
+				for _, z := range zFormen {
+					var kinder strings.Builder
+					want := make([]model.Referenzbedingung, 0, n)
+					funde := make([]model.Fund, 0, n+3)
 					for i := range n {
-						q, r := navAttribute("Property", fmt.Sprint("Q", i))[2], navAttribute("ReferencedProperty", fmt.Sprint("Z", i))[2]
+						q, r := standardQ[i], standardZ[i]
 						if i == pos {
 							q, r = a, z
 						}
 						el, p, fs := navBedingung(q, r)
-						kinder += el
+						kinder.WriteString(el)
 						want = append(want, p)
 						funde = append(funde, fs...)
 					}
-					m, b := pruefeFall(t, neu, gut(kinder, navDokument(` Partner="R"`, kinder)))
+					m, b := pruefeFall(t, neu, gut(kinder.String(), navDokument(` Partner="R"`, kinder.String())))
 					navModellPruefen(t, m, "R", want)
 					funde = append(funde, navFund(navNachbarOrt))
 					if !reflect.DeepEqual(b.Funde, funde) {
-						t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder, b.Funde, funde)
+						t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder.String(), b.Funde, funde)
 					}
 				}
 			}
@@ -185,7 +191,7 @@ func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
 // A3: die 32er-Grenze verändert allein das Listenfeld; die Funde bleiben
 // je Kind und in Dokumentfolge, auch nach Überschreitung und am Nachbarn.
 func testNavigationBedingungenGrenze(t *testing.T, neu CodecNeu) {
-	for _, n := range []int{31, 32, 33, 34, 65} {
+	for n := 0; n <= 65; n++ {
 		var kinder []string
 		var want []model.Referenzbedingung
 		var funde []model.Fund
