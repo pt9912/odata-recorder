@@ -598,7 +598,29 @@ func TestBeziehungenFehler(t *testing.T) {
 	}
 	bezProgrammfehler(t, m, "Quellen", nil)
 	bezProgrammfehler(t, m, "Quellen", &model.ExpandOption{})
+	// Byteverschiedene Namen dürfen gleichzeitig wirksam sein und tragen
+	// unterschiedliche Beziehungen, auch in der anderen URL-Reihenfolge.
 	f := bezEinfach(false)
+	klein := *f.n()
+	klein.Name = "n"
+	klein.Bedingungen = []model.Referenzbedingung{{Property: "QK0", ReferencedProperty: "ZK0"}}
+	f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, klein)
+	f.bindings = append(f.bindings, model.NavigationBinding{Set: "Quellen", Path: "n", Target: "Ziele"})
+	for _, folge := range [][]string{{"N", "n"}, {"n", "N"}} {
+		var want []model.Beziehung
+		for _, name := range folge {
+			quelle := "QF0"
+			if name == "n" {
+				quelle = "QK0"
+			}
+			want = append(want, model.Beziehung{Name: name, ZielSet: "Ziele", Paare: []model.BeziehungsPaar{{Quelle: quelle, Ziel: "ZK0"}}})
+		}
+		got, err := model.Beziehungen(f.modell(), "Quellen", bezKnoten(folge...))
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Byteverschiedene Namen %v: %v / %v", folge, got, err)
+		}
+	}
+	f = bezEinfach(false)
 	f.typen[0].Open = true
 	bezProgrammfehler(t, f.modell(), "Quellen", bezKnoten("Fremd"))
 	f.typen[0].Open = false
