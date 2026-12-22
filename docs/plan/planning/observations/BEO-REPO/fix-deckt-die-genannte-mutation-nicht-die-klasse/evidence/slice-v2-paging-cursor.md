@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-cursor
+**Fund:** V-F2: Nach dem F-3-Fix führte der gültige Folgelink die Namensformen vollständig, der unabhängige Fehlerzweig nur zwei Formen. TestCursorTokenFehlerNamen prüft 5184 Namen an 19 Rohpositionen je GET/HEAD (196992 Fehleraufrufe) und den kausalen E6005-Ort. V09 und neue Namens-/HEAD-Form V11 sind gezielt 1/1 rot. Belege: `2026-12-22-slice-v2-paging-cursor-review`, `2026-12-22-slice-v2-paging-cursor-verifikation`, `2026-12-22-slice-v2-paging-cursor-verifikation-nachpruefung`, Plan §3/§4/§6/§7.

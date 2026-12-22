@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-cursor
+**Fund:** F-1: C2/C7 prüften die typisierte Position zunächst bei kurzen Schlüsseln. Die Fixrunde führt die Stelligkeiten 0–32, 4224 Stellen-/Typklassen und 5456 Vorrang-Positionspaare. V01/V02/V03/V07 bestätigen die erweiterte Klasse; §6 nennt die quantifizierte Grenze und Folge. Belege: `2026-12-22-slice-v2-paging-cursor-review`, `2026-12-22-slice-v2-paging-cursor-verifikation`, `2026-12-22-slice-v2-paging-cursor-verifikation-nachpruefung`, Plan §3/§4/§6/§7.

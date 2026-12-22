@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-cursor
+**Fund:** F-2: Die Position war im Dienst-Ausgabepfad nicht über alle tatsächlich ausgegebenen Typfamilien und Stellen belegt. TestCursorTokenAusgabeTypen prüft den generierten Token, die Folgeseite, Projektion und acht Typfamilien einschließlich 528 weiterer Zeitwertklassen. V04 bestätigt den Fänger. Belege: `2026-12-22-slice-v2-paging-cursor-review`, `2026-12-22-slice-v2-paging-cursor-verifikation`, `2026-12-22-slice-v2-paging-cursor-verifikation-nachpruefung`, Plan §3/§4/§6/§7.
