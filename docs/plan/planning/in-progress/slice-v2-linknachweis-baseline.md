@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17.g`, `LH-FA-18`, `LH-FA-11`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 14, 15 und 19 (insbesondere d/g/j) · `SPEC-264` Nr. 5 · `SPEC-175` Nr. 4. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · `SPEC-175` Nr. 3 und der Linkseitenvertrag aus `SPEC-127` Nr. 19 j/k · `SPEC-126` Nr. 1/2 · `SPEC-162` Nr. 2 · `SPEC-173` Nr. 8 · `SPEC-172` Nr. 5/9 c/e · `SPEC-262` Nr. 3/4 · `SPEC-264` Nr. 3 a.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 1, 2, 8, 14, 15 und 19 (insbesondere d/g/j) · `SPEC-264` Nr. 5 · `SPEC-175` Nr. 3, 4. **Wiederverwendete Spec-Stellen:** `SPEC-105`, `SPEC-106` und `SPEC-107` Nr. 5 · `SPEC-129` Nr. 6 · der Linkseitenvertrag aus `SPEC-127` Nr. 19 j/k · `SPEC-126` Nr. 1/2 · `SPEC-162` Nr. 2 · `SPEC-173` Nr. 8 · `SPEC-172` Nr. 5/9 c/e · `SPEC-262` Nr. 3/4 · `SPEC-264` Nr. 3 a.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie
 (Baseline-Regelwerk `grundlagen-referenz-richtung.md`
 §Referenz-Richtung (SDP), `grundlagen-source-precedence.md` §ID-Schema als Klammer).
@@ -59,6 +59,8 @@ Welche **Schicht** rührt der Slice nicht an?
 Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
 Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
 **geändert**, nicht nur ergänzt.
+
+**Satzfeld und gewöhnliche Auswahl** (`SPEC-127` Nr. 1, 2, 8 und 19 i/j, `SPEC-175` Nr. 3/4): Die Erweiterung liest das optionale `Linkseiten`-Feld allein am ausgewählten Satz des Dienstes. Ein nil-Satz oder nil-Linkslot belässt die gewöhnliche Auswahl, die vorgeschriebenen Metadaten-/Daten-Codecs bleiben Pflicht. Die Linkspur erhält das unveränderte `ctx`, die vorhandene Lesegrenze und das Modell dieses Imports. Der gewöhnliche Report führt einen ausschließlich für die Linkspur geöffneten qualifizierten Exchange weiterhin als `query` übersprungen. Nur Nr. 19 b/j bestimmt diese zusätzliche Leseberechtigung. Keine weitere Satzfähigkeit oder Versionserkennung im Import.
 
 ## 2. Definition of Done
 
@@ -128,6 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 | N1 | Nicht angekündigte ausgelassene Linkseite bleibt ohne unabhängigen Widerspruch unbeobachtbar (`SPEC-127` Nr. 19 c). | Akzeptiertes Negativ: 0 von unbeschränkt vielen unbeobachtbaren Auslassungen werden erkannt. I7 fängt dagegen jede beobachtbare Abweichung der gemeldeten ersten Anzahl bzw. gewöhnlichen vollständigen Quellmenge oder des Fortsetzungsbefunds. | Grund: die Aufnahme trägt in dieser Klasse keinen Hinweis auf eine weitere Seite. Folge im Betrieb: complete kann nur den tatsächlich beobachteten konsistenten Abschluss belegen; eine nicht angekündigte und nicht unabhängig widerlegte ausgelassene Seite bleibt unbekannt. | andere |
 | N2 | Gesamt-Speicherbedarf der Linkspur gehört zur bestehenden Speichergrenze des Imports (`SPEC-127` *Ungeprüft*, Speicher des Imports). | Akzeptiertes Negativ: 0 von unbeschränkt vielen Session-/Beleggrößen als RSS-/Gesamtspeichergrenze geprüft. Die bestehende Body-Einzelgrenze bleibt, die Fänger zählen Portaufrufe und tatsächliche Belege. | Grund: die Ports halten keine Staging-Tabellen, der importlokale Lesebefund, Ketten und Beleglisten folgen der Größe der Session. Folge im Betrieb: der Speicherbedarf wächst mit dem Aufnahmeumfang; bei erschöpftem Speicher während der Auswertung kann der Prozess enden. Der Betreiber begrenzt Sessionumfang durch Beenden und neue Session, eine neue Gesamtgrenze wird nicht zugesagt. | andere |
 
+**Satzvertrag harmonisiert vor Code** (`SPEC-127` Nr. 1/2/8, `SPEC-175` Nr. 3/4, jeweiliger Verweis auf `SPEC-127` Nr. 19). M3 führt neben den vorhandenen Satz-/Slot-Achsen die unveränderte Pflichtprüfung von `New` für Metadaten/Daten je Satz und beide Fallback-Codecs der Konfig auch bei gesetztem `Linkseiten`-Slot. `New` ruft keinen Port. Ein anderer Satzslot oder das Versionsfeld aktiviert die Spur nicht. I1 belegt die Trennung von gewöhnlicher Auswahl/Report (`query`) und Linkspur: qualifizierter Link-Exchange mit aktiver Linkfähigkeit wird allein dem Linkseitenleser übergeben, bei nil-Satz oder nil-Linkslot bleibt die gewöhnliche Auswahl nach Nr. 8 einschließlich der dort lesbaren Expand-Antworten. Das unveränderte `ctx`, die Lesegrenze und der zum gewählten Dienst gehörende Leser sind bereits in P4/M3 gefangen; die zusätzlichen Kontextprüfungen der Linkspur folgen Nr. 19 g/j. Diese Präzisierung verwendet dieselben Fängerklassen und Pfade.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -181,6 +185,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Satz-/Auswahlvertrag** — **Ausgang:** technisch geklärt (`SPEC-127` Nr. 1/2/8 und 19 i/j, `SPEC-175` Nr. 3/4). Nil-Satz/nil-Linkslot erhalten gewöhnliche Auswahl, Pflicht der vorhandenen Leser und Port-Ränge. Der zusätzliche Lesepfad verwendet ausschließlich die optionale Fähigkeit des ausgewählten Satzes. M3/I1/P4 und §3 tragen die Konfiguration, das Report- und Kontext-Orakel. Der Stand in `SPEC-127` Nr. 19 kennzeichnet die ausstehende Lieferung bis tatsächlich bestätigt; bei Closure führt der Planner diesen Stand-Satz und die darauf verweisende Bindung in `SPEC-175` Nr. 3 anhand der gelieferten V2-Satzwahl und des `link_evidence`-Rundlaufs nach.
 - **Altbestand und Schema** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). Die Erweiterung steckt in den Bytes der Baseline. `Publication` bindet den Hash weiterhin atomar. Ein altes Manifest bleibt ohne Linknachweis lesbar. Das Workspace-Manifest und das SQLite-Schema sind Bestand.
 - **Workspace-Ports und Mutation** — **Ausgang:** eingetreten. [`slice-v2-datenbasis-ohne-bedingung`](../open/slice-v2-datenbasis-ohne-bedingung.md) übernimmt die Weitergabe und Gültigkeit nach Änderungen.
 - **Reader und zeitliche Schlüssel** — **Ausgang:** entschieden (`SPEC-172` Nr. 5 und `SPEC-127` Nr. 19 k). Der Reader verwendet die bestehende Schlüsselregel je Set. Der integrierte DateTimeOffset-Slice und Linkseiten-Codec tragen die Zeit-Schlüsselregel aus `SPEC-172` Nr. 9 c/e. I10 vergleicht die gelieferten kanonischen Schlüssel beider Zeitwertfamilien mit dem gewöhnlichen Bestand. Der Pfadabgleich auf der Startbasis ist in §4 erfolgt.
