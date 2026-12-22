@@ -33,13 +33,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Workspace übernimmt den gerichteten Linknachweis ohne deklarierte Referenzbedingung aus seiner Baseline. Vollständig belegte, teilweise beobachtete und unbekannte Verknüpfungen bleiben beim Anlegen, Lesen, Reset, Snapshot und Restore unterscheidbar. Für die spätere Link-Mutation braucht der Workspace einen transaktionalen Port.
 
-**Übernimmt** von [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) das optionale Baseline-Manifestglied und dessen Gültigkeitsgrenze (`SPEC-127` Nr. 19 h und i). Aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6 übernimmt er die zweite Datenbasis. Aus [`slice-v2-links`](slice-v2-links.md) §6 S6 übernimmt er die schreibbare Ablage der Verknüpfungen, einschließlich vieler Ziele und Quellen.
+**Übernimmt** von [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) das optionale Baseline-Manifestglied und dessen Gültigkeitsgrenze (`SPEC-127` Nr. 19 h und i). Aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6 übernimmt er die zweite Datenbasis. Aus [`slice-v2-links`](slice-v2-links.md) §6 S6 übernimmt er die schreibbare Ablage der Verknüpfungen, einschließlich vieler Ziele und Quellen.
 
 **Nimmt an** (A-Lieferung von [`slice-expand-bausteine`](slice-expand-bausteine.md)): `model.Beziehungen` mit drei Argumenten, geerbten Angaben und unabhängiger Kopie der Paare, Vorrang der Programmfehler und unveränderter V2-Deklarationsmarker nach `SPEC-171` Nr. 6 und `SPEC-264` Nr. 2/4. Die zweite Datenbasis ergänzt später die ausdrücklich gebundene Satzfähigkeit und den Linkbefund des Modells (`SPEC-264` Nr. 5). Die vorbereitete Port- und Modellpräzisierung dieser zweiten Datenbasis muss vor Code auf main liegen. [`slice-expand-schreiber`](slice-expand-schreiber.md) (B) ist keine Voraussetzung; der Workspace materialisiert Linkzustand unabhängig vom Ausgabe-Wert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Aufnahme, Metadatenkennzeichnung, Codec und Import des Linknachweises — [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md). Der Workspace konsumiert dessen unveränderliche Baseline.
+- Aufnahme, Metadatenkennzeichnung, Codec und Import des Linknachweises — [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md). Der Workspace konsumiert dessen unveränderliche Baseline.
 - Ausführen von `$expand`, Schreiber und URL-Leser — [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) und [`slice-v2-expand`](slice-v2-expand.md).
 - Setzen und Lösen per Navigation im Body und `$links` — [`slice-v2-links`](slice-v2-links.md). Der Workspace liefert die transaktionale Ablage für seinen Port.
 - Version `4.0` verwendet weiter die Referenzbedingung (`SPEC-264` Nr. 1).
@@ -98,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. A bezeichnet die Metadaten-/Resolver-Lieferung; [`slice-expand-schreiber`](slice-expand-schreiber.md) ist keine Voraussetzung. Der Architect hat den Workspace-, Port-, Gültigkeits- und Snapshot-Vertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
+**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](slice-expand-bausteine.md) liegen in `done/`. A bezeichnet die Metadaten-/Resolver-Lieferung; [`slice-expand-schreiber`](slice-expand-schreiber.md) ist keine Voraussetzung. Der Architect hat den Workspace-, Port-, Gültigkeits- und Snapshot-Vertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Unveränderliche Baseline** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) liefert kanonische Identitäten, Kenntnisstand und Provenienz.
+- **Unveränderliche Baseline** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) liefert kanonische Identitäten, Kenntnisstand und Provenienz.
 - **Veränderlicher Linkzustand und Port** — **Ausgang:** offen; Architect. Zu entscheiden sind atomare Materialisierung aus der Baseline, Gültigkeit bei Änderung oder Löschen eines Endpunkts, Regeln für Setzen und Lösen, Speicherdarstellung und Fehler bei inkonsistenter Identität. Vor dem Code brauchen `slice-v2-expand-bausteine` und `slice-v2-links` je Aufruf ihre angenommenen Pflichten (`AGENTS.md` §3.13).
 - **Snapshot und Altbestand** — **Ausgang:** offen; Architect. `SPEC-129` Nr. 20 und `SPEC-260` führen heute nur Entity-State. Für alte Baselines und Workspace-Snapshots ist der fehlende Linkbestand im Vertrag zu behandeln. Die Prüfung umfasst Metadatenwechsel, Reset und Restore sowie Abbruch vor und nach Bestätigung. Erfordert die Speicherdarstellung eine zweite SQLite-Schemaversion, ist die Migrationskette vor dem Start zu klären.
 - **Modellwahl** — **Ausgang:** offen; Architect. Die effektive Beziehung im Workspace braucht den Nachweis der Bedingungen (a) bis (d) von [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) und je Gang einen Fänger. Der Baseline-Teil bringt die vorhandenen Set- und Schlüsselidentitäten mit.
