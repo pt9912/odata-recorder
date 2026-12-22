@@ -371,9 +371,21 @@ func pagingFehlerV2(t *testing.T, name string, r antwort, status int, code strin
 func v2PagingRessourcen(t *testing.T, klein, ws string) {
 	t.Helper()
 	for _, methode := range []string{"GET", "HEAD"} {
-		r := holen(t, strings.TrimPrefix(strings.TrimSuffix(klein, "/klein/Products"), "http://"), anfrage{methode: methode, pfad: "/klein/Products(1)", header: map[string][]string{wsKopf: {ws}}})
-		if r.status != 200 || len(r.header.Values("X-SF-Paging")) != 0 || methode == "HEAD" && len(r.body) != 0 {
-			t.Errorf("Einzel-Entity %s: %d, %v, %q", methode, r.status, r.header, r.body)
+		for _, auswahl := range []string{"", "?$select=Id", "?$select=Name", "?$select=Id,Name", "?$select=*", "?$select=*,Name"} {
+			r := holen(t, strings.TrimPrefix(strings.TrimSuffix(klein, "/klein/Products"), "http://"), anfrage{methode: methode, pfad: "/klein/Products(1)" + auswahl, header: map[string][]string{wsKopf: {ws}}})
+			if r.status != 200 || len(r.header.Values("X-SF-Paging")) != 0 || methode == "HEAD" && len(r.body) != 0 {
+				t.Errorf("Einzel-Entity %s %q: %d, %v, %q", methode, auswahl, r.status, r.header, r.body)
+			}
+		}
+		for _, suffix := range []string{"(1)/Name", "(1)?$select=Nav/Name"} {
+			r := holen(t, strings.TrimPrefix(strings.TrimSuffix(klein, "/klein/Products"), "http://"), anfrage{methode: methode, pfad: "/klein/Products" + suffix, header: map[string][]string{wsKopf: {ws}}})
+			if methode == "HEAD" {
+				if r.status != 501 || len(r.body) != 0 || len(r.header.Values("X-SF-Paging")) != 0 {
+					t.Errorf("HEAD Einzel-Entity mit Pfad %q: %d, %v, %q", suffix, r.status, r.header, r.body)
+				}
+			} else {
+				pagingFehlerV2(t, "Einzel-Entity mit Pfad", r, 501, "ODR-E6006")
+			}
 		}
 	}
 	for _, q := range []string{"$count=true&$skiptoken=x", "$skiptoken=x&$count=true"} {

@@ -301,7 +301,7 @@ func pagingFehler(t *testing.T, u *umg, a inbound.Antwort, err error, code model
 	if f == nil {
 		return
 	}
-	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Entities.Get") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
+	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Entities.Get") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeEntity") != 0 || u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 {
 		t.Errorf("Abweisung: Antwort %v, Portaufrufe %v", a, u.p.ops())
 	}
 	if ort == "" {
@@ -389,6 +389,86 @@ func TestOffsetToken(t *testing.T) {
 	u.ws.setze(model.Workspace{ID: wsID, ServiceID: "fremd", BaselineSnapshotID: baselineID})
 	u.md.setze(model.Service{ID: "fremd", MetadataBlob: metaRef})
 	check(q, u.mocker(), ortEnde)
+}
+
+// TestOffsetTokenOrte prüft ungültige aber syntaktisch lesbare Token je Methode, Segmentzahl und Tokenposition. Die gültige
+// Seite derselben Bindung ist zuvor tatsächlich ausgegeben und an der untersuchten Position wieder aufgerufen worden.
+func TestOffsetTokenOrte(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for n := 1; n <= 65; n++ {
+			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
+				u := pagingUmg(t, 1)
+				m := u.mocker()
+				for pos := range n {
+					if n == 65 && pos != 64 {
+						continue
+					}
+					pruefeOffsetTokenOrt(t, u, m, methode, n, pos)
+				}
+			})
+		}
+	}
+}
+
+func pruefeOffsetTokenOrt(t *testing.T, u *umg, m *mock.Mocker, methode string, n, pos int) {
+	t.Helper()
+	seg := pagingOrtSegmente(n)
+	basis := strings.Join(slices.Delete(slices.Clone(seg), 2*pos, 2*pos+1), "&")
+	c, _ := pagingCollection(u, m, methode, basis, model.Optionen{})
+	q := pagingQuery(t, c.FolgeLink)
+	_, token, ok := strings.Cut(q, "$skiptoken=")
+	if !ok || token == "" {
+		t.Fatalf("Token aus Query %q fehlt", q)
+	}
+	namen := []string{"$skiptoken"}
+	if n < 65 {
+		namen = append(namen, "%24skiptoken")
+	}
+	falsch := pagingFalscheToken(t, token)
+	for _, name := range namen {
+		seg[2*pos] = name + "=" + token
+		seite, _ := pagingCollection(u, m, methode, strings.Join(seg, "&"), model.Optionen{})
+		if ids(seite.Entities) != "2" || seite.FolgeLink == "" {
+			t.Fatalf("Token an %s führt nicht zur zweiten Seite", pagingOrt(pos))
+		}
+		for _, wert := range falsch {
+			seg[2*pos] = name + "=" + wert
+			roh := strings.Join(seg, "&")
+			a, err := pagingRufe(u, m, methode, roh, pagingURL(t, model.RessourceMenge, setProducts, roh, model.Optionen{}))
+			pagingFehler(t, u, a, err, model.CodeE6005, pagingOrt(pos))
+		}
+	}
+}
+
+// pagingFalscheToken erzeugt Klassen aus demselben tatsächlich ausgegebenen Token: Struktur, Prüfsumme, Dienst-, Modus- und
+// Querybindung sowie ungültige oder nicht kanonisch darstellbare Position. Jede Form bleibt im Alphabet des URL-Lesers.
+func pagingFalscheToken(t *testing.T, token string) []string {
+	t.Helper()
+	daten, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || len(daten) <= sha256.Size {
+		t.Fatalf("Ausgabetoken nicht lesbar: %v", err)
+	}
+	text := string(daten[:len(daten)-sha256.Size])
+	pos := strings.LastIndexByte(text, ':') + 1
+	bindung := strings.LastIndexByte(text[:pos-1], ':') + 1
+	neu := func(text string) string {
+		b := []byte(text)
+		summe := sha256.Sum256(b)
+		return base64.RawURLEncoding.EncodeToString(append(b, summe[:]...))
+	}
+	// Ein fremder Query-Fingerabdruck mit passender Prüfsumme und gültiger Position.
+	andere := sha256.Sum256([]byte("sap-anderer=x&"))
+	falsch := []string{"A", "Abc", "-_aZ", token[:len(token)-1], neu(strings.Replace(text, fmt.Sprintf("%q", dienstID), `"fremd"`, 1)),
+		neu(strings.Replace(text, "offset:", "cursor:", 1)), neu(strings.Replace(text, "offset:", "snapshot:", 1)),
+		neu(text[:bindung] + fmt.Sprintf("%x", andere) + text[pos-1:]), strings.Repeat("A", 16384)}
+	// Gültige Bindung mit veränderter Prüfsumme und geänderter Position bei unveränderter Prüfsumme.
+	geandert := slices.Clone(daten)
+	geandert[len(geandert)-1] ^= 1
+	falsch = append(falsch, base64.RawURLEncoding.EncodeToString(geandert), base64.RawURLEncoding.EncodeToString(append([]byte(text[:pos]+"2"), daten[len(daten)-sha256.Size:]...)))
+	for _, position := range []string{"-1", "1.5", "9223372036854775808", "", "01"} {
+		falsch = append(falsch, neu(text[:pos]+position))
+	}
+	return falsch
 }
 
 // TestOffsetTokenRang (P13) hält die URL-Lesefehler beider Reihenfolgen vor Workspace und Tokendeutung;
@@ -507,18 +587,7 @@ func pruefeModusSyntaxrang(t *testing.T, methode, roh, ort string) {
 // TestPagingRessourcen (P16) führt alle Paging-Optionen an allen anderen Ressourcen, einschließlich jeder Reihenfolge.
 func TestPagingRessourcen(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
-		u := pagingUmg(t, 1)
-		a, err := pagingRufe(u, u.mocker(), methode, "", pagingURL(t, model.RessourceEntity, setProducts, "", model.Optionen{}))
-		if err != nil || a.Status != 200 {
-			t.Fatalf("Einzel-Entity %s: %d, %v", methode, a.Status, err)
-		}
-		pagingKopf(t, a, false)
-		if body := lies(t, a); methode == "HEAD" && len(body) != 0 {
-			t.Error("HEAD Einzel-Entity mit Body")
-		}
-		if u.p.anzahl("Schreiber.SchreibeEntity") != 1 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
-			t.Errorf("Einzel-Entity %s: %v", methode, u.p.ops())
-		}
+		pruefePagingEntityAuswahl(t, methode)
 		for _, modus := range []string{"offset", "cursor", "snapshot"} {
 			optionen := []string{"%24skiptoken=A", "%70aging=" + modus, "custom%50ageSize=1"}
 			for _, i := range []int{0, 1, 2} {
@@ -577,6 +646,279 @@ func TestPagingRessourcen(t *testing.T) {
 				pagingFehler(t, u, a, err, code, "")
 			}
 		}
+	}
+}
+
+// pruefePagingEntityAuswahl führt den Erfolg ohne Auswahl, mit expliziter Propertyliste und mit Alle samt Namen. Jede
+// nichtleere Teilmenge des vollständigen Product-Modells läuft in Modellreihenfolge und in umgekehrter Reihenfolge.
+func pruefePagingEntityAuswahl(t *testing.T, methode string) {
+	t.Helper()
+	u := pagingUmg(t, 1)
+	u.en.setze(setProducts, eintrag(setProducts, "1", `{"Id":1,"Name":"a","Flag":true,"Count":7,"Big":"8","Price":"2.5","Ref":"11111111-2222-3333-4444-555555555555","Day":"2020-05-06","Ts":"2020-05-06T07:08:09Z"}`, alleNamen()...))
+	m := u.mocker()
+	alle := alleNamen()
+	if len(alle) != 9 {
+		t.Fatalf("Testmodell: %d Properties statt 9", len(alle))
+	}
+	pruefePagingEntityAuswahlForm(t, u, m, methode, nil)
+	pruefePagingEntityAuswahlForm(t, u, m, methode, &model.SelectOption{Alle: true})
+	for maske := 1; maske < 1<<len(alle); maske++ {
+		var namen []string
+		for i, name := range alle {
+			if maske&(1<<i) != 0 {
+				namen = append(namen, name)
+			}
+		}
+		ordnungen := [][]string{namen}
+		if len(namen) > 1 {
+			umgekehrt := slices.Clone(namen)
+			slices.Reverse(umgekehrt)
+			ordnungen = append(ordnungen, umgekehrt)
+		}
+		for _, ordnung := range ordnungen {
+			for _, stern := range []bool{false, true} {
+				pruefePagingEntityAuswahlForm(t, u, m, methode, &model.SelectOption{Alle: stern, Namen: slices.Clone(ordnung)})
+			}
+		}
+	}
+}
+
+func pruefePagingEntityAuswahlForm(t *testing.T, u *umg, m *mock.Mocker, methode string, sel *model.SelectOption) {
+	t.Helper()
+	var auswahl []string
+	want := alleNamen()
+	roh := ""
+	if sel != nil {
+		if sel.Alle {
+			auswahl = append(auswahl, "*")
+		} else {
+			want = slices.Clone(sel.Namen)
+		}
+		auswahl = append(auswahl, sel.Namen...)
+		roh = "$select=" + strings.Join(auswahl, ",")
+	}
+	ast := pagingURL(t, model.RessourceEntity, setProducts, roh, model.Optionen{Select: sel})
+	a, err := pagingRufe(u, m, methode, roh, ast)
+	if err != nil || a.Status != 200 {
+		t.Fatalf("Einzel-Entity %s %q: %d, %v", methode, roh, a.Status, err)
+	}
+	pagingKopf(t, a, false)
+	if body := lies(t, a); methode == "HEAD" && len(body) != 0 {
+		t.Error("HEAD Einzel-Entity mit Body")
+	}
+	e := u.letzteEntity()
+	var namen []string
+	for _, p := range e.Entity.Properties {
+		namen = append(namen, p.Name)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(namen)), slices.Sorted(slices.Values(want))) || e.Entity.Schluessel != "1" || !slices.Equal(e.Auswahl, auswahl) {
+		t.Errorf("Einzel-Entity %s %q: Schlüssel %q, Properties %v, Auswahl %v; erwartet %v und %v", methode, roh, e.Entity.Schluessel, namen, e.Auswahl, want, auswahl)
+	}
+	if u.p.anzahl("Entities.Get") != 1 || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 {
+		t.Errorf("Einzel-Entity %s: %v", methode, u.p.ops())
+	}
+}
+
+// TestPagingEntityPartialAuswahl hält SPEC-196 Nr. 7 e bei aktivem Paging: der vorhandene partial-Eintrag lässt seine
+// bekannten Properties unabhängig von Set-Coverage und STRICT_COVERAGE lesen. Der Erfolgsweg und die anderen Auswahlformen
+// tragen keinen Paging-Kopf (SPEC-177 Nr. 8).
+func TestPagingEntityPartialAuswahl(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, strict := range []bool{false, true} {
+			for _, status := range model.AlleCoverageStatus() {
+				u := pagingUmg(t, 1)
+				u.k.StrictCoverage = strict
+				u.co.setze(baselineID, setProducts, status)
+				e := eintrag(setProducts, "1", `{"Id":1,"Name":"a"}`, "Id", "Name")
+				e.Completeness = model.EntityPartial
+				u.en.setze(setProducts, e)
+				m := u.mocker()
+				for _, namen := range [][]string{{"Id"}, {"Name"}, {"Id", "Name"}, {"Name", "Id"}} {
+					pruefePagingEntityAuswahlForm(t, u, m, methode, &model.SelectOption{Namen: namen})
+				}
+				for _, f := range []struct {
+					roh string
+					sel *model.SelectOption
+				}{
+					{"", nil}, {"$select=*", &model.SelectOption{Alle: true}}, {"$select=*,Name", &model.SelectOption{Alle: true, Namen: []string{"Name"}}},
+					{"$select=Flag", &model.SelectOption{Namen: []string{"Flag"}}}, {"$select=Id,Flag", &model.SelectOption{Namen: []string{"Id", "Flag"}}},
+				} {
+					pruefePagingEntityPartialFehler(t, u, m, methode, f.roh, f.sel)
+				}
+			}
+		}
+	}
+}
+
+func pruefePagingEntityPartialFehler(t *testing.T, u *umg, m *mock.Mocker, methode, roh string, sel *model.SelectOption) {
+	t.Helper()
+	ast := pagingURL(t, model.RessourceEntity, setProducts, roh, model.Optionen{Select: sel})
+	a, err := pagingRufe(u, m, methode, roh, ast)
+	f := erwarteFehler(t, "partial-Entity", err, model.CodeE6003)
+	if f == nil || f.Status != 422 || !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Entities.Get") != 1 || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Schreiber.SchreibeEntity") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 {
+		t.Errorf("partial-Entity %s %q: Antwort %v, Fehler %v, Aufrufe %v", methode, roh, a, err, u.p.ops())
+	}
+	pagingKopf(t, a, false)
+}
+
+// pagingOrtSegmente bildet n nichtleere Querysegmente mit Leersegmenten dazwischen. Die Position eines nichtleeren Segments
+// ist sein Index/2+1; das Zusatzbudget erlaubt das 65. Segment nur als kanonisches letztes Token.
+func pagingOrtSegmente(n int) []string {
+	segmente := make([]string, 2*n-1)
+	for i := 0; i < len(segmente); i += 2 {
+		segmente[i] = "sap-x=x"
+	}
+	return segmente
+}
+
+func pagingOrt(pos int) string { return "query/" + strconv.Itoa(pos+1) }
+
+// TestPagingRessourcenOrte führt den Entity- und den Anzahl-Aufrufort über alle erreichbaren Kombinationen von Segmentzahl
+// und nichtleerer Position (SPEC-160 Nr. 4, SPEC-173 Nr. 12, SPEC-177 Nr. 9). Bei 65 gilt nur das letzte kanonische Token.
+func TestPagingRessourcenOrte(t *testing.T) {
+	formen := []string{"paging=offset", "paging=cursor", "paging=snapshot", "%70aging=offset", "%70aging=cursor", "%70aging=snapshot",
+		"customPageSize=1", "customPageSize=1000", "custom%50ageSize=1", "custom%50ageSize=1000", "$skiptoken=A", "$skiptoken=-_aZ", "%24skiptoken=A", "%24skiptoken=-_aZ"}
+	for _, methode := range []string{"GET", "HEAD"} {
+		for n := 1; n <= 65; n++ {
+			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
+				u := pagingUmg(t, 1)
+				u.k.StrictCoverage = true
+				m := u.mocker()
+				segmente := pagingOrtSegmente(n)
+				for pos := range n {
+					for _, form := range formen {
+						if n == 65 && (pos != 64 || !strings.HasPrefix(form, "$skiptoken=")) {
+							continue
+						}
+						segmente[2*pos] = form
+						roh := strings.Join(segmente, "&")
+						tokenOrt := ""
+						if strings.Contains(form, "skiptoken=") {
+							tokenOrt = pagingOrt(pos)
+						}
+						pruefePagingRessourceOrt(t, u, m, methode, roh, pagingOrt(pos), tokenOrt)
+						if n >= 64 {
+							pruefePagingEntityVorrang(t, u, m, methode, segmente, pos)
+						}
+						segmente[2*pos] = "sap-x=x"
+					}
+				}
+			})
+		}
+	}
+}
+
+func pruefePagingRessourceOrt(t *testing.T, u *umg, m *mock.Mocker, methode, roh, entityOrt, tokenOrt string) {
+	t.Helper()
+	u.co.setze(baselineID, setProducts, model.CoveragePartial)
+	a, err := pagingRufe(u, m, methode, roh, pagingURL(t, model.RessourceEntity, setProducts, roh, model.Optionen{}))
+	pagingFehler(t, u, a, err, model.CodeE6006, entityOrt)
+	if tokenOrt != "" {
+		a, err := pagingRufe(u, m, methode, roh, pagingURL(t, model.RessourceAnzahl, setProducts, roh, model.Optionen{}))
+		pagingFehler(t, u, a, err, model.CodeE6006, tokenOrt)
+		return
+	}
+	u.co.setze(baselineID, setProducts, model.CoverageComplete)
+	a, err = pagingRufe(u, m, methode, roh, pagingURL(t, model.RessourceAnzahl, setProducts, roh, model.Optionen{}))
+	if err != nil || a.Status != 200 {
+		t.Fatalf("Anzahl %s %q: %d, %v", methode, roh, a.Status, err)
+	}
+	pagingKopf(t, a, false)
+	if body := lies(t, a); methode == "HEAD" && len(body) != 0 {
+		t.Error("HEAD Anzahl mit Body")
+	}
+	if u.letzteAnzahl() != 3 || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Entities.Get") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeEntity") != 0 {
+		t.Errorf("Anzahl %s %q: %v", methode, roh, u.p.ops())
+	}
+}
+
+// pruefePagingEntityVorrang führt Schlüssel und Filter vor der Blätteroption am Rand des Segmentbudgets.
+func pruefePagingEntityVorrang(t *testing.T, u *umg, m *mock.Mocker, methode string, segmente []string, pos int) {
+	t.Helper()
+	q := slices.Clone(segmente)
+	filterPos := 0
+	if pos == 0 {
+		filterPos = 2
+	}
+	q[filterPos] = "$filter=Id%20gt%201"
+	roh := strings.Join(q, "&")
+	ast := pagingURL(t, model.RessourceEntity, setProducts, roh, model.Optionen{Filter: idGroesser("1")})
+	a, err := pagingRufe(u, m, methode, roh, ast)
+	pagingFehler(t, u, a, err, model.CodeE6001, "")
+	ast.Ressource.Schluessel = nil
+	a, err = pagingRufe(u, m, methode, roh, ast)
+	pagingFehler(t, u, a, err, model.CodeE6005, "")
+}
+
+// TestPagingRessourcenKonkurrierend führt die drei Optionen in jeder Reihenfolge (vorhandene Kurzqueries bleiben in
+// TestPagingRessourcen) mit dem Ort der ersten betroffenen Option an jeder erreichbaren Position der vollen Query.
+func TestPagingRessourcenKonkurrierend(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, modus := range []string{"offset", "cursor", "snapshot"} {
+			u := pagingUmg(t, 1)
+			u.k.StrictCoverage = true
+			m := u.mocker()
+			formen := []string{"paging=" + modus, "customPageSize=1", "$skiptoken=A"}
+			for i := range formen {
+				for j := range formen {
+					if i == j {
+						continue
+					}
+					folge := []string{formen[i], formen[j], formen[3-i-j]}
+					for _, n := range []int{2, 3} {
+						maxPos := 64 - n
+						if folge[n-1] == "$skiptoken=A" {
+							maxPos++
+						}
+						for pos := 0; pos <= maxPos; pos++ {
+							anzahl := 64
+							if folge[n-1] == "$skiptoken=A" {
+								anzahl = 65
+							}
+							seg := pagingOrtSegmente(anzahl)
+							orte := []int{pos, anzahl - n + 1, anzahl - 1}
+							if n == 2 {
+								orte[1] = anzahl - 1
+							}
+							// Bei 65 ist die letzte Option stets das kanonische Token.
+							tokenOrt := ""
+							for k, form := range folge[:n] {
+								seg[2*orte[k]] = form
+								if form == "$skiptoken=A" {
+									tokenOrt = pagingOrt(orte[k])
+								}
+							}
+							pruefePagingRessourceOrt(t, u, m, methode, strings.Join(seg, "&"), pagingOrt(pos), tokenOrt)
+						}
+						pruefePagingAnzahlTokenZwischen(t, u, m, methode, folge[:n])
+					}
+				}
+			}
+		}
+	}
+}
+
+// pruefePagingAnzahlTokenZwischen variiert auch die Position des für /$count allein betroffenen Tokens, wenn eine erlaubte
+// Option vorausgeht. Die vorangehenden und nachfolgenden Optionen behalten ihre Reihenfolge.
+func pruefePagingAnzahlTokenZwischen(t *testing.T, u *umg, m *mock.Mocker, methode string, folge []string) {
+	t.Helper()
+	token := slices.Index(folge, "$skiptoken=A")
+	if token < 1 {
+		return
+	}
+	for pos := token; pos < 64-(len(folge)-1-token); pos++ {
+		seg := pagingOrtSegmente(64)
+		for i, form := range folge {
+			switch {
+			case i < token:
+				seg[2*i] = form
+			case i == token:
+				seg[2*pos] = form
+			default:
+				seg[2*(64-len(folge)+i)] = form
+			}
+		}
+		pruefePagingRessourceOrt(t, u, m, methode, strings.Join(seg, "&"), "query/1", pagingOrt(pos))
 	}
 }
 
