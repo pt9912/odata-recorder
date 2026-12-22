@@ -44,9 +44,12 @@ func neuZusammen() *zusammen {
 	return &zusammen{entities: map[entitaetSchluessel]*entitaet{}}
 }
 
-// beobachte nimmt eine Beobachtung der Entity (set, e.Schluessel) aus dem Exchange auf; ein
-// Widerspruch zu den bisherigen Beobachtungen ist ein *model.KonfliktFehler (Nr. 10 e, f, h).
-func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
+// beobachte prüft den Versatzvertrag vor dem Zusammenführen (SPEC-127 Nr. 9) und nimmt
+// die Beobachtung der Entity (set, e.Schluessel) aus dem Exchange auf (Nr. 10).
+func (z *zusammen) beobachte(m model.ServiceModel, exchangeID, set string, e model.Entity) error {
+	if err := pruefeZeitversatz(m, e); err != nil {
+		return err
+	}
 	z.beobachtungen++
 	k := entitaetSchluessel{set, e.Schluessel}
 	ent, vorhanden := z.entities[k]
