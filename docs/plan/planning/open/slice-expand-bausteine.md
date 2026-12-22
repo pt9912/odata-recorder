@@ -1,4 +1,4 @@
-# Slice slice-expand-bausteine: Beziehungen der Navigationen bestimmen und eingebettete Entities schreiben
+# Slice slice-expand-bausteine: Metadaten und Beziehungen der Navigationen bestimmen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,9 +11,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-expand-batch](../welle-expand-batch.md).
 
-**Bezug:** `LH-FA-16`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md)
+**Bezug:** `LH-FA-16`, `LH-RB-01`, [ADR-0001](../../adr/0001-implementierungssprache-go.md), [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-264` (Datenbasis, Angaben des Modells, Bestimmung) · `SPEC-266` (eingebettete Entities schreiben) · `LH-FA-16.a` (eigener Serializer-Contract-Test) · `SPEC-125` Nr. 5, 7, 11 (Metadatenleser, additiv) · `SPEC-171` (Leser der Version 2.0) · `SPEC-168`, `SPEC-169`, `SPEC-126` Nr. 9 c (Schreiber und Gegenstück) · `SPEC-262`, `SPEC-263` (Knoten und Prüfung von `$expand`) · die Zeiger in `SPEC-002`, `SPEC-125`, `SPEC-168`, `SPEC-169` · `ARC-001`, `ARC-004` · `SPEC-177` Nr. 6 i, `SPEC-129` Nr. 20 (Stufennaht des Ausgabe-Werts).
+**Berührte Spec-Stellen:** `SPEC-264` Nr. 1–4 (Angaben, Kopien und Bestimmung) · `SPEC-125` Nr. 5, 7, 11, 14 · `SPEC-171` Nr. 6 (Deklarationsmarker von V2) · `SPEC-262`, `SPEC-263` · `SPEC-002` · `ARC-001`, `ARC-004`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -31,28 +31,21 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Metadatenleser der Version 4.0 hält `Partner` und die Referenzbedingungen des `$metadata` fest, die reine Funktion `model.Beziehungen` bestimmt daraus je Navigation von `$expand`, welche Entities zueinander gehören (`SPEC-264`), und der Schreiber des OData-JSON gibt `model.Erweiterung` als eingebettete Entities aus (`SPEC-266`). Das Verhalten des Binary bleibt: `$expand` antwortet weiter mit `501`.
+**Ziel:** Der Metadatenleser der Version 4.0 hält `Partner` und die Referenzbedingungen des `$metadata` fest. Die reine Funktion `model.Beziehungen` bestimmt daraus je Navigation eines bereits geprüften `$expand`-Knotens die Beziehung nach `SPEC-264`. Sie ist direkt aufrufbar. Das Binary weist `$expand` weiterhin mit `501` ab.
 
-**Übernimmt (Schnitt von `slice-expand-ausfuehrung`, Geber [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md), `AGENTS.md` §3.13):**
+**Übernimmt** (Schnitt von [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md), `AGENTS.md` §3.13) die Angaben `Partner` und `Bedingungen`, deren Kopien und `model.Beziehungen` nach `SPEC-264` Nr. 1–4, A1–A12 und G1/G2, einschließlich der Bestimmung einer Navigation ohne `NavigationBinding` (Sendung von `slice-expand-validator` an den Geber). Im V2-Leser bleibt der vorhandene Marker `ReferenzbedingungDeklariert` unabhängig erhalten; die neuen Angaben bleiben bis zur W8-Modelllieferung leer.
 
-- die Angaben `Partner` und `Bedingungen` im Metadatenleser und `model.Beziehungen` (`SPEC-264`): Zeilen A1 bis A12 und G1/G2 der Tabelle *Zusage · Fänger*, die Zeilen „Angaben des `$metadata` lesen“ und „Beziehung bestimmen“ des Rasters; darin die Bestimmung einer Navigation ohne `NavigationBinding` (`SPEC-264` Nr. 3 a, Sendung von `slice-expand-validator` an den Geber; die Antwort `501` des Binary bleibt beim Geber);
-- den Schreiber eingebetteter Entities (`SPEC-266`): Zeilen B1 bis B9 und G3 (B-Paging bedingt), die Zeile „Ausgabe im OData-JSON“ des Rasters und den Serializer-Contract-Test für `$expand` (`LH-FA-16.a`; Sendungen von `slice-odata-json-schreiben` und `slice-expand-parser` an den Geber);
-- den Anteil dieser Zeilen am Block der Größenmarke.
+**Sendung:** [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) nimmt die gelieferte Dreier-Signatur von `model.Beziehungen`, `model.Beziehung`/`model.BeziehungsPaar` und Paar-/Rang-Vertrag in §1 an, dort C3. Die V2-Datenbasis [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) nimmt die reine Modellfunktion, V4-Paar-/Binding-/Rang-Fänger und den V2-Deklarationsmarker an, ergänzt später die gebundene zweite Datenbasis nach `SPEC-264` Nr. 5. [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) nimmt die V2-Weiterführung des Lesers und Resolvers samt A5 an. Die V4-Fälle bleiben gültig.
 
-**Schnittnaht der zwei direkten Lieferwerte:** A bleibt in diesem Slice: Metadaten-Angaben, Kopien und `model.Beziehungen` mit drei Argumenten, `model.Beziehung` und `model.BeziehungsPaar` nach `SPEC-264`. [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) nimmt allein A an und ergänzt später die gebundene zweite Datenbasis; der V2-Deklarationsmarker ist bereits Bestand. B ist ein selbständiger Schreiber-Lieferwert (`SPEC-266`): `model.Erweiterung` und `model.Entity.Erweiterungen`, Prüfung, V4-Darstellung, V2-Abweisung. B verwendet die vorhandenen Navigationen des Modells und benötigt A nicht. Die beiden direkten Lieferungen nimmt [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) vor Ausführung an; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) übernimmt später die V2-Erweiterung beider Verträge. Die Ausführung bleibt außerhalb der direkten Lieferwerte.
-
-B nimmt die bedingte Sendung von [`slice-v2-paging-modi`](slice-v2-paging-modi.md) an: Ist Snapshot bereits geliefert, hält B den direkten `PagingFolgen`-Eingang und die Kopien auf strukturelle W nach `SPEC-177` Nr. 6 i beschränkt (B-Paging in §3/6). Wird Snapshot später geliefert, nimmt dessen §1/DoD die Sendung von B an. `Entity.Erweiterungen` bleibt ein Ausgabewert außerhalb von Entity-State/Manifest (`SPEC-129` Nr. 20); eine spätere verbundene W8-Ausführung nimmt die Kopierpflicht in [`slice-v2-expand`](slice-v2-expand.md) an.
-
-Der Planner legt vor dem Start die getrennte Plan-Datei für B aus dem Slice-Template an, überträgt B1–B9 samt bedingtem B-Paging und den zugehörigen Sendungen. Die tatsächliche Kennung und Empfangsanker werden zugleich in den Nehmern eingetragen. Bis dahin steht die Zerlegung offen (§4/6).
+**Schnitt:** [`slice-expand-schreiber`](slice-expand-schreiber.md) nimmt von diesem Plan B1–B9/G3, den Ausgabe-Wert, den Serializer-Contract-Test und die bedingte Paging-Kopierpflicht an. Die beiden direkten Lieferungen sind unabhängig: der Schreiber benötigt Name, Target und Collection der bereits vorhandenen Navigationen, die Beziehungsfunktion verarbeitet allein Modell und geprüften Knoten (§4). Bei späterer V4-/W8-Ausführung werden beide verwendet.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Ausführen im Mock (`SPEC-265`): Einschalten (`urlparser.WithExpand`), Aufruf von `PruefeExpand` und `Beziehungen` im Dienst, Abbildung der Fehler, Coverage, Lesen und Auflösen gegen Daten, Setzen der `Erweiterungen` — [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) (dessen §1 und DoD tragen es).
-- Fixtures mit geänderter Antwort (`ODV4-E-03` c, `SPEC-042` Nr. 5, `TestSatzVersion4OhneExpand`), Abnahme im Modus `mock` und Handbuch — [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md); dieser Slice ändert keine Antwort des Binary.
+- Ausführen im Mock (`SPEC-265`), Root-Einhängung, Fehlerabbildung, Datenprüfung, HTTP-Antwort, Fixtures und Handbuch — [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) (dessen §1 und DoD tragen es).
+- Erweiterungswert und Ausgabe eingebetteter Entities (`SPEC-266`, B1–B9/G3) — [`slice-expand-schreiber`](slice-expand-schreiber.md), dessen §1 und DoD nehmen sie an.
 - Parser und Validator von `$expand` — `slice-expand-parser`, `slice-expand-validator` liegen in `done/`; dieser Slice liest den geprüften Knoten.
-- Import, Entity-State, Schema, Snapshots — die Datenbasis ändert keinen davon (`SPEC-264` Nr. 1).
-- Der Leser der Antworten (`ODataCodec`) — er liest die eingebetteten Entities nicht (`SPEC-266` Nr. 6); Zeile B7 prüft den bestehenden Leser, ohne ihn zu ändern.
-- Eingebettete Entities und Referenzbedingungen der Version 2.0 — deren Leser setzt die neuen Angaben vor W8 nicht und bewahrt den Deklarationsmarker (`SPEC-264` Nr. 2 f), deren Schreiber lehnt nichtleere Erweiterungen vor W8 ab (`SPEC-266` Nr. 5).
+- Import, Entity-State, Schema, Snapshots — die Datenbasis aus Referenzbedingungen ändert keinen davon (`SPEC-264` Nr. 1); zweite V2-Datenbasis beim oben genannten W9-Nehmer.
+- Normalisierte V2-Rollenangaben — [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md); der V2-Reader erhält bis dahin die bestehende Form.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -73,11 +66,11 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Beziehungen (`SPEC-264`, `LH-RB-01`): Angaben `Partner` und `Bedingungen` im Leser der Version 4.0 samt Kopien, der Leser der Version 2.0 setzt sie vor W8 nicht und bewahrt den vorhandenen Marker, `model.Beziehungen` mit Ergebnis und Fehlern (Zeilen A1 bis A12).
-- [ ] Schreiber und Serializer-Contract-Test für `$expand` (`SPEC-266`, `LH-FA-16.a`): `model.Erweiterung` mit Prüfung, Ausgabe und Rundlauf mit dem Leser, die Version 2.0 lehnt nichtleere Erweiterungen vor W8 ab (Zeilen B1 bis B9), strukturelle Paging-Kopie im gemeinsamen B-/Snapshot-Stand gemäß B-Paging, wenn B später geliefert wird.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Unabhängige Verifikation nach dem Review, Report unter `docs/reviews/`, kein offenes HIGH oder MEDIUM.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Ein Handbuch-Kapitel entsteht nicht (das Binary antwortet unverändert, kein neuer Code, Schlüssel oder Befehl); §7 nennt das, und das Kataloge-Gate ist grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
@@ -93,60 +86,51 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model/service_model.go` | update | `Partner`, `Bedingungen`, `model.Referenzbedingung`, Kopien (`SPEC-264` Nr. 2) |
-| `src/hexagon/model/beziehung.go`, `src/hexagon/model/beziehung_test.go` | neu | `model.Beziehungen` mit Typen und Fängern (Zeilen A5 bis A11) |
-| `src/adapters/driven/odata/csdl/` | update | Leser der Version 4.0 hält die Angaben fest |
-| `src/hexagon/ports/outbound/outboundtest/` | update | Vertrag des `MetadataCodec` (A1 bis A4), Fall der Version 2.0 (A5) |
-| `src/hexagon/model/entity.go` | update | `model.Erweiterung`, `Entity.Erweiterungen` (`SPEC-266`) |
-| `src/adapters/driven/odata/jsoncodec/`, `src/adapters/driven/odata/jsoncodecv2/` | update | Schreiber und Ablehnung (Zeilen B1 bis B9) |
-| `spec/spezifikation.md` | update (Architect, vor dem Start) | Vertrag `SPEC-264`, `SPEC-266` ist geschrieben, die Randform aus §6 eingeschlossen |
+| `src/hexagon/model/service_model.go` und `service_model_test.go` | update | Partner, Bedingungen, Referenzbedingung, Kopien, Marker (A5) |
+| `src/hexagon/model/beziehung.go` und `beziehung_test.go` | neu | reiner Resolver mit Typen und Fängern, A6–A12/G1/G2 |
+| `src/adapters/driven/odata/csdl/{dokument,elemente,aufloesen}.go` | update | Leser der Version 4.0 hält die Angaben fest, ohne neue Funde (A1–A4) |
+| `src/hexagon/ports/outbound/outboundtest/metadata_codec_{expand,vertrag,funde}.go` | neu / update | bestehender Vertrag des MetadataCodec, neue Felder und gemeinsame Leserinstanz (A1–A4/A12) |
+| `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go`, `src/adapters/driven/odata/csdlv2/linkbedingung_test.go` | update | vollständiger V2-Modellvergleich und bestehender Deklarationsmarker (A5) |
 
-**Bestehende Tests, die mitziehen** (geprüft am Stand `40546730`): `model.NavigationProperty` ist mit dem Listenfeld nicht mehr vergleichbar; `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go` vergleicht zwei Listen davon mit `slices.Equal` und übersetzt dann nicht. Die Anpassung prüft mindestens so streng wie vorher (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). Bricht eine Testdatei außerhalb der Pfade des Blocks, trägt der Plan sie in diese Tabelle ein und meldet sie dem Planner (§6).
+**Bestehende Tests, die mitziehen** (geprüft an fb62a064): `model.NavigationProperty` ist mit dem Listenfeld nicht mehr vergleichbar; `metadata_codec_v2_assoziation.go` vergleicht zwei Listen davon mit `slices.Equal`. Die Anpassung prüft die ganze Form einschließlich Marker und neuer Felder mindestens so streng wie vorher (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). Bricht eine weitere Testdatei, trägt der Plan sie vor Änderung mit Grund in den Block ein. Die bisherigen I2/I3 des MetadataCodec bleiben erhalten; A12 führt die neuen Werte mit derselben konkreten Leserinstanz und zwei unterschiedlichen Streams.
 
-**Entscheidungen zum Vertrag** (Architect; Ort in der Spezifikation, keine ADR berührt): Datenbasis sind die Referenzbedingungen des `$metadata` (`SPEC-264` Nr. 1); Navigation auf eine Entity über eigene Bedingungen, auf eine Collection über `Partner` (`SPEC-264` Nr. 3); fehlendes Binding und jede andere Form `501` (Nr. 4); Form der eingebetteten Entities und Kontext (`SPEC-266` Nr. 3, 4). Ein neuer Fehlercode und eine neue Ursache entstehen nicht.
+**Entscheidungen zum Vertrag:** Datenbasis aus Referenzbedingungen (`SPEC-264` Nr. 1), eigene Bedingungen bei Singular, Partner-Bedingungen bei Collection, eindeutiges Binding und Rang nach Nr. 3/4; Kopien und V2-Marker nach Nr. 2. Kein neuer Fehlercode.
 
-**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Architect, aus `SPEC-264` und `SPEC-266`; die Nummern sind die des ungeschnittenen Plans, `A` Beziehungen, `B` Schreiber; Testnamen sind Vorgaben, die der Implementer im Plan nachzieht; Orakel und Fixture-Modell entstehen im Test ohne Code der Funktion):
+**Tabelle *Zusage · Fänger*** (`AGENTS.md` §3.15; Nummern des ungeschnittenen Plans, A1–A12 und G1/G2; Orakel und Fixture-Modell unabhängig von der Funktion):
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
 | A1 | `Partner` steht unverändert im Modell, auch mit Pfad oder Leerraum, ohne Attribut `""`, auch an der geerbten Navigation (`SPEC-264` Nr. 2 a, e) | `TestNavigationPartner` über den Vertrag des `MetadataCodec`: Schleife über die Werte × deklariert und geerbt | `Partner` wird nicht oder getrimmt gesetzt | andere |
 | A2 | Je `ReferentialConstraint` im Namensraum `edm` ein Paar in Dokument-Reihenfolge, fehlendes Attribut `""`; fremder Namensraum, andere Stelle und Inhalt des Elements ungelesen (`SPEC-264` Nr. 2 b) | `TestNavigationBedingungen`: 0, 1, 3 Elemente × Attribute vorhanden, fehlend, leer × Stelle und Namensraum | Nur das erste Element wird übernommen | andere |
-| A3 | 32 Elemente stehen, 33 ergeben eine leere Liste (`SPEC-264` Nr. 2 c) | `TestNavigationBedingungenGrenze`: 31, 32, 33, 34 | `>` wird `>=` | andere |
-| A4 | Die Angaben lehnen kein Dokument ab und ändern den Bericht nicht (`SPEC-264` Nr. 2 d) | `TestNavigationBedingungenBericht`: je Form aus A1 und A2 gleiche Funde wie vor dem Lesen der Angaben, kein Fehler | Der Fund `konstrukt` entfällt für gelesene Bedingungen | andere |
+| A3 | 32 Elemente stehen, 33 ergeben eine leere Liste (`SPEC-264` Nr. 2 c) | `TestNavigationBedingungenGrenze`: 31, 32, 33, 34, deutlich mehr; Fundfolge und Nachbarn unverändert | `>` wird `>=` | andere |
+| A4 | Die Angaben lehnen kein Dokument ab und ändern den Bericht nicht (`SPEC-264` Nr. 2 d) | `TestNavigationBedingungenBericht`: je Form aus A1 und A2 gleiche Funde einschließlich Reihenfolge wie vor dem Lesen der Angaben; auch früherer echter Metadatenfehler mit solchen Angaben | Der Fund `konstrukt` entfällt für gelesene Bedingungen | andere |
 | A5 | Konstruktor und Zugriffe liefern Kopien; der Leser der Version 2.0 setzt beide Angaben vor W8 nicht, sein Deklarationsmarker bleibt erhalten (`SPEC-264` Nr. 2 e, f) | `TestModellBedingungenKopie` je Konstruktorargument, EntityTypes und EntityType mit unabhängigem Ergebnis; V2-Markerfälle und vollständiger Modellvergleich im Vertrag des V2-Lesers | `kopieTyp` kopiert `Bedingungen` flach | andere |
 | A6 | Navigation auf eine Entity: Paare aus eigenen Bedingungen, `Ziel` genau die Schlüssel des Zieltyps, auch zusammengesetzt und in anderer Reihenfolge, auch Selbstbezug und abgeleitetes Zielset (`SPEC-264` Nr. 3 a, b, 4) | `TestBeziehungenEntity`: Generator G1 über 1 bis 32 Schlüsselteile × Ordnungsachsen × Zielset | `Quelle` und `Ziel` vertauscht | andere |
 | A7 | Navigation auf eine Collection: Paare aus den Bedingungen des `Partner`, `Partner.Target` gleich *T* oder Basistyp, Bedingungen an *N* ungelesen (`SPEC-264` Nr. 3 c) | `TestBeziehungenCollection`: dieselben Achsen, dazu Partner auf Basistyp und Bedingung an *N* | Die Paare stammen aus *N* statt aus *P* | andere |
-| A8 | Zielmenge nur über genau ein Binding auf ein Entity-Set passenden Typs, sonst `501` (`SPEC-264` Nr. 3 a) | `TestBeziehungenBinding`: kein, zwei gleiche, zwei verschiedene, `Singleton`, unbekanntes Set, fremder Typ, Basistyp des Ziels, abgeleiteter Typ, Pfad mit Cast | Ohne Binding gilt das einzige Set des Zieltyps | andere |
-| A9 | Jede untaugliche Bedingung ist `501`: keine, zu wenige, zu viele, doppelter Schlüssel, unbekannte, nicht unterstützte oder verschieden typisierte Property (`SPEC-264` Nr. 3 b, d) | `TestBeziehungenUntauglich`: Schleife über alle Formen × `Quelle` und `Ziel` | Gleichheit der Schlüsselmenge wird Teilmenge | andere |
-| A10 | Jeder untaugliche `Partner` ist `501`: leer, mit `/`, unbekannt, Collection, anderes `Target`, ohne Bedingung, widersprechendes Binding; ohne Binding des Partners gültig (`SPEC-264` Nr. 3 c) | `TestBeziehungenPartnerUntauglich`: zusätzlich fehlender oder abweichender Rück-Partner von P, jeweils gültiges Ergebnis | Die Prüfung des Bindings von *P* entfällt | andere |
+| A8 | Zielmenge nur über genau ein Binding auf ein Entity-Set passenden Typs, sonst `501` (`SPEC-264` Nr. 3 a) | `TestBeziehungenBinding`: kein, zwei gleiche, zwei verschiedene, `Singleton`, unbekanntes Set, fremder Typ, Basistyp des Ziels, abgeleiteter Typ, Typkette einschließlich Zyklus, Pfad mit Cast | Ohne Binding gilt das einzige Set des Zieltyps | andere |
+| A9 | Jede untaugliche Bedingung ist `501`: keine, zu wenige, zu viele, doppelter Schlüssel, unbekannte, nicht unterstützte oder verschieden typisierte Property (`SPEC-264` Nr. 3 b, d) | `TestBeziehungenUntauglich`: Schleife über alle Formen × `Quelle` und `Ziel`, jede unterstützte Typart und Gleichheit/Verschiedenheit | Gleichheit der Schlüsselmenge wird Teilmenge | andere |
+| A10 | Jeder untaugliche `Partner` ist `501`: leer, mit `/`, unbekannt, Collection, anderes `Target`, ohne Bedingung, widersprechendes Binding; ohne Binding des Partners gültig (`SPEC-264` Nr. 3 c) | `TestBeziehungenPartnerUntauglich`: Bindung von P 0, 1, 2 passend, je widersprechende Form; zusätzlich fehlender oder abweichender Rück-Partner von P bei sonst gültiger Beziehung | Die Prüfung des Bindings von *P* entfällt | andere |
 | A11 | Das erste nicht auflösbare Element entscheidet mit `ExpandFehler` `navigation_nicht_unterstuetzt`; Programmfehler sind `ErrUngueltig` und gehen jedem nicht auflösbaren Element vor, auch einem früheren; Argumente bleiben unverändert (`SPEC-264` Nr. 4) | `TestBeziehungenFehler`: Stellen 1 bis 3 × Verstoß; Programmfehler je Art; je Programmfehler am Element (leerer Name, `*`, doppelter Name, Name ohne Navigation) vor und hinter einem nicht auflösbaren | Das Ergebnis lässt das untaugliche Element aus · Der Programmfehler wird erst beim Erreichen seines Elements festgestellt | andere |
-| A12 | Gemeinsamer CSDL-Leser liest unabhängige Eingaben gleichzeitig, eigene Berichte und Modellwerte; Resolver verwendet ausschließlich seine Argumente (`SPEC-125` Nr. 14, `SPEC-264` Nr. 4) | Derselbe Leser mit getrennten Streams und unterschiedlichen Partner-/Bedingungswerten, wiederholt und parallel; Resolver mit abweichenden Argumenten und unabhängigen Paarlisten, Orakel je Aufruf | Geteilte Leseliste oder Paarpuffer; Race-Prozess einzeln und Wirkung je Aufruf | nebenläufig |
-| B1 | Ein Mitglied je Erweiterung hinter den Properties in der Folge der Navigationen des Typs: Array, `[]`, Objekt, `null`, in Entity und Collection (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungForm`: Sammlung und Einzel × 0, 1, 2 × Reihenfolge der Übergabe | Die Folge ist die der Übergabe | andere |
-| B2 | Verknüpfte Entity: `@odata.id` mit ihrem Set, `@odata.type` und `@odata.etag` wie ein Element, kein Kontext; Stufe `none` ohne Annotationen mit den Mitgliedern (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungAnnotationen`: Stufen × abgeleiteter Typ × ETag | `@odata.id` mit dem Set der Anfrage | andere |
-| B3 | Zahlform und Escape von `[REDACTED]` gelten in verknüpften Entities (`SPEC-266` Nr. 3) | `TestSchreiberErweiterungWerte` | Die Zahlform wird nicht durchgereicht | andere |
-| B4 | `@odata.context` und `@odata.count` wie ohne Erweiterung; die eingebettete Collection trägt weder Zahl noch Folgelink (`SPEC-266` Nr. 3, 4) | `TestSchreiberErweiterungKontext` | Der Kontext nennt die Navigation | andere |
-| B5 | Jede ungültige Erweiterung ist `ErrUngueltig`, nichts geschrieben: Name, doppelt, Art, Set, Typ des Sets, zwei Entities bei einer Entity, ungültige oder selbst erweiterte Entity (`SPEC-266` Nr. 2) | `TestSchreiberErweiterungUngueltig`: Schleife über alle Prüfungen × Entity und Collection-Element | Die Prüfung der Tiefe entfällt | andere |
-| B6 | Ohne Erweiterungen (`nil`, leer) sind die Bytes unverändert (`SPEC-266` Nr. 1) | Bestehende Golden-Tests; `TestSchreiberOhneErweiterung` | Eine leere Liste schreibt ein Mitglied | andere |
-| B7 | `ODataCodec` liest den Body zu den Entities der Anfrage, `Uebersprungen` nennt die Navigationen (`SPEC-266` Nr. 6) | `TestSchreiberErweiterungRundlauf` über alle Typen | Ein Mitglied steht zwischen den Properties unter fremdem Namen | andere |
-| B8 | `jsoncodecv2` lehnt vor W8 nichtleere Erweiterungen ab, nil und leer bleiben gültig (`SPEC-266` Nr. 5) | `TestSchreiberV2Erweiterung`: Einzel und Collection, jede Entity-Position, nil/leer/nichtleer; kein Schreiben bei Fehler | Erweiterung still auslassen oder leere Liste abweisen | andere |
-| B9 | Der Schreiber ändert die Erweiterungen nicht und behält keinen Verweis, wiederholt und gleichzeitig (`SPEC-266` Nr. 2, `SPEC-168` Nr. 9) | `TestSchreiberErweiterungUnveraendert` und `TestGleichzeitig` mit konkreten unterschiedlichen Erweiterungen auf demselben Schreiber; unabhängige Ausgabe und Argumente je Aufruf | Liste an Ort und Stelle sortieren oder gemeinsamen Puffer halten | nebenläufig |
-| B-Paging | Wenn Snapshot schon geliefert ist, strukturelle W und eigenständige Kopie (`SPEC-177` Nr. 6 i) | Direkte Veröffentlichung und Seitenübernahme: nil/leer mit freier Kapazität, mutierte Eingabe und Ausgabe; je W-Position nichtleere Erweiterung mit gültiger, fremder und zyklisch verschachtelter Kindform; acht vorhandene Folgen und versuchte neunte, danach gültige Veröffentlichung | Nichtleere Liste still annehmen, nur erstes Element prüfen, leeren Slice mit Eingabe teilen, vor vollständiger Prüfung verdrängen | andere |
+| A12 | Gemeinsamer CSDL-Leser liest unabhängige Eingaben gleichzeitig, eigene Berichte und Modellwerte; Resolver verwendet ausschließlich seine Argumente (`SPEC-125` Nr. 14, `SPEC-264` Nr. 4) | Derselbe Leser mit getrennten Streams und unterschiedlichen Partner-/Bedingungswerten, wiederholt und parallel; Resolver mit abweichenden Argumenten und unabhängigen Paarlisten, Orakel je Aufruf | Geteilte Leseliste oder Paarpuffer; Race-Prozess einzeln und Wirkungs-Fänger ohne Detektor rot in jedem der 20 Läufe | nebenläufig |
 | G1 | Prüfgrenze zur unbeschränkten Menge möglicher Modellkonfigurationen und Ordnungen (`SPEC-264` Nr. 3) | A6/A7: 1 bis 32 Teile je Richtung; je Achse Identität, alle Transpositionen, Umkehrung, unabhängige zweite Ordnung identisch; verbleibende Permutationen und Modelle in §6 | Akzeptiertes Negativ: dort benannte ungeführte Klasse | andere |
 | G2 | Keine zusätzliche Rückprüfung des Partners von P (`SPEC-264` Nr. 3 c, Ungeprüft) | A10: fehlender und widersprechender Rück-Partner bei ansonsten gültiger Beziehung | Akzeptiertes Negativ: keine Validierung gegenseitiger Partnerangaben; §6 | andere |
-| G3 | Schreiber verwendet die angegebenen gültigen Entities unabhängig von gespeichertem Zustand (`SPEC-266` Nr. 1/2, Ungeprüft) | B1/B5: explizite Argumentwerte und Prüfung ihrer Form; tatsächliche Verknüpfung nach `SPEC-265` bei der Ausführung | Akzeptiertes Negativ: keine zusätzliche Übereinstimmungsprüfung gegen gespeicherte Daten; §6 | andere |
 
-**Größenmarke, Teil des Architect** (Pfade der Zeilen `A` und `B`; `produktcode` ist der Anteil, den der Planner beim Schnitt aus den 590 Zeilen des Architect gesetzt hat, §4):
+**Größenmarke, Teil des Architect/Planner-Entwurfs:** konkrete erwartete Dateipfade des A-Anteils. Produktcode ca. 235 Zeilen (Modell/Kopien 15, CSDL 55, Resolver 165); vorhandene Reader-/Modell-Fixtures, keine neuen Port-Fakes/Testserver. Beim tatsächlichen Start Pfade und Schätzung abgleichen.
 
 ```groessenmarke
 pfad: src/hexagon/model/service_model.go
+pfad: src/hexagon/model/service_model_test.go
 pfad: src/hexagon/model/beziehung.go
 pfad: src/hexagon/model/beziehung_test.go
-pfad: src/hexagon/model/entity.go
-pfad: src/adapters/driven/odata/csdl
-pfad: src/adapters/driven/odata/jsoncodec
-pfad: src/adapters/driven/odata/jsoncodecv2
-pfad: src/hexagon/ports/outbound/outboundtest
-produktcode: 300
+pfad: src/adapters/driven/odata/csdl/dokument.go
+pfad: src/adapters/driven/odata/csdl/elemente.go
+pfad: src/adapters/driven/odata/csdl/aufloesen.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_expand.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_funde.go
+pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go
+pfad: src/adapters/driven/odata/csdlv2/linkbedingung_test.go
+produktcode: 235
 fakes: 0
 ```
 
@@ -163,20 +147,14 @@ fakes: 0
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Vertrag `SPEC-264` bis `SPEC-266` liegt auf `main`, `slice-expand-parser` und `slice-expand-validator` liegen in `done/`. Der Rang zweier Verstöße von `model.Beziehungen` ist entschieden (`SPEC-264` Nr. 4), die Frage zum Umfang beantwortet (§6).
+**Start** (`next` → `in-progress`): Der Vertrag `SPEC-264` Nr. 1–4 und seine Stufennaht samt V2-Deklarationsmarker liegt auf `main`; die [Welle](../welle-expand-batch.md) ist gestartet, [`slice-expand-parser`](../done/slice-expand-parser.md) und [`slice-expand-validator`](../done/slice-expand-validator.md) liegen in `done/`. Der Rang aus Nr. 4 und Owner-Umfang sind entschieden (§6). Einplanung auf der frei gewordenen Nebenlinie nach bestätigter Closure von [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md); Bedarf B2/B3 hat bei konkurrierender Arbeit Vorrang. Der Planner setzt die Marke vor Code.
 
-- **Voraussetzungen, geprüft am Stand `40546730`:** `welle-mock` liegt in `done/` (Trigger der Welle; Metadatenleser und Schreiber vorhanden); Knoten `ExpandOption`, `PruefeExpand` und `ExpandFehler` vorhanden.
-- **Was der Slice nicht braucht — und warum:** `MockUseCase`, Coverage, Workspace, HTTP-Adapter, Composition Root (die Funktionen sehen Modell und Werte, nichts ruft sie); `slice-batch-parser`, `slice-batch-validator`, `slice-batch-changesets`.
-- **Schnitt vor dem Code** (`AGENTS.md` §3.14, `SPEC-128` Nr. 1; Planner, 2026-11-28, nach dem Vorschlag des Architect): Der ungeschnittene Plan hatte 40 Zeilen und `produktcode` 590, *S* = 3790, über der Schnittgrenze. Die Zeilen `A` und `B` (dieser Slice) und `C` ([`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md)) teilen keinen Mechanismus; die Naht sind die Typen `model.Beziehung` und `model.Erweiterung`. Den `produktcode` hat der Planner als 300 und 290 verteilt (Setzung des Planner, der Architect nennt nur die Summe). Die ergänzten Klassen in §3/6 erfordern den erneuten Schnitt vor Code: A und B sind unabhängig und ihre getrennten Plan-Dateien samt Empfangsankern stehen noch aus. Der Teil ist ein Baustein ohne Aufrufer im Binary; er ist für sich grün und durch seine Contract-Tests prüfbar, sichtbar am Binary wird er erst mit dem Nehmer (§6).
-**Startblockade der Planzerlegung:** Der Planner teilt die A-/B-Pfade und setzt die Marken erst nach der getrennten Zählung. Der bisherige gemeinsame Block und Schätzwert sind kein Startmaß für die getrennte Lieferung. B braucht weder den Resolver noch neue Partnerangaben; B-Paging zählt nur, sobald Snapshot bereits geliefert ist. A braucht den gelieferten Parser-/Validator-Knoten. Die bestehende Kennung bleibt ausschließlich bei A.
+- **Voraussetzungen, geprüft auf fb62a064:** `welle-mock` und beide Parser-/Validator-Geber sind `done/`; Knoten, `PruefeExpand` und `ExpandFehler` vorhanden. Die W9-Closure ist die Einplanung der Nebenlinie, der Resolver selbst benötigt keinen W9-Code und keinen Workspace.
+- **Schnitt vor Code** (`SPEC-128` Nr. 1, `AGENTS.md` §3.14): aus dem am 2026-11-28 vor Code abgetrennten gemeinsamen A/B-Plan wird nach der tatsächlichen Zusagen-/Negativzählung am 2026-12-22 A als Metadaten-/Resolver-Vertrag geführt. Die 24 Grundzeilen gemeinsam ergeben zwei nebenläufige und 22 andere, keine Fakes und p350, S2280/M3100; auch p300 ergibt die Schnittfrage. B [`slice-expand-schreiber`](slice-expand-schreiber.md) ist der vollständige zweite direkte Lieferwert. Beide sind direkt prüfbar; B verwendet nur bestehende Navigationen, A den geprüften Knoten, ohne gemeinsamen Mechanismus. W9 braucht A, W8 und V4-Ausführung brauchen beide.
+- **Vorläufige Größenrechnung:** 14 Zeilen, a1/b13/f0/p235, S1360/M1900. Keine weitere Schnittfrage. Die Metrik summiert Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Basis, schaetzung und marke setzt der Planner nach Abgleich am tatsächlichen Startstand vor dem ersten Code-Commit.
+- **Kollisionen:** Die tatsächlichen Cursor-/W9-Baseline-Fixpfade und die Snapshot-Vorbereitung sind auf fb62a064 disjunkt zu A. Der W9-Datenbasis- und der spätere W8-Modellgeber erweitern den gelieferten Resolver erst nach A. B berührt `Entity` und die Schreiber, A die Metadaten-/Beziehungsform; B-Paging liegt ausschließlich beim späteren B-/Snapshot-Geber. Einzelpfade und Integrationsreihenfolge beim Start erneut abgleichen.
 
-- **Bisheriger gemeinsamer Größenansatz (vor der offenen Zerlegung):** 20 Zeilen, *a* = 0, *b* = 20, *f* = 0, *p* = 300, *S* = 1900, Marke *M* = **2600**; beim ausstehenden Planner-Schnitt durch unabhängige Ansätze zu ersetzen. Metrik: Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Pfade des Blocks, Tests eingeschlossen. Der Block trägt `basis`, `schaetzung` und `marke` noch nicht (`make groessenmarke` meldet *Marke steht aus*); der Planner setzt sie beim Start, vor dem ersten Code-Commit.
-- **Kollisionen:** kein offener Block nennt eine Datei unter den Pfaden (geprüft am Stand `40546730`: Blöcke unter `open/` und `in-progress/`; `slice-batch-parser` und `slice-batch-validator` schreiben `src/hexagon/model/batch*`). Kein Kettenslice.
-
-**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
-
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): über 2600 Zeilen (Metrik wie oben). Eine Überschreitung schneidet nicht (`SPEC-128` Nr. 10 c); sie bekommt einen Eintrag `ueberschreitung` mit Grund im Block.
-- `in-progress` → `open` (blockiert — Carveout?): eine Randform ohne Ort in `SPEC-264` oder `SPEC-266`, die der Architect nicht im laufenden Slice entscheiden kann.
+**Rückführungen:** `in-progress` → `next` bei einem vorab abtrennbaren Lieferwert nach `SPEC-128`; eine gemessene Überschreitung erhält `ueberschreitung` mit Grund. `in-progress` → `open` bei einer Randform ohne Vertragsort.
 
 ## 5. Closure-Trigger
 
@@ -184,7 +162,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist vollständig, `make gates` ist grün, und je Zusage ist eine Mutation rot gesehen (`AGENTS.md` §3.10); die Closure-Notiz mit Lerneintrag liegt vor.
+Die DoD ist vollständig, `make gates` ist grün, unabhängiger Review und Verifikation sind ohne offenes HIGH/MEDIUM, und je zugesagter geprüfter Klasse ist eine Mutation rot gesehen (`AGENTS.md` §3.10); die Closure-Notiz mit Lerneintrag liegt vor.
 
 ## 6. Risiken und offene Punkte
 
@@ -197,11 +175,8 @@ dasteht.
 - Der unterstützte Umfang ist eng (Datenbasis `SPEC-264` Nr. 1), und dieser Slice baut ihn — **Ausgang:** entfallen: beantwortet am 2026-11-28 vom fachlichen Owner: der Umfang reicht für `LH-FA-16` (Frage und Antwort in [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) §6).
 - G1, Ordnungen und Modellformen — **Ausgang:** offen; Prüfgrenze 1 bis 32 Schlüsselteile je Richtung (32 Bedingungen nach `SPEC-264` Nr. 2 c), je Größe n Identität, alle Transpositionen und ab n=4 zusätzlich Umkehrung (bei n≤3 bereits in der Menge). Je Modell-/Bedingungsreihenfolge bleibt die jeweils andere Ordnung identisch. Pro Richtung sind damit 2P−1 von (n!)² Ordnungspaaren belegt, mit P=1+n(n−1)/2+1 ab n=4, sonst P=1+n(n−1)/2. Die übrigen Ordnungspaare und unbeschränkt viele weitere Modellnamen/Typgraphen bleiben ungeführt; eine Kombination zweier ungeführter Anordnungen könnte eine abweichende Paarliste erzeugen. Ursache der Prüfgrenze ist das Wachstum der Permutationen; A6/A7/G1 prüfen alle Einzelpositionen, Vertauschungen, Selbstbezug und abgeleitete Typen.
 - G2, Rück-Partner des Partners — **Ausgang:** entschieden durch `SPEC-264` Nr. 3 c und *Ungeprüft*. Keine Prüfung der Gegenseitigkeit (0 von unbeschränkt vielen Attributwerten werden auf Rück-Partner-Gleichheit validiert); widersprechende Dokumente können auflösbar sein. A10 führt die gültigen Kontrollen, die verlangte Binding-Prüfung bleibt erhalten.
-- G3, Datenabgleich im direkten Schreiber — **Ausgang:** entschieden durch `SPEC-266` Nr. 1/2 und *Ungeprüft*. 0 von unbeschränkt vielen Abweichungen zwischen gegebenen gültigen Entities und gespeichertem Zustand werden dort verglichen, da der Schreiber keinen State-Port hat. Die direkte Ausgabe beruht auf ihren Argumenten; den tatsächlichen Paarabgleich nimmt der Ausführungsplan nach `SPEC-265` an.
-- B-Paging, Form und Besitz von W beim ersten gemeinsamen Stand — **Ausgang:** entschieden (`SPEC-177` Nr. 6 i). Falls Snapshot schon geliefert ist, Fänger und konkrete `PagingFolgen`-Dateipfade im getrennten B-Plan, andernfalls Fänger S-Paging im Snapshot-Plan. Beide Seiten der Kopie prüfen, vollständige Abweisung vor Publikation/Verdrängung, kein neuer Zustand. Die spätere genau eine Erweiterungsebene ist erst bei verbundener W8-Ausführung zu kopieren (§1 dort).
-- Zerlegung des Planes und echte Plan-Kennung B mit zugehöriger Geber-/Nehmer-Annahme — **Ausgang:** offen; Planner vor dem Start (§4).
-- `model.NavigationProperty` erhält ein Feld mit Liste und ist damit nicht mehr mit `==` vergleichbar; `model.Entity` erhält `Erweiterungen` — **Ausgang:** offen; der Compiler meldet jede Stelle (§3 *Bestehende Tests*).
-- Die Bausteine haben bis zum Nehmer keinen Aufrufer im Binary; bleibt `slice-expand-ausfuehrung` liegen, steht Code ohne sichtbare Wirkung im Repo — **Ausgang:** offen; Planner beim Start des Nehmers.
+- `model.NavigationProperty` erhält ein Feld mit Liste und ist damit nicht mehr mit `==` vergleichbar — **Ausgang:** offen; der Compiler meldet jede Stelle (§3 *Bestehende Tests*).
+- Naht und Übernahme A — **Ausgang:** offen; Planner für die bestätigte Lieferung an die in §1 benannten W9-/W8-/V4-Nehmer. Die Annahmen der Dreier-Signatur und des V4-Paar-/Rang-/Binding-Vertrags liegen in deren §1; das B-DoD ist beim Schreiber angenommen. Die spätere V2-Satzfähigkeit ersetzt allein beim W9-Geber die Signatur nach `SPEC-264` Nr. 5.
 - Pflichten des Aufrufers gehen bei der Übergabe verloren (`BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags`): sie stehen mit den Nummern des Vertrags in §1 des Nehmers — **Ausgang:** offen; der Reviewer hält die gelieferten Signaturen dagegen.
 - Randformen (`AGENTS.md` §3.12, §3.16): Raster und Zusatztabelle unten; eine Zelle ohne Ort geht an den Architect — **Ausgang:** offen.
 
@@ -211,7 +186,6 @@ dasteht.
 |---|---|---|---|---|---|---|---|
 | Angaben des `$metadata` lesen | `SPEC-264` Nr. 2 a bis d | gilt nicht: liest keine Daten | gilt nicht: liest keine Daten | gilt nicht: liest keine Daten | geerbte Navigation `SPEC-264` Nr. 2 e; Tiefe gilt nicht: eine Liste | `SPEC-264` Nr. 2 e | `SPEC-125` Nr. 1, 14 |
 | Beziehung bestimmen | `SPEC-264` Nr. 3, 4 | gilt nicht: liest keine Daten | gilt nicht: liest keine Daten | gilt nicht: liest keine Daten | Selbstbezug nach `SPEC-264` Nr. 3 wie jedes Paar; Tiefe `SPEC-262` Nr. 4 | `SPEC-263` Nr. 2 d, `SPEC-264` Nr. 3 a | kein `ctx`; `SPEC-264` Nr. 4 |
-| Ausgabe im OData-JSON | `SPEC-266` Nr. 2 | `SPEC-266` Nr. 3 | `SPEC-266` Nr. 3 (`null`) | gilt nicht: der Schreiber kennt keine Coverage | `SPEC-266` Nr. 2 (keine zweite Ebene) | `SPEC-266` Nr. 3 | `SPEC-168` Nr. 1, 6, 9 |
 
 **Zusatztabelle** (mehrere Verstöße und Modi):
 
@@ -219,10 +193,8 @@ dasteht.
 |---|---|---|
 | zwei nicht auflösbare Elemente, Stellen 1 bis 3 | das erste entscheidet (`SPEC-264` Nr. 4) | `A11` |
 | nicht auflösbares Element und ein Programmfehler an anderer Stelle (etwa ein Name ohne Navigation dahinter) | `ErrUngueltig`, gleich wo beide stehen (`SPEC-264` Nr. 4) | `A11` |
-| zwei ungültige Erweiterungen | `ErrUngueltig`, nichts geschrieben; ein Rang ist nicht beobachtbar (`SPEC-266` Nr. 2) | `B5` |
-| Direkte W-Veröffentlichung, B und Snapshot vorhanden | nil/leer strukturell und eigenständig, nichtleer `ErrUngueltig` vor Bestandsänderung (`SPEC-177` Nr. 6 i) | B-Paging bzw. S-Paging |
-| Stufe `none` | Mitglieder der Navigationen ohne Annotationen | `B2` |
-| Version 2.0 vor W8 | Marker bleibt, Leser setzt die neuen Angaben nicht, Schreiber lehnt nichtleere Erweiterung ab | `A5`, `B8` |
+| Version 2.0 vor W8 | Marker bleibt, Leser setzt die neuen Angaben nicht (`SPEC-264` Nr. 2 f) | A5 |
+| gleicher Reader, verschiedene Dokumente | Je Modell und Fundfolge unabhängig (`SPEC-125` Nr. 14) | A12 |
 
 ## 7. Closure-Notiz
 
@@ -256,12 +228,10 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (Planner, 2026-11-28; Zähler gleich der Zahl der Dateien unter `evidence/`); der Planner zieht Treffer und Zähler beim Start nach.
+**Vorgelagert — offene Beobachtungen sichten:** Register auf fb62a064 gesichtet (Planner, 2026-12-22; Zähler je Zahl der Dateien unter `evidence/`). Beim Start nach den vorausgehenden Closures erneut abgleichen.
 
-- **Offen und einschlägig:** `BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags` (4×, ohne Ausgang) für die Übergabe an den Nehmer (§1, §6); `BEO-REPO/schreiber-und-leser-nicht-als-paar-geprueft` (2×) für Zeile `B7` (Rundlauf als Schleife über die Klasse der Werte); `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (2×) für den Test aus §3; `BEO-REPO/regel-in-zwei-adaptern-ohne-sensor` (1×) für die zwei Schreiber (`B8`); `BEO-REPO/schnitt-laesst-keinen-gruenen-stand-zwischen-den-slices` (1×): geprüft, die Felder sind additiv, kein Konstruktor verlangt ein neues Pflichtfeld, der Stand ist ohne den Nehmer grün.
-- **Verkörpert und zu beachten:** `vertrag-sagt-mehr-zu-als-ein-gate-prueft`, `menge-ohne-ihre-positionen` (`AGENTS.md` §3.15), `fix-deckt-die-genannte-mutation-nicht-die-klasse` (§3.17), `randform-erst-im-review-entschieden` (§3.16), `berichtigung-erreicht-nicht-jede-stelle` (§3.9), `unbeschraenkte-menge-ohne-benannte-pruefgrenze`, `fixture-gleicht-dem-wert-der-mutation`, `betriebsregel-fuer-repo-dateien-verletzt`.
-
-Der Slice ist nicht nebenläufig. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+- `BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags` (5×) für den Übergang an W9/W8/V4 (§1/6); `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×) für vollständigen Modellvergleich; `schnitt-laesst-keinen-gruenen-stand-zwischen-den-slices` (1×), `bedingter-blockpfad-zaehlt-fremde-zeilen` (9×) für getrennte direkte Lieferwerte und Einzelpfade.
+- `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (27×) und `unbeschraenkte-menge-ohne-benannte-pruefgrenze` (46×): A12 und G1 mit konkreten Ordnungen, unabhängigen Reader-Eingaben, kausaler Wirkung. Die bestehenden verkörperten Positions-/Mutations-/Randformregeln gelten.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der

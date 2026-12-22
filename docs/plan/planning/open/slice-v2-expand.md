@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (`AGENTS.md` §3.13): von [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) Ausführen, Handbuch und Rundlauf; vom Welle-Plan den Rundlauf der Welle. Die Pflichten, die die Verträge dem Aufrufer stellen, führt der Architect vor dem Code hier mit ihren Nummern.
 
-**Nimmt an** (Sendung aus dem B-Schreiber-Lieferwert und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)): Die technische Kopiergrenze von `SPEC-177` Nr. 6 i wird erst bei der verbundenen W8-Expand-/Snapshot-Ausführung erweitert. Dann darf die direkte W eine gültige Erweiterungsebene tragen; jede Erweiterungs- und Kind-Entity-Liste samt den strukturellen Listen ist bei Veröffentlichung und Seitenübernahme eigenständig zu kopieren. Tiefere Formen bleiben vor Publikation/Verdrängung ungültig. Die vorhandene offene Frage zur konkreten Ausführung, Projektion, Coverage und Rang entscheidet der Ausführungsvertrag vor Code (§6); die Datenform allein schaltet keine Ausführungsfähigkeit ein.
+**Nimmt an** (Sendung aus [`slice-expand-schreiber`](slice-expand-schreiber.md) und [`slice-v2-paging-modi`](slice-v2-paging-modi.md)): Die technische Kopiergrenze von `SPEC-177` Nr. 6 i wird erst bei der verbundenen W8-Expand-/Snapshot-Ausführung erweitert. Dann darf die direkte W eine gültige Erweiterungsebene tragen; jede Erweiterungs- und Kind-Entity-Liste samt den strukturellen Listen ist bei Veröffentlichung und Seitenübernahme eigenständig zu kopieren. Tiefere Formen bleiben vor Publikation/Verdrängung ungültig. Die vorhandene offene Frage zur konkreten Ausführung, Projektion, Coverage und Rang entscheidet der Ausführungsvertrag vor Code (§6); die Datenform allein schaltet keine Ausführungsfähigkeit ein.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,7 +61,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Mock V2 führt `$expand` aus, über eine Navigation mit und eine ohne Referenzbedingung (verknüpfte Daten, leere Navigation, Coverage und Fehlerfälle wie in Version `4.0`, `LH-FA-16`, `LH-FA-11`), ohne Verzweigung nach der Version im Dienst.
+- [ ] Mock V2 führt `$expand` aus, über eine Navigation mit und eine ohne Referenzbedingung (verknüpfte Daten, leere Navigation, Coverage und Fehlerfälle wie in Version `4.0`, `LH-FA-16`, `LH-FA-11`), ohne Verzweigung nach der Version im Dienst. Bei verbundener W8-Paging-Ausführung gilt der einlagige W-Kopiervertrag aus §1/3 (`SPEC-177` Nr. 6 i), einschließlich Tiefenabweisung.
 - [ ] Rundlauf der Welle am Binary nach dem Closure-Kriterium des [Welle-Plans](../welle-odata-v2-iam.md) §3.
 - [ ] Kapitel zu V2 im Handbuch nachgezogen (`$expand`, Datenbasis, Grenzen).
 - [ ] `make gates` grün.
