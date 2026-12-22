@@ -18,8 +18,8 @@ import (
 func navFund(ort string) model.Fund {
 	return model.Fund{Art: model.FundKonstrukt, Ort: ort, Name: "ReferentialConstraint"}
 }
-func navErweiterung(ort, name string) model.Fund {
-	return model.Fund{Art: model.FundErweiterung, Ort: ort, Name: "{urn:x}" + name}
+func navErweiterung(name string) model.Fund {
+	return model.Fund{Art: model.FundErweiterung, Ort: navOrt, Name: "{urn:x}" + name}
 }
 
 const navOrt = "Ns.T/N"
@@ -77,7 +77,7 @@ func testNavigationPartner(t *testing.T, neu CodecNeu) {
 		navModellPruefen(t, m, a.wert, nil)
 		var want []model.Fund
 		if a.fund != "" {
-			want = append(want, navErweiterung(navOrt, a.fund))
+			want = append(want, navErweiterung(a.fund))
 		}
 		want = append(want, navFund(navNachbarOrt))
 		if !reflect.DeepEqual(b.Funde, want) {
@@ -90,7 +90,7 @@ func navBedingung(a, b navAttribut) (string, model.Referenzbedingung, []model.Fu
 	funde := []model.Fund{navFund(navOrt)}
 	for _, x := range []navAttribut{a, b} {
 		if x.fund != "" {
-			funde = append(funde, navErweiterung(navOrt, x.fund))
+			funde = append(funde, navErweiterung(x.fund))
 		}
 	}
 	return `<ReferentialConstraint` + a.roh + b.roh + `/>`, model.Referenzbedingung{Property: a.wert, ReferencedProperty: b.wert}, funde
@@ -215,7 +215,7 @@ func pruefeNavigationBedingungslaenge(t *testing.T, neu CodecNeu, n int) {
 		q, z := fmt.Sprint("Q", i), fmt.Sprint("Z", i)
 		kinder = append(kinder, fmt.Sprintf(`<ReferentialConstraint Property="%s" ReferencedProperty="%s" x:a%d="v"/>`, q, z, i))
 		want = append(want, model.Referenzbedingung{Property: q, ReferencedProperty: z})
-		funde = append(funde, navFund(navOrt), navErweiterung(navOrt, fmt.Sprint("a", i)))
+		funde = append(funde, navFund(navOrt), navErweiterung(fmt.Sprint("a", i)))
 	}
 	if n > 32 {
 		want = nil
@@ -272,7 +272,7 @@ type navLeseergebnis struct {
 func navParallelDokument(i int) ([]byte, []model.NavigationProperty, []model.Fund) {
 	p, q, z, term := fmt.Sprint("P", i), fmt.Sprint("Q", i), fmt.Sprint("Z", i), fmt.Sprint("A", i)
 	doc := eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" Partner="`+p+`"><ReferentialConstraint xmlns:x="urn:x" Property="`+q+`" ReferencedProperty="`+z+`" x:`+term+`="v"/></NavigationProperty><Annotation Term="`+term+`"/>`))
-	return doc, []model.NavigationProperty{{Name: "N", Target: "Ns.T", Partner: p, Bedingungen: []model.Referenzbedingung{{Property: q, ReferencedProperty: z}}}}, []model.Fund{navFund(navOrt), navErweiterung(navOrt, term), {Art: model.FundAnnotation, Ort: "Ns.T", Name: term}}
+	return doc, []model.NavigationProperty{{Name: "N", Target: "Ns.T", Partner: p, Bedingungen: []model.Referenzbedingung{{Property: q, ReferencedProperty: z}}}}, []model.Fund{navFund(navOrt), navErweiterung(term), {Art: model.FundAnnotation, Ort: "Ns.T", Name: term}}
 }
 
 func navErgebnis(leser CodecNeu, src *teilReader) navLeseergebnis {
@@ -291,58 +291,62 @@ func navErgebnisPasst(r navLeseergebnis, navs []model.NavigationProperty, funde 
 func testNavigationGleichzeitig(t *testing.T, neu CodecNeu) {
 	instanz := neu()
 	leser := CodecNeu(func() outbound.MetadataCodec { return instanz })
-	t.Run("Wirkung", func(t *testing.T) {
-		a, an, af := navParallelDokument(1)
-		b, bn, bf := navParallelDokument(2)
-		schnitt := bytes.Index(a, []byte("</NavigationProperty>"))
-		if schnitt <= 0 {
-			t.Fatal("Haltepunkt fehlt")
+	t.Run("Wirkung", func(t *testing.T) { navGleichzeitigWirkung(t, leser) })
+	t.Run("Parallel", func(t *testing.T) { navGleichzeitigParallel(t, leser) })
+}
+
+func navGleichzeitigWirkung(t *testing.T, leser CodecNeu) {
+	a, an, af := navParallelDokument(1)
+	b, bn, bf := navParallelDokument(2)
+	schnitt := bytes.Index(a, []byte("</NavigationProperty>"))
+	if schnitt <= 0 {
+		t.Fatal("Haltepunkt fehlt")
+	}
+	strom := teile(a, schnitt)
+	halt, weiter := make(chan struct{}), make(chan struct{})
+	defer close(weiter)
+	strom.nach = func(i int) {
+		if i == 2 {
+			close(halt)
+			<-weiter
 		}
-		strom := teile(a, schnitt)
-		halt, weiter := make(chan struct{}), make(chan struct{})
-		defer close(weiter)
-		strom.nach = func(i int) {
-			if i == 2 {
-				close(halt)
-				<-weiter
+	}
+	ergebnis := make(chan navLeseergebnis, 1)
+	go func() { ergebnis <- navErgebnis(leser, strom) }()
+	select {
+	case <-halt:
+	case r := <-ergebnis:
+		t.Fatalf("Erster Leser erreichte Haltepunkt nicht: %v", r.err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("Haltepunkt nicht erreicht")
+	}
+	zweite := navErgebnis(leser, teile(b))
+	if !navErgebnisPasst(zweite, bn, bf) {
+		t.Errorf("zweite Lesung: %+v", zweite)
+	}
+	// Das Freigabesignal wird im Haltepunkt als Nachricht konsumiert.
+	// Der Kanal bleibt für die deferred Bereinigung schließbar.
+	weiter <- struct{}{}
+	select {
+	case erste := <-ergebnis:
+		if !navErgebnisPasst(erste, an, af) || !navErgebnisPasst(zweite, bn, bf) {
+			t.Errorf("Abweichende Lesebefunde: %+v / %+v", erste, zweite)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("erste Lesung hielt nach Freigabe")
+	}
+}
+
+func navGleichzeitigParallel(t *testing.T, leser CodecNeu) {
+	for _, f := range parallel(16, func(i int) []string {
+		doc, navs, funde := navParallelDokument(i)
+		for range 16 {
+			if r := navErgebnis(leser, teile(doc)); !navErgebnisPasst(r, navs, funde) {
+				return []string{fmt.Sprint(i, ": ", r)}
 			}
 		}
-		ergebnis := make(chan navLeseergebnis, 1)
-		go func() { ergebnis <- navErgebnis(leser, strom) }()
-		select {
-		case <-halt:
-		case r := <-ergebnis:
-			t.Fatalf("Erster Leser erreichte Haltepunkt nicht: %v", r.err)
-		case <-time.After(5 * time.Second):
-			t.Fatal("Haltepunkt nicht erreicht")
-		}
-		zweite := navErgebnis(leser, teile(b))
-		if !navErgebnisPasst(zweite, bn, bf) {
-			t.Errorf("zweite Lesung: %+v", zweite)
-		}
-		// Das Freigabesignal wird im Haltepunkt als Nachricht konsumiert.
-		// Der Kanal bleibt für die deferred Bereinigung schließbar.
-		weiter <- struct{}{}
-		select {
-		case erste := <-ergebnis:
-			if !navErgebnisPasst(erste, an, af) || !navErgebnisPasst(zweite, bn, bf) {
-				t.Errorf("Abweichende Lesebefunde: %+v / %+v", erste, zweite)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("erste Lesung hielt nach Freigabe")
-		}
-	})
-	t.Run("Parallel", func(t *testing.T) {
-		for _, f := range parallel(16, func(i int) []string {
-			doc, navs, funde := navParallelDokument(i)
-			for range 16 {
-				if r := navErgebnis(leser, teile(doc)); !navErgebnisPasst(r, navs, funde) {
-					return []string{fmt.Sprint(i, ": ", r)}
-				}
-			}
-			return nil
-		}) {
-			t.Errorf("Lesebefund entspricht nicht seinem Strom: %s", f)
-		}
-	})
+		return nil
+	}) {
+		t.Errorf("Lesebefund entspricht nicht seinem Strom: %s", f)
+	}
 }

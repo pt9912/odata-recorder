@@ -12,7 +12,9 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-var bezEDM = []string{"Edm.String", "Edm.Boolean", "Edm.Int32", "Edm.Int64", "Edm.Decimal", "Edm.Guid", "Edm.Date", "Edm.DateTimeOffset"}
+func bezEDMTypen() []string {
+	return []string{"Edm.String", "Edm.Boolean", "Edm.Int32", "Edm.Int64", "Edm.Decimal", "Edm.Guid", "Edm.Date", "Edm.DateTimeOffset"}
+}
 
 type bezForm struct {
 	selbst, abgeleitet, partnerBasis bool
@@ -59,12 +61,13 @@ func bezOrdnungen(n int) [][]int {
 
 func bezTyp(name string, schluessel []int) model.EntityType {
 	t := model.EntityType{Name: name}
+	edm := bezEDMTypen()
 	for _, i := range schluessel {
 		t.Keys = append(t.Keys, fmt.Sprint("K", i))
 	}
 	for i := range schluessel {
 		for _, praefix := range []string{"K", "F"} {
-			t.Properties = append(t.Properties, model.Property{Name: fmt.Sprint(praefix, i), EdmType: bezEDM[i%len(bezEDM)]})
+			t.Properties = append(t.Properties, model.Property{Name: fmt.Sprint(praefix, i), EdmType: edm[i%len(edm)]})
 		}
 	}
 	return t
@@ -395,6 +398,7 @@ func bezNichtUnterstuetzteTypen() []string {
 // A9: alle Anzahllängen und Paarpositionen, EdmType-Gleichheit einschließlich
 // jeder unterstützten Art und jeder bekannten nicht unterstützten Primitive.
 func TestBeziehungenUntauglich(t *testing.T) {
+	edm := bezEDMTypen()
 	for _, sammlung := range []bool{false, true} {
 		for n := 1; n <= 32; n++ {
 			id := bezNamen(n)
@@ -448,8 +452,8 @@ func TestBeziehungenUntauglich(t *testing.T) {
 		}
 		id := bezNamen(32)
 		for i := range id {
-			for _, q := range bezEDM {
-				for _, z := range bezEDM {
+			for _, q := range edm {
+				for _, z := range edm {
 					f := bezWelt(sammlung, bezForm{}, id, id)
 					f.typen[0].Properties[bezFeld(sammlung, 0, i)].EdmType = q
 					f.typen[1].Properties[bezFeld(sammlung, 1, i)].EdmType = z
