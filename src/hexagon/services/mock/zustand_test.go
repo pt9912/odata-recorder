@@ -240,7 +240,7 @@ type pagingAufruf struct {
 
 type pagingAufrufID struct{}
 
-// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und 20 Queryklassen mit aktiven Seitengrößen 1, 2 und 3. Der Detektor prüft
+// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und 22 Queryklassen mit aktiven Seitengrößen 1, 2 und 3. Der Detektor prüft
 // gleichzeitige Aufrufe auf demselben Mocker, die Wirkungsprobe vergleicht Antwort, Collection-Schreiber und Datenport-Aufrufzahlen.
 func TestPagingGleichzeitig(t *testing.T) {
 	u := pagingUmg(t, 1)
@@ -260,7 +260,13 @@ func TestPagingGleichzeitig(t *testing.T) {
 	cursorFolge2 := pagingQuery(t, c.FolgeLink)
 
 	u.co.setze(baselineID, "Sks", model.CoverageComplete)
-	u.en.setze("Sks", cursorStringEintrag("a", strings.Repeat("a", 13000)), cursorStringEintrag("z", "z"))
+	u.en.setze("Sks", cursorStringEintrag("a", "a"), cursorStringEintrag("b", strings.Repeat("b", 13000)), cursorStringEintrag("z", "z"))
+	const budgetBasis = "customPageSize=1&paging=cursor"
+	c, _ = pagingCollectionSet(u, m, "GET", "Sks", budgetBasis, model.Optionen{})
+	budgetFolge := cursorQuery(t, "Sks", c.FolgeLink)
+	if ids(c.Entities) != "a" || budgetFolge != budgetBasis+"&$skiptoken="+cursorTokenOrakel(dienstID, budgetBasis, cursorBudgetPosition("Sks", "a", "a")) {
+		t.Fatalf("F1-Folgeposition: %+v", c)
+	}
 	var faelle []pagingAufruf
 	for _, methode := range []string{"GET", "HEAD"} {
 		for _, f := range []pagingAufruf{
@@ -269,8 +275,10 @@ func TestPagingGleichzeitig(t *testing.T) {
 			{query: cursorBasis, ids: "1"}, {query: cursorMitte, ids: "2"}, {query: cursorEnde, ids: "3"}, {query: cursorLeer},
 			{query: cursorBasis2, ids: "1,2"}, {query: cursorFolge2, ids: "3"}, {query: "paging=cursor&customPageSize=3", ids: "1,2,3"},
 			{query: "paging=cursor&$skiptoken=A", code: model.CodeE6005},
-			{query: "paging=cursor&customPageSize=1", set: "Sks", code: model.CodeE6006},
-			{query: "customPageSize=2&paging=cursor", set: "Sks", ids: "a,z"},
+			{query: "customPageSize=2&paging=cursor", set: "Sks", code: model.CodeE6006},
+			{query: budgetBasis, set: "Sks", ids: "a"}, {query: budgetFolge, set: "Sks", code: model.CodeE6006},
+			{query: "customPageSize=3&paging=cursor", set: "Sks", ids: "a,b,z"},
+			{query: budgetBasis + "&$skiptoken=" + cursorTokenOrakel(dienstID, budgetBasis, cursorBudgetPosition("Sks", "z", "z")), set: "Sks"},
 			{query: "paging=snapshot&$skiptoken=A", code: model.CodeE6006},
 			{query: "$skiptoken=A", code: model.CodeE6005}, {query: "$skiptoken=-_aZ", code: model.CodeE6005}, {query: "$skiptoken=+", code: model.CodeE6005},
 		} {
@@ -281,8 +289,8 @@ func TestPagingGleichzeitig(t *testing.T) {
 			faelle = append(faelle, f)
 		}
 	}
-	if len(faelle) != 2*20 {
-		t.Fatalf("%d Methodenklassen, erwartet 40", len(faelle))
+	if len(faelle) != 2*22 {
+		t.Fatalf("%d Methodenklassen, erwartet 44", len(faelle))
 	}
 	asts := make(map[string]model.ODataURL)
 	for _, f := range faelle {
@@ -312,6 +320,9 @@ func TestPagingGleichzeitig(t *testing.T) {
 			var fehler *inbound.Fehler
 			if !errors.As(err, &fehler) || fehler.Code != f.code {
 				t.Fatalf("Einzelaufruf %s %q: %v", f.methode, f.query, err)
+			}
+			if f.code == model.CodeE6006 && f.set == "Sks" {
+				pruefeCursorAusgabefehlerOrt(t, u, a, err, f.code, "query/2")
 			}
 		} else {
 			if err != nil || a.Status != 200 {

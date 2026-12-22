@@ -31,6 +31,9 @@ func cursorFamilien() []cursorFamilie {
 	}
 }
 
+// cursorPruefgrenze begrenzt die Stelligkeit der vollständigen Komponentenproben.
+const cursorPruefgrenze = 32
+
 func cursorTyp(familien ...cursorFamilie) model.EntityType {
 	typ := model.EntityType{Name: "Ns.T", Properties: []model.Property{{Name: "Name", EdmType: "Edm.String"}}}
 	for i, f := range familien {
@@ -53,15 +56,19 @@ func TestCursorOrdnung(t *testing.T) {
 	}
 
 	for _, f := range familien {
-		for n := 1; n <= 3; n++ {
+		for n := 1; n <= cursorPruefgrenze; n++ {
 			for pos := range n {
 				fs := slices.Repeat([]cursorFamilie{familien[0]}, n)
 				fs[pos] = f
 				typ := cursorTyp(fs...)
 				var entities []model.Entity
-				for i, wert := range f.werte {
+				werte := f.werte
+				if n > 3 {
+					werte = werte[:2]
+				}
+				for i, wert := range werte {
 					for _, rest := range []string{"a", "z"} {
-						e := model.Entity{Typ: typ.Name, Schluessel: fmt.Sprintf("%02d%s", len(f.werte)-i, rest), Properties: []model.PropertyWert{abS("Name", rest)}}
+						e := model.Entity{Typ: typ.Name, Schluessel: fmt.Sprintf("%02d%s", len(werte)-i, rest), Properties: []model.PropertyWert{abS("Name", rest)}}
 						for j, k := range typ.Keys {
 							w := fs[j].werte[0]
 							if j == pos {
@@ -137,8 +144,17 @@ func pruefeCursorModell(t *testing.T, typ model.EntityType, erwartet []model.Ent
 // TestCursorPositionForm prüft jede Wertfamilie an jeder Komponentenposition samt fehlender und zusätzlicher Komponente.
 func TestCursorPositionForm(t *testing.T) {
 	familien := cursorFamilien()
+	ohne := cursorTyp()
+	if !(model.CursorPosition{Schluessel: "key", Werte: []model.CursorWert{}}).GueltigFuer(ohne) || (model.CursorPosition{Schluessel: "key"}).GueltigFuer(ohne) {
+		t.Error("Die reine Textposition verlangt eine leere, vorhandene Wertefolge")
+	}
 	for _, f := range familien {
-		for n := 1; n <= 3; n++ {
+		if (model.CursorPosition{Schluessel: "key", Werte: []model.CursorWert{{Art: f.art, Text: f.werte[0]}}}).GueltigFuer(ohne) {
+			t.Errorf("Unerwartete Komponente %s ohne Keys", f.art)
+		}
+	}
+	for _, f := range familien {
+		for n := 1; n <= cursorPruefgrenze; n++ {
 			for pos := range n {
 				fs := slices.Repeat([]cursorFamilie{familien[0]}, n)
 				fs[pos] = f
@@ -169,7 +185,7 @@ func TestCursorPositionForm(t *testing.T) {
 					check(model.CursorWert{Art: art}, false)
 				}
 				p.Werte[pos] = model.CursorWert{Art: f.art, Text: f.werte[0]}
-				for _, werte := range [][]model.CursorWert{nil, p.Werte[:n-1], append(slices.Clone(p.Werte), p.Werte[0])} {
+				for _, werte := range [][]model.CursorWert{nil, slices.Delete(slices.Clone(p.Werte), pos, pos+1), slices.Insert(slices.Clone(p.Werte), pos, p.Werte[pos])} {
 					if (model.CursorPosition{Schluessel: p.Schluessel, Werte: werte}).GueltigFuer(typ) {
 						t.Error("Falsche Komponentenanzahl")
 					}
@@ -227,6 +243,34 @@ func TestCursorVerbundVorrang(t *testing.T) {
 						}
 					}
 					pruefeCursorModell(t, modell, es)
+				}
+			}
+		}
+	}
+	for n := 3; n <= cursorPruefgrenze; n++ {
+		typ := cursorTyp(slices.Repeat([]cursorFamilie{familien[2]}, n)...)
+		for frueh := 0; frueh < n-1; frueh++ {
+			for spaet := frueh + 1; spaet < n; spaet++ {
+				vorne, hinten := model.Entity{Typ: typ.Name, Schluessel: "z"}, model.Entity{Typ: typ.Name, Schluessel: "a"}
+				for i, name := range typ.Keys {
+					x, y := "0", "0"
+					switch i {
+					case frueh:
+						x, y = "2", "10"
+					case spaet:
+						x, y = "10", "2"
+					}
+					vorne.Properties = append(vorne.Properties, abPW(name, model.ArtInt32, x))
+					hinten.Properties = append(hinten.Properties, abPW(name, model.ArtInt32, y))
+				}
+				bestand := []model.Entity{hinten, vorne}
+				r, pos, err := model.FuehreCursorAus(typ, bestand, model.Optionen{}, nil, nil, 1)
+				if err != nil || !slices.Equal(abIDs(r.Entities), []string{"z"}) || pos == nil {
+					t.Fatalf("Vorrang %d vor %d/%d: %+v, %v", frueh, spaet, n, r, err)
+				}
+				r, pos, err = model.FuehreCursorAus(typ, bestand, model.Optionen{}, nil, pos, 1)
+				if err != nil || !slices.Equal(abIDs(r.Entities), []string{"a"}) || pos != nil {
+					t.Fatalf("Vorrang-Folge %d vor %d/%d: %+v, %v", frueh, spaet, n, r, err)
 				}
 			}
 		}

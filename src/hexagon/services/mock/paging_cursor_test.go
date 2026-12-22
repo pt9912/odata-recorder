@@ -163,6 +163,38 @@ func pruefeCursorBestandswechsel(t *testing.T, methode, count string, mitFilter 
 	}
 }
 
+// TestCursorFolgeSegmente führt alle einmal zu $skiptoken dekodierten Namensformen über den aktiven Cursor-Folgepfad.
+func TestCursorFolgeSegmente(t *testing.T) {
+	segmente := []string{"", "$filter=Id%20gt%200", "sap-sort=Id", "$select=Name", "sap-x=9", "sap-y=0", "$inlinecount=allpages", "$format=json", "paging=cursor", "customPageSize=1", "sap-client=00%31", "sap-raute=a#b", "sap-escape=a%23b", "sap-language=DE", "sap-flag", "sap-z=%2b+%2B", "", ""}
+	basis := strings.Join(segmente, "&")
+	o := model.Optionen{Filter: idGroesser("0"), Select: &model.SelectOption{Namen: []string{"Name"}}, Count: model.WahrOption{Gesetzt: true, Wert: true}}
+	namen := pagingTokenNamen()
+	if len(namen) != 5184 || len(segmente)+1 != 19 {
+		t.Fatalf("Token-Namen %d und Positionen %d", len(namen), len(segmente)+1)
+	}
+	token := cursorTokenOrakel(dienstID, basis, cursorIntPosition(1))
+	want := basis + "&$skiptoken=" + cursorTokenOrakel(dienstID, basis, cursorIntPosition(2))
+	ast := pagingURL(t, model.RessourceMenge, setProducts, basis+"&$skiptoken="+token, o)
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := pagingUmg(t, 1)
+		m := u.mocker()
+		for pos := 0; pos <= len(segmente); pos++ {
+			for _, name := range namen {
+				roh := strings.Join(slices.Insert(slices.Clone(segmente), pos, name+"="+token), "&")
+				a, err := pagingRufe(u, m, methode, roh, ast)
+				if err != nil || a.Status != 200 {
+					t.Fatalf("Cursor %s, Token %s an %d: %v", methode, name, pos, err)
+				}
+				pagingModusKopf(t, a, "cursor")
+				c := u.letzteCollection()
+				if ids(c.Entities) != "2" || pagingQuery(t, c.FolgeLink) != want || c.Anzahl != (model.Anzahl{Vorhanden: true, Wert: 3}) {
+					t.Fatalf("Cursor %s: Token %s an %d: %+v", methode, name, pos, c)
+				}
+			}
+		}
+	}
+}
+
 func TestCursorTokenBindung(t *testing.T) {
 	u := pagingUmg(t, 1)
 	m := u.mocker()
@@ -410,6 +442,9 @@ func TestCursorNichtDarstellbarePosition(t *testing.T) {
 	}
 }
 
+// cursorTokenPruefgrenze begrenzt die Stelligkeit der Dienst-Komponentenproben.
+const cursorTokenPruefgrenze = 32
+
 // TestCursorTokenTypForm führt die Positionsdeutung am Dienst vor den Datenports, je Property und Komponentenposition.
 func TestCursorTokenTypForm(t *testing.T) {
 	typen := []struct {
@@ -433,10 +468,12 @@ func TestCursorTokenTypForm(t *testing.T) {
 		t.Fatalf("Cursor-Werttypen %v", edmTypen)
 	}
 
+	u := pagingUmg(t, 1)
+	u.en.setze(setProducts)
+	m := u.mocker()
 	for _, typ := range typen {
-		for n := 1; n <= 3; n++ {
+		for n := 1; n <= cursorTokenPruefgrenze; n++ {
 			for pos := range n {
-				u := pagingUmg(t, 1)
 				ent := model.EntityType{Name: "N.T"}
 				teile := make([]string, n)
 				for i := range n {
@@ -450,11 +487,8 @@ func TestCursorTokenTypForm(t *testing.T) {
 					teile[i] = `{"Art":"string","Text":"a"}`
 				}
 				u.c.mc.modell = model.NeuesServiceModel("2.0", []string{"N"}, []model.EntityType{ent}, []model.EntitySet{{Name: setProducts, EntityType: ent.Name}}, nil)
-				u.en.setze(setProducts)
-				m := u.mocker()
-				check := func(teil string, gueltig bool) {
+				check := func(teile []string, gueltig bool) {
 					t.Helper()
-					teile[pos] = teil
 					position := `{"Werte":[` + strings.Join(teile, ",") + `],"Schluessel":"k"}`
 					q := "paging=cursor&$skiptoken=" + cursorTokenOrakel(dienstID, "paging=cursor", position)
 					for _, methode := range []string{"GET", "HEAD"} {
@@ -465,27 +499,133 @@ func TestCursorTokenTypForm(t *testing.T) {
 							}
 						} else {
 							a, err := pagingRufe(u, m, methode, q, pagingURL(t, model.RessourceMenge, setProducts, q, model.Optionen{}))
+							if err == nil {
+								t.Fatalf("Ungültige Cursor-Position %s, Stelle %d/%d: Wertezahl %d angenommen", typ.edm, pos, n, len(teile))
+							}
 							pagingFehler(t, u, a, err, model.CodeE6005, "query/2")
 						}
 					}
+				}
+				checkTeil := func(teil string, gueltig bool) {
+					t.Helper()
+					teile[pos] = teil
+					check(teile, gueltig)
 				}
 				wert := func(art, text string) string {
 					b, _ := json.Marshal(text)
 					return fmt.Sprintf(`{"Art":%q,"Text":%s}`, art, b)
 				}
 				for _, text := range typ.gut {
-					check(wert(typ.art, text), true)
+					checkTeil(wert(typ.art, text), true)
 				}
 				for _, text := range typ.schlecht {
-					check(wert(typ.art, text), false)
+					checkTeil(wert(typ.art, text), false)
 				}
 				for _, fremd := range typen {
 					if fremd.art != typ.art {
-						check(wert(fremd.art, fremd.gut[0]), false)
+						checkTeil(wert(fremd.art, fremd.gut[0]), false)
 					}
 				}
 				for _, teil := range []string{"null", `{}`, `{"Art":"null","Text":""}`, `{"Art":"redigiert","Text":""}`, `{"Art":` + strconv.Quote(typ.art) + `}`, `{"Text":"1"}`, strings.Replace(wert(typ.art, typ.gut[0]), "}", `,"Zusatz":0}`, 1)} {
-					check(teil, false)
+					checkTeil(teil, false)
+				}
+				teile[pos] = wert(typ.art, typ.gut[0])
+				check(slices.Delete(slices.Clone(teile), pos, pos+1), false)
+				check(slices.Insert(slices.Clone(teile), pos, teile[pos]), false)
+			}
+		}
+	}
+}
+
+// TestCursorTokenAusgabeTypen folgt den tatsächlich erzeugten Tokens aus dem ungeprojizierten Workspace-Payload.
+func TestCursorTokenAusgabeTypen(t *testing.T) {
+	typen := []struct {
+		edm, art string
+		texte    [2]string
+		ortszeit [2]string
+	}{
+		{"Edm.String", "string", [2]string{"", "O'Hara"}, [2]string{}},
+		{"Edm.Boolean", "boolean", [2]string{"false", "true"}, [2]string{}},
+		{"Edm.Int32", "int32", [2]string{"2", "10"}, [2]string{}},
+		{"Edm.Int64", "int64", [2]string{"9007199254740992", "9007199254740993"}, [2]string{}},
+		{"Edm.Decimal", "decimal", [2]string{"0.1", "0.10000000000000001"}, [2]string{}},
+		{"Edm.Guid", "guid", [2]string{"00000000-0000-0000-0000-000000000009", "00000000-0000-0000-0000-00000000000a"}, [2]string{}},
+		{"Edm.Date", "date", [2]string{"2024-06-02", "2024-06-03"}, [2]string{}},
+		{"Edm.DateTimeOffset", "datetimeoffset", [2]string{"2024-06-02T00:00:00Z", "2024-06-03T00:00:00Z"}, [2]string{}},
+		{"Edm.DateTimeOffset", "datetimeoffset", [2]string{"2024-06-02T00:00:00Z", "2024-06-03T00:00:00Z"}, [2]string{"2024-06-02T01:00:00+01:00", "2024-06-02T23:00:00-01:00"}},
+	}
+	var edmTypen []string
+	for _, f := range typen {
+		edmTypen = append(edmTypen, f.edm)
+	}
+	if !slices.Equal(slices.Compact(edmTypen), model.UnterstuetzteEDMTypen()) {
+		t.Fatalf("Cursor-Werttypen %v", edmTypen)
+	}
+	const basis = "paging=cursor&$select=Name"
+	o := model.Optionen{Select: &model.SelectOption{Namen: []string{"Name"}}}
+	u := pagingUmg(t, 1)
+	m := u.mocker()
+	for _, f := range typen {
+		for n := 1; n <= cursorTokenPruefgrenze; n++ {
+			for pos := range n {
+				typ := model.EntityType{Name: "N.T", Properties: []model.Property{{Name: "Name", EdmType: "Edm.String"}}}
+				for i := range n {
+					name, edm := fmt.Sprintf("K%d", i), "Edm.String"
+					if i == pos {
+						edm = f.edm
+					}
+					typ.Keys = append(typ.Keys, name)
+					typ.Properties = append(typ.Properties, model.Property{Name: name, EdmType: edm, VersatzErhalten: i == pos && f.ortszeit[0] != ""})
+				}
+				slices.Reverse(typ.Properties)
+				u.c.mc.modell = model.NeuesServiceModel("2.0", []string{"N"}, []model.EntityType{typ}, []model.EntitySet{{Name: setProducts, EntityType: typ.Name}}, nil)
+				var bestand []model.EntityState
+				var positionen []string
+				for j, text := range f.texte {
+					payload, key, teile := []string{`"Name":"n"`}, []string{}, []string{}
+					for i, name := range typ.Keys {
+						art, wert := "string", "a"
+						if i == pos {
+							art, wert = f.art, text
+						}
+						literal, jsonWert := wert, strconv.Quote(wert)
+						if art == "string" {
+							literal = "'" + strings.ReplaceAll(wert, "'", "''") + "'"
+						}
+						if i == pos && f.ortszeit[j] != "" {
+							jsonWert = strconv.Quote(f.ortszeit[j])
+						}
+						if art == "boolean" || art == "int32" {
+							jsonWert = wert
+						}
+						if n > 1 {
+							literal = name + "=" + literal
+						}
+						key = append(key, literal)
+						payload = append(payload, strconv.Quote(name)+":"+jsonWert)
+						teile = append(teile, fmt.Sprintf(`{"Art":%q,"Text":%q}`, art, wert))
+					}
+					schluessel := strings.Join(key, ",")
+					bestand = append(bestand, eintrag(setProducts, schluessel, "{"+strings.Join(payload, ",")+"}", append(slices.Clone(typ.Keys), "Name")...))
+					positionen = append(positionen, fmt.Sprintf(`{"Werte":[%s],"Schluessel":%q}`, strings.Join(teile, ","), schluessel))
+				}
+				u.en.setze(setProducts, bestand[1], bestand[0])
+				for _, methode := range []string{"GET", "HEAD"} {
+					roh := basis
+					for i, e := range bestand {
+						c, _ := pagingCollection(u, m, methode, roh, o)
+						if len(c.Entities) != 1 || c.Entities[0].Schluessel != e.EntityKey || namenVon(c.Entities[0]) != "Name" {
+							t.Fatalf("Cursor %s, Stelle %d/%d, Seite %d: %+v", f.edm, pos, n, i, c)
+						}
+						if i == 0 {
+							roh = pagingQuery(t, c.FolgeLink)
+							if want := basis + "&$skiptoken=" + cursorTokenOrakel(dienstID, basis, positionen[i]); roh != want {
+								t.Fatalf("Cursor %s, Stelle %d/%d: Token %s, erwartet %s", f.edm, pos, n, roh, want)
+							}
+						} else if c.FolgeLink != "" {
+							t.Fatalf("Cursor %s, letzte Seite: %s", f.edm, c.FolgeLink)
+						}
+					}
 				}
 			}
 		}
