@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-linknachweis-modell
+**Fund:** Verifikation V-2 erkannte eine Mutation der Eingabeliste beim abgewiesenen Teilbeleg erst in einem folgenden Untertest durch die gemeinsam genutzte Fixture. Der Fix verwendet getrennte Eingabelisten je Aufruf und prüft Ziel- sowie Provenienzliste direkt am abgewiesenen Aufruf. Der gezielte Nachweis bestätigt beide Wirkungs-Fänger. Beleg: `2026-12-16-slice-v2-linknachweis-modell-verifikation`, Slice-Plan §3.
