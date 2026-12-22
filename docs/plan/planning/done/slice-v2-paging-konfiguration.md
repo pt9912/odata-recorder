@@ -33,9 +33,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Betreiber können eine Seitengröße je V2-Dienst in der Startkonfiguration hinterlegen. Der Prozess meldet eine fehlerhafte Einstellung beim Start, und die geladene Dienstkonfiguration führt den wirksamen Wert. Von Hand gebaute Dienste erhalten ihre jeweilige Vorgabe und werden vor dem Öffnen der Ablage an jeder Listenposition geprüft. Die Fehlermeldungen der Startkonfiguration sind über beide Quellen und alle Betriebsarten belegt. Bei mehreren Dateieinträgen gehören Meldung und wirksamer Wert zum jeweiligen Dienst. Das Datenverzeichnis entsteht nach erfolgreicher Prüfung der gesamten Liste.
 
-**Übernimmt** von [`slice-v2-paging`](../open/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
+**Übernimmt** von [`slice-v2-paging`](../next/slice-v2-paging.md) den Einzelschlüssel, das Dateifeld, deren Startvalidierung, den typisierten Dienstwert sowie die zugehörigen Katalog- und Handbuchzeilen (`SPEC-177` Nr. 10, `SPEC-110` Nr. 20).
 
-**Ausdrücklich NICHT in diesem Slice** — die Übergabe an den V2-Mock, das Anwenden von `customPageSize` und der Folgelink bleiben in [`slice-v2-paging`](../open/slice-v2-paging.md), das die Wirkung auf Antworten am Binary nachweist. Das Handbuch nennt den Zeitpunkt dieser Wirkung.
+**Ausdrücklich NICHT in diesem Slice** — die Übergabe an den V2-Mock, das Anwenden von `customPageSize` und der Folgelink bleiben in [`slice-v2-paging`](../next/slice-v2-paging.md), das die Wirkung auf Antworten am Binary nachweist. Das Handbuch nennt den Zeitpunkt dieser Wirkung.
 
 ## 2. Definition of Done
 
@@ -180,7 +180,7 @@ marke: 1000
 
 **Messung:** 753 Zeilen von Marke 1000 nach der Metrik des Blocks.
 
-**Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](../open/slice-v2-paging.md) startet nach dieser Closure.
+**Kollisionen:** `src/bootstrap/konfig.go`, `konfig_dienste.go`, `konfig_version.go` und `version.go` sowie das Handbuch berühren auch die Datumsdarstellung. DateTimeOffset startet parallel mit Metadaten, Modell und Codecs. Sein Bootstrap- und Handbuchteil folgt auf die Übernahme dieses Konfigurationsschnitts. [`slice-v2-paging`](../next/slice-v2-paging.md) startet nach dieser Closure.
 
 **Rückführungen**
 
@@ -241,7 +241,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure** (Planner, 2026-12-16, `9f045334`). V2-Dienste übernehmen die Seitengröße aus `SERVICE_PAGE_SIZE` oder `page_size` mit Vorgabe 1000 und Grenzen 1 bis 1000. Start und direkter Build prüfen die Konfiguration. Acht Binary-Fälle belegen die Grenzen und die Fehlermeldungen an beiden Einstellwegen. [`slice-v2-paging`](../open/slice-v2-paging.md) übernimmt die Weitergabe an den Mock und den Nachweis der Wirkung auf Collection-Antworten.
+**Closure** (Planner, 2026-12-16, `9f045334`). V2-Dienste übernehmen die Seitengröße aus `SERVICE_PAGE_SIZE` oder `page_size` mit Vorgabe 1000 und Grenzen 1 bis 1000. Start und direkter Build prüfen die Konfiguration. Acht Binary-Fälle belegen die Grenzen und die Fehlermeldungen an beiden Einstellwegen. [`slice-v2-paging`](../next/slice-v2-paging.md) übernimmt die Weitergabe an den Mock und den Nachweis der Wirkung auf Collection-Antworten.
 
 **Prüfrunden.** Review `2026-12-16-slice-v2-paging-konfiguration` und Verifikation `2026-12-16-slice-v2-paging-konfiguration-verifikation`. Die Verifikation bestätigte die Fixes zu F-1 und F-2. Der gezielte Nachweis zu V-1 bestätigt den Fänger für spätere Dateieinträge mit dem bytegleichen V5 aus der Verifikation und fünf weiteren ursachengenauen Gegenproben. Die Prüfgrenzen für Dienstlisten ab fünf Einträgen stehen in §6.
 
