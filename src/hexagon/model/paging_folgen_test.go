@@ -176,7 +176,7 @@ func pgFalscheKennungen() []string {
 	gut := pgID(17)
 	r := []string{"", "pgf-" + strings.Repeat("a", 31), "pgf-" + strings.Repeat("a", 33), "PGF-" + strings.Repeat("a", 32), "svc-" + strings.Repeat("a", 32)}
 	for i := range gut {
-		for _, c := range []byte{'G', '/', 0, 255} {
+		for _, c := range []byte{'G', 'g', '/', 0, 255} {
 			r = append(r, gut[:i]+string([]byte{c})+gut[i+1:])
 		}
 	}
@@ -433,6 +433,24 @@ func TestPagingFolgenZustand(t *testing.T) {
 		f := typ.Field(i)
 		if fields[f.Name] != f.Type {
 			t.Errorf("Folgenfeld %s %s", f.Name, f.Type)
+		}
+	}
+}
+
+func TestPagingKennungsalphabet(t *testing.T) {
+	for pos := 4; pos < 36; pos++ {
+		for _, c := range []byte("0123456789abcdef") {
+			b := []byte(pgID(1))
+			b[pos] = c
+			id := string(b)
+			var p model.PagingFolgen
+			f := pgFolge(pgBindung("d", "w", "S"), 1)
+			f.Kennung = id
+			if e := p.PruefeKennung("d", id); e != nil {
+				t.Fatalf("Gültige Kennung Stelle %d Zeichen %c: %v", pos, c, e)
+			}
+			pgVeroeffentliche(t, &p, f, 1)
+			pgAnnahme(t, &p, f, 0, 1, true)
 		}
 	}
 }

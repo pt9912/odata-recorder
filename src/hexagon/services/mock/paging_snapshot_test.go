@@ -991,10 +991,11 @@ func TestSnapshotParallel(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		u := snapshotUmg(t, 1)
 		m := u.mocker()
-		basis := "paging=snapshot"
-		q := snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
-		letzte := pagingQuery(t, snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{}, false).FolgeLink)
-		asts := map[string]model.ODataURL{q: pagingURL(t, model.RessourceMenge, setProducts, q, model.Optionen{}), letzte: pagingURL(t, model.RessourceMenge, setProducts, letzte, model.Optionen{})}
+		basis := "paging=snapshot&$inlinecount=allpages"
+		o := model.Optionen{Count: model.WahrOption{Gesetzt: true, Wert: true}}
+		q := snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
+		letzte := pagingQuery(t, snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, o, false).FolgeLink)
+		asts := map[string]model.ODataURL{q: pagingURL(t, model.RessourceMenge, setProducts, q, o), letzte: pagingURL(t, model.RessourceMenge, setProducts, letzte, o)}
 		u.c.url.f = func(_ string, roh string) (model.ODataURL, error) { return asts[roh], nil }
 		u.p.leeren()
 		start := make(chan struct{})
@@ -1010,7 +1011,7 @@ func TestSnapshotParallel(t *testing.T) {
 				}
 				ctx := context.WithValue(context.Background(), snapshotKontext{}, i)
 				a, e := m.Mock(ctx, snapshotAnfrage(methode, dienstRoot, wsID, setProducts, roh))
-				if e != nil || a.Status != 200 {
+				if e != nil || a.Status != 200 || !slices.Equal(a.Header["X-Recorder-Coverage"], []string{"complete"}) {
 					t.Errorf("Parallele Seite %d: %v", i, e)
 					return
 				}
@@ -1029,7 +1030,7 @@ func TestSnapshotParallel(t *testing.T) {
 		for _, e := range ev {
 			i := e.ctx.Value(snapshotKontext{}).(int)
 			c := e.args[2].(model.CollectionAntwort)
-			if ids(c.Entities) != strconv.Itoa(2+i%2) || (c.FolgeLink == "") != (i%2 == 1) {
+			if c.Anzahl != (model.Anzahl{Vorhanden: true, Wert: 3}) || ids(c.Entities) != strconv.Itoa(2+i%2) || (c.FolgeLink == "") != (i%2 == 1) {
 				t.Errorf("Parallele Seite %d: %+v", i, c)
 			}
 		}
