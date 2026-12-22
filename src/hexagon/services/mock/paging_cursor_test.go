@@ -422,6 +422,14 @@ func TestCursorTokenTypForm(t *testing.T) {
 		{"Edm.Date", "date", []string{"0001-01-01", "2020-02-29", "9999-12-31"}, []string{"0000-01-01", "2021-02-29", "2020-12-32"}},
 		{"Edm.DateTimeOffset", "datetimeoffset", []string{"0001-01-01T00:00:00Z", "2020-01-01T00:00:00.123456789012Z"}, []string{"0000-01-01T00:00:00Z", "2020-01-01T24:00:00Z", "2020-01-01T00:00:00+00:00"}},
 	}
+	var edmTypen []string
+	for _, typ := range typen {
+		edmTypen = append(edmTypen, typ.edm)
+	}
+	if !slices.Equal(edmTypen, model.UnterstuetzteEDMTypen()) {
+		t.Fatalf("Cursor-Werttypen %v", edmTypen)
+	}
+
 	for _, typ := range typen {
 		for n := 1; n <= 3; n++ {
 			for pos := range n {

@@ -44,6 +44,14 @@ func cursorTyp(familien ...cursorFamilie) model.EntityType {
 // TestCursorOrdnung führt jede Wertfamilie an jeder Position eines Einzel- und Verbundschlüssels, inklusive Gleichstand.
 func TestCursorOrdnung(t *testing.T) {
 	familien := cursorFamilien()
+	var edmTypen []string
+	for _, f := range familien {
+		edmTypen = append(edmTypen, f.edm)
+	}
+	if !slices.Equal(edmTypen, model.UnterstuetzteEDMTypen()) {
+		t.Fatalf("Cursor-Wertfamilien %v", edmTypen)
+	}
+
 	for _, f := range familien {
 		for n := 1; n <= 3; n++ {
 			for pos := range n {
@@ -109,9 +117,13 @@ func pruefeCursorModell(t *testing.T, typ model.EntityType, erwartet []model.Ent
 				}
 				letzte := erwartet[ende-1]
 				want := model.CursorPosition{Werte: make([]model.CursorWert, len(typ.Keys)), Schluessel: letzte.Schluessel}
-				for i := range typ.Keys {
-					w := letzte.Properties[i+1].Wert
-					want.Werte[i] = model.CursorWert{Art: w.Art, Text: w.Text}
+				for i, name := range typ.Keys {
+					for _, p := range letzte.Properties {
+						if p.Name == name {
+							want.Werte[i] = model.CursorWert{Art: p.Wert.Art, Text: p.Wert.Text}
+							break
+						}
+					}
 				}
 				if folge == nil || !reflect.DeepEqual(*folge, want) {
 					t.Fatalf("Position %+v, erwartet %+v", folge, want)
@@ -200,7 +212,23 @@ func TestCursorVerbundVorrang(t *testing.T) {
 					entities = append(entities, model.Entity{Typ: typ.Name, Schluessel: fmt.Sprintf("%d%d", 1-i, 1-j), Properties: []model.PropertyWert{abS("Name", "n"), abPW("K0", f.art, a), abPW("K1", g.art, b)}})
 				}
 			}
-			pruefeCursorModell(t, typ, entities)
+			for _, modellUmgekehrt := range []bool{false, true} {
+				modell := typ
+				modell.Properties = slices.Clone(typ.Properties)
+				if modellUmgekehrt {
+					slices.Reverse(modell.Properties)
+				}
+				for _, entityUmgekehrt := range []bool{false, true} {
+					es := slices.Clone(entities)
+					if entityUmgekehrt {
+						for i := range es {
+							es[i].Properties = slices.Clone(es[i].Properties)
+							slices.Reverse(es[i].Properties)
+						}
+					}
+					pruefeCursorModell(t, modell, es)
+				}
+			}
 		}
 	}
 }
