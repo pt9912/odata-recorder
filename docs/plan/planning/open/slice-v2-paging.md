@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-177` Nr. 2, 4, 7 (soweit `offset`), 8 bis 10 (Folge-Link, Modus `offset`, Token, Antwortkopf, Ressourcen, Seitengröße) · `SPEC-173` Nr. 10 e und 12 (rohe Query und letzter `$skiptoken`) · `SPEC-179` (Schlüssel `SERVICE_PAGE_SIZE`, Tabelle der Defaults) · `SPEC-110` Nr. 20 und `SPEC-139` Nr. 2 (Seitengröße je Service) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-175` (Satz je Dienst) · `SPEC-195`, `SPEC-196` (Collection im Mock) · `SPEC-201` (Kataloge) · `LH-FA-17.a`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-paging)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -134,9 +134,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-v2-paging-bausteine` und [`slice-v2-paging-konfiguration`](../done/slice-v2-paging-konfiguration.md) liegen in `done/`, W4 (§6) ist beantwortet und der Vertrag liegt auf `main`.
 
-**Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](../done/slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, vorläufige Marke 3000. Der Planner trägt Basis und Pfade am Start nach. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+**Marke und Schnitt** (Planner, 2026-12-16, `SPEC-128` Nr. 1). Mit Konfiguration ergibt die Schätzung 2850 (30 Zeilen `andere`, 450 Zeilen Produktcode, keine zusätzlichen Fakes), Marke 3900. Der Schnitt liegt vor dem Code bei [`slice-v2-paging-konfiguration`](../done/slice-v2-paging-konfiguration.md), dessen validierter Dienstwert separat lieferbar ist. Für das Offset-Paging bleiben 23 Zeilen `andere`, 310 Zeilen Produktcode, keine zusätzlichen Fakes. Schätzung 2150, Marke 3000. Der Planner bestätigt am 2026-12-22 Basis und Pfade des Offset-Slice. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
 ~~~groessenmarke
+basis: 694aa304f79fa990b39ab9092ba46b18d31f864a
 pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/blaettern.go
 pfad: src/adapters/driven/odata/urlparserv2/folgerahmen_test.go
@@ -152,13 +153,15 @@ pfad: tests/e2e/stufe_mock_test.go
 pfad: tests/e2e/stufe_v2_paging_test.go
 produktcode: 310
 fakes: 0
+schaetzung: 2150
+marke: 3000
 ~~~
 
-**Kollisionen:** Konfiguration und Offset-Paging teilen die Bootstrap-Wahl und laufen nacheinander. [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) teilt den Bootstrap-Versionssatz, dessen Test und das Handbuch. Der Planner ordnet diese gemeinsamen Dateien vor der Umsetzung ein und prüft beim Start die Pfade des V2-URL-Lesers gegen den Stand des Zeitwertslices. Der Offset-Binary-Test verwendet eigene Testdaten im V2-Rundlauf der Stufe `mock`; der Zeitwertnachweis liegt unter `tests/integration/`.
+**Kollisionen:** Die Konfiguration liegt in `done/`. Der DateTimeOffset-Slice ändert den Bootstrap-Versionssatz `src/bootstrap/version.go`, dessen Test `version_wahl_test.go` und das Handbuch. Offset-Paging setzt vor dessen Closure den Folgerahmen im V2-URL-Leser und die Offset-Ausführung im Mock mit eigenen Dienst- und Parser-Fängern um. Die Pfade `parser.go`, `blaettern.go`, `mock.go` und `lesen.go` sind gegen den DateTimeOffset-Stand abgeglichen. Der gemeinsame Bootstrap-Versionssatz samt Test und das Handbuch folgen nach der Integration von [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md); der Binary-Nachweis gehört zu dieser Verdrahtung. Die DateTimeOffset-Messblöcke für den gesamten URL-Leser und das Modellpaket erfassen auch die einzelnen Pfade dieses Slice; der Planner belegt die Zuordnung der fremden Zeilen bei jedem Handoff nach `SPEC-128` Nr. 4 g.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist vor dem Mock-Teil überschritten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die vor Code festgesetzte Schätzung verlangt einen Schnitt nach `SPEC-128` Nr. 1. Nach Code trägt eine Überschreitung ihre gemessene Zahl und ihren Grund nach Nr. 5 d.
 - `in-progress` → `open` (blockiert): eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
@@ -251,7 +254,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×), `BEO-REPO/auswahl-statt-menge-der-konfiguration` (1×) für Schlüssel je Dienst, `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) für W4. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Register am Start (2026-12-22) gesichtet. `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (9 Dateien), `BEO-REPO/auswahl-statt-menge-der-konfiguration` (1 Datei), `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3 Dateien, W4), `BEO-REPO/menge-ohne-ihre-positionen` (36 Dateien, Position alter Token und anderer Optionen) und `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (7 Dateien, gemeinsame Messpfade). Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
