@@ -56,19 +56,26 @@ func TestPagingRootGetrennteBuilds(t *testing.T) {
 	}
 }
 
+type pagingKontextMethoden interface {
+	Deadline() (time.Time, bool)
+	Done() <-chan struct{}
+	Err() error
+	Value(any) any
+}
+
 type pagingWarteKontext struct {
-	context.Context
+	pagingKontextMethoden
 	wartet chan struct{}
 	einmal sync.Once
 }
 
 func (c *pagingWarteKontext) Done() <-chan struct{} {
 	c.einmal.Do(func() { close(c.wartet) })
-	return c.Context.Done()
+	return c.pagingKontextMethoden.Done()
 }
 
 type pagingAbbruchBeimEintritt struct {
-	context.Context
+	pagingKontextMethoden
 	pruefungen atomic.Int32
 	abbrechen  context.CancelFunc
 }
@@ -77,14 +84,15 @@ func (c *pagingAbbruchBeimEintritt) Err() error {
 	if c.pruefungen.Add(1) >= 2 {
 		c.abbrechen()
 	}
-	return c.Context.Err()
+	return c.pagingKontextMethoden.Err()
 }
 
 func TestPagingRootMit(t *testing.T) {
 	p := pagingRoot(t)
 	ctx := context.Background()
 	errProbe := errors.New("Callback")
-	if e := p.Mit(nil, func(*model.PagingFolgen) error { return nil }); !errors.Is(e, model.ErrUngueltig) {
+	var kein context.Context
+	if e := p.Mit(kein, func(*model.PagingFolgen) error { return nil }); !errors.Is(e, model.ErrUngueltig) {
 		t.Fatal(e)
 	}
 	if e := p.Mit(ctx, nil); !errors.Is(e, model.ErrUngueltig) {
@@ -92,7 +100,7 @@ func TestPagingRootMit(t *testing.T) {
 	}
 	grenzCtx, abbruchGrenze := context.WithCancel(ctx)
 	defer abbruchGrenze()
-	grenze := &pagingAbbruchBeimEintritt{Context: grenzCtx, abbrechen: abbruchGrenze}
+	grenze := &pagingAbbruchBeimEintritt{pagingKontextMethoden: grenzCtx, abbrechen: abbruchGrenze}
 	if e := p.Mit(grenze, func(*model.PagingFolgen) error { t.Error("Callback nach Abbruch am Erwerb"); return nil }); e != context.Canceled {
 		t.Errorf("Kontext vor Callback: %v", e)
 	}
@@ -108,7 +116,7 @@ func TestPagingRootMit(t *testing.T) {
 	}()
 	<-gehalten
 	wartend, ab := context.WithCancel(ctx)
-	wc := &pagingWarteKontext{Context: wartend, wartet: make(chan struct{})}
+	wc := &pagingWarteKontext{pagingKontextMethoden: wartend, wartet: make(chan struct{})}
 	zweite := make(chan error, 1)
 	unerwartet := make(chan struct{})
 	go func() {

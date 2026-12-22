@@ -657,7 +657,7 @@ type pagingIDsFake struct {
 }
 
 func (f *pagingIDsFake) PagingID() string {
-	if err := f.p.beginn(nil, "PagingIDs.PagingID"); err != nil {
+	if err := f.p.beginn(keinKontext(), "PagingIDs.PagingID"); err != nil {
 		panic(err)
 	}
 	f.mu.Lock()

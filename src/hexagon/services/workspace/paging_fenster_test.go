@@ -38,7 +38,7 @@ func bindePaging(w *welt) *supporttest.PagingKoordination {
 	return p
 }
 
-func pagingVerwaltung(w *welt, ctx context.Context, op string) error {
+func pagingVerwaltung(ctx context.Context, w *welt, op string) error {
 	switch op {
 	case "Reset":
 		_, e := w.v.Reset(ctx, "ws-1")
@@ -113,7 +113,7 @@ func TestPagingVerwaltungsverfall(t *testing.T) {
 					if fehler {
 						w.p.setzeFehler(fallPort, errPlatte)
 					}
-					err := pagingVerwaltung(w, ctx, op)
+					err := pagingVerwaltung(ctx, w, op)
 					if (err != nil) != fehler {
 						t.Fatalf("Verwaltung %s: %v", op, err)
 					}
@@ -169,7 +169,7 @@ func TestPagingVerwaltungsverfall(t *testing.T) {
 					if e := p.Mit(ctx, func(b *model.PagingFolgen) error { return b.Veroeffentliche(f, 1) }); e != nil {
 						t.Fatal(e)
 					}
-					if e := pagingVerwaltung(w, ctx, op); e != nil {
+					if e := pagingVerwaltung(ctx, w, op); e != nil {
 						t.Fatal(e)
 					}
 					pruefePagingFolgen(t, p, folgen, want)
@@ -192,7 +192,7 @@ func TestPagingBestaetigteDienstkennung(t *testing.T) {
 				w.st.setze(z)
 			}
 		}
-		if e := pagingVerwaltung(w, context.Background(), op); e != nil {
+		if e := pagingVerwaltung(context.Background(), w, op); e != nil {
 			t.Fatal(e)
 		}
 		pruefePagingFolgen(t, p, folgen, func(f model.PagingFolge) bool { return f.Bindung.DienstID != "fremd" })
@@ -207,7 +207,7 @@ func TestPagingVerwaltungsport(t *testing.T) {
 			w.p.leeren()
 			w.p.setzeFehler("Paging.Mit", e)
 			ctx := neuerKontext(context.Background())
-			err := pagingVerwaltung(w, ctx, op)
+			err := pagingVerwaltung(ctx, w, op)
 			if errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
 				pruefeOhneCode(t, err, e)
 			} else {
@@ -221,7 +221,8 @@ func TestPagingVerwaltungsport(t *testing.T) {
 		}
 		w, _ := pagingWelt(t, op, true)
 		w.p.leeren()
-		err := pagingVerwaltung(w, nil, op)
+		var kein context.Context
+		err := pagingVerwaltung(kein, w, op)
 		pruefeOhneCode(t, err, model.ErrUngueltig)
 		if w.p.gesamt() != 0 {
 			t.Errorf("nil ctx %v", w.p.ops())
@@ -348,7 +349,7 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 			}
 			admin := make(chan error, 1)
 			if nach {
-				go func() { admin <- pagingVerwaltung(w, ctx, op) }()
+				go func() { admin <- pagingVerwaltung(ctx, w, op) }()
 				<-commit
 			}
 			go func() {
@@ -382,7 +383,7 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 				if r := <-gelesen; r.err != nil || !r.alt {
 					t.Error("Vor Commit alte Folge abgewiesen")
 				}
-				go func() { admin <- pagingVerwaltung(w, ctx, op) }()
+				go func() { admin <- pagingVerwaltung(ctx, w, op) }()
 				<-commit
 				close(weiter)
 				if e := <-admin; e != nil {
@@ -456,7 +457,7 @@ func TestPagingLoeschfreigabe(t *testing.T) {
 				} else {
 					w.wartung.beiCleanup = halt
 				}
-				if e := pagingVerwaltung(w, ctx, "Delete"); e != nil {
+				if e := pagingVerwaltung(ctx, w, "Delete"); e != nil {
 					t.Fatal(e)
 				}
 				cancel()
@@ -481,7 +482,7 @@ func TestPagingBestaetigteKontextgrenze(t *testing.T) {
 				cancel()
 			}
 		}
-		if e := pagingVerwaltung(w, ctx, op); e != nil {
+		if e := pagingVerwaltung(ctx, w, op); e != nil {
 			t.Errorf("Bestätigter %s trotz beendetem Kontext: %v", op, e)
 		}
 		cancel()

@@ -354,7 +354,9 @@ func TestSnapshotFIFO(t *testing.T) {
 		u.en.setze(setProducts, produkt(1, "a"), produkt(2, "b"))
 		u.p.setzeFehler("Entities.ListSet", errors.New("lesen"))
 		_, err := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
-		erwarteFehler(t, "Lesefehler", err, model.CodeE9001)
+		if f := erwarteFehler(t, "Lesefehler", err, model.CodeE9001); f == nil || f.Code != model.CodeE9001 {
+			t.Fatal("Fehler vor Publikation")
+		}
 		u.p.setzeFehler("Entities.ListSet", nil)
 		for i := range qs {
 			aufruf(i, true)
@@ -414,7 +416,7 @@ func TestSnapshotPortstellen(t *testing.T) {
 						want = 1
 					}
 					if u.p.anzahl("Paging.Mit") != want || u.p.anzahl("PagingIDs.PagingID") != want {
-						t.Errorf("S29/S30 %t %s %s %s: %v", aktiv, methode, art, roh, u.p.ops())
+						t.Errorf("S29/S30 %t %s %v %s: %v", aktiv, methode, art, roh, u.p.ops())
 					}
 				}
 			}
@@ -659,7 +661,9 @@ func TestSnapshotKennungUndPublikation(t *testing.T) {
 						t.Errorf("Kontextfehler %v", e)
 					}
 				} else {
-					erwarteFehler(t, "Darstellung", e, model.CodeE9001)
+					if fe := erwarteFehler(t, "Darstellung", e, model.CodeE9001); fe == nil || fe.Code != model.CodeE9001 {
+						t.Fatalf("Darstellungsfehler %v", e)
+					}
 				}
 				if (u.p.anzahl("Schreiber.SchreibeCollection") == 1) != schreibe {
 					t.Errorf("Schreiber nach %s: %v", f.name, u.p.ops())

@@ -83,10 +83,11 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("Dienst ohne Kennung oder Root")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.PageSize < 0 || d.PageSize > 1000 }):
 		return ungueltig("Seitengröße außerhalb der Grenze")
-	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern && d.PageSize == 0 }):
-		return ungueltig("Snapshot-Blättern ohne Seitengröße")
-	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern }) && (k.Paging == nil || k.PagingIDs == nil):
-		return ungueltig("Paging-Port fehlt")
+	}
+	if err := pruefeSnapshotKonfig(k); err != nil {
+		return err
+	}
+	switch {
 	case portFehlt(k):
 		return ungueltig("Port fehlt")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool {
@@ -97,6 +98,17 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("PublicBaseURL ist leer")
 	case k.MaxBytes < 1:
 		return ungueltig("MaxBytes ist kleiner als 1")
+	}
+	return nil
+}
+
+// pruefeSnapshotKonfig prüft nach der Seitengröße die bedingten Snapshot-Ports (SPEC-177 Nr. 6 e).
+func pruefeSnapshotKonfig(k Konfig) error {
+	switch {
+	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern && d.PageSize == 0 }):
+		return ungueltig("Snapshot-Blättern ohne Seitengröße")
+	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern }) && (k.Paging == nil || k.PagingIDs == nil):
+		return ungueltig("Paging-Port fehlt")
 	}
 	return nil
 }

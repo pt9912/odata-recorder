@@ -177,6 +177,9 @@ func pgFalscheKennungen() []string {
 	r := []string{"", "pgf-" + strings.Repeat("a", 31), "pgf-" + strings.Repeat("a", 33), "PGF-" + strings.Repeat("a", 32), "svc-" + strings.Repeat("a", 32)}
 	for i := range gut {
 		for _, c := range []byte{'G', 'g', '/', 0, 255} {
+			if c == gut[i] {
+				continue
+			}
 			r = append(r, gut[:i]+string([]byte{c})+gut[i+1:])
 		}
 	}
@@ -344,9 +347,7 @@ func TestPagingFolgenAnnahme(t *testing.T) {
 		}
 		bindungen = append(bindungen, fremd)
 	}
-	for _, fremd := range []model.PagingBindung{pgBindung("D", "w", "S"), pgBindung("d", "W", "S"), pgBindung("d", "w", "s"), pgBindung("d ", "w", "S"), pgBindung("d", "w ", "S"), pgBindung("d", "w", "S ")} {
-		bindungen = append(bindungen, fremd)
-	}
+	bindungen = append(bindungen, []model.PagingBindung{pgBindung("D", "w", "S"), pgBindung("d", "W", "S"), pgBindung("d", "w", "s"), pgBindung("d ", "w", "S"), pgBindung("d", "w ", "S"), pgBindung("d", "w", "S ")}...)
 	for _, bindung := range bindungen {
 		for _, g := range []int{-maxInt - 1, -1, 0, 1, 2, 1000, 1001, maxInt} {
 			programmfehler := bindung.DienstID == "" || bindung.WorkspaceID == "" || bindung.Set == "" || g < 1 || g > 1000
