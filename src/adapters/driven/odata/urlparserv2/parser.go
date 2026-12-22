@@ -90,7 +90,7 @@ func (p *Parser) ParseURL(pfad, rawQuery string) (model.ODataURL, error) {
 	if err := pruefeArgumente(pfad, rawQuery); err != nil {
 		return model.ODataURL{}, err
 	}
-	segs, f := gesamtform(pfad, rawQuery)
+	segs, f := p.gesamtform(pfad, rawQuery)
 	if f != nil {
 		return model.ODataURL{}, f
 	}
@@ -129,17 +129,19 @@ func pruefeArgumente(pfad, rawQuery string) error {
 func steuerzeichen(c byte) bool { return c < 0x20 || c == 0x7f }
 
 // gesamtform prüft Stufe 0 der Rangfolge (SPEC-160 Nr. 5) und liefert die Segmente der Query.
-func gesamtform(pfad, rawQuery string) ([]model.QuerySegment, *model.URLFehler) {
-	switch {
-	case len(pfad) > maxPfad:
+func (p *Parser) gesamtform(pfad, rawQuery string) ([]model.QuerySegment, *model.URLFehler) {
+	if len(pfad) > maxPfad {
 		return nil, fehler(model.URLZuLang, "pfad")
-	case len(rawQuery) > maxQuery:
+	}
+	queryLaenge, zusatzsegment := p.queryBudget(rawQuery)
+	switch {
+	case queryLaenge > maxQuery:
 		return nil, fehler(model.URLZuLang, "query")
 	case strings.Count(pfad, "/") > maxPfadSegmente:
 		return nil, fehler(model.URLZuViele, "pfad")
 	}
 	segs := model.QuerySegmente(rawQuery)
-	if len(segs) > maxQuerySegmente {
+	if len(segs)-zusatzsegment > maxQuerySegmente {
 		return nil, fehler(model.URLZuViele, "query")
 	}
 	return segs, nil

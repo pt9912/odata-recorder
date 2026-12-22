@@ -5,9 +5,11 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -78,34 +80,81 @@ func TestPostKey(t *testing.T) {
 	}
 }
 
-// TestKeineVergabe (W16): der Quelltext des Pakets importiert weder time noch math/rand, crypto noch eine Kennung.
+// TestKeineVergabe (W16, SPEC-195 Nr. 1): Der Dienst importiert weder Uhr, Zufall noch einen Kennungsgeber. Die
+// deterministischen SHA-256-Aufrufe und die Tokenfunktionen liegen an den Lese-Paging-Stellen (SPEC-177 Nr. 7).
 func TestKeineVergabe(t *testing.T) {
 	dateien, err := filepath.Glob("*.go")
 	if err != nil || len(dateien) == 0 {
 		t.Fatalf("keine Quelle: %v", err)
 	}
 	n := 0
+	stellen := map[pagingStelle]int{}
 	for _, d := range dateien {
 		if strings.HasSuffix(d, "_test.go") {
 			continue
 		}
 		n++
-		f, err := parser.ParseFile(token.NewFileSet(), d, nil, parser.ImportsOnly)
+		f, err := parser.ParseFile(token.NewFileSet(), d, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, imp := range f.Imports {
-			p := strings.Trim(imp.Path.Value, `"`)
+			p, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				t.Fatalf("%s: ungültiger Importpfad: %v", d, err)
+			}
+			if d == "blaettern.go" && p == "crypto/sha256" && imp.Name == nil {
+				continue
+			}
 			if p == "time" || strings.HasPrefix(p, "math/rand") || strings.HasPrefix(p, "crypto/") || strings.HasPrefix(p, "hash/") || strings.Contains(p, "uuid") {
 				t.Errorf("%s importiert %s", d, p)
 			}
 		}
+		zaehlePagingStellen(d, f, stellen)
+	}
+	soll := map[pagingStelle]int{
+		{"blaettern.go", "offsetToken", "sha256.Sum256"}:     2,
+		{"blaettern.go", "tokenPosition", "sha256.Size"}:     2,
+		{"blaettern.go", "tokenPosition", "offsetToken"}:     1,
+		{"blaettern.go", "leseOffsetSeite", "tokenPosition"}: 1,
+		{"blaettern.go", "schneideSeite", "offsetToken"}:     1,
+		{"lesen.go", "collection", "leseOffsetSeite"}:        1,
+		{"lesen.go", "collection", "schneideSeite"}:          1,
+	}
+	if !maps.Equal(stellen, soll) {
+		t.Errorf("Paging-Stellen %v, erwartet %v", stellen, soll)
 	}
 	if n < 8 {
 		t.Errorf("%d Quelldateien gelesen", n)
 	}
 	if _, err := os.Stat("schreiben.go"); err != nil {
 		t.Errorf("schreiben.go fehlt: %v", err)
+	}
+}
+
+// pagingStelle erfasst eine Verwendung des SHA-Pakets oder einer Token- und Seitenfunktion im Quelltext.
+type pagingStelle struct{ datei, funktion, name string }
+
+func zaehlePagingStellen(datei string, f *ast.File, stellen map[pagingStelle]int) {
+	for _, decl := range f.Decls {
+		funktion := ""
+		var deklariert *ast.Ident
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			funktion, deklariert = fn.Name.Name, fn.Name
+		}
+		ast.Inspect(decl, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.SelectorExpr:
+				if id, ok := x.X.(*ast.Ident); ok && id.Name == "sha256" {
+					stellen[pagingStelle{datei, funktion, "sha256." + x.Sel.Name}]++
+				}
+			case *ast.Ident:
+				if x != deklariert && slices.Contains([]string{"offsetToken", "tokenPosition", "leseOffsetSeite", "schneideSeite"}, x.Name) {
+					stellen[pagingStelle{datei, funktion, x.Name}]++
+				}
+			}
+			return true
+		})
 	}
 }
 

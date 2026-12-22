@@ -116,7 +116,15 @@ func TestMockerFelder(t *testing.T) {
 		}
 	}
 	d := reflect.TypeFor[mock.Dienst]()
-	if d.NumField() != 4 || d.Field(2).Type != reflect.TypeFor[*outbound.CodecSatz]() || d.Field(3).Name != "Etag" || d.Field(3).Type.Kind() != reflect.Bool {
-		t.Errorf("Dienst trägt mehr als ID, Root, Codecs und Etag (SPEC-280 Nr. 2)")
+	dienstFelder := map[string]reflect.Type{"ID": reflect.TypeFor[string](), "Root": reflect.TypeFor[string](),
+		"Codecs": reflect.TypeFor[*outbound.CodecSatz](), "Etag": reflect.TypeFor[bool](), "PageSize": reflect.TypeFor[int]()}
+	if d.NumField() != len(dienstFelder) {
+		t.Errorf("Dienst trägt %d Felder, erwartet die fünf aus SPEC-195 Nr. 1 und SPEC-280 Nr. 2", d.NumField())
+	}
+	for i := 0; i < d.NumField(); i++ {
+		f := d.Field(i)
+		if f.Type != dienstFelder[f.Name] {
+			t.Errorf("Dienst-Feld %s hat den Typ %s, erwartet %v", f.Name, f.Type, dienstFelder[f.Name])
+		}
 	}
 }
