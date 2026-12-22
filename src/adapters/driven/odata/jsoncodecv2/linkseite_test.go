@@ -1145,3 +1145,102 @@ func linkGleicheZiele(t *testing.T, m model.ServiceModel, nav model.Linknavigati
 		}
 	}
 }
+
+// Der Anzahlabgleich zählt den ganzen Verbundschlüssel. Jedes Bit bezeichnet einen geänderten Schlüsselteil.
+func TestLinkseiteVerbundidentitaetAnzahl(t *testing.T) {
+	formen := linkSchluesselformen()
+	for laenge := 2; laenge <= 4; laenge++ {
+		for i := range formen {
+			if laenge == 2 {
+				for _, andere := range formen {
+					linkVerbundTeilmengen(t, []linkSchluesselform{formen[i], andere})
+				}
+				continue
+			}
+			gemischt := make([]linkSchluesselform, laenge)
+			for j := range gemischt {
+				gemischt[j] = formen[(i+j)%len(formen)]
+			}
+			linkVerbundTeilmengen(t, gemischt)
+			linkVerbundTeilmengen(t, slices.Repeat([]linkSchluesselform{formen[i]}, laenge))
+		}
+	}
+}
+
+func linkVerbundTeilmengen(t *testing.T, formen []linkSchluesselform) {
+	t.Helper()
+	namen := []string{"Teil"}
+	for i := 1; i < len(formen)-1; i++ {
+		namen = append(namen, fmt.Sprintf("M%d", i))
+	}
+	namen = append(namen, "Id")
+	q := linkTyp("Ns.Q", model.Property{EdmType: "Edm.Int32"}, false)
+	q.NavigationProperties = []model.NavigationProperty{{Name: "Viele", Target: "Ns.Z", Collection: true}}
+	basis := model.EntityType{Name: "Ns.Z", Keys: namen}
+	for i, f := range formen {
+		p := f.p
+		p.Name = namen[i]
+		basis.Properties = append(basis.Properties, p)
+	}
+	kind, enkel := basis, basis
+	kind.Name, kind.BaseType = "Ns.Kind", basis.Name
+	enkel.Name, enkel.BaseType = "Ns.Enkel", kind.Name
+	m := model.NeuesServiceModel("2.0", []string{"Ns"}, []model.EntityType{q, basis, kind, enkel},
+		[]model.EntitySet{{Name: "Quellen", EntityType: q.Name}, {Name: "Ziele", EntityType: kind.Name}},
+		[]model.NavigationBinding{{Set: "Quellen", Path: "Viele", Target: "C/Ziele"}})
+	for maske := 0; maske < 1<<len(formen); maske++ {
+		for _, typA := range []string{"", "Ns.Kind", "Ns.Enkel"} {
+			for _, typB := range []string{"", "Ns.Kind", "Ns.Enkel"} {
+				a, zielA := linkVerbundObjekt(namen, formen, 0, 0, typA)
+				b, zielB := linkVerbundObjekt(namen, formen, maske, 1, typB)
+				duplikat, zielD := linkVerbundObjekt(namen, formen, 0, 1, typB)
+				for _, permutation := range [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
+					objekte, ziele := []string{a, b, duplikat}, []model.Linkziel{zielA, zielB, zielD}
+					folge := []string{objekte[permutation[0]], objekte[permutation[1]], objekte[permutation[2]]}
+					erwartet := []model.Linkziel{ziele[permutation[0]], ziele[permutation[1]], ziele[permutation[2]]}
+					linkVerbundAnzahl(t, m, folge, erwartet, maske != 0)
+					// Das Paar ohne Dublette gehört ebenso zur Klasse.
+					if permutation[2] == 2 {
+						linkVerbundAnzahl(t, m, folge[:2], erwartet[:2], maske != 0)
+					}
+				}
+			}
+		}
+	}
+}
+
+func linkVerbundObjekt(namen []string, formen []linkSchluesselform, maske, form int, typ string) (string, model.Linkziel) {
+	teile, member := make([]string, len(namen)), make([]string, len(namen))
+	for i, f := range formen {
+		roh, kanon := f.formen[form], f.kanon
+		if maske&(1<<i) != 0 {
+			roh, kanon = f.anders, f.andererKanon
+		}
+		teile[i], member[i] = namen[i]+"="+kanon, strconv.Quote(namen[i])+":"+roh
+	}
+	// Die Objektfolge läuft entgegen der im Modell festgelegten Reihenfolge der Schlüsselteile.
+	slices.Reverse(member)
+	if typ != "" {
+		member = append(member, linkMetadatenTyp(typ))
+	}
+	return "{" + strings.Join(member, ",") + "}", model.Linkziel{Schluessel: strings.Join(teile, ","), Typ: typ}
+}
+
+func linkVerbundAnzahl(t *testing.T, m model.ServiceModel, objekte []string, ziele []model.Linkziel, verschieden bool) {
+	t.Helper()
+	anzahl := 1
+	if verschieden {
+		anzahl = 2
+	}
+	for _, count := range []int{anzahl - 1, anzahl, anzahl + 1} {
+		status := model.LinkPartial
+		if count == anzahl {
+			status = model.LinkComplete
+		}
+		body := linkBody(linkObjekt("23", false, `"Viele":{"results":[`+strings.Join(objekte, ",")+`],"__count":`+strconv.Itoa(count)+`}`))
+		erwartet := model.Linkseite{Quellen: []model.Linkquelle{{Schluessel: "23", Teilbefunde: []model.Linkteilbefund{{Name: "Viele", Status: status, Ziele: ziele}}}}, Fortsetzung: model.Linkfortsetzung{Art: model.LinkEnde}}
+		if got := linkSeite(t, m, linkNavigationen()[:1], body); !reflect.DeepEqual(got, erwartet) {
+			t.Fatalf("%s: Ergebnis %+v, erwartet %+v", body, got, erwartet)
+		}
+	}
+}
