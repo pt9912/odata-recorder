@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-In Arbeit: [slice-v2-paging-cursor](../done/slice-v2-paging-cursor.md) und [slice-v2-linknachweis-baseline](slice-v2-linknachweis-baseline.md).
+In Arbeit: [slice-v2-linknachweis-baseline](slice-v2-linknachweis-baseline.md).
 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
