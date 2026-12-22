@@ -124,6 +124,15 @@ func TestModellBedingungenKopie(t *testing.T) {
 			}
 		}
 	}
+	for _, leer := range [][]model.Referenzbedingung{nil, {}} {
+		typ := model.EntityType{Name: "Ns.T", NavigationProperties: []model.NavigationProperty{{Name: "N", Bedingungen: leer}}}
+		m := model.NeuesServiceModel("4.0", nil, []model.EntityType{typ}, nil, nil)
+		gelesen, _ := m.EntityType(typ.Name)
+		if !reflect.DeepEqual(gelesen.NavigationProperties[0].Bedingungen, leer) || !reflect.DeepEqual(m.EntityTypes()[0].NavigationProperties[0].Bedingungen, leer) {
+			t.Fatalf("Leere Bedingungsliste %v mit nil=%t wurde verändert", leer, leer == nil)
+		}
+	}
+
 }
 
 func TestServiceModelNullwerteUndNamen(t *testing.T) {

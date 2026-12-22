@@ -236,6 +236,13 @@ func bezOrdnungsRaster(t *testing.T, sammlung bool) {
 func TestBeziehungenEntity(t *testing.T)     { bezOrdnungsRaster(t, false) }
 func TestBeziehungenCollection(t *testing.T) { bezOrdnungsRaster(t, true) }
 
+// bezNamensformen bezeichnet die byteverschiedenen Schreibweisen der
+// direkten Modellnamen, einschließlich ASCII- und Unicode-Leerraum.
+func bezNamensformen(name string) []string {
+	leerraum := string(rune(0x00a0))
+	return []string{strings.ToLower(name), " " + name, name + " ", leerraum + name, name + leerraum}
+}
+
 // A8: jedes Binding-Kriterium und der endliche Typweg, in beiden Richtungen.
 func TestBeziehungenBinding(t *testing.T) {
 	for _, sammlung := range []bool{false, true} {
@@ -288,6 +295,82 @@ func TestBeziehungenBinding(t *testing.T) {
 		} {
 			t.Run(fmt.Sprint(sammlung, "/", f.name), func(t *testing.T) { welt := bezEinfach(sammlung); f.a(&welt); bezPruefe(t, welt, f.ok) })
 		}
+		for i := range bezNamensformen("Quellen") {
+			for _, a := range []func(*bezFall){
+				func(f *bezFall) { f.bindings[0].Set = bezNamensformen("Quellen")[i] },
+				func(f *bezFall) { f.bindings[0].Path = bezNamensformen("N")[i] },
+				func(f *bezFall) { f.bindings[0].Target = "Ns.C/" + bezNamensformen("Ziele")[i] },
+				func(f *bezFall) { f.sets[1].EntityType = bezNamensformen("Ns.Z")[i] },
+				func(f *bezFall) { f.n().Target = bezNamensformen("Ns.Z")[i] },
+				func(f *bezFall) {
+					kind := f.typen[1]
+					kind.Name = bezNamensformen(kind.Name)[i]
+					f.sets[1].EntityType = kind.Name
+					f.typen = append(f.typen, kind)
+				},
+				func(f *bezFall) {
+					kind := f.typen[1]
+					kind.BaseType = bezNamensformen(kind.Name)[i]
+					kind.Name = "Ns.Kind"
+					f.sets[1].EntityType = kind.Name
+					f.typen = append(f.typen, kind)
+				},
+			} {
+				f := bezEinfach(sammlung)
+				a(&f)
+				bezPruefe(t, f, false)
+			}
+		}
+
+	}
+}
+
+// A8: jede Stelle eines einzelnen Bindings und jedes Paar mehrfacher
+// Bindings, mit unterscheidbaren nicht passenden Nachbarn.
+func TestBeziehungenBindingPositionen(t *testing.T) {
+	for _, sammlung := range []bool{false, true} {
+		for n := 0; n <= 32; n++ {
+			f := bezEinfach(sammlung)
+			passend := f.bindings[0]
+			rueck := slices.Clone(f.bindings[1:])
+			for _, b := range []model.NavigationBinding{
+				{Set: passend.Set, Path: "Anderes", Target: "Fremd"},
+				{Set: "Anderes", Path: passend.Path, Target: "Fremd"},
+				{Set: "Anderes", Path: "Anderes", Target: "Fremd"},
+			} {
+				fremd := make([]model.NavigationBinding, n)
+				for i := range fremd {
+					fremd[i] = b
+				}
+				f.bindings = append(slices.Clone(fremd), rueck...)
+				bezPruefe(t, f, false)
+				for i := range n {
+					liste := slices.Clone(fremd)
+					liste[i] = passend
+					f.bindings = append(liste, rueck...)
+					bezPruefe(t, f, true)
+					for j := i + 1; j < n; j++ {
+						for _, abweichung := range []int{-1, i, j} {
+							liste := slices.Clone(liste)
+							liste[j] = passend
+							if abweichung >= 0 {
+								liste[abweichung].Target = "Fremd"
+							}
+							f.bindings = append(liste, rueck...)
+							bezPruefe(t, f, false)
+						}
+					}
+				}
+				for zahl := 3; zahl <= n; zahl++ {
+					liste := slices.Clone(fremd)
+					for i := range zahl {
+						liste[i] = passend
+					}
+					f.bindings = append(liste, rueck...)
+					bezPruefe(t, f, false)
+				}
+			}
+		}
 	}
 }
 
@@ -333,7 +416,7 @@ func TestBeziehungenUntauglich(t *testing.T) {
 					if ref {
 						original = bedingung.ReferencedProperty
 					}
-					for _, wert := range []string{"", "Fremd", " " + original, strings.ToLower(original)} {
+					for _, wert := range append([]string{"", "Fremd"}, bezNamensformen(original)...) {
 						f := bezWelt(sammlung, bezForm{}, id, id)
 						b := &(*f.bedingungen())[i]
 						if ref {
@@ -463,6 +546,10 @@ func TestBeziehungenPartnerUntauglich(t *testing.T) {
 		{"kein Rück-Binding", func(f *bezFall) { f.bindings = f.bindings[:1] }, true},
 		{"zwei passende Rück-Bindings", func(f *bezFall) { f.bindings = append(f.bindings, f.bindings[1]) }, true},
 		{"Rück-Binding fremd", func(f *bezFall) { f.bindings[1].Target = "Ns.C/Ziele" }, false},
+		{"Rück-Binding leer", func(f *bezFall) { f.bindings[1].Target = "" }, false},
+		{"Rück-Binding am Schluss leer", func(f *bezFall) { f.bindings[1].Target = "Ns.C/" }, false},
+		{"Rück-Binding ohne Prefix", func(f *bezFall) { f.bindings[1].Target = "Quellen" }, true},
+		{"Rück-Binding letzter Slash", func(f *bezFall) { f.bindings[1].Target = "Container/Weg/Quellen" }, true},
 		{"zweites Rück-Binding fremd", func(f *bezFall) { b := f.bindings[1]; b.Target = "Fremd"; f.bindings = append(f.bindings, b) }, false},
 		{"erstes Rück-Binding fremd", func(f *bezFall) { f.bindings = append(f.bindings, f.bindings[1]); f.bindings[1].Target = "Fremd" }, false},
 		{"andere Pfade/ Sets", func(f *bezFall) {
@@ -473,6 +560,65 @@ func TestBeziehungenPartnerUntauglich(t *testing.T) {
 		{"Rück-Partner gleich", func(f *bezFall) { f.partner().Partner = "N" }, true},
 	} {
 		t.Run(f.name, func(t *testing.T) { welt := bezEinfach(true); f.a(&welt); bezPruefe(t, welt, f.ok) })
+	}
+	for i := range bezNamensformen("Rueck") {
+		for _, a := range []func(*bezFall){
+			func(f *bezFall) { f.n().Partner = bezNamensformen("Rueck")[i] },
+			func(f *bezFall) { f.partner().Target = bezNamensformen("Ns.Q")[i] },
+			func(f *bezFall) { f.bindings[1].Target = "Ns.C/" + bezNamensformen("Quellen")[i] },
+		} {
+			f := bezEinfach(true)
+			a(&f)
+			bezPruefe(t, f, false)
+		}
+		for _, a := range []func(*model.NavigationBinding){
+			func(b *model.NavigationBinding) { b.Set = bezNamensformen("Ziele")[i] },
+			func(b *model.NavigationBinding) { b.Path = bezNamensformen("Rueck")[i] },
+		} {
+			f := bezEinfach(true)
+			fremd := f.bindings[1]
+			fremd.Target = "Fremd"
+			a(&fremd)
+			f.bindings = append(f.bindings, fremd)
+			bezPruefe(t, f, true)
+		}
+	}
+
+}
+
+// A10: jede Partner-Binding-Stelle und jeder Zwischenraum fremder
+// Selektoren; eine einzige widersprechende passende Bindung genügt.
+func TestBeziehungenPartnerBindingPositionen(t *testing.T) {
+	for n := 0; n <= 32; n++ {
+		f := bezEinfach(true)
+		vor, passend := f.bindings[0], f.bindings[1]
+		for vorPos := 0; vorPos <= n; vorPos++ {
+			liste := make([]model.NavigationBinding, n)
+			for i := range liste {
+				liste[i] = passend
+			}
+			liste = slices.Insert(liste, vorPos, vor)
+			f.bindings = liste
+			bezPruefe(t, f, true)
+			for i := range liste {
+				if i == vorPos {
+					continue
+				}
+				f.bindings = slices.Clone(liste)
+				f.bindings[i].Target = "Fremd"
+				bezPruefe(t, f, false)
+			}
+			for i := 0; i <= n+1; i++ {
+				for _, b := range []model.NavigationBinding{
+					{Set: "Anderes", Path: passend.Path, Target: "Fremd"},
+					{Set: passend.Set, Path: "Anderes", Target: "Fremd"},
+					{Set: "Anderes", Path: "Anderes", Target: "Fremd"},
+				} {
+					f.bindings = slices.Insert(slices.Clone(liste), i, b)
+					bezPruefe(t, f, true)
+				}
+			}
+		}
 	}
 }
 
@@ -599,31 +745,41 @@ func TestBeziehungenFehler(t *testing.T) {
 		f.sets[0].EntityType = "Fremd"
 		bezProgrammfehler(t, f.modell(), "Quellen", o)
 	}
+	for i, name := range bezNamensformen("Quellen") {
+		bezProgrammfehler(t, m, name, bezKnoten(namen[0]))
+		f := bezEinfach(false)
+		f.sets[0].EntityType = bezNamensformen("Ns.Q")[i]
+		bezProgrammfehler(t, f.modell(), "Quellen", bezKnoten("N"))
+	}
+
 	bezProgrammfehler(t, m, "Quellen", nil)
 	bezProgrammfehler(t, m, "Quellen", &model.ExpandOption{})
 	// Byteverschiedene Namen dürfen gleichzeitig wirksam sein und tragen
 	// unterschiedliche Beziehungen, auch in der anderen URL-Reihenfolge.
-	f := bezEinfach(false)
-	klein := *f.n()
-	klein.Name = "n"
-	klein.Bedingungen = []model.Referenzbedingung{{Property: "QK0", ReferencedProperty: "ZK0"}}
-	f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, klein)
-	f.bindings = append(f.bindings, model.NavigationBinding{Set: "Quellen", Path: "n", Target: "Ziele"})
-	for _, folge := range [][]string{{"N", "n"}, {"n", "N"}} {
-		var want []model.Beziehung
-		for _, name := range folge {
-			quelle := "QF0"
-			if name == "n" {
-				quelle = "QK0"
+	for _, nameVariante := range bezNamensformen("N") {
+		f := bezEinfach(false)
+		klein := *f.n()
+		klein.Name = nameVariante
+		klein.Bedingungen = []model.Referenzbedingung{{Property: "QK0", ReferencedProperty: "ZK0"}}
+		f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, klein)
+		f.bindings = append(f.bindings, model.NavigationBinding{Set: "Quellen", Path: nameVariante, Target: "Ziele"})
+		for _, folge := range [][]string{{"N", nameVariante}, {nameVariante, "N"}} {
+			var want []model.Beziehung
+			for _, name := range folge {
+				quelle := "QF0"
+				if name == nameVariante {
+					quelle = "QK0"
+				}
+				want = append(want, model.Beziehung{Name: name, ZielSet: "Ziele", Paare: []model.BeziehungsPaar{{Quelle: quelle, Ziel: "ZK0"}}})
 			}
-			want = append(want, model.Beziehung{Name: name, ZielSet: "Ziele", Paare: []model.BeziehungsPaar{{Quelle: quelle, Ziel: "ZK0"}}})
-		}
-		got, err := model.Beziehungen(f.modell(), "Quellen", bezKnoten(folge...))
-		if err != nil || !reflect.DeepEqual(got, want) {
-			t.Fatalf("Byteverschiedene Namen %v: %v / %v", folge, got, err)
+			got, err := model.Beziehungen(f.modell(), "Quellen", bezKnoten(folge...))
+			if err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("Byteverschiedene Namen %v: %v / %v", folge, got, err)
+			}
 		}
 	}
-	f = bezEinfach(false)
+
+	f := bezEinfach(false)
 	f.typen[0].Open = true
 	bezProgrammfehler(t, f.modell(), "Quellen", bezKnoten("Fremd"))
 	f.typen[0].Open = false

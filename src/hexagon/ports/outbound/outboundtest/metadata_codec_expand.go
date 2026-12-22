@@ -109,25 +109,7 @@ func testNavigationBedingungen(t *testing.T, neu CodecNeu) {
 		for pos := range n {
 			for _, a := range qFormen {
 				for _, z := range zFormen {
-					var kinder strings.Builder
-					want := make([]model.Referenzbedingung, 0, n)
-					funde := make([]model.Fund, 0, n+3)
-					for i := range n {
-						q, r := standardQ[i], standardZ[i]
-						if i == pos {
-							q, r = a, z
-						}
-						el, p, fs := navBedingung(q, r)
-						kinder.WriteString(el)
-						want = append(want, p)
-						funde = append(funde, fs...)
-					}
-					m, b := pruefeFall(t, neu, gut(kinder.String(), navDokument(` Partner="R"`, kinder.String())))
-					navModellPruefen(t, m, "R", want)
-					funde = append(funde, navFund(navNachbarOrt))
-					if !reflect.DeepEqual(b.Funde, funde) {
-						t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder.String(), b.Funde, funde)
-					}
+					pruefeNavigationBedingungsform(t, neu, standardQ[:n], standardZ[:n], pos, a, z)
 				}
 			}
 		}
@@ -140,33 +122,35 @@ func testNavigationBedingungen(t *testing.T, neu CodecNeu) {
 	testNavigationBedingungenStellen(t, neu)
 }
 
+func pruefeNavigationBedingungsform(t *testing.T, neu CodecNeu, standardQ, standardZ []navAttribut, pos int, a, z navAttribut) {
+	t.Helper()
+	var kinder strings.Builder
+	want := make([]model.Referenzbedingung, 0, len(standardQ))
+	funde := make([]model.Fund, 0, len(standardQ)+3)
+	for i := range len(standardQ) {
+		q, r := standardQ[i], standardZ[i]
+		if i == pos {
+			q, r = a, z
+		}
+		el, p, fs := navBedingung(q, r)
+		kinder.WriteString(el)
+		want = append(want, p)
+		funde = append(funde, fs...)
+	}
+	m, b := pruefeFall(t, neu, gut(kinder.String(), navDokument(` Partner="R"`, kinder.String())))
+	navModellPruefen(t, m, "R", want)
+	funde = append(funde, navFund(navNachbarOrt))
+	if !reflect.DeepEqual(b.Funde, funde) {
+		t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder.String(), b.Funde, funde)
+	}
+}
+
 // Die bestehenden zwölf Strukturpositionen und Namensraumklassen erfassen
 // nur direkte EDM-Constraints an NavigationProperty.
 func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
 	for _, pos := range positionen() {
 		for _, ns := range []string{edmNs, edmxNs, "urn:fremd", ""} {
-			kind := `<ReferentialConstraint xmlns="` + ns + `" Property="Q" ReferencedProperty="Z"/>`
-			m, b := pruefeFall(t, neu, gut(pos.name+ns, pos.doc(kind)))
-			var want []model.Referenzbedingung
-			if pos.name == "NavigationProperty" && ns == edmNs {
-				want = []model.Referenzbedingung{{Property: "Q", ReferencedProperty: "Z"}}
-			}
-			var got []model.Referenzbedingung
-			for _, typ := range m.EntityTypes() {
-				for _, nav := range typ.NavigationProperties {
-					got = append(got, nav.Bedingungen...)
-				}
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("%s/%s: %v, erwartet %v", pos.name, ns, got, want)
-			}
-			fund := model.Fund{Art: model.FundErweiterung, Ort: pos.ort, Name: "{" + ns + "}ReferentialConstraint"}
-			if ns == edmNs || ns == edmxNs {
-				fund = navFund(pos.ort)
-			}
-			if !reflect.DeepEqual(b.Funde, []model.Fund{fund}) {
-				t.Errorf("%s/%s: Funde %v, erwartet %v", pos.name, ns, b.Funde, fund)
-			}
+			pruefeNavigationBedingungsstelle(t, neu, pos, ns)
 		}
 	}
 	const inner = `<ReferentialConstraint Property="Fremd" ReferencedProperty="Fremd"/><Annotation Term="Innen"/><x:Anderes/>`
@@ -188,37 +172,68 @@ func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
 	}
 }
 
+func pruefeNavigationBedingungsstelle(t *testing.T, neu CodecNeu, pos position, ns string) {
+	t.Helper()
+	kind := `<ReferentialConstraint xmlns="` + ns + `" Property="Q" ReferencedProperty="Z"/>`
+	m, b := pruefeFall(t, neu, gut(pos.name+ns, pos.doc(kind)))
+	var want []model.Referenzbedingung
+	if pos.name == "NavigationProperty" && ns == edmNs {
+		want = []model.Referenzbedingung{{Property: "Q", ReferencedProperty: "Z"}}
+	}
+	var got []model.Referenzbedingung
+	for _, typ := range m.EntityTypes() {
+		for _, nav := range typ.NavigationProperties {
+			got = append(got, nav.Bedingungen...)
+		}
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%s/%s: %v, erwartet %v", pos.name, ns, got, want)
+	}
+	fund := model.Fund{Art: model.FundErweiterung, Ort: pos.ort, Name: "{" + ns + "}ReferentialConstraint"}
+	if ns == edmNs || ns == edmxNs {
+		fund = navFund(pos.ort)
+	}
+	if !reflect.DeepEqual(b.Funde, []model.Fund{fund}) {
+		t.Errorf("%s/%s: Funde %v, erwartet %v", pos.name, ns, b.Funde, fund)
+	}
+}
+
 // A3: die 32er-Grenze verändert allein das Listenfeld; die Funde bleiben
 // je Kind und in Dokumentfolge, auch nach Überschreitung und am Nachbarn.
 func testNavigationBedingungenGrenze(t *testing.T, neu CodecNeu) {
 	for n := 0; n <= 65; n++ {
-		var kinder []string
-		var want []model.Referenzbedingung
-		var funde []model.Fund
-		for i := range n {
-			q, z := fmt.Sprint("Q", i), fmt.Sprint("Z", i)
-			kinder = append(kinder, fmt.Sprintf(`<ReferentialConstraint Property="%s" ReferencedProperty="%s" x:a%d="v"/>`, q, z, i))
-			want = append(want, model.Referenzbedingung{Property: q, ReferencedProperty: z})
-			funde = append(funde, navFund(navOrt), navErweiterung(navOrt, fmt.Sprint("a", i)))
-		}
-		if n > 32 {
-			want = nil
-		}
-		navGrenzfall(t, neu, kinder, want, funde)
-		for pos := 0; pos <= n; pos++ {
-			for _, ns := range []string{edmxNs, "urn:fremd", ""} {
-				fremd := `<ReferentialConstraint xmlns="` + ns + `" Property="Fremd"/>`
-				fund := model.Fund{Art: model.FundErweiterung, Ort: navOrt, Name: "{" + ns + "}ReferentialConstraint"}
-				if ns == edmxNs {
-					fund = navFund(navOrt)
-				}
-				navGrenzfall(t, neu, slices.Insert(slices.Clone(kinder), pos, fremd), want, slices.Insert(slices.Clone(funde), 2*pos, fund))
+		pruefeNavigationBedingungslaenge(t, neu, n)
+	}
+}
+
+func pruefeNavigationBedingungslaenge(t *testing.T, neu CodecNeu, n int) {
+	t.Helper()
+	var kinder []string
+	var want []model.Referenzbedingung
+	var funde []model.Fund
+	for i := range n {
+		q, z := fmt.Sprint("Q", i), fmt.Sprint("Z", i)
+		kinder = append(kinder, fmt.Sprintf(`<ReferentialConstraint Property="%s" ReferencedProperty="%s" x:a%d="v"/>`, q, z, i))
+		want = append(want, model.Referenzbedingung{Property: q, ReferencedProperty: z})
+		funde = append(funde, navFund(navOrt), navErweiterung(navOrt, fmt.Sprint("a", i)))
+	}
+	if n > 32 {
+		want = nil
+	}
+	navGrenzfall(t, neu, kinder, want, funde)
+	for pos := 0; pos <= n; pos++ {
+		for _, ns := range []string{edmxNs, "urn:fremd", ""} {
+			fremd := `<ReferentialConstraint xmlns="` + ns + `" Property="Fremd"/>`
+			fund := model.Fund{Art: model.FundErweiterung, Ort: navOrt, Name: "{" + ns + "}ReferentialConstraint"}
+			if ns == edmxNs {
+				fund = navFund(navOrt)
 			}
-			if pos < n {
-				kopie := slices.Clone(kinder)
-				kopie[pos] = strings.TrimSuffix(kopie[pos], "/>") + `><ReferentialConstraint Property="Fremd"/></ReferentialConstraint>`
-				navGrenzfall(t, neu, kopie, want, funde)
-			}
+			navGrenzfall(t, neu, slices.Insert(slices.Clone(kinder), pos, fremd), want, slices.Insert(slices.Clone(funde), 2*pos, fund))
+		}
+		if pos < n {
+			kopie := slices.Clone(kinder)
+			kopie[pos] = strings.TrimSuffix(kopie[pos], "/>") + `><ReferentialConstraint Property="Fremd"/></ReferentialConstraint>`
+			navGrenzfall(t, neu, kopie, want, funde)
 		}
 	}
 }
