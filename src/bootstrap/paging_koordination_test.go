@@ -4,9 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"reflect"
+	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/bootstrap"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
@@ -103,7 +108,9 @@ func TestPagingRootMit(t *testing.T) {
 		t.Errorf("Callbackfehler %v", e)
 	}
 	f := pagingRootFolge(1)
-	innen, ende := context.WithCancel(ctx)
+	innenBasis, freigabe := context.WithTimeout(ctx, 2*time.Second)
+	defer freigabe()
+	innen, ende := context.WithCancel(innenBasis)
 	if e := p.Mit(innen, func(b *model.PagingFolgen) error { ende(); return b.Veroeffentliche(f, 1) }); e != nil {
 		t.Fatalf("Bestätigter Callback: %v", e)
 	}
@@ -114,11 +121,15 @@ func TestPagingRootMit(t *testing.T) {
 				t.Error("Callbackpanik verändert")
 			}
 		}()
-		if e := p.Mit(ctx, func(*model.PagingFolgen) error { panic(marker) }); e != nil {
+		panikCtx, beendePanik := context.WithTimeout(ctx, 2*time.Second)
+		defer beendePanik()
+		if e := p.Mit(panikCtx, func(*model.PagingFolgen) error { panic(marker) }); e != nil {
 			t.Error(e)
 		}
 	}()
-	if e := p.Mit(ctx, func(b *model.PagingFolgen) error {
+	nachPanik, freigabePanik := context.WithTimeout(ctx, 2*time.Second)
+	defer freigabePanik()
+	if e := p.Mit(nachPanik, func(b *model.PagingFolgen) error {
 		s, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
 		if !ok || s.Anzahl != 2 {
 			t.Error("Callback rückgängig")
@@ -188,4 +199,33 @@ func TestPagingRootModi(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestPagingRootZustand(t *testing.T) {
+	f, e := parser.ParseFile(token.NewFileSet(), "paging_koordination.go", nil, 0)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, imp := range f.Imports {
+		p, e := strconv.Unquote(imp.Path.Value)
+		if e != nil {
+			t.Fatal(e)
+		}
+		switch p {
+		case "context", "github.com/pt9912/odata-recorder/src/hexagon/model", "github.com/pt9912/odata-recorder/src/hexagon/ports/support":
+		default:
+			t.Errorf("Koordination importiert %s", p)
+		}
+	}
+	for _, decl := range f.Decls {
+		if x, ok := decl.(*ast.GenDecl); ok && x.Tok == token.VAR {
+			t.Error("Koordination trägt Paketvariable")
+		}
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if _, ok := n.(*ast.GoStmt); ok {
+			t.Error("Koordination startet Goroutine")
+		}
+		return true
+	})
 }

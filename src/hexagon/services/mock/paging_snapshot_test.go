@@ -184,6 +184,8 @@ func TestSnapshotBindung(t *testing.T) {
 		check(dienstRoot, wsID, "Kunden", q, 3)
 		check("/svc2", "ws3", setProducts, q, 3)
 		check("/svc2", "ws3", setProducts, basis+"&$skiptoken="+snapshotTokenOrakel("svc2", basis, snapshotKennung(1), "1"), 3)
+		check(dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel("fremd", basis, snapshotKennung(1), "1"), 3)
+		check(dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel(dienstID, "paging=snapshot&sap-x=anderes", snapshotKennung(1), "1"), 3)
 		for _, roh := range []string{strings.Replace(q, "a%23b", "a%23B", 1), strings.Replace(q, "a%23b", "a#b", 1), strings.Replace(q, "&&", "&", 1), strings.Replace(q, "paging=snapshot&sap-x=a%23b", "sap-x=a%23b&paging=snapshot", 1)} {
 			check(dienstRoot, wsID, setProducts, roh, 3)
 		}
@@ -1318,6 +1320,29 @@ func TestSnapshotVorrang(t *testing.T) {
 					t.Errorf("Methodenrang %v", u.p.ops())
 				}
 			}
+		}
+	}
+}
+
+func TestSnapshotErsteKopie(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := snapshotUmg(t, 1)
+		m := u.mocker()
+		basis := "paging=snapshot"
+		u.p.haken = func(op string) {
+			if op != "Schreiber.SchreibeCollection" {
+				return
+			}
+			ev := u.p.von(op)
+			seite := ev[len(ev)-1].args[2].(model.CollectionAntwort)
+			seite.Entities[0].Schluessel = "fremd"
+			seite.Entities[0].Properties[0].Wert.Text = "fremd"
+		}
+		snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+		u.p.haken = nil
+		c := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel(dienstID, basis, snapshotKennung(1), "0"), model.Optionen{}, false)
+		if ids(c.Entities) != "1" || c.Entities[0].Properties[0].Wert.Text == "fremd" {
+			t.Errorf("Schreiber veränderte gehaltene erste Seite: %+v", c)
 		}
 	}
 }

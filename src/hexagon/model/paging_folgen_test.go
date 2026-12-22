@@ -418,3 +418,21 @@ func TestPagingFolgenBindung(t *testing.T) {
 		}
 	}
 }
+
+func TestPagingFolgenZustand(t *testing.T) {
+	typ := reflect.TypeFor[model.PagingFolgen]()
+	if typ.NumField() != 1 || typ.Field(0).Type != reflect.TypeFor[map[string][]model.PagingFolge]() {
+		t.Errorf("PagingFolgen Felder %d", typ.NumField())
+	}
+	fields := map[string]reflect.Type{"Bindung": reflect.TypeFor[model.PagingBindung](), "Kennung": reflect.TypeFor[string](), "Entities": reflect.TypeFor[[]model.Entity](), "Coverage": reflect.TypeFor[model.CoverageStatus]()}
+	typ = reflect.TypeFor[model.PagingFolge]()
+	if typ.NumField() != len(fields) {
+		t.Errorf("Folgenfelder %d", typ.NumField())
+	}
+	for i := range typ.NumField() {
+		f := typ.Field(i)
+		if fields[f.Name] != f.Type {
+			t.Errorf("Folgenfeld %s %s", f.Name, f.Type)
+		}
+	}
+}

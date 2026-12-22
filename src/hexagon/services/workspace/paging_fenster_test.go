@@ -234,6 +234,24 @@ func TestPagingVerwaltungCallbackfehler(t *testing.T) {
 		if s.op != "Reset" && s.op != "Restore" && s.op != "Delete" {
 			continue
 		}
+		for _, fe := range []error{context.Canceled, context.DeadlineExceeded, fmt.Errorf("port: %w", context.DeadlineExceeded), errors.Join(context.Canceled, outbound.ErrNichtGefunden)} {
+			w, o := s.vorbereitet(t)
+			p := bindePaging(w)
+			folgen := pagingFolgenFixture(t, p)
+			w.p.leeren()
+			w.p.setzeFehler(s.label, fe)
+			ctx := neuerKontext(context.Background())
+			err := o.lauf(w, ctx)
+			if err != fe {
+				t.Errorf("%s Kontextfehler %v, erwartet identisch %v", s, err, fe)
+			}
+			if w.p.anzahl("Paging.Mit") != 1 || w.p.von("Paging.Mit")[0].ctx != ctx {
+				t.Errorf("S21 %s: %v", s, w.p.ops())
+			}
+			w.p.setzeFehler(s.label, nil)
+			pruefePagingFolgen(t, p, folgen, func(model.PagingFolge) bool { return true })
+		}
+
 		for _, fe := range tabellenFehlerListe() {
 			if s.nr == "S19" && errors.Is(fe.err, outbound.ErrFalscheArt) {
 				continue
@@ -291,10 +309,16 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 			ctx := context.WithValue(context.Background(), pagingAdminKontext{}, op)
 			f := folgen[0]
 			fremd := folgen[1]
+			neu := f
+			neu.Kennung = "pgf-00000000000000000000000000000099"
 			commit := make(chan struct{})
 			weiter := make(chan struct{})
 			angefragt := make(chan struct{})
-			gelesen := make(chan bool, 1)
+			type leseresultat struct {
+				alt bool
+				err error
+			}
+			gelesen := make(chan leseresultat, 1)
 			leseFertig := make(chan struct{})
 			stelle := "Transaktion.Commit"
 			if op == "Delete" {
@@ -329,17 +353,21 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 			}
 			go func() {
 				defer close(leseFertig)
+				var alt bool
 				e := p.Mit(leser, func(b *model.PagingFolgen) error {
 					_, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
+					alt = ok
 					if e != nil {
 						return e
 					}
-					gelesen <- ok
+					// Der Leser verwendet allein den in dieser Ordnung sichtbaren Workspace-Zustand.
+					if ws, da := w.st.stand().ws["ws-1"]; da {
+						neu.Entities = []model.Entity{{Schluessel: fmt.Sprint(ws.Revision)}, {Schluessel: "Ende"}}
+						return b.Veroeffentliche(neu, 1)
+					}
 					return nil
 				})
-				if e != nil {
-					gelesen <- false
-				}
+				gelesen <- leseresultat{alt, e}
 			}()
 			<-angefragt
 			if nach {
@@ -347,11 +375,11 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 				if e := <-admin; e != nil {
 					t.Fatal(e)
 				}
-				if <-gelesen {
+				if r := <-gelesen; r.err != nil || r.alt {
 					t.Error("Alte Folge über bestätigtem Verfall angenommen")
 				}
 			} else {
-				if !<-gelesen {
+				if r := <-gelesen; r.err != nil || !r.alt {
 					t.Error("Vor Commit alte Folge abgewiesen")
 				}
 				go func() { admin <- pagingVerwaltung(w, ctx, op) }()
@@ -362,6 +390,16 @@ func TestPagingVerwaltungsfenster(t *testing.T) {
 				}
 			}
 			pruefePagingFolgen(t, p, []model.PagingFolge{f, fremd}, func(f model.PagingFolge) bool { return op == "Delete" && f.Bindung.WorkspaceID != "ws-1" })
+			if e := p.Mit(context.Background(), func(b *model.PagingFolgen) error {
+				s, ok, e := b.NehmeAn(neu.Bindung, neu.Kennung, 0, 1)
+				want := nach && op != "Delete"
+				if e != nil || ok != want || ok && (len(s.Entities) != 1 || s.Entities[0].Schluessel != fmt.Sprint(w.st.stand().ws["ws-1"].Revision)) {
+					t.Errorf("Erstseite nach bestätigtem %s: %+v %t %v", op, s, ok, e)
+				}
+				return nil
+			}); e != nil {
+				t.Fatal(e)
+			}
 		}
 	}
 }
