@@ -61,6 +61,8 @@ Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
 Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
 **geändert**, nicht nur ergänzt.
 
+Die Gleichzeitigkeit der aktiven lesenden Offset-Pfade folgt dem unveränderten Vertrag `SPEC-195` Nr. 12. Der jeweilige Aufruf behält seinen eigenen Seitenzustand.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -90,6 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/hexagon/services/mock` | update | Offset-Seiten, Token und Folge-Link. Wirksame Dienstgröße und ihre Konstruktorprüfung nach `SPEC-195` Nr. 1. Die Ressourcenregeln und die Abweisung von `snapshot` und `cursor` folgen `SPEC-177` Nr. 4 a und 9. |
+| `src/hexagon/services/mock/zustand_test.go` | update | Gleichzeitige aktive Paging-Pfade gemäß `SPEC-195` Nr. 12 prüfen und die Zusage des vorhandenen Testkopfs auf dessen tatsächliche Aufrufklassen beziehen (Review F-6). |
 | `src/hexagon/services/mock/kein_zustand_test.go`, `schreiben_weitere_test.go` | update | `TestMockerFelder` führt exakt die fünf Dienstfelder einschließlich `PageSize int`, `TestKeineVergabe` erlaubt die reine SHA-256-Verwendung ausschließlich im Tokenbau und in der Tokenprüfung des lesenden Paging-Pfads. Die übrigen Struktur- und Schreibpfadgrenzen bleiben nach `SPEC-195` Nr. 12 und `SPEC-193` Nr. 1 gebunden. |
 | `src/adapters/driven/odata/urlparserv2` | update | Gesamtform der Anfrage für Folgeseiten prüfen (`SPEC-173` Nr. 12) |
 | `src/bootstrap/version.go` und Verdrahtung des Mock-Dienstes | update | Übergabe der typisierten Größe und der Blätter-Einhängung an den V2-Mock |
@@ -217,6 +220,7 @@ pfad: src/hexagon/services/mock/mock.go
 pfad: src/hexagon/services/mock/lesen.go
 pfad: src/hexagon/services/mock/blaettern.go
 pfad: src/hexagon/services/mock/blaettern_test.go
+pfad: src/hexagon/services/mock/zustand_test.go
 pfad: src/hexagon/services/mock/kein_zustand_test.go
 pfad: src/hexagon/services/mock/schreiben_weitere_test.go
 pfad: src/bootstrap/version.go
@@ -249,10 +253,20 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
+Die [Review-Befunde](../../../reviews/2026-12-22-slice-v2-paging-review.md#findings) am Stand `ee94e887` betreffen die Nachweisgrenze bestehender Zusagen. Die Größe wurde vor dem Code gesetzt; der zusätzlich gezählte Pfad des vorhandenen Gleichzeitigkeitstests gehört zum Nachweis des aktiven Paging-Mechanismus. Die Marke bleibt 3000.
+
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
+
+- **F-1 (P05)** — **Ausgang:** offen, Implementer. Die unveränderte Dienstgröße über sämtliche gültigen Werte und Dienstpositionen am konsumierten Ergebnis nachweisen.
+- **F-2 (P15)** — **Ausgang:** offen, Implementer. Erfolgreicher Einzel-Entity-Weg bei aktivem Blättern, ohne Blätteroption, je GET und HEAD ohne Paging-Kopf.
+- **F-3 (P12, P20)** — **Ausgang:** offen, Implementer. Endliche Kombinationen der 5184 einmal dekodierbaren Token-Namensformen und ihrer Segmentpositionen, insbesondere gemischt kodierte Rohformen, mit Link-Erhalt und Abweisung des Zusatzbudgets führen.
+- **F-4 (P01, P22)** — **Ausgang:** offen, Implementer. Die beiden Plus-Lesarten bei aktivem V2-Blättern einschließlich des am Binary aufrufbaren Folge-Links an der Byte- und Segmentgrenze prüfen.
+- **F-5 (P08)** — **Ausgang:** offen, Implementer. Der explizite Wert `none` trägt auf jeder Seite kein Zählglied.
+- **F-6 (P13, P15)** — **Ausgang:** offen, Implementer. Aktive erste, mittlere, letzte Seite, Modus- und Tokendeutungsfehler unter gleichzeitigen Aufrufen und Race-Detektor führen. Der Testkopf nennt die tatsächlich geführten Klassen. Zusätzlicher Messpfad `src/hexagon/services/mock/zustand_test.go` steht in §4.
+- **F-7 (P02)** — **Ausgang:** offen, Implementer. Beide Methoden und Modi mit dem Mode-Fehlerort an allen gültigen nichtleeren Segmentpositionen und den Tokenformen führen.
 
 - **W4, Seitengröße** — **Ausgang:** entschieden (Owner, [`welle-odata-v2-iam`](../welle-odata-v2-iam.md) §5). `SERVICE_PAGE_SIZE` und `page_size` setzen die Größe je V2-Dienst auf eine ganze Zahl von 1 bis 1000. Mit Vorgabe 1000 erhält eine ungefilterte Collection ab 1001 Entities einen Folgeverweis. `customPageSize` hat für die einzelne Anfrage Vorrang (`SPEC-177` Nr. 10, `SPEC-179`). Die wirksame Dienstgröße ist nach `SPEC-195` Nr. 1 die Fähigkeit des Mock. Der Nullwert lässt Blättern aus, die Größe bei aktivem Blättern liegt zwischen 1 und 1000. `Build` setzt die Vorgabe und prüft die Version nach `SPEC-139` Nr. 2. Die Größeninvariante des direkten Mock-Konstruktors ist entschieden (Architect, 2026-12-22).
 - **W4, Änderung des Vorschlags** (`2026-12-01-sap-handbuch-odata-v2-abgleich`; gelesen, nicht gemessen): Vorgabe und Maximum des Dienstes sind 1000 mit `__next`, `$top` höchstens 1000, `customPageSize` ändert die Seite. Der Vorschlag „Vorgabe aus“ weicht davon ab: ein Client sähe am Mock keinen Folge-Link, wo der Dienst einen liefert. Zur Wahl stehen (a) Vorgabe aus, wie vorgeschlagen, mit dem Wert 1000 als Rat im Handbuch, (b) Vorgabe 1000 für Version `2.0` ohne Konfiguration, eine Änderung des Verhaltens vorhandener Aufbauten — **Ausgang:** beantwortet mit W4 oben (Vorgabe 1000, je Dienst einstellbar); `customPageSize` gehört nicht zur Entscheidung und bleibt beim Vertrag (Architect).
