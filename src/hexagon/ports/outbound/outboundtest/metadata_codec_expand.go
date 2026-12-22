@@ -1,0 +1,327 @@
+package outboundtest
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
+)
+
+// Der Constraint bleibt ein Konstrukt-Fund, auch bei gelesenen Attributen.
+func navFund(ort string) model.Fund {
+	return model.Fund{Art: model.FundKonstrukt, Ort: ort, Name: "ReferentialConstraint"}
+}
+func navErweiterung(ort, name string) model.Fund {
+	return model.Fund{Art: model.FundErweiterung, Ort: ort, Name: "{urn:x}" + name}
+}
+
+const navOrt = "Ns.T/N"
+const navNachbarOrt = "Ns.T/M"
+
+func navDokument(attrs, kinder string) []byte {
+	return eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" xmlns:x="urn:x"`+attrs+`>`+kinder+`</NavigationProperty>`+
+		`<NavigationProperty Name="M" Type="Collection(Ns.T)" Partner="Nachbar"><ReferentialConstraint Property="Qm" ReferencedProperty="Zm"/></NavigationProperty>`) +
+		ableitung("D", "Ns.T", "") + ableitung("E", "Ns.D", ""))
+}
+
+func navModellPruefen(t *testing.T, m model.ServiceModel, partner string, bedingungen []model.Referenzbedingung) {
+	t.Helper()
+	want := []model.NavigationProperty{
+		{Name: "N", Target: "Ns.T", Partner: partner, Bedingungen: bedingungen},
+		{Name: "M", Target: "Ns.T", Collection: true, Partner: "Nachbar", Bedingungen: []model.Referenzbedingung{{Property: "Qm", ReferencedProperty: "Zm"}}},
+	}
+	if len(m.EntityTypes()) != 3 {
+		t.Fatalf("Typen: %v", m.EntityTypes())
+	}
+	for _, name := range []string{"Ns.T", "Ns.D", "Ns.E"} {
+		typ, ok := m.EntityType(name)
+		if !ok || !reflect.DeepEqual(typ.NavigationProperties, want) {
+			t.Fatalf("%s: %v, erwartet %v", name, typ.NavigationProperties, want)
+		}
+	}
+	for _, typ := range m.EntityTypes() {
+		if !reflect.DeepEqual(typ.NavigationProperties, want) {
+			t.Fatalf("EntityTypes %s: %v, erwartet %v", typ.Name, typ.NavigationProperties, want)
+		}
+	}
+}
+
+type navAttribut struct{ roh, wert, fund string }
+
+func navAttribute(name, wert string) []navAttribut {
+	return []navAttribut{
+		{},
+		{roh: ` ` + name + `=""`},
+		{roh: ` ` + name + `="` + wert + `"`, wert: wert},
+		{roh: ` ` + name + `=" ` + wert + ` "`, wert: " " + wert + " "},
+		{roh: ` ` + name + `="Ns.T/` + wert + `"`, wert: "Ns.T/" + wert},
+		{roh: ` ` + name + `="` + strings.ToLower(wert) + `"`, wert: strings.ToLower(wert)},
+		{roh: ` ` + name + `="` + wert + `&amp;` + string(rune(0x03b1)) + `"`, wert: wert + "&" + string(rune(0x03b1))},
+		{roh: ` x:` + name + `="` + wert + `"`, fund: name},
+		{roh: ` ` + name + `="` + wert + `" x:` + name + `="Fremd"`, wert: wert, fund: name},
+	}
+}
+
+// A1: jedes Attributformat auf deklarierter und geerbter Navigation, mit
+// erwartetem Bericht einschließlich einer fremden Attributangabe.
+func testNavigationPartner(t *testing.T, neu CodecNeu) {
+	for _, a := range navAttribute("Partner", "N") {
+		m, b := pruefeFall(t, neu, gut(a.roh, navDokument(a.roh, "")))
+		navModellPruefen(t, m, a.wert, nil)
+		var want []model.Fund
+		if a.fund != "" {
+			want = append(want, navErweiterung(navOrt, a.fund))
+		}
+		want = append(want, navFund(navNachbarOrt))
+		if !reflect.DeepEqual(b.Funde, want) {
+			t.Errorf("Partner %q: Funde %v, erwartet %v", a.roh, b.Funde, want)
+		}
+	}
+}
+
+func navBedingung(a, b navAttribut) (string, model.Referenzbedingung, []model.Fund) {
+	funde := []model.Fund{navFund(navOrt)}
+	for _, x := range []navAttribut{a, b} {
+		if x.fund != "" {
+			funde = append(funde, navErweiterung(navOrt, x.fund))
+		}
+	}
+	return `<ReferentialConstraint` + a.roh + b.roh + `/>`, model.Referenzbedingung{Property: a.wert, ReferencedProperty: b.wert}, funde
+}
+
+// A2: alle Attribute unabhängig an jeder Position in Listen mit 1 bzw. 3
+// Kindern; die übrigen Angaben tragen unterscheidbare Werte.
+func testNavigationBedingungen(t *testing.T, neu CodecNeu) {
+	for _, n := range []int{1, 3} {
+		for pos := range n {
+			for _, a := range navAttribute("Property", "Q") {
+				for _, z := range navAttribute("ReferencedProperty", "Z") {
+					var kinder string
+					var want []model.Referenzbedingung
+					var funde []model.Fund
+					for i := range n {
+						q, r := navAttribute("Property", fmt.Sprint("Q", i))[2], navAttribute("ReferencedProperty", fmt.Sprint("Z", i))[2]
+						if i == pos {
+							q, r = a, z
+						}
+						el, p, fs := navBedingung(q, r)
+						kinder += el
+						want = append(want, p)
+						funde = append(funde, fs...)
+					}
+					m, b := pruefeFall(t, neu, gut(kinder, navDokument(` Partner="R"`, kinder)))
+					navModellPruefen(t, m, "R", want)
+					funde = append(funde, navFund(navNachbarOrt))
+					if !reflect.DeepEqual(b.Funde, funde) {
+						t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder, b.Funde, funde)
+					}
+				}
+			}
+		}
+	}
+	m, b := pruefeFall(t, neu, gut("kein Constraint", navDokument("", "")))
+	navModellPruefen(t, m, "", nil)
+	if !reflect.DeepEqual(b.Funde, []model.Fund{navFund(navNachbarOrt)}) {
+		t.Errorf("Funde: %v", b.Funde)
+	}
+	testNavigationBedingungenStellen(t, neu)
+}
+
+// Die bestehenden zwölf Strukturpositionen und Namensraumklassen erfassen
+// nur direkte EDM-Constraints an NavigationProperty.
+func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
+	for _, pos := range positionen() {
+		for _, ns := range []string{edmNs, edmxNs, "urn:fremd", ""} {
+			kind := `<ReferentialConstraint xmlns="` + ns + `" Property="Q" ReferencedProperty="Z"/>`
+			m, b := pruefeFall(t, neu, gut(pos.name+ns, pos.doc(kind)))
+			var want []model.Referenzbedingung
+			if pos.name == "NavigationProperty" && ns == edmNs {
+				want = []model.Referenzbedingung{{Property: "Q", ReferencedProperty: "Z"}}
+			}
+			var got []model.Referenzbedingung
+			for _, typ := range m.EntityTypes() {
+				for _, nav := range typ.NavigationProperties {
+					got = append(got, nav.Bedingungen...)
+				}
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%s/%s: %v, erwartet %v", pos.name, ns, got, want)
+			}
+			fund := model.Fund{Art: model.FundErweiterung, Ort: pos.ort, Name: "{" + ns + "}ReferentialConstraint"}
+			if ns == edmNs || ns == edmxNs {
+				fund = navFund(pos.ort)
+			}
+			if !reflect.DeepEqual(b.Funde, []model.Fund{fund}) {
+				t.Errorf("%s/%s: Funde %v, erwartet %v", pos.name, ns, b.Funde, fund)
+			}
+		}
+	}
+	const inner = `<ReferentialConstraint Property="Fremd" ReferencedProperty="Fremd"/><Annotation Term="Innen"/><x:Anderes/>`
+	for _, wrapper := range []string{"ReferentialConstraint", "Documentation", "Annotation"} {
+		kinder := `<` + wrapper + ` Property="Q" ReferencedProperty="Z" Term="A">` + inner + `</` + wrapper + `>`
+		m, b := pruefeFall(t, neu, gut(wrapper, navDokument("", kinder)))
+		var want []model.Referenzbedingung
+		fund := model.Fund{Art: model.FundKonstrukt, Ort: navOrt, Name: wrapper}
+		if wrapper == "ReferentialConstraint" {
+			want = []model.Referenzbedingung{{Property: "Q", ReferencedProperty: "Z"}}
+		}
+		if wrapper == "Annotation" {
+			fund = model.Fund{Art: model.FundAnnotation, Ort: navOrt, Name: "A"}
+		}
+		navModellPruefen(t, m, "", want)
+		if !reflect.DeepEqual(b.Funde, []model.Fund{fund, navFund(navNachbarOrt)}) {
+			t.Errorf("%s: Funde %v", wrapper, b.Funde)
+		}
+	}
+}
+
+// A3: die 32er-Grenze verändert allein das Listenfeld; die Funde bleiben
+// je Kind und in Dokumentfolge, auch nach Überschreitung und am Nachbarn.
+func testNavigationBedingungenGrenze(t *testing.T, neu CodecNeu) {
+	for _, n := range []int{31, 32, 33, 34, 65} {
+		var kinder []string
+		var want []model.Referenzbedingung
+		var funde []model.Fund
+		for i := range n {
+			q, z := fmt.Sprint("Q", i), fmt.Sprint("Z", i)
+			kinder = append(kinder, fmt.Sprintf(`<ReferentialConstraint Property="%s" ReferencedProperty="%s" x:a%d="v"/>`, q, z, i))
+			want = append(want, model.Referenzbedingung{Property: q, ReferencedProperty: z})
+			funde = append(funde, navFund(navOrt), navErweiterung(navOrt, fmt.Sprint("a", i)))
+		}
+		if n > 32 {
+			want = nil
+		}
+		navGrenzfall(t, neu, kinder, want, funde)
+		for pos := 0; pos <= n; pos++ {
+			for _, ns := range []string{edmxNs, "urn:fremd", ""} {
+				fremd := `<ReferentialConstraint xmlns="` + ns + `" Property="Fremd"/>`
+				fund := model.Fund{Art: model.FundErweiterung, Ort: navOrt, Name: "{" + ns + "}ReferentialConstraint"}
+				if ns == edmxNs {
+					fund = navFund(navOrt)
+				}
+				navGrenzfall(t, neu, slices.Insert(slices.Clone(kinder), pos, fremd), want, slices.Insert(slices.Clone(funde), 2*pos, fund))
+			}
+			if pos < n {
+				kopie := slices.Clone(kinder)
+				kopie[pos] = strings.TrimSuffix(kopie[pos], "/>") + `><ReferentialConstraint Property="Fremd"/></ReferentialConstraint>`
+				navGrenzfall(t, neu, kopie, want, funde)
+			}
+		}
+	}
+}
+
+func navGrenzfall(t *testing.T, neu CodecNeu, kinder []string, want []model.Referenzbedingung, funde []model.Fund) {
+	t.Helper()
+	m, b := pruefeFall(t, neu, gut(fmt.Sprint(len(kinder)), navDokument(` Partner="R"`, strings.Join(kinder, ""))))
+	navModellPruefen(t, m, "R", want)
+	funde = append(slices.Clone(funde), navFund(navNachbarOrt))
+	if !reflect.DeepEqual(b.Funde, funde) {
+		t.Fatalf("%d: Funde %v, erwartet %v", len(kinder), b.Funde, funde)
+	}
+}
+
+// A4: zusätzliche Angaben ändern den Rang eines vorhandenen echten
+// Metadatenfehlers nicht. Für gültige Eingaben prüfen A1–A3 die Fundfolge.
+func testNavigationBedingungenBericht(t *testing.T, neu CodecNeu) {
+	for _, partner := range navAttribute("Partner", "R") {
+		for _, q := range navAttribute("Property", "Q") {
+			for _, z := range navAttribute("ReferencedProperty", "Z") {
+				kind, _, _ := navBedingung(q, z)
+				doc := navDokument(partner.roh, kind)
+				doc = bytes.Replace(doc, []byte(`<NavigationProperty Name="N"`), []byte(`<Property Name="Fehler" Type="Ns.Fremd"/><NavigationProperty Name="N"`), 1)
+				pruefeFall(t, neu, schlecht("echter Metadatenfehler", doc, model.UrsacheNichtAufloesbar, "Ns.T/Fehler@Type"))
+			}
+		}
+	}
+}
+
+type navLeseergebnis struct {
+	modell  model.ServiceModel
+	bericht model.ValidierungsBericht
+	err     error
+}
+
+func navParallelDokument(i int) ([]byte, []model.NavigationProperty, []model.Fund) {
+	p, q, z, term := fmt.Sprint("P", i), fmt.Sprint("Q", i), fmt.Sprint("Z", i), fmt.Sprint("A", i)
+	doc := eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" Partner="`+p+`"><ReferentialConstraint Property="`+q+`" ReferencedProperty="`+z+`"/></NavigationProperty><Annotation Term="`+term+`"/>`))
+	return doc, []model.NavigationProperty{{Name: "N", Target: "Ns.T", Partner: p, Bedingungen: []model.Referenzbedingung{{Property: q, ReferencedProperty: z}}}}, []model.Fund{navFund(navOrt), {Art: model.FundAnnotation, Ort: "Ns.T", Name: term}}
+}
+
+func navErgebnis(leser CodecNeu, src *teilReader) navLeseergebnis {
+	m, b, err := leser.aufruf(context.Background(), src, 1<<20)
+	return navLeseergebnis{m, b, err}
+}
+
+func navErgebnisPasst(r navLeseergebnis, navs []model.NavigationProperty, funde []model.Fund) bool {
+	typ, ok := r.modell.EntityType("Ns.T")
+	return r.err == nil && ok && reflect.DeepEqual(typ.NavigationProperties, navs) && reflect.DeepEqual(r.bericht.Funde, funde)
+}
+
+// A12: der erste Aufruf hat den Constraint gelesen, bevor sein nächster Read
+// wartet. Die zweite Lesung derselben Instanz liefert einen anderen Wert und
+// Bericht. Danach werden beide unveränderten Modelle geprüft.
+func testNavigationGleichzeitig(t *testing.T, neu CodecNeu) {
+	instanz := neu()
+	leser := CodecNeu(func() outbound.MetadataCodec { return instanz })
+	t.Run("Wirkung", func(t *testing.T) {
+		a, an, af := navParallelDokument(1)
+		b, bn, bf := navParallelDokument(2)
+		schnitt := bytes.Index(a, []byte("</NavigationProperty>"))
+		if schnitt <= 0 {
+			t.Fatal("Haltepunkt fehlt")
+		}
+		strom := teile(a, schnitt)
+		halt, weiter := make(chan struct{}), make(chan struct{})
+		defer close(weiter)
+		strom.nach = func(i int) {
+			if i == 2 {
+				close(halt)
+				<-weiter
+			}
+		}
+		ergebnis := make(chan navLeseergebnis, 1)
+		go func() { ergebnis <- navErgebnis(leser, strom) }()
+		select {
+		case <-halt:
+		case r := <-ergebnis:
+			t.Fatalf("Erster Leser erreichte Haltepunkt nicht: %v", r.err)
+		case <-time.After(5 * time.Second):
+			t.Fatal("Haltepunkt nicht erreicht")
+		}
+		zweite := navErgebnis(leser, teile(b))
+		if !navErgebnisPasst(zweite, bn, bf) {
+			t.Errorf("zweite Lesung: %+v", zweite)
+		}
+		// Das Freigabesignal wird im Haltepunkt als Nachricht konsumiert.
+		// Der Kanal bleibt für die deferred Bereinigung schließbar.
+		weiter <- struct{}{}
+		select {
+		case erste := <-ergebnis:
+			if !navErgebnisPasst(erste, an, af) || !navErgebnisPasst(zweite, bn, bf) {
+				t.Errorf("Abweichende Lesebefunde: %+v / %+v", erste, zweite)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("erste Lesung hielt nach Freigabe")
+		}
+	})
+	t.Run("Parallel", func(t *testing.T) {
+		for _, f := range parallel(16, func(i int) []string {
+			doc, navs, funde := navParallelDokument(i)
+			for range 16 {
+				if r := navErgebnis(leser, teile(doc)); !navErgebnisPasst(r, navs, funde) {
+					return []string{fmt.Sprint(i, ": ", r)}
+				}
+			}
+			return nil
+		}) {
+			t.Errorf("Lesebefund entspricht nicht seinem Strom: %s", f)
+		}
+	})
+}

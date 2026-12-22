@@ -234,9 +234,13 @@ func g2Doc(extra string) []byte {
 		`<EntityType Name="U"><Key><PropertyRef Name="Id" Alias="I"/></Key>` + prop("Id", "Edm.Int32") + `</EntityType>`)
 }
 
-// zeileG2: was ohne Wirkung bleibt, ist nie ein Fund (Nr. 7).
+// zeileG2: Facetten und die gelesene Partner-Angabe sind keine Funde (Nr. 7, SPEC-264 Nr. 2).
 func zeileG2(t *testing.T, neu CodecNeu) {
-	_, b := pruefeFall(t, neu, gut("Facetten", g2Doc("")))
+	m, b := pruefeFall(t, neu, gut("Facetten", g2Doc("")))
+	typ, ok := m.EntityType("Ns.T")
+	if !ok || len(typ.NavigationProperties) != 1 || typ.NavigationProperties[0].Partner != "N" {
+		t.Errorf("Partner-Angabe: %+v", typ.NavigationProperties)
+	}
 	if len(b.Funde) != 0 {
 		t.Errorf("Funde %v, erwartet keine", b.Funde)
 	}
@@ -468,6 +472,8 @@ func i2Zusatz(neu CodecNeu, r []byte) []string {
 func zeileI3(t *testing.T, neu CodecNeu) {
 	docs := []fall{gut("R", festes(t, "referenz.xml")), gut("V", festes(t, "vererbung.xml")), gut("K", festes(t, "composite.xml")),
 		schlecht("Fehler", eins(typOhne("A", "")), model.UrsacheOhneSchluessel, "Ns.A"), gut("Annotationen", g4Doc())}
+	doc, _, _ := navParallelDokument(0)
+	docs = append(docs, gut("Navigation", doc))
 	soll := make([]string, len(docs))
 	for i, f := range docs {
 		m, b, err := lies(neu, f)

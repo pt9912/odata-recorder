@@ -3,6 +3,7 @@ package model_test
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -71,6 +72,56 @@ func TestServiceModelLeseSicht(t *testing.T) {
 		a.f(m, eingabe)
 		if got := ansicht(m); got != soll {
 			t.Errorf("%s verändert das Modell:\n%s\n%s", a.name, got, soll)
+		}
+	}
+}
+
+// A5: Konstruktor, EntityTypes und EntityType geben auch die inneren
+// Bedingungslisten eigenständig aus. Die Navigationen tragen den V2-Marker.
+func TestModellBedingungenKopie(t *testing.T) {
+	fixture := func(n int) []model.EntityType {
+		var navs []model.NavigationProperty
+		for nav := 0; nav < 2; nav++ {
+			x := model.NavigationProperty{Name: fmt.Sprint("N", nav), Target: "N.A", Collection: nav == 1, Partner: fmt.Sprint("R", nav), ReferenzbedingungDeklariert: nav == 0}
+			for i := range n {
+				x.Bedingungen = append(x.Bedingungen, model.Referenzbedingung{Property: fmt.Sprint("Q", nav, "_", i), ReferencedProperty: fmt.Sprint("Z", nav, "_", i)})
+			}
+			navs = append(navs, x)
+		}
+		return []model.EntityType{{Name: "N.A", NavigationProperties: navs}, {Name: "N.B", BaseType: "N.A", NavigationProperties: navs}}
+	}
+	for n := 0; n <= 32; n++ {
+		for _, zugriff := range []string{"Konstruktor", "EntityTypes", "EntityType"} {
+			for typ := range 2 {
+				for nav := range 2 {
+					for pos := -1; pos < n; pos++ {
+						input, want := fixture(n), fixture(n)
+						m := model.NeuesServiceModel("4.0", nil, input, nil, nil)
+						vor := m.EntityTypes()
+						var got model.EntityType
+						switch zugriff {
+						case "Konstruktor":
+							got = input[typ]
+						case "EntityTypes":
+							got = m.EntityTypes()[typ]
+						case "EntityType":
+							got, _ = m.EntityType(input[typ].Name)
+						}
+						x := &got.NavigationProperties[nav]
+						if pos < 0 {
+							x.Partner = "fremd"
+							x.ReferenzbedingungDeklariert = !x.ReferenzbedingungDeklariert
+						} else {
+							x.Bedingungen[pos] = model.Referenzbedingung{Property: "fremd", ReferencedProperty: "fremd"}
+						}
+						for i, nach := range m.EntityTypes() {
+							if !reflect.DeepEqual(nach.NavigationProperties, want[i].NavigationProperties) || !reflect.DeepEqual(vor[i].NavigationProperties, want[i].NavigationProperties) {
+								t.Fatalf("%s, Typ %d, Navigation %d, Anzahl %d, Stelle %d: %+v / %+v", zugriff, typ, nav, n, pos, nach.NavigationProperties, vor[i].NavigationProperties)
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 }

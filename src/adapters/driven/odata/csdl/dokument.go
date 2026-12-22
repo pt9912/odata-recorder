@@ -27,6 +27,7 @@ type rahmen struct {
 	ort string
 	typ *rawType
 	set *rawSet
+	mem *member
 }
 
 // slot ist eine Stelle im Bericht: ein Fund oder, für eine Property, die Stelle ihres Fundes
@@ -37,10 +38,13 @@ type slot struct {
 }
 
 type member struct {
-	nav      bool
-	name     string
-	typ      string
-	nullable bool
+	nav               bool
+	name              string
+	typ               string
+	nullable          bool
+	partner           string
+	bedingungen       []model.Referenzbedingung
+	anzahlBedingungen int
 	// aufgelöst
 	edm        string
 	collection bool

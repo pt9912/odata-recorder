@@ -51,6 +51,9 @@ func bedingungPruefe(t *testing.T, doc string, erwartet map[string]bool) model.V
 		got := map[string]bool{}
 		for _, nav := range typ.NavigationProperties {
 			got[nav.Name] = nav.ReferenzbedingungDeklariert
+			if nav.Partner != "" || len(nav.Bedingungen) != 0 {
+				t.Errorf("%s/%s: V2-Referenzangaben vor der Referenzauswertung: %+v", name, nav.Name, nav)
+			}
 		}
 		if !ok || !reflect.DeepEqual(got, erwartet) {
 			t.Errorf("%s: %v, erwartet %v", name, got, erwartet)
@@ -151,6 +154,33 @@ func TestLinkbedingungNavigationen(t *testing.T) {
 					}
 				}
 				bedingungPruefe(t, bedingungDokument(bedingungEDM()[2], navs, assocs, ""), erwartet)
+			}
+		}
+	}
+}
+
+// A5: V4-artige Rollenangaben in der V2-Navigation bleiben bis zur
+// V2-Referenzauswertung ungelesen. Der Association-Marker bleibt unabhängig.
+func TestLinkbedingungKeineReferenzangaben(t *testing.T) {
+	for _, ns := range bedingungEDM() {
+		for _, partner := range []string{"", ` Partner=""`, ` Partner="N"`, ` Partner=" Ns.T/N "`} {
+			for _, attrs := range []string{"", ` Property="Q"`, ` ReferencedProperty="Z"`, ` Property="Q" ReferencedProperty="Z"`, ` Property="" ReferencedProperty=""`} {
+				for _, deklariert := range []bool{false, true} {
+					var kinder [3]string
+					if deklariert {
+						kinder[0] = `<ReferentialConstraint/>`
+					}
+					nav := strings.TrimSuffix(bedingungNavigation("N", "Ns.R", "F", "G"), "/>") + partner + `><ReferentialConstraint` + attrs + `/></NavigationProperty>`
+					doc := bedingungDokument(ns, nav, bedingungAssociation("R", kinder, ""), "")
+					bericht := bedingungPruefe(t, doc, map[string]bool{"N": deklariert})
+					want := []model.Fund{{Art: model.FundKonstrukt, Ort: "Ns.Basis/N", Name: "ReferentialConstraint"}}
+					if deklariert {
+						want = append(want, model.Fund{Art: model.FundKonstrukt, Ort: "Ns.R", Name: "ReferentialConstraint"})
+					}
+					if !reflect.DeepEqual(bericht.Funde, want) {
+						t.Errorf("Funde: %v, erwartet %v", bericht.Funde, want)
+					}
+				}
 			}
 		}
 	}
