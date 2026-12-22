@@ -801,6 +801,131 @@ func TestLinkspurVorlaeufigeSeiten(t *testing.T) {
 	}
 }
 
+const (
+	anzahlFehlt = iota
+	anzahlPasst
+	anzahlZuKlein
+	anzahlZuGross
+	anzahlUnbrauchbar
+)
+
+const (
+	linkBestandNichtComplete = iota
+	linkBestandGleich
+	linkBestandAbweichend
+)
+
+// linkAnzahlvarianten führt die fünf Zählbefundklassen unabhängig
+// auf jeder der tatsächlich gelesenen Seiten.
+func linkAnzahlvarianten(seiten int) [][]int {
+	varianten := [][]int{{}}
+	for range seiten {
+		var weiter [][]int
+		for _, v := range varianten {
+			for _, z := range []int{anzahlFehlt, anzahlPasst, anzahlZuKlein, anzahlZuGross, anzahlUnbrauchbar} {
+				weiter = append(weiter, append(slices.Clone(v), z))
+			}
+		}
+		varianten = weiter
+	}
+	return varianten
+}
+
+// I7: Anzahl und Fortsetzung sind unabhängig. Der Fokus liegt auf dem
+// Start oder einem der zwei Folgeschritte, mit allen Zählbefunden der
+// benachbarten gelesenen Seiten. Eine weitere Aufnahme bleibt unverbunden.
+func TestLinkspurAnzahlFortsetzung(t *testing.T) {
+	faelle := 0
+	for fokus := range 3 {
+		for _, art := range []model.LinkfortsetzungArt{model.LinkEnde, model.LinkURL, model.LinkUnbrauchbar} {
+			gelesen := fokus + 1
+			if art == model.LinkURL {
+				gelesen++
+			}
+			for _, zahlen := range linkAnzahlvarianten(gelesen) {
+				for _, bestand := range []int{linkBestandNichtComplete, linkBestandGleich, linkBestandAbweichend} {
+					for _, positiv := range []bool{false, true} {
+						faelle++
+						t.Run(fmt.Sprint(fokus, "/", art, "/", zahlen, "/", bestand, "/", positiv), func(t *testing.T) {
+							linkPruefeAnzahlFortsetzung(t, fokus, art, zahlen, bestand, positiv)
+						})
+					}
+				}
+			}
+		}
+	}
+	if faelle != 6510 {
+		t.Fatalf("Anzahl-/Fortsetzungsraster: %d Fälle", faelle)
+	}
+}
+
+func linkPruefeAnzahlFortsetzung(t *testing.T, fokus int, art model.LinkfortsetzungArt, zahlen []int, bestand int, positiv bool) {
+	t.Helper()
+	w, b := linkWelt(t, bestand != linkBestandNichtComplete)
+	var fokusZiele, nachbarZiele []string
+	fokusTeil, nachbarTeil := teil(mehr, model.LinkComplete), teil(ein, model.LinkComplete)
+	if positiv {
+		fokusTeil.Ziele, fokusZiele = []model.Linkziel{linkZiel("11", "")}, []string{"11"}
+	} else {
+		nachbarTeil.Ziele, nachbarZiele = []model.Linkziel{linkZiel("12", "")}, []string{"12"}
+	}
+	query := func(i int) string {
+		if i == 0 {
+			return "$expand=Viele,Ein"
+		}
+		return fmt.Sprintf("$expand=Viele,Ein&$skiptoken=%d", i)
+	}
+	var exs, nachbarBelege []model.Exchange
+	for i := range len(zahlen) + 1 {
+		mitglied := nachbarTeil
+		if i == fokus {
+			mitglied = fokusTeil
+		}
+		quellen := []model.Linkquelle{quelleLink("1", mitglied)}
+		if bestand != linkBestandAbweichend {
+			quellen = append(quellen, quelleLink("2"))
+		}
+		s := linkSeite(quellen...)
+		if i < len(zahlen) {
+			switch zahlen[i] {
+			case anzahlPasst:
+				s = linkMitAnzahl(s, int64(len(quellen)))
+			case anzahlZuKlein:
+				s = linkMitAnzahl(s, int64(len(quellen)-1))
+			case anzahlZuGross:
+				s = linkMitAnzahl(s, int64(len(quellen)+1))
+			case anzahlUnbrauchbar:
+				s.AnzahlUnbrauchbar = true
+			}
+		}
+		if i < fokus || i == fokus && art == model.LinkURL {
+			s = linkMitFolge(s, "?"+query(i+1))
+		} else if i == fokus && art == model.LinkUnbrauchbar {
+			s.Fortsetzung = model.Linkfortsetzung{Art: art}
+		}
+		e := b.linkAufnahme(linkSet, query(i), s)
+		if i < len(zahlen) {
+			exs = append(exs, e)
+			if i != fokus {
+				nachbarBelege = append(nachbarBelege, e)
+			}
+		}
+	}
+	linkImport(t, w)
+	linkOeffnungen(t, w, exs...)
+	linkAufrufe(t, w, exs...)
+	status, fokusBelege := "partial", []model.Exchange{exs[fokus]}
+	if art != model.LinkUnbrauchbar && bestand != linkBestandAbweichend && (zahlen[0] == anzahlFehlt || zahlen[0] == anzahlPasst) && !slices.Contains(zahlen, anzahlUnbrauchbar) {
+		status, fokusBelege, nachbarBelege = "complete", exs, exs
+	}
+	var want []map[string]any
+	if len(zahlen) > 1 {
+		want = append(want, linkSoll("1", ein, status, nachbarZiele, nachbarBelege...))
+	}
+	want = append(want, linkSoll("1", mehr, status, fokusZiele, fokusBelege...))
+	linkPruefeManifest(t, w, want...)
+}
+
 // I8: die unlesbare Quelle lässt die konkreten positiven Nachbarquellen
 // an jeder Position derselben gelesenen Seite erhalten.
 func TestLinkspurPositiveNachbarn(t *testing.T) {
