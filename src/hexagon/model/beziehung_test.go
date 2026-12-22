@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -69,6 +70,16 @@ func bezTyp(name string, schluessel []int) model.EntityType {
 	return t
 }
 
+func bezRollenTyp(t model.EntityType, praefix string) model.EntityType {
+	for i := range t.Keys {
+		t.Keys[i] = praefix + t.Keys[i]
+	}
+	for i := range t.Properties {
+		t.Properties[i].Name = praefix + t.Properties[i].Name
+	}
+	return t
+}
+
 // bezWelt erzeugt unterschiedliche Schlüssel- und Fremdschlüsselnamen.
 // Die erwarteten Paare folgen den Eingabeindizes, ohne den Resolver aufzurufen.
 func bezWelt(sammlung bool, form bezForm, keys, ordnung []int) bezFall {
@@ -78,8 +89,13 @@ func bezWelt(sammlung bool, form bezForm, keys, ordnung []int) bezFall {
 	} else {
 		z = bezTyp(z.Name, keys)
 	}
+	q = bezRollenTyp(q, "Q")
+	zielPraefix := "Z"
 	if form.selbst {
 		z = q
+		zielPraefix = "Q"
+	} else {
+		z = bezRollenTyp(z, zielPraefix)
 	}
 	f := bezFall{sammlung: sammlung, version: "4.0", zieltyp: 1, zielset: "Ziele"}
 	if form.selbst {
@@ -90,7 +106,10 @@ func bezWelt(sammlung bool, form bezForm, keys, ordnung []int) bezFall {
 	}
 	var bedingungen []model.Referenzbedingung
 	for _, i := range ordnung {
-		fk, key := fmt.Sprint("F", i), fmt.Sprint("K", i)
+		fk, key := fmt.Sprint("QF", i), fmt.Sprint(zielPraefix, "K", i)
+		if sammlung {
+			fk, key = fmt.Sprint(zielPraefix, "F", i), fmt.Sprint("QK", i)
+		}
 		bedingungen = append(bedingungen, model.Referenzbedingung{Property: fk, ReferencedProperty: key})
 		if sammlung {
 			fk, key = key, fk
@@ -116,7 +135,7 @@ func bezWelt(sammlung bool, form bezForm, keys, ordnung []int) bezFall {
 		f.typen = []model.EntityType{q, z}
 	}
 	if form.partnerBasis {
-		f.typen = append(f.typen, bezTyp(q.BaseType, keys))
+		f.typen = append(f.typen, bezRollenTyp(bezTyp(q.BaseType, keys), "Q"))
 	}
 	f.sets = []model.EntitySet{{Name: "Quellen", EntityType: q.Name}}
 	if f.zielset != "Quellen" {
@@ -307,8 +326,14 @@ func TestBeziehungenUntauglich(t *testing.T) {
 				bezPruefe(t, f, false)
 			}
 			for i := range n {
-				for _, wert := range []string{"", "Fremd", " K0", "k0"} {
-					for _, ref := range []bool{false, true} {
+				for _, ref := range []bool{false, true} {
+					gut := bezWelt(sammlung, bezForm{}, id, id)
+					bedingung := (*gut.bedingungen())[i]
+					original := bedingung.Property
+					if ref {
+						original = bedingung.ReferencedProperty
+					}
+					for _, wert := range []string{"", "Fremd", " " + original, strings.ToLower(original)} {
 						f := bezWelt(sammlung, bezForm{}, id, id)
 						b := &(*f.bedingungen())[i]
 						if ref {
@@ -320,7 +345,11 @@ func TestBeziehungenUntauglich(t *testing.T) {
 					}
 				}
 				f := bezWelt(sammlung, bezForm{}, id, id)
-				(*f.bedingungen())[i].ReferencedProperty = fmt.Sprint("F", i)
+				praefix := "ZF"
+				if sammlung {
+					praefix = "QF"
+				}
+				(*f.bedingungen())[i].ReferencedProperty = fmt.Sprint(praefix, i)
 				bezPruefe(t, f, false)
 				for j := i + 1; j < n; j++ {
 					f := bezWelt(sammlung, bezForm{}, id, id)
@@ -469,7 +498,7 @@ func bezMehrfach() (model.ServiceModel, []string, []string) {
 		case 2:
 			n.Collection = true
 		case 3:
-			n.Bedingungen = []model.Referenzbedingung{{Property: "Fremd", ReferencedProperty: "K0"}}
+			n.Bedingungen = []model.Referenzbedingung{{Property: "Fremd", ReferencedProperty: "ZK0"}}
 		}
 		f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, n)
 		if i != 0 {
@@ -503,7 +532,7 @@ func TestBeziehungenFehler(t *testing.T) {
 			got, err := model.Beziehungen(m, "Quellen", o)
 			var want []model.Beziehung
 			for _, name := range names {
-				want = append(want, model.Beziehung{Name: name, ZielSet: "Ziele", Paare: []model.BeziehungsPaar{{Quelle: "F0", Ziel: "K0"}}})
+				want = append(want, model.Beziehung{Name: name, ZielSet: "Ziele", Paare: []model.BeziehungsPaar{{Quelle: "QF0", Ziel: "ZK0"}}})
 			}
 			if err != nil || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(o, bezKnoten(names...)) {
 				t.Fatalf("Reihenfolge %v: %v / %v", names, got, err)
@@ -516,7 +545,7 @@ func TestBeziehungenFehler(t *testing.T) {
 				got, err := model.Beziehungen(m, "Quellen", bezKnoten(bad...))
 				bezFehler(t, got, err)
 			}
-			for _, p := range []string{"", "*", "Fremd", "K0"} {
+			for _, p := range []string{"", "*", "Fremd", "QK0"} {
 				bad := slices.Clone(gueltig)
 				bad[i] = p
 				bezProgrammfehler(t, m, "Quellen", bezKnoten(bad...))
@@ -528,7 +557,7 @@ func TestBeziehungenFehler(t *testing.T) {
 					got, err := model.Beziehungen(m, "Quellen", bezKnoten(bad...))
 					bezFehler(t, got, err)
 					for _, f := range fehler {
-						for _, p := range []string{"", "*", "Fremd", "K0", f} {
+						for _, p := range []string{"", "*", "Fremd", "QK0", f} {
 							bad := slices.Clone(gueltig)
 							bad[paar[0]], bad[paar[1]] = f, p
 							bezProgrammfehler(t, m, "Quellen", bezKnoten(bad...))
