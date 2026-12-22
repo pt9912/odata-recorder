@@ -216,6 +216,10 @@ func TestPagingVerwaltungsport(t *testing.T) {
 			if !slices.Equal(w.p.ops(), []string{"Paging.Mit"}) || w.p.von("Paging.Mit")[0].ctx != ctx {
 				t.Errorf("S21 nach %v: %v", e, w.p.ops())
 			}
+			ev := p.Ereignisse()
+			if len(ev) == 0 || ev[len(ev)-1].Phase != supporttest.PagingAufruf || ev[len(ev)-1].Ctx() != ctx || ev[len(ev)-1].Callback() == nil {
+				t.Errorf("S21 Callbackargument %v", ev)
+			}
 			w.p.setzeFehler("Paging.Mit", nil)
 			pruefePagingFolgen(t, p, folgen, func(model.PagingFolge) bool { return true })
 		}

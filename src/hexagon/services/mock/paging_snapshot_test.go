@@ -186,6 +186,10 @@ func TestSnapshotBindung(t *testing.T) {
 		check("/svc2", "ws3", setProducts, basis+"&$skiptoken="+snapshotTokenOrakel("svc2", basis, snapshotKennung(1), "1"), 3)
 		check(dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel("fremd", basis, snapshotKennung(1), "1"), 3)
 		check(dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel(dienstID, "paging=snapshot&sap-x=anderes", snapshotKennung(1), "1"), 3)
+		for _, modus := range []string{"offset", "cursor"} {
+			fremd := snapshotSignatur([]byte(fmt.Sprintf("%s:%q:%x:%s:1", modus, dienstID, sha256.Sum256([]byte(basis+"&")), snapshotKennung(1))))
+			check(dienstRoot, wsID, setProducts, basis+"&$skiptoken="+fremd, 3)
+		}
 		for _, roh := range []string{strings.Replace(q, "a%23b", "a%23B", 1), strings.Replace(q, "a%23b", "a#b", 1), strings.Replace(q, "&&", "&", 1), strings.Replace(q, "paging=snapshot&sap-x=a%23b", "sap-x=a%23b&paging=snapshot", 1)} {
 			check(dienstRoot, wsID, setProducts, roh, 3)
 		}
@@ -417,6 +421,12 @@ func TestSnapshotPortstellen(t *testing.T) {
 					}
 					if u.p.anzahl("Paging.Mit") != want || u.p.anzahl("PagingIDs.PagingID") != want {
 						t.Errorf("S29/S30 %t %s %v %s: %v", aktiv, methode, art, roh, u.p.ops())
+					}
+					if want == 1 {
+						e := u.paging.Ereignisse()
+						if len(e) == 0 || e[0].Phase != supporttest.PagingAufruf || e[0].Ctx() != u.ctx || e[0].Callback() == nil {
+							t.Errorf("S29 Callbackargument %v", e)
+						}
 					}
 				}
 			}
@@ -1348,6 +1358,71 @@ func TestSnapshotErsteKopie(t *testing.T) {
 		c := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, basis+"&$skiptoken="+snapshotTokenOrakel(dienstID, basis, snapshotKennung(1), "0"), model.Optionen{}, false)
 		if ids(c.Entities) != "1" || c.Entities[0].Properties[0].Wert.Text == "fremd" {
 			t.Errorf("Schreiber veränderte gehaltene erste Seite: %+v", c)
+		}
+	}
+}
+
+func TestSnapshotKennungJeDienst(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := snapshotUmg(t, 1)
+		u.ws.setze(model.Workspace{ID: "ws2", ServiceID: "svc2", BaselineSnapshotID: baselineID})
+		u.md.setze(model.Service{ID: "svc2", MetadataBlob: metaRef})
+		u.k.Dienste = append(u.k.Dienste, mock.Dienst{ID: "svc2", Root: "/svc2", PageSize: 1, SnapshotBlaettern: true, Codecs: u.c.satz(true, "2.0")})
+		u.pagingIDs.folge = []string{snapshotKennung(1), snapshotKennung(1)}
+		m := u.mocker()
+		basis := "paging=snapshot"
+		q1 := snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+		u.en.setze(setProducts, produkt(8, "neu"), produkt(9, "neu"))
+		q2 := snapshotRoh(u, m, methode, "/svc2", "ws2", setProducts, basis, model.Optionen{})
+		c := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q1, model.Optionen{}, false)
+		if ids(c.Entities) != "2" {
+			t.Errorf("Dienst 1 %+v", c)
+		}
+		c = snapshotSeite(u, m, methode, "/svc2", "ws2", setProducts, q2, model.Optionen{}, false)
+		if ids(c.Entities) != "9" {
+			t.Errorf("Dienst 2 %+v", c)
+		}
+	}
+}
+
+func TestSnapshotFolgeseiteSchreiberfehler(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, letzte := range []bool{false, true} {
+			u := snapshotUmg(t, 1)
+			m := u.mocker()
+			basis := "paging=snapshot&$inlinecount=allpages"
+			o := model.Optionen{Count: model.WahrOption{Gesetzt: true, Wert: true}}
+			q := snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
+			if letzte {
+				q = pagingQuery(t, snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, o, false).FolgeLink)
+			}
+			want := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, o, false)
+			for _, e := range []error{nil, errors.New("Schreiber"), context.Canceled, context.DeadlineExceeded, model.ErrUngueltig} {
+				if e == nil {
+					u.c.sch.kopfe = map[string]model.Darstellung{"Schreiber.SchreibeCollection": {}}
+				} else {
+					u.p.setzeFehler("Schreiber.SchreibeCollection", e)
+				}
+				a, err := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, q, o)
+				if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Schreiber.SchreibeCollection") != 1 || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("PagingIDs.PagingID") != 0 {
+					t.Errorf("Fehler der angenommenen Seite: %+v %v %v", a, err, u.p.ops())
+				}
+				if errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
+					if err != e {
+						t.Errorf("Kontextfehler %v, erwartet identisch %v", err, e)
+					}
+				} else {
+					if f := erwarteFehler(t, "Schreiber Folgeseite", err, model.CodeE9001); f == nil || f.Code != model.CodeE9001 {
+						t.Errorf("Folgeseitenfehler %v", err)
+					}
+				}
+				u.c.sch.kopfe = nil
+				u.p.setzeFehler("Schreiber.SchreibeCollection", nil)
+				got := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, o, false)
+				if !reflect.DeepEqual(got, want) {
+					t.Errorf("Folgeseite nach Schreiberfehler %+v, erwartet %+v", got, want)
+				}
+			}
 		}
 	}
 }

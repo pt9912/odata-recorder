@@ -60,7 +60,7 @@ type pagingKontextMethoden interface {
 	Deadline() (time.Time, bool)
 	Done() <-chan struct{}
 	Err() error
-	Value(any) any
+	Value(key any) any
 }
 
 type pagingWarteKontext struct {
@@ -277,5 +277,60 @@ func TestPagingRootZustand(t *testing.T) {
 	}
 	if !reflect.DeepEqual(konstruktoren, map[string]int{"wurzel.go/NewZufallsIDs": 1}) {
 		t.Errorf("Generatorstellen %v", konstruktoren)
+	}
+}
+
+func TestPagingRootMitWirkung(t *testing.T) {
+	for _, verfall := range []bool{false, true} {
+		for _, panik := range []bool{false, true} {
+			p := pagingRoot(t)
+			ctx := context.Background()
+			f := pagingRootFolge(1)
+			marker := errors.New("Callbackgrenze")
+			if verfall {
+				if e := p.Mit(ctx, func(b *model.PagingFolgen) error { return b.Veroeffentliche(f, 1) }); e != nil {
+					t.Fatal(e)
+				}
+			}
+			callback := func(b *model.PagingFolgen) error {
+				if verfall {
+					b.VerwirfDienst(f.Bindung.DienstID)
+				} else {
+					if e := b.Veroeffentliche(f, 1); e != nil {
+						return e
+					}
+				}
+				if panik {
+					panic(marker)
+				}
+				return marker
+			}
+			if panik {
+				func() {
+					defer func() {
+						if recover() != marker {
+							t.Error("Callback-Panik verändert")
+						}
+					}()
+					if e := p.Mit(ctx, callback); e != nil {
+						t.Errorf("Callback-Panik als Fehler %v", e)
+					}
+				}()
+			} else if e := p.Mit(ctx, callback); e != marker {
+				t.Errorf("Callback-Fehler verändert %v", e)
+			}
+			begrenzt, ende := context.WithTimeout(ctx, 2*time.Second)
+			e := p.Mit(begrenzt, func(b *model.PagingFolgen) error {
+				_, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
+				if e != nil || ok == verfall {
+					t.Errorf("Bestätigte Callbackwirkung Verfall %t Panik %t: %t %v", verfall, panik, ok, e)
+				}
+				return e
+			})
+			ende()
+			if e != nil {
+				t.Fatal(e)
+			}
+		}
 	}
 }

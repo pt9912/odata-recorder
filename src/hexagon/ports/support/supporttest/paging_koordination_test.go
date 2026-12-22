@@ -17,7 +17,7 @@ func TestPagingFakeGrenzen(t *testing.T) {
 	if err := p.Mit(ctx, func(*model.PagingFolgen) error { t.Fatal("Callback trotz Fehler"); return nil }); err != fe {
 		t.Fatal(err)
 	}
-	if e := p.Ereignisse(); len(e) != 1 || e[0].Phase != supporttest.PagingAufruf || e[0].Ctx() != ctx {
+	if e := p.Ereignisse(); len(e) != 1 || e[0].Phase != supporttest.PagingAufruf || e[0].Ctx() != ctx || e[0].Callback() == nil {
 		t.Fatalf("Ereignisse %+v", e)
 	}
 	p.Vor = nil
@@ -30,7 +30,7 @@ func TestPagingFakeGrenzen(t *testing.T) {
 		t.Fatalf("Ereignisse %v", es)
 	}
 	for i, e := range es {
-		if e.Ctx() != ctx || e.Phase != want[i] {
+		if e.Ctx() != ctx || e.Phase != want[i] || (e.Callback() != nil) != (i < 2) {
 			t.Errorf("Ereignis %+v", e)
 		}
 	}
