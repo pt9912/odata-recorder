@@ -293,9 +293,12 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 		}
 		gesehen[name] = true
 	}
+	parallel := make(chan struct{}, 2)
 	for i := 0; i <= len(segmente); i++ {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			t.Parallel()
+			parallel <- struct{}{}
+			t.Cleanup(func() { <-parallel })
 			u := pagingUmg(t, 1)
 			u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
 			m := u.mocker()
@@ -310,11 +313,14 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 			if ids(zweite.Entities) != "2" || !strings.HasPrefix(pagingQuery(t, zweite.FolgeLink), prefix) {
 				t.Fatalf("Zweite Seite: %+v", zweite)
 			}
-			for _, name := range namen {
+			for j, name := range namen {
 				roh := strings.Join(slices.Insert(slices.Clone(segmente), i, name+"="+token), "&")
 				seite, _ := pagingCollection(u, m, "GET", roh, o)
 				if !reflect.DeepEqual(seite, zweite) || strings.Count(seite.FolgeLink, "$skiptoken=") != 1 {
 					t.Fatalf("Token %s an %d: Seite %s, Link %q", name, i, ids(seite.Entities), seite.FolgeLink)
+				}
+				if (j+1)%128 == 0 {
+					u.telemetrieAbschnitt()
 				}
 			}
 		})

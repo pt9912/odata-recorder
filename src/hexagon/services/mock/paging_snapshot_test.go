@@ -230,10 +230,13 @@ func TestSnapshotTokenNamen(t *testing.T) {
 		t.Fatal("Namens-/Rohstellenklasse")
 	}
 	o := model.Optionen{Filter: idGroesser("0"), Select: &model.SelectOption{Namen: []string{"Name"}}, Count: model.WahrOption{Gesetzt: true, Wert: true}}
+	parallel := make(chan struct{}, 2)
 	for _, methode := range []string{"GET", "HEAD"} {
 		for pos := 0; pos <= len(seg); pos++ {
 			t.Run(fmt.Sprintf("%s_%d", methode, pos), func(t *testing.T) {
 				t.Parallel()
+				parallel <- struct{}{}
+				t.Cleanup(func() { <-parallel })
 				u := snapshotUmg(t, 1)
 				m := u.mocker()
 				snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
@@ -267,7 +270,7 @@ func pruefeSnapshotNamensorte(t *testing.T, u *umg, m *mock.Mocker, methode stri
 	for art, wert := range []string{snapshotTokenOrakel(dienstID, basis, kennung, "1"), "A", snapshotTokenOrakel(dienstID, basis, snapshotKennung(999999), "1")} {
 		ast := pagingURL(t, model.RessourceMenge, setProducts, basis+"&$skiptoken="+wert, o)
 		u.c.url.f = func(string, string) (model.ODataURL, error) { return ast, nil }
-		for _, name := range namen {
+		for i, name := range namen {
 			an.RawQuery = vorn + name + "=" + wert + hinten
 			u.p.leeren()
 			a, e := m.Mock(u.ctx, an)
@@ -294,6 +297,9 @@ func pruefeSnapshotNamensorte(t *testing.T, u *umg, m *mock.Mocker, methode stri
 			}
 			if u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Paging.Mit") != 1 {
 				t.Errorf("Folgeseite %s an %d: %v", name, pos, u.p.ops())
+			}
+			if (i+1)%128 == 0 {
+				u.telemetrieAbschnitt()
 			}
 			if t.Failed() {
 				t.Fatalf("Snapshot Tokenform %d, %s an Rohstelle %d/%d", art, name, pos, ordinal)

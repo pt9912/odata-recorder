@@ -731,13 +731,7 @@ func neueUmg(t *testing.T) *umg {
 		}
 	})
 	// Jeder Span, den ein Test des Pakets öffnet, endet genau einmal und trägt einen der zwei Namen des Dienstes (SPEC-290 Nr. 3 b, Nr. 2).
-	t.Cleanup(func() {
-		for _, b := range buecher(u.tel.FakeTelemetry) {
-			if b.enden != 1 || b.name != support.SpanMockQuery && b.name != support.SpanWorkspaceMutation {
-				t.Errorf("Span %q: %d End, erwartet 1 und einen der zwei Namen des Dienstes", b.name, b.enden)
-			}
-		}
-	})
+	t.Cleanup(u.pruefeSpans)
 	u.ws.setze(model.Workspace{ID: wsID, ServiceID: dienstID, BaselineSnapshotID: "b1"})
 	u.md.setze(model.Service{ID: dienstID, ServiceRoot: "http://up.test", ODataVersion: "4.0", MetadataBlob: metaRef})
 	u.bl.inhalt[metaRef] = metaInhalt()
@@ -758,6 +752,23 @@ func neueUmg(t *testing.T) *umg {
 		Telemetrie:     u.tel,
 	}
 	return u
+}
+
+// pruefeSpans prüft alle aufgezeichneten Spans des aktuellen Journals.
+func (u *umg) pruefeSpans() {
+	u.t.Helper()
+	for _, b := range buecher(u.tel.FakeTelemetry) {
+		if b.enden != 1 || b.name != support.SpanMockQuery && b.name != support.SpanWorkspaceMutation {
+			u.t.Errorf("Span %q: %d End, erwartet 1 und einen der zwei Namen des Dienstes", b.name, b.enden)
+		}
+	}
+}
+
+// telemetrieAbschnitt schließt einen geprüften Journalabschnitt zwischen synchronen Aufrufen großer Fängerraster ab.
+func (u *umg) telemetrieAbschnitt() {
+	u.t.Helper()
+	u.pruefeSpans()
+	u.tel.FakeTelemetry = supporttest.NewFakeTelemetry()
 }
 
 func (u *umg) mocker() *mock.Mocker {
