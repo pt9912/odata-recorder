@@ -877,7 +877,7 @@ func TestSnapshotFensterOrdnung(t *testing.T) {
 								// Der übergebene Fake kennt seine tatsächlichen Eintritts- und Freigabegrenzen.
 								aktiv := false
 								for _, e := range u.paging.Ereignisse() {
-									if e.Ctx == ctx {
+									if e.Ctx() == ctx {
 										if e.Phase == supporttest.PagingEintritt {
 											aktiv = true
 										}
@@ -1085,7 +1085,7 @@ func TestSnapshotPublikationenParallel(t *testing.T) {
 		var ordnung []int
 		for _, e := range u.paging.Ereignisse() {
 			if e.Phase == supporttest.PagingRueckkehr {
-				ordnung = append(ordnung, e.Ctx.Value(snapshotKontext{}).(int))
+				ordnung = append(ordnung, e.Ctx().Value(snapshotKontext{}).(int))
 			}
 		}
 		if len(ordnung) != 12 || u.p.anzahl("PagingIDs.PagingID") != 12 {

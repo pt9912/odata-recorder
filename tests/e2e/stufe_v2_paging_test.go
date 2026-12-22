@@ -345,13 +345,13 @@ func v2OffsetAmBinary(t *testing.T) {
 	t.Run("Snapshot", func(t *testing.T) {
 		alt := v2SnapshotAmBinary(t, m, klein, ws, baselines["klein"], origin+"/andere/Products", workspaces["andere"])
 		m.beende()
-		m = pagingStart(t, dir, "mock", dienste)
-		neuOrigin := "http://" + m.p.adresse
+		neu := pagingStart(t, dir, "mock", dienste)
+		neuOrigin := "http://" + neu.p.adresse
 		pagingFehlerV2(t, "Snapshot nach Neustart", pagingVoll(t, neuOrigin+strings.TrimPrefix(alt, origin), ws), 400, "ODR-E6005")
 		q := neuOrigin + "/klein/Products?paging=snapshot&customPageSize=1"
 		pagingKette(t, q, ws, q, 1, []int{1, 2, 3, 4, 5}, nil, false)
+		neu.beende()
 	})
-	m.beende()
 }
 
 func v2PagingGrenzen(t *testing.T, klein, ws, modus string) {

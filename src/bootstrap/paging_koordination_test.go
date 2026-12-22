@@ -70,13 +70,14 @@ func (c *pagingWarteKontext) Done() <-chan struct{} {
 type pagingAbbruchBeimEintritt struct {
 	context.Context
 	pruefungen atomic.Int32
+	abbrechen  context.CancelFunc
 }
 
 func (c *pagingAbbruchBeimEintritt) Err() error {
 	if c.pruefungen.Add(1) >= 2 {
-		return context.Canceled
+		c.abbrechen()
 	}
-	return nil
+	return c.Context.Err()
 }
 
 func TestPagingRootMit(t *testing.T) {
@@ -89,7 +90,9 @@ func TestPagingRootMit(t *testing.T) {
 	if e := p.Mit(ctx, nil); !errors.Is(e, model.ErrUngueltig) {
 		t.Fatal(e)
 	}
-	grenze := &pagingAbbruchBeimEintritt{Context: ctx}
+	grenzCtx, abbruchGrenze := context.WithCancel(ctx)
+	defer abbruchGrenze()
+	grenze := &pagingAbbruchBeimEintritt{Context: grenzCtx, abbrechen: abbruchGrenze}
 	if e := p.Mit(grenze, func(*model.PagingFolgen) error { t.Error("Callback nach Abbruch am Erwerb"); return nil }); e != context.Canceled {
 		t.Errorf("Kontext vor Callback: %v", e)
 	}

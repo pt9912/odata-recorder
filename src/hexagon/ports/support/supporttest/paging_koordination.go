@@ -9,6 +9,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
 )
 
+// Die beobachteten Phasen eines Mit-Aufrufs.
 const (
 	PagingAufruf    = "Aufruf"
 	PagingEintritt  = "Eintritt"
@@ -19,7 +20,15 @@ const (
 // PagingEreignis hält einen beobachteten Schritt der Koordination und die Identität des Kontextes.
 type PagingEreignis struct {
 	Phase string
-	Ctx   context.Context
+	ctx   func() context.Context
+}
+
+// Ctx liefert die Identität des übergebenen Kontexts.
+func (e PagingEreignis) Ctx() context.Context {
+	if e.ctx == nil {
+		return nil
+	}
+	return e.ctx()
 }
 
 // PagingKoordination ist der steuerbare Mit-Fake: Vor speist den Portfehler ein, Station hält an der tatsächlichen Grenze.
@@ -36,12 +45,14 @@ type PagingKoordination struct {
 
 var _ support.PagingKoordination = (*PagingKoordination)(nil)
 
+// NewPagingKoordination liefert einen leeren steuerbaren Mit-Fake.
 func NewPagingKoordination() *PagingKoordination {
 	p := &PagingKoordination{frei: make(chan struct{}, 1)}
 	p.frei <- struct{}{}
 	return p
 }
 
+// Ereignisse liefert die bisher aufgezeichneten Phasen.
 func (p *PagingKoordination) Ereignisse() []PagingEreignis {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -50,7 +61,7 @@ func (p *PagingKoordination) Ereignisse() []PagingEreignis {
 
 func (p *PagingKoordination) protokoll(ctx context.Context, phase string) {
 	p.mu.Lock()
-	p.ereignisse = append(p.ereignisse, PagingEreignis{Phase: phase, Ctx: ctx})
+	p.ereignisse = append(p.ereignisse, PagingEreignis{Phase: phase, ctx: halten(ctx)})
 	p.mu.Unlock()
 }
 
@@ -61,6 +72,7 @@ func (p *PagingKoordination) station(ctx context.Context, phase string) {
 	}
 }
 
+// Mit ordnet den Callback und ruft die übergebenen Haltepunkte.
 func (p *PagingKoordination) Mit(ctx context.Context, f func(*model.PagingFolgen) error) error {
 	p.station(ctx, PagingAufruf)
 	if p.Vor != nil {
