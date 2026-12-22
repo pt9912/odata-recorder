@@ -250,8 +250,8 @@ type navLeseergebnis struct {
 
 func navParallelDokument(i int) ([]byte, []model.NavigationProperty, []model.Fund) {
 	p, q, z, term := fmt.Sprint("P", i), fmt.Sprint("Q", i), fmt.Sprint("Z", i), fmt.Sprint("A", i)
-	doc := eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" Partner="`+p+`"><ReferentialConstraint Property="`+q+`" ReferencedProperty="`+z+`"/></NavigationProperty><Annotation Term="`+term+`"/>`))
-	return doc, []model.NavigationProperty{{Name: "N", Target: "Ns.T", Partner: p, Bedingungen: []model.Referenzbedingung{{Property: q, ReferencedProperty: z}}}}, []model.Fund{navFund(navOrt), {Art: model.FundAnnotation, Ort: "Ns.T", Name: term}}
+	doc := eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" Partner="`+p+`"><ReferentialConstraint xmlns:x="urn:x" Property="`+q+`" ReferencedProperty="`+z+`" x:`+term+`="v"/></NavigationProperty><Annotation Term="`+term+`"/>`))
+	return doc, []model.NavigationProperty{{Name: "N", Target: "Ns.T", Partner: p, Bedingungen: []model.Referenzbedingung{{Property: q, ReferencedProperty: z}}}}, []model.Fund{navFund(navOrt), navErweiterung(navOrt, term), {Art: model.FundAnnotation, Ort: "Ns.T", Name: term}}
 }
 
 func navErgebnis(leser CodecNeu, src *teilReader) navLeseergebnis {
