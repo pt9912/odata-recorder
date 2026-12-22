@@ -2,7 +2,7 @@
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`, `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Bedarf-Schritt 2 (nach [`slice-v2-paging`](slice-v2-paging.md)).
+**Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Bedarf-Schritt 2 (nach [`slice-v2-paging`](../in-progress/slice-v2-paging.md)).
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage d, `LH-FA-09`, `LH-FA-10`, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
@@ -24,11 +24,11 @@
 
 **Gehaltener Stand.** Jede Snapshot-Folge ist an den aufgelösten Dienst, Workspace und das aufgelöste Set gebunden. Die acht Plätze je V2-Dienst gelten gemeinsam für alle seine Workspaces und Sets. Die neunte Veröffentlichung verdrängt die älteste noch gehaltene Folge. Jede Folgeseite ist wiederholbar, auch die letzte. Ein erfolgreicher Reset oder Restore lässt alle Folgen des Dienstes verfallen. Ein erfolgreiches Löschen lässt die Folgen des betroffenen Workspace verfallen. Nr. 6 regelt die Ordnung gegen laufende Seitenausgaben und die erneute Anlage eines Workspace mit derselben Kennung. Offset und Cursor behalten ihre Token-Regel aus Nr. 7.
 
-**Übernimmt** von [`slice-v2-paging`](slice-v2-paging.md) den Wechsel von der Offset-Lieferstufe zu ausführbaren `snapshot`- und `cursor`-Collections nach `SPEC-177` Nr. 4 a, 5 und 6.
+**Übernimmt** von [`slice-v2-paging`](../in-progress/slice-v2-paging.md) den Wechsel von der Offset-Lieferstufe zu ausführbaren `snapshot`- und `cursor`-Collections nach `SPEC-177` Nr. 4 a, 5 und 6.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md) und [`slice-v2-paging`](slice-v2-paging.md) (Voraussetzung).
+- Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md) und [`slice-v2-paging`](../in-progress/slice-v2-paging.md) (Voraussetzung).
 - Fehlende, doppelte, fremde Folgeseite, Kopf `offset` ohne Anlass — [`slice-v2-fehlerinjektion`](slice-v2-fehlerinjektion.md) (der Mock erzeugt sie nur auf Regel).
 - Blättern in eingebetteten Collections — Out-of-Scope von [welle-odata-v2-iam](../welle-odata-v2-iam.md).
 - Dienste der Version `4.0` — ihr Lesen und ihre Workspace-Verwaltung folgen den bestehenden Verträgen.
@@ -78,7 +78,7 @@
 
 ## 4. Trigger
 
-**Start:** [`slice-v2-paging`](slice-v2-paging.md) liegt in `done/` und der Vertrag liegt auf `main`. **Marke:** setzt der Planner vor dem ersten Code-Commit nach `SPEC-128` Nr. 1. Rückführung `in-progress` → `open`: eine Randform ohne Ort.
+**Start:** [`slice-v2-paging`](../in-progress/slice-v2-paging.md) liegt in `done/` und der Vertrag liegt auf `main`. **Marke:** setzt der Planner vor dem ersten Code-Commit nach `SPEC-128` Nr. 1. Rückführung `in-progress` → `open`: eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
 

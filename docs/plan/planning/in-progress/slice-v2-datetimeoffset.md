@@ -299,9 +299,13 @@ ueberschreitung: 4200 | Die Versatzvertrag-Prüfung mit Fehler- und Rangraster s
 teilt: src/adapters/driven/odata/jsoncodecv2 | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice den V2-Codec ändert.
 teilt: src/hexagon/model | slice-expand-bausteine | Der Expand-Plan bleibt offen, solange dieser Slice das Modell ändert.
 teilt: src/hexagon/model | slice-v2-linknachweis-modell | Getrennte Produktdateien. Der Planner ordnet die Integration und die im Verzeichnisblock mitgemessenen Modellzeilen zu.
+teilt: src/adapters/driven/odata/urlparserv2 | slice-v2-paging | Der Folgerahmen ändert parser.go und blaettern.go; DateTimeOffset ändert die Zeitliterale und ihren Filterpfad.
+teilt: src/hexagon/model | slice-v2-paging | Getrennte Dateien für Query-Segmente und Zeitwerte; der Planner weist fremde Zeilen in der gemeinsamen Verzeichnismessung aus.
 ```
 
 **Kollisionen beim Start:** Die beiden abgeschlossenen V2-Slices und der Client-Body-Leser liegen im Basisstand. Die Arbeiten an Metadaten, Zeitwert, JSON und URL sind vom getrennten Konfigurationsschnitt für Paging unabhängig. Die gemeinsamen Bootstrap-Dateien und das Handbuch übernehmen die [verifizierte Paging-Konfiguration](../done/slice-v2-paging-konfiguration.md) als Basis. Der Planner ordnet den Offset-Mock mit F-8 und den Mutationen-Slice vor der Arbeit an deren gemeinsam benutzten Dateien ein.
+
+**Abgleich mit Offset-Paging (Planner, 2026-12-22):** [`slice-v2-paging`](../in-progress/slice-v2-paging.md) bearbeitet den Folgerahmen im URL-Leser und die Mock-Ausführung in getrennten Dateien. Sein Bootstrap-Versionssatz samt Test und das Handbuch folgen nach der DateTimeOffset-Integration. Die Messpfade bleiben in den jeweiligen Blöcken erhalten.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
