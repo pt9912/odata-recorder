@@ -109,6 +109,7 @@ pfad: src/adapters/driven/odata/jsoncodecv2/linkseite.go
 pfad: src/adapters/driven/odata/jsoncodecv2/linkseite_test.go
 produktcode: 350
 fakes: 0
+schaetzung: 1230
 marke: 1700
 ~~~
 
