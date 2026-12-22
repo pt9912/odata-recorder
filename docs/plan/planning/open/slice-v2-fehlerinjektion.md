@@ -62,7 +62,7 @@
 
 ## 4. Trigger
 
-**Start:** [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md), [`slice-v2-token-endpunkt`](slice-v2-token-endpunkt.md) und [`slice-v2-journal`](slice-v2-journal.md) in `done/` (Folge-Verweise, `401`/`403`, Wirkung im Journal), Vertrag auf `main`. **Marke und Schnitt:** setzt der Planner vor dem Code nach `SPEC-128` Nr. 1; fällt sie über die Schnittgrenze, ist der Teil mit `next_page`, `drop_property` und `record_limit` (c bis f) der vorab benannte Schnitt (eigener Slice, teilt keinen Mechanismus mit a und b außer der Regelablage).
+**Start:** [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md), [`slice-v2-token-endpunkt`](slice-v2-token-endpunkt.md) und [`slice-v2-journal`](slice-v2-journal.md) in `done/` (Folge-Verweise, `401`/`403`, Wirkung im Journal), Vertrag auf `main`. **Marke und Schnitt:** setzt der Planner vor dem Code nach `SPEC-128` Nr. 1; fällt sie über die Schnittgrenze, ist der Teil mit `next_page`, `drop_property` und `record_limit` (c bis f) der vorab benannte Schnitt (eigener Slice, teilt keinen Mechanismus mit a und b außer der Regelablage).
 
 ## 5. Closure-Trigger
 

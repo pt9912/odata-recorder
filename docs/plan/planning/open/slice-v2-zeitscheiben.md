@@ -18,7 +18,7 @@
 
 **Ziel:** Eine Abfrage an eine zeitlich gestaffelte Entität eines V2-Dienstes im Modus `mock` liefert ohne Angabe allein den heute geltenden Stand, mit `fromDate` und `toDate` jede Zeitscheibe, die den Zeitraum schneidet, mit `asOfDate` den Stand des Tages (`LH-FA-17` Zusage e). Die wirksamen, auch geerbten Properties `startDate` und `endDate` sind `Edm.Date` oder `Edm.DateTimeOffset` mit `VersatzErhalten` falsch (`SPEC-178` Nr. 2). Der Kalendertag eines gespeicherten Zeitpunkts ist sein UTC-Tag. Die gemeinsame Root-Uhr und der einmal gebundene Prozessort bestimmen *heute* nur für eine frisch gebildete Collection oder Anzahl ohne Zeitoption. Offset und Cursor ermitteln das Fenster je Seite, eine gehaltene Snapshot-Folge behält ihr bereits gewähltes Fenster.
 
-**Nimmt an** von [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md) (§6 dort): Die zulässig angenommene gehaltene Folgeseite bewahrt nach `SPEC-177` Nr. 6 und `SPEC-178` Nr. 4 ihr bereits gewähltes Zeitfenster; ihre Annahme und die vorhandene Portreihenfolge bleiben wirksam. Z13/Z20/Z21 prüfen die frischen Offset-/Cursor-Wege und die gehaltene Snapshot-Seite einschließlich der ausbleibenden S31-/Coverage-/Entity-Aufrufe auf der Folgeseite.
+**Nimmt an** von [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md) (§6 dort): Die zulässig angenommene gehaltene Folgeseite bewahrt nach `SPEC-177` Nr. 6 und `SPEC-178` Nr. 4 ihr bereits gewähltes Zeitfenster; ihre Annahme und die vorhandene Portreihenfolge bleiben wirksam. Z13/Z20/Z21 prüfen die frischen Offset-/Cursor-Wege und die gehaltene Snapshot-Seite einschließlich der ausbleibenden S31-/Coverage-/Entity-Aufrufe auf der Folgeseite.
 
 **Nimmt an** von [`slice-v2-paging-cursor`](../done/slice-v2-paging-cursor.md) (§6 dort): Auf frischen Cursor-Seiten wird das Zeitfenster vor der Schlüsselposition gebildet. Z13/Z20/Z21 führen die gelieferte Position, Tokenbindung und den F1-Fehlerpfad weiter (`SPEC-177` Nr. 5/7, `SPEC-178` Nr. 3–5).
 
@@ -77,7 +77,7 @@
 
 ## 4. Trigger
 
-**Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
+**Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
 
 ~~~groessenmarke
 pfad: src/adapters/driven/odata/urlparserv2/parser.go

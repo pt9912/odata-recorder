@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging`](../done/slice-v2-paging.md), [`slice-v2-paging-cursor`](../done/slice-v2-paging-cursor.md), [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](../done/slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist fremde Namen nach `SPEC-173` Nr. 11 c ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes).
+- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging`](../done/slice-v2-paging.md), [`slice-v2-paging-cursor`](../done/slice-v2-paging-cursor.md), [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](../done/slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist fremde Namen nach `SPEC-173` Nr. 11 c ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes).
 - Dienste der Version `4.0` — ihre Lesart von Optionen ohne `$` bleibt nach W5 bestehen.
 - Record, Replay und Import — die Aufzeichnung und der Match-Key führen die Query unverändert, und der Import liest den URL-Leser nie.
 
@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) liegen in `done/`; [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md) und [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md) liegen in `done/`, die beiden Einhängungen und ihre Mock-Wirkungen sind geliefert. W5 (§6) ist entschieden, der Vertrag liegt auf `main`. Die gemeinsam genutzten URL-Leser-, Bootstrap- und Handbuchpfade werden nach diesen Lieferungen integriert.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) liegen in `done/`; [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md) und [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md) liegen in `done/`, die beiden Einhängungen und ihre Mock-Wirkungen sind geliefert. W5 (§6) ist entschieden, der Vertrag liegt auf `main`. Die gemeinsam genutzten URL-Leser-, Bootstrap- und Handbuchpfade werden nach diesen Lieferungen integriert.
 
 **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der integrierten B2/B3-Startbasis.
 
@@ -148,7 +148,7 @@ dasteht.
 - **W5 (b), Version 4** — **Ausgang:** entschieden (`SPEC-162` Nr. 3 e und `SPEC-173` Nr. 11). Version 4 behält ihre Lesart von Optionen ohne `$`.
 - **W5 (c), Verträglichkeit** — **Ausgang:** entschieden (`LH-FA-17` Negative e, `LH-RB-01`, `SPEC-173` Nr. 11 c). Die ausdrückliche Kompatibilitätsantwort trägt `ODR-E6006`, Ursache `option`, Ort des Query-Segments. Die bestehende Entscheidung folgt dem dokumentierten V2-Umfang.
 - **Aufgezeichnete Zeitabfragen** — **Ausgang:** Bestand (`SPEC-127` Nr. 8 i, 10 und 12; `LH-FA-18`). Eine aufgezeichnete Abfrage mit `asOfDate` ergibt eine gewöhnliche Beobachtung ohne ungefilterten Vollständigkeitsnachweis. Ein abweichender Wert derselben Entity ergibt den vorhandenen Importkonflikt `ODR-E6101`. Der Import ruft den URL-Leser des Mock nicht und bleibt außerhalb dieser Lieferung.
-- **Lastenheft 1.1.0, Übergang** — **Ausgang:** entschieden (Owner, 2026-12-03, `LH-FA-17` Zusagen d/e). Die Ausführung der dokumentierten Optionen ist in [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md) und [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md) verortet. Der Start setzt beide in `done/` voraus. Dieser Slice verbindet die drei Einhängungen und weist die fremden Namen ab.
+- **Lastenheft 1.1.0, Übergang** — **Ausgang:** entschieden (Owner, 2026-12-03, `LH-FA-17` Zusagen d/e). Die Ausführung der dokumentierten Optionen ist in [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md) und [`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md) verortet. Der Start setzt beide in `done/` voraus. Dieser Slice verbindet die drei Einhängungen und weist die fremden Namen ab.
 
 **Randformen des Vertrags** (`AGENTS.md` §3.12 und 3.16, `SPEC-173` Nr. 11). Die folgende Tabelle gilt je Ressourcenweg nach erfolgreichem Routing; der Leser kennt den Workspace nicht. Die Syntax/Grammatik der Namen folgt `SPEC-162` Nr. 2 und 3.
 
