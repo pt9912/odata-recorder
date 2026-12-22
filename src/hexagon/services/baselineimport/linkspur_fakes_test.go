@@ -162,7 +162,7 @@ func linkAufrufe(t *testing.T, w *welt, exs ...model.Exchange) {
 	}
 }
 
-func linkArgs(t *testing.T, w *welt, ctx context.Context, ex model.Exchange, n int, navs ...model.Linknavigation) {
+func linkArgs(ctx context.Context, t *testing.T, w *welt, ex model.Exchange, n int, navs ...model.Linknavigation) {
 	t.Helper()
 	args := w.p.argsVon(linkOp)
 	if n >= len(args) {

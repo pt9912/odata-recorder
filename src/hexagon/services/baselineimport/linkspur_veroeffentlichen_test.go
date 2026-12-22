@@ -338,7 +338,7 @@ func TestLinkspurCacheKontext(t *testing.T) {
 		if err != nil || (got != nil) != lesbar {
 			t.Fatalf("erste Lesung: %v, %v", got, err)
 		}
-		linkArgs(t, w, ctx, ex, 0, linkNav(mehr))
+		linkArgs(ctx, t, w, ex, 0, linkNav(mehr))
 		folge := w.p.folge()
 		wieder, err := aufruf()
 		if err != nil || wieder != got || !slices.Equal(folge, w.p.folge()) {
@@ -497,7 +497,7 @@ func TestLinkspurParallel(t *testing.T) {
 			var wg sync.WaitGroup
 			out := make([]lauf, 2)
 			ctxs := []context.Context{context.WithValue(context.Background(), satzCtxSchluessel{}, "A"), context.WithValue(context.Background(), satzCtxSchluessel{}, "B")}
-			linkCacheFenster(t, w, ctxs[1])
+			linkCacheFenster(ctxs[1], t, w)
 			for i := range out {
 				a := anfrage()
 				if !gleich {
@@ -543,7 +543,7 @@ func TestLinkspurParallel(t *testing.T) {
 
 // linkCacheFenster lässt den zweiten Aufruf bei gefülltem Cache des ersten
 // aus seiner bereits begonnenen Session-Lesung zurückkehren.
-func linkCacheFenster(t *testing.T, w *welt, zweiter context.Context) {
+func linkCacheFenster(zweiter context.Context, t *testing.T, w *welt) {
 	t.Helper()
 	tor := make(chan struct{})
 	var einmal sync.Once
@@ -584,7 +584,7 @@ func TestLinkspurParalleleDienste(t *testing.T) {
 		s.daten.nachRef[e.ResponseBlob] = f.v
 	}
 	ctxs := []context.Context{context.WithValue(context.Background(), satzCtxSchluessel{}, "A"), context.WithValue(context.Background(), satzCtxSchluessel{}, "B")}
-	linkCacheFenster(t, w, ctxs[1])
+	linkCacheFenster(ctxs[1], t, w)
 	getTor := neueSchranke(2)
 	pubTor := neueSchranke(2)
 	w.p.setzeHaken("Imports.Get", func(int) { getTor.warte() })

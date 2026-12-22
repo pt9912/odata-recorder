@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -205,6 +206,37 @@ func TestLinkspurStartquery(t *testing.T) {
 			schlecht = append(schlecht, "$expand=Viele,"+name)
 		}
 	}
+	// Der unabhängige Zeichenorakel führt Namensanfang, Mitte und Ende
+	// jeweils roh und prozentkodiert. Ziffern sind nur nach dem Anfang
+	// erlaubt; die Kategorien Nl und No sind keine dezimalen Ziffern.
+	for _, symbol := range []struct {
+		r            rune
+		anfang, rest bool
+	}{
+		{'A', true, true}, {'z', true, true}, {'_', true, true},
+		{0x03b1, true, true}, {0x4e00, true, true}, {0x10400, true, true},
+		{'0', false, true}, {'9', false, true}, {0x0661, false, true},
+		{0x2163, false, false}, {0x00b2, false, false}, {0x0301, false, false},
+		{0x20, false, false}, {0xa0, false, false}, {0xfeff, false, false},
+		{'?', false, false}, {'/', false, false}, {'+', false, false},
+	} {
+		for pos, name := range []string{string(symbol.r) + "Ab", "A" + string(symbol.r) + "b", "Ab" + string(symbol.r)} {
+			gilt := symbol.rest
+			if pos == 0 {
+				gilt = symbol.anfang
+			}
+			for _, form := range []string{name, url.PathEscape(name)} {
+				query := "$expand=Viele," + form
+				if gilt {
+					gut = append(gut, query)
+				} else {
+					schlecht = append(schlecht, query)
+				}
+			}
+		}
+	}
+	gut = append(gut, "$expand=Viele,"+strings.Repeat(string(rune(0x03b1)), 128), "$expand=Viele,viele")
+	schlecht = append(schlecht, "$expand=Viele,"+strings.Repeat(string(rune(0x03b1)), 129), "$expand=Viele,%56iele")
 	var namen []string
 	for i := 0; i < 32; i++ {
 		namen = append(namen, fmt.Sprintf("N%d", i))
@@ -272,7 +304,7 @@ func TestLinkspurFolgequery(t *testing.T) {
 				} else {
 					navs = []model.Linknavigation{linkNav(mehr), linkNav(ein)}
 				}
-				linkArgs(t, w, context.Background(), folge, 1, navs...)
+				linkArgs(context.Background(), t, w, folge, 1, navs...)
 			} else {
 				linkAufrufe(t, w, start)
 				linkPruefeManifest(t, w, linkSoll("1", mehr, "partial", []string{"11"}, start))
@@ -443,10 +475,10 @@ func TestLinkspurGemeinsameSeiten(t *testing.T) {
 					}
 					if lesbar {
 						linkAufrufe(t, w, a, folge, letzte, c)
-						linkArgs(t, w, ctx, a, 0, linkNav(mehr), linkNav(ein))
-						linkArgs(t, w, ctx, folge, 1, linkNav(ein), linkNav(mehr))
-						linkArgs(t, w, ctx, letzte, 2, linkNav(mehr), linkNav(ein))
-						linkArgs(t, w, ctx, c, 3, linkNav(ein), linkNav(mehr))
+						linkArgs(ctx, t, w, a, 0, linkNav(mehr), linkNav(ein))
+						linkArgs(ctx, t, w, folge, 1, linkNav(ein), linkNav(mehr))
+						linkArgs(ctx, t, w, letzte, 2, linkNav(mehr), linkNav(ein))
+						linkArgs(ctx, t, w, c, 3, linkNav(ein), linkNav(mehr))
 						status := "partial"
 						belege := []model.Exchange{a, c}
 						belegeFolge := []model.Exchange{folge}
