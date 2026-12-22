@@ -183,6 +183,7 @@ dasteht.
 - **F-2 (R1/R4)** — **Ausgang:** entfallen (Fänger-Nachzug §3). Der Fänger `TestLinkseiteZielDecoderJeNavigation` belegt die je Descriptor gebundene Zielidentität in zwei- und dreigliedrigen Aufrufen. Beide Gegenproben aus §3 rot.
 - **F-3 (R6)** — **Ausgang:** entfallen (Fänger-Nachzug §3). Der Fänger `TestLinkseiteReineResultsForm` belegt die einzeln fremden Typformen ohne Zusatzglied und die gültigen Nachbarn. Beide Gegenproben aus §3 rot.
 - **F-4 (R7)** — **Ausgang:** entfallen (Fänger-Nachzug §3). Der Fänger `TestLinkseiteAnzahlKanonischeIdentitaet` belegt die kanonische Zählidentität bei verschiedenen expliziten Typangaben und Schlüsselarten. Beide Gegenproben aus §3 rot.
+- **V-1 (R7/F-4)** — **Ausgang:** offen, Implementer. Die [Verifikation](../../../reviews/2026-12-22-slice-v2-linkseiten-codec-verifikation.md) am Stand `34796858` erfasst die bisher ungefangene Gleichheitsklasse zusammengesetzter Zielschlüssel: jede Schlüsselteilmenge als gleich oder verschieden, die Zählidentität bleibt unabhängig von Reihenfolge, Wiederholungen und expliziter Typangabe (`SPEC-127` Nr. 19 k, `SPEC-126` Nr. 11). Der Nachzug umfasst die gesamte benannte Prüfgrenze und kausale Mutationen an weiteren Komponenten. Danach gezielte Verifier-Nachprüfung.
 
 Die [Review-Befunde](../../../reviews/2026-12-22-slice-v2-linkseiten-codec-review.md#findings) am Stand `2ebca3b1` betreffen die Nachweisgrenze bestehender Zusagen. Die Fixrunde ändert deren Fänger im gemessenen Testpfad.
 
