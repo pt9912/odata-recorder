@@ -20,7 +20,7 @@
 
 **Nimmt an** von [`slice-v2-paging-modi`](slice-v2-paging-modi.md) (§6 dort): Die zulässig angenommene gehaltene Folgeseite bewahrt nach `SPEC-177` Nr. 6 und `SPEC-178` Nr. 4 ihr bereits gewähltes Zeitfenster; ihre Annahme und die vorhandene Portreihenfolge bleiben wirksam. Z13/Z20/Z21 prüfen die frischen Offset-/Cursor-Wege und die gehaltene Snapshot-Seite einschließlich der ausbleibenden S31-/Coverage-/Entity-Aufrufe auf der Folgeseite.
 
-**Nimmt an** von [`slice-v2-paging-cursor`](../in-progress/slice-v2-paging-cursor.md) (§6 dort): Auf frischen Cursor-Seiten wird das Zeitfenster vor der Schlüsselposition gebildet. Z13/Z20/Z21 führen die gelieferte Position, Tokenbindung und den F1-Fehlerpfad weiter (`SPEC-177` Nr. 5/7, `SPEC-178` Nr. 3–5).
+**Nimmt an** von [`slice-v2-paging-cursor`](../done/slice-v2-paging-cursor.md) (§6 dort): Auf frischen Cursor-Seiten wird das Zeitfenster vor der Schlüsselposition gebildet. Z13/Z20/Z21 führen die gelieferte Position, Tokenbindung und den F1-Fehlerpfad weiter (`SPEC-177` Nr. 5/7, `SPEC-178` Nr. 3–5).
 
 **Bedarf** (Beleg, `/Development/open-iam/spec/specification.md`): SPEC-505 Nr. 6 („jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der Installation) und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand“; zweite Abfrage allein mit `toDate`; „bei mehreren Änderungen an einem Tag der mit der höchsten `seqNumber`“), SF-E2E-001, SF-E2E-003 („Zukunfts- und Vergangenheitssätze“).
 
