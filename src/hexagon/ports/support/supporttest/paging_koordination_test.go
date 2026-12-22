@@ -3,6 +3,7 @@ package supporttest_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
@@ -98,17 +99,9 @@ func TestPagingFakeJournal(t *testing.T) {
 	if e := p.Ereignisse(); len(e) != 0 {
 		t.Errorf("Journal nach Leerung: %v", e)
 	}
-	if err := p.Mit(ctx, func(b *model.PagingFolgen) error {
-		seite, ok, err := b.NehmeAn(bindung, kennung, 1, 1)
-		if err != nil || !ok || seite.Anzahl != 2 || seite.Coverage != model.CoverageComplete || len(seite.Entities) != 1 || seite.Entities[0].Schluessel != "2" {
-			t.Errorf("Bestand nach Journal-Leerung: %+v, %t, %v", seite, ok, err)
-		}
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 	phasen := []string{supporttest.PagingAufruf, supporttest.PagingEintritt, supporttest.PagingRueckkehr, supporttest.PagingFreigabe}
-	for _, es := range [][]supporttest.PagingEreignis{erste, p.Ereignisse()} {
+	pruefe := func(es []supporttest.PagingEreignis) {
+		t.Helper()
 		if len(es) != len(phasen) {
 			t.Fatalf("Journalabschnitt %v", es)
 		}
@@ -118,12 +111,54 @@ func TestPagingFakeJournal(t *testing.T) {
 			}
 		}
 	}
+	pruefe(erste)
+	if err := p.Mit(ctx, func(b *model.PagingFolgen) error {
+		seite, ok, err := b.NehmeAn(bindung, kennung, 1, 1)
+		if err != nil || !ok || seite.Anzahl != 2 || seite.Coverage != model.CoverageComplete || len(seite.Entities) != 1 || seite.Entities[0].Schluessel != "2" {
+			t.Errorf("Bestand nach Journal-Leerung: %+v, %t, %v", seite, ok, err)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pruefe(erste)
+	pruefe(p.Ereignisse())
 	if vor != 2 || nach != 2 || len(stationen) != 8 {
 		t.Fatalf("Haltepunkte %d/%d/%v", vor, nach, stationen)
 	}
 	for i, phase := range stationen {
 		if phase != phasen[i%len(phasen)] {
 			t.Errorf("Haltepunkt %d: %s", i, phase)
+		}
+	}
+}
+
+// TestPagingFakeJournalParallel führt vollständige Journalkopien gleichzeitig mit der Leerung eines abgeschlossenen Aufrufs.
+func TestPagingFakeJournalParallel(t *testing.T) {
+	p := supporttest.NewPagingKoordination()
+	ctx := context.Background()
+	phasen := []string{supporttest.PagingAufruf, supporttest.PagingEintritt, supporttest.PagingRueckkehr, supporttest.PagingFreigabe}
+	for range 64 {
+		if err := p.Mit(ctx, func(*model.PagingFolgen) error { return nil }); err != nil {
+			t.Fatal(err)
+		}
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var kopie []supporttest.PagingEreignis
+		wg.Go(func() { <-start; kopie = p.Ereignisse() })
+		wg.Go(func() { <-start; p.LeereEreignisse() })
+		close(start)
+		wg.Wait()
+		if len(kopie) == 0 {
+			continue
+		}
+		if len(kopie) != len(phasen) {
+			t.Fatalf("Unvollständige Journalkopie: %v", kopie)
+		}
+		for i, e := range kopie {
+			if e.Phase != phasen[i] || e.Ctx() != ctx || (e.Callback() != nil) != (i == 0) {
+				t.Fatalf("Gespaltene Journal-Leerung: %v", kopie)
+			}
 		}
 	}
 }
