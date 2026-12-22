@@ -250,10 +250,12 @@ func TestOffsetBestandswechsel(t *testing.T) {
 	}
 }
 
-// pagingTokenNamen bildet das kartesische Produkt der wörtlichen und einmal prozentkodierten Zeichen des Namens.
-func pagingTokenNamen() []string {
+func pagingTokenNamen() []string { return pagingNamen("$skiptoken") }
+
+// pagingNamen bildet das kartesische Produkt der wörtlichen und einmal prozentkodierten Zeichen des Namens.
+func pagingNamen(wort string) []string {
 	namen := []string{""}
-	for _, c := range []byte("$skiptoken") {
+	for _, c := range []byte(wort) {
 		escape := fmt.Sprintf("%%%02X", c)
 		formen := []string{string(c), escape}
 		if klein := strings.ToLower(escape); klein != escape {

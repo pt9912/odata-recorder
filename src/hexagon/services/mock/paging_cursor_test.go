@@ -164,7 +164,13 @@ func pruefeCursorBestandswechsel(t *testing.T, methode, count string, mitFilter 
 }
 
 // TestCursorFolgeSegmente führt alle einmal zu $skiptoken dekodierten Namensformen über den aktiven Cursor-Folgepfad.
-func TestCursorFolgeSegmente(t *testing.T) {
+func TestCursorFolgeSegmente(t *testing.T) { pruefeCursorTokenNamen(t, false) }
+
+// TestCursorTokenFehlerNamen hält den Fehlerort je Tokennamensform und Rohposition am aktiven Cursor-Pfad.
+func TestCursorTokenFehlerNamen(t *testing.T) { pruefeCursorTokenNamen(t, true) }
+
+func pruefeCursorTokenNamen(t *testing.T, fehler bool) {
+	t.Helper()
 	segmente := []string{"", "$filter=Id%20gt%200", "sap-sort=Id", "$select=Name", "sap-x=9", "sap-y=0", "$inlinecount=allpages", "$format=json", "paging=cursor", "customPageSize=1", "sap-client=00%31", "sap-raute=a#b", "sap-escape=a%23b", "sap-language=DE", "sap-flag", "sap-z=%2b+%2B", "", ""}
 	basis := strings.Join(segmente, "&")
 	o := model.Optionen{Filter: idGroesser("0"), Select: &model.SelectOption{Namen: []string{"Name"}}, Count: model.WahrOption{Gesetzt: true, Wert: true}}
@@ -174,14 +180,28 @@ func TestCursorFolgeSegmente(t *testing.T) {
 	}
 	token := cursorTokenOrakel(dienstID, basis, cursorIntPosition(1))
 	want := basis + "&$skiptoken=" + cursorTokenOrakel(dienstID, basis, cursorIntPosition(2))
+	if fehler {
+		token = "A"
+	}
 	ast := pagingURL(t, model.RessourceMenge, setProducts, basis+"&$skiptoken="+token, o)
 	for _, methode := range []string{"GET", "HEAD"} {
 		u := pagingUmg(t, 1)
 		m := u.mocker()
+		ordinal := 0
 		for pos := 0; pos <= len(segmente); pos++ {
+			if pos > 0 && segmente[pos-1] != "" {
+				ordinal++
+			}
 			for _, name := range namen {
 				roh := strings.Join(slices.Insert(slices.Clone(segmente), pos, name+"="+token), "&")
 				a, err := pagingRufe(u, m, methode, roh, ast)
+				if fehler {
+					pagingFehler(t, u, a, err, model.CodeE6005, pagingOrt(ordinal))
+					if t.Failed() {
+						t.Fatalf("Cursor %s, fehlerhafter Tokenname %s an Rohstelle %d (%s)", methode, name, pos, pagingOrt(ordinal))
+					}
+					continue
+				}
 				if err != nil || a.Status != 200 {
 					t.Fatalf("Cursor %s, Token %s an %d: %v", methode, name, pos, err)
 				}
@@ -930,28 +950,69 @@ func TestCursorTokenOrte(t *testing.T) {
 	}
 }
 
-// TestCursorBudgetOrt führt F1 an jeder Position der Paging-Option bis zum Querybudget mit leerem Zwischenraum.
+// TestCursorBudgetOrt führt F1 mit jeder Paging-Namensform an jeder Position bis zum Querybudget.
 func TestCursorBudgetOrt(t *testing.T) {
-	for _, methode := range []string{"GET", "HEAD"} {
-		for _, name := range []string{"paging", "%70aging"} {
-			for pos := range 64 {
-				u := pagingUmg(t, 1)
-				u.co.setze(baselineID, "Sks", model.CoverageComplete)
-				seg := pagingOrtSegmente(64)
-				seg[2*pos] = name + "=cursor"
-				basis := strings.Join(seg, "&")
-				bestand := []model.EntityState{cursorStringEintrag("b", strings.Repeat("b", 13000)), cursorStringEintrag("z", "z")}
-				for _, folge := range []bool{false, true} {
-					roh := basis
-					es := slices.Clone(bestand)
-					if folge {
-						roh += "&$skiptoken=" + cursorTokenOrakel(dienstID, basis, cursorBudgetPosition("Sks", "a", "a"))
-						es = append(es, cursorStringEintrag("a", "a"))
-					}
-					u.en.setze("Sks", es...)
-					a, err := pagingRufe(u, u.mocker(), methode, roh, pagingURL(t, model.RessourceMenge, "Sks", roh, model.Optionen{}))
-					pruefeCursorAusgabefehlerOrt(t, u, a, err, model.CodeE6006, pagingOrt(pos))
+	namen := pagingNamen("paging")
+	if len(namen) != 96 {
+		t.Fatalf("Paging-Namen %d, erwartet 96", len(namen))
+	}
+	gesehen := make(map[string]bool, len(namen))
+	for _, name := range namen {
+		dekodiert, err := url.PathUnescape(name)
+		if err != nil || dekodiert != "paging" || gesehen[name] {
+			t.Fatalf("Paging-Namensform %q: %q, %v", name, dekodiert, err)
+		}
+		gesehen[name] = true
+	}
+	u := pagingUmg(t, 1)
+	u.co.setze(baselineID, "Sks", model.CoverageComplete)
+	m := u.mocker()
+	const grundQuery = "paging=cursor"
+	wert := strings.Repeat("b", 6500)
+	key := "'" + wert + "'"
+	if len(cursorTokenOrakel(dienstID, grundQuery, cursorBudgetPosition("Sks", key, wert))) <= 16384 {
+		t.Fatal("F1-Fixture ergibt kein überlanges Token")
+	}
+	vorher := cursorBudgetPosition("Sks", "'a'", "a")
+	grundAST := pagingURL(t, model.RessourceMenge, "Sks", grundQuery, model.Optionen{})
+	for _, folge := range []bool{false, true} {
+		bestand := []model.EntityState{cursorStringEintrag(key, wert)}
+		if folge {
+			bestand = append(bestand, cursorStringEintrag("'a'", "a"))
+		}
+		u.en.setze("Sks", bestand...)
+		for _, methode := range []string{"GET", "HEAD"} {
+			roh := grundQuery
+			if folge {
+				c, _ := pagingCollectionSet(u, m, methode, "Sks", roh, model.Optionen{})
+				roh = cursorQuery(t, "Sks", c.FolgeLink)
+				if ids(c.Entities) != "'a'" || roh != grundQuery+"&$skiptoken="+cursorTokenOrakel(dienstID, grundQuery, vorher) {
+					t.Fatalf("F1-Fixture: gültige Vorseite %s", methode)
 				}
+			}
+			c, _ := pagingCollectionSet(u, m, methode, "Sks", roh, model.Optionen{})
+			if ids(c.Entities) != key || c.FolgeLink != "" {
+				t.Fatalf("F1-Fixture: letzte Seite %s ohne erforderliches Token", methode)
+			}
+		}
+		u.en.setze("Sks", append(bestand, cursorStringEintrag("'z'", "z"))...)
+		for _, name := range namen {
+			for _, methode := range []string{"GET", "HEAD"} {
+				t.Run(fmt.Sprintf("%s/Folge_%t/%s", methode, folge, name), func(t *testing.T) {
+					ast := grundAST
+					for pos := range 64 {
+						seg := pagingOrtSegmente(64)
+						seg[2*pos] = name + "=cursor"
+						basis := strings.Join(seg, "&")
+						roh := basis
+						if folge {
+							ast.Blaettern.Token = cursorTokenOrakel(dienstID, basis, vorher)
+							roh += "&$skiptoken=" + ast.Blaettern.Token
+						}
+						a, err := pagingRufe(u, m, methode, roh, ast)
+						pruefeCursorAusgabefehlerOrt(t, u, a, err, model.CodeE6006, pagingOrt(pos))
+					}
+				})
 			}
 		}
 	}
