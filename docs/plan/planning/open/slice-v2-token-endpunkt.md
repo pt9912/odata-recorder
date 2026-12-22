@@ -60,7 +60,7 @@
 
 ## 4. Trigger
 
-**Start:** [`slice-v2-paging`](slice-v2-paging.md) und [`slice-v2-upsert`](slice-v2-upsert.md) in `done/` (Bedarf-Reihenfolge; technisch unabhängig), Vertrag auf `main`. **Marke:** setzt der Planner nach `SPEC-128` Nr. 1.
+**Start:** [`slice-v2-paging`](../in-progress/slice-v2-paging.md) und [`slice-v2-upsert`](slice-v2-upsert.md) in `done/` (Bedarf-Reihenfolge; technisch unabhängig), Vertrag auf `main`. **Marke:** setzt der Planner nach `SPEC-128` Nr. 1.
 
 ## 5. Closure-Trigger
 

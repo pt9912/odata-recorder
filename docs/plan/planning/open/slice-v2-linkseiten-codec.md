@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17.g`, `LH-FA-18`, `LH-FA-11`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md).
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 j und k · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5. **Wiederverwendete Spec-Stellen:** `SPEC-126` Nr. 1 und `SPEC-175` Nr. 4.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 j und k · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5. **Wiederverwendete Spec-Stellen:** `SPEC-126` Nr. 1–5 und 13 a/b sowie `SPEC-175` Nr. 4.
 Der Verweis zeigt **aufwärts**.
 
 **Verantwortlich:** —
@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** von [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md) den Metadatenmarker, den Codec-Port und den V2-Linkseitenleser aus `SPEC-171` Nr. 6 und `SPEC-127` Nr. 19 j/k.
 
-**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Kettenauswertung, Bindung des Codecs im Importsatz, Schlüsselabgleich und Veröffentlichung liegen bei [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Das Zusammenführen der normalisierten Beobachtungen trägt [`slice-v2-linknachweis-modell`](../in-progress/slice-v2-linknachweis-modell.md).
+**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Kettenauswertung, Bindung des Codecs im Importsatz, Schlüsselabgleich und Veröffentlichung liegen bei [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Das Zusammenführen der normalisierten Beobachtungen trägt [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md).
 
 ## 2. Definition of Done
 
@@ -74,7 +74,7 @@ Aussagen-Berührung steht hier gar nicht.
 | M1 | Direkte `ReferentialConstraint`-Deklaration im EDM-Namensraum setzt den Marker unabhängig vom Inhalt, `SPEC-171` Nr. 6. | Leer, befüllt, mehrfach, fehlend, fremde Namespaces und falsche Verschachtelung. Vorhandenen Fund je Variante führen. | Nur gültigen Inhalt zählen, beliebigen Namespace/Nachfahren zählen, bisherigen Fund streichen. | andere |
 | M2 | Aufgelöste Assoziation reicht den Marker an beide Richtungen und geerbte Navigationen, `SPEC-171` Nr. 6. | Richtungs-, Vererbungs- und Aliasachsen kreuzen. Gleiches Rollenpaar in zwei verschiedenen Assoziationen mit verschiedenem Marker. | Einen der Kopierpfade abschalten oder nur Rollenpaar zum Nachschlagen verwenden. | andere |
 | R1 | Linkseitenleser übernimmt Argument- und Kontextvertrag, `SPEC-127` Nr. 19 j/k und `SPEC-126` Nr. 1. | Alle gemeinsamen Argumente und je Descriptor-Feld fehlend, leer, doppelt, fremd, falsche Kardinalität oder Bedingung. Prüfrang statisch, Kontext, Quell-Set, Modellbindung. Nullwert der Seite und null `Read`-Aufrufe je Abweisung. | Argumentprüfung oder Kontextpriorität pro Stelle verschieben. | andere |
-| R2 | Byte-, Struktur- und Fehlergrenzen folgen dem V2-Collection-Leser, `SPEC-127` Nr. 19 k. | Exakte Byte-/Tiefengrenzen samt Nachbarn. UTF-8, Restbytes, I/O-Fehler zusammen mit gültigen, unvollständigen oder ungültigen Bytes, Kontext vor `Read` und nach gültigem EOF. | Je Grenze abschwächen oder Lese- und Datenfehler vertauschen. | andere |
+| R2 | Byte-, Struktur- und Fehlergrenzen folgen dem V2-Collection-Leser, `SPEC-127` Nr. 19 k. | Exakte Byte-/Tiefengrenzen samt Nachbarn. UTF-8, Restbytes, doppelte Namen in beliebigen JSON-Objekten (auch in nicht angeforderten Mitgliedern) nach `SPEC-126` Nr. 4, I/O-Fehler zusammen mit gültigen, unvollständigen oder ungültigen Bytes, Kontext vor `Read` und nach gültigem EOF. | Je Grenze abschwächen, doppelte Namen an einer Objektstelle zulassen oder Lese- und Datenfehler vertauschen. | andere |
 | R3 | `d.results` ist Array, auch leer. Quellen und Navigationsbefunde stehen in gelesener bzw. angeforderter Folge, `SPEC-127` Nr. 19 j/k. | Wurzeln `d`/`results` jeweils fehlend, null, falscher Typ und leer. Mehrere Quellen und zwei Navigationen mit verschiedener Objekt- und Aufruffolge. | Wrapper weglassen, leere Liste verwerfen oder Objektfolge statt Aufruffolge liefern. | andere |
 | R4 | Schlüssel sind kanonische Schlüssel des Sets. Expliziter Typ ist qualifiziert, `SPEC-127` Nr. 19 j/k. | Quelle und Ziel je mit Einzel-/Verbundschlüssel, alternativer Darstellung und Wertfamilien aus `SPEC-172` Nr. 5. Ausgelassener Typ, expliziter Alias und verschiedene unpassende Formen. Falsche URI als Störwert. | URI als Ersatz nehmen, Kanonisierung auslassen oder nicht genannten Typ ergänzen. | andere |
 | R5 | Fehlendes, aufgeschobenes und redigiertes Mitglied liefern keinen Teilbefund, `SPEC-127` Nr. 19 k. | Fehlend, reines `__deferred` und Redaktionsmarker gegenüber allen vorläufigen konkreten Formen und beiden expliziten Leerformen. | Fehlendes Mitglied als vollständige Leere oder aufgeschobenes Mitglied als vorläufiges Ziel behandeln. | andere |
@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der [Wellentrigger](../welle-odata-v2-iam.md#2-trigger-welle-startet) ist eingetreten. Vertrag, Raster und die Annahme durch den Baseline-Slice liegen auf `main`. Die gemeinsame Basis trägt die kanonischen Schlüssel für Zeitwerte. Der Planner bestätigt, dass die tatsächlich gemeinsamen CSDL-, JSON- und Modellpfade des laufenden Datumsversatz-Slice frei sind, und setzt die Basis vor dem ersten Code-Commit.
+**Start** (`next` → `in-progress`): Der [Wellentrigger](../welle-odata-v2-iam.md#2-trigger-welle-startet) ist eingetreten. Vertrag, Raster und die Annahme durch den Baseline-Slice liegen auf `main`. Die gemeinsame Basis enthält den integrierten [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) mit den kanonischen Schlüsseln für Zeitwerte. Der Planner prüft die gemeinsamen Pfade auf dieser Basis und setzt die Marke vor dem ersten Code-Commit. Bei konkurrierender Arbeit gilt der Bedarfsvorrang der [Roadmap](../in-progress/roadmap.md).
 
 **Größenmarke** (`SPEC-128` Nr. 1): Schätzung 1230, vorläufige Marke 1700. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
@@ -110,7 +110,7 @@ produktcode: 350
 fakes: 0
 ~~~
 
-**Kollisionen:** Gemeinsame CSDL-, JSON- und Modellpfade mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md). Das aktive Linknachweis-Modell verwendet eigene Dateien und nimmt die kanonischen Schlüssel als Werte entgegen.
+**Kollisionen:** Mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) sind `src/adapters/driven/odata/csdlv2/aufloesen.go`, `src/adapters/driven/odata/jsoncodecv2/entity.go` und `src/hexagon/model/service_model.go` gemeinsam. [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md) liegt in `done/` und nimmt kanonische Schlüssel als Werte entgegen. Der Codec verwendet dieselbe Schlüsselbildung wie der V2-Entity-Leser. Die Pfade des Offset-Paging liegen im URL-Leser, Mock und Bootstrap. Der B2-Modi-Slice nennt auch `jsoncodecv2`, B4 nennt `src/hexagon/ports/outbound/codec_satz.go`; vor dem Start gelten der Pfadabgleich und der Bedarfsvorrang.
 
 **Rückführungen**
 
@@ -133,7 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Schlüsselgleichheit** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 k und `SPEC-172` Nr. 5). R4 führt Quell- und Zielschlüssel beider Schlüsselformen auf derselben Basis wie der gewöhnliche V2-Leser.
-- **Startpfade** — **Ausgang:** offen, Planner. CSDL- und JSON-Pfad haben mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) gemeinsame Dateien.
+- **Startpfade** — **Ausgang:** offen, Planner. Der Start folgt der Integration von DateTimeOffset und dem Pfadabgleich in §4; der Bedarfspfad hat bei konkurrierender Arbeit Vorrang.
 
 | Operation | Fehlend oder leer | Fremd oder unbekannt | Ungültig oder widersprüchlich | Abbruch | Wiederholung | Fänger |
 |---|---|---|---|---|---|---|

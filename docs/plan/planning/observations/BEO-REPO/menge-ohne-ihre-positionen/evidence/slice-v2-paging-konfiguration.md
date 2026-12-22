@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-konfiguration
+**Fund:** Review F-1 und F-2 sowie Verifikation V-1. Die ursprünglichen Fänger führten fehlerhafte Größen nur in ausgewählten Betriebsarten und an der ersten Dienstposition. V5 beschränkte die Obergrenze auf den ersten Dateieintrag und blieb in der Suite grün. Die Fixes kreuzen Einstellungen und Listenpositionen für den Dateileser und den direkten Build. Sie prüfen den Feldindex und das Datenverzeichnis. Belege: `2026-12-16-slice-v2-paging-konfiguration`, `2026-12-16-slice-v2-paging-konfiguration-verifikation`, Slice-Plan §3 und §6.

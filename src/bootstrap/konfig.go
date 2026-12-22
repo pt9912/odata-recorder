@@ -28,6 +28,8 @@ type Dienst struct {
 	UpstreamURL string
 	Version     string
 	QueryPlus   string
+	// PageSize trägt die wirksame Seitengröße eines V2-Dienstes. Der Nullwert ist ungesetzt (SPEC-110 Nr. 20, SPEC-139 Nr. 2).
+	PageSize int
 }
 
 // Konfiguration trägt die typisierten Werte der Startkonfiguration (SPEC-110); die Services
