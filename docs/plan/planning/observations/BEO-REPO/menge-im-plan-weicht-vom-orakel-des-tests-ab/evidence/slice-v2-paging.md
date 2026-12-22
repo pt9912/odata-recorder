@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging
+**Fund:** VF-4: Der F-3-Fix führte 5184 einmal dekodierbare Namen an 19 Rohpositionen (98496), der §6-Rastereintrag nannte in Bezeichner und Fänger noch 17. Der Fix auf `4ba016e5` gleicht §6-Raster und Fänger an §3 P12, seine Mengennotiz sowie F-3/VF-4 an; die unabhängige Nachprüfung bestätigt beide korrigierten Aussageorte. Belege: `2026-12-22-slice-v2-paging-review`, `2026-12-22-slice-v2-paging-verifikation`, `2026-12-22-slice-v2-paging-verifikation-nachpruefung`, Plan §3/§6 und §7.
