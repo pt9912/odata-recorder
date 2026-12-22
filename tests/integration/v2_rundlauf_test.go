@@ -1661,3 +1661,39 @@ func TestV2Funktionsimport(t *testing.T) {
 		t.Errorf("Zustand geändert: %+v statt %+v", nachher, vorher)
 	}
 }
+
+// TestV2CursorRundlauf führt die erste und folgenden Seiten über den gebauten V2-Satz mit PageSize 1.
+func TestV2CursorRundlauf(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	basis := "/odata/Products?paging=cursor&customPageSize=1&$inlinecount=allpages&$select=Id"
+	pfad := basis
+	for i := 1; i <= 3; i++ {
+		r := frage("GET", pfad)
+		if r.status != 200 || !slices.Equal(r.header.Values("X-SF-Paging"), []string{"cursor"}) {
+			t.Fatalf("Cursor-Seite %d: %d %v", i, r.status, r.header)
+		}
+		es, count := v2Elemente(t, r.body)
+		if len(es) != 1 || count != `"3"` || string(v2Mitglieder(t, es[0])["Id"]) != strconv.Itoa(i) {
+			t.Fatalf("Cursor-Seite %d: %s", i, r.body)
+		}
+		var d struct {
+			D struct {
+				Next string `json:"__next"`
+			}
+		}
+		if err := json.Unmarshal(r.body, &d); err != nil {
+			t.Fatal(err)
+		}
+		if i == 3 {
+			if d.D.Next != "" {
+				t.Fatal("Letzte Cursor-Seite mit Link")
+			}
+		} else {
+			if !strings.HasPrefix(d.D.Next, v2Basis+basis+"&$skiptoken=") {
+				t.Fatalf("Link: %q", d.D.Next)
+			}
+			pfad = strings.TrimPrefix(d.D.Next, v2Basis)
+		}
+	}
+}

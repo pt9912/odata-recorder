@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-cursor
+**Fund:** V-F1/V-F2: Die C8-/C7-Ortszusage über alle Namensformen stand im Plan, die Fehlerorakel ließen kodierte Namen aus. TestCursorBudgetOrt führt 24576 und TestCursorTokenFehlerNamen 196992 wirkliche Fehleraufrufe mit unabhängigem Ortsorakel und Nichtaufrufzähler. Die gezielte Nachprüfung bestätigt V08–V11 einschließlich neuer Ordinalpositionen. Belege: `2026-12-22-slice-v2-paging-cursor-review`, `2026-12-22-slice-v2-paging-cursor-verifikation`, `2026-12-22-slice-v2-paging-cursor-verifikation-nachpruefung`, Plan §3/§4/§6/§7.

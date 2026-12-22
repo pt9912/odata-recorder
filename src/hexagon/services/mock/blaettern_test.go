@@ -56,24 +56,43 @@ func pagingRufe(u *umg, m *mock.Mocker, methode, roh string, ast model.ODataURL)
 
 func pagingKopf(t *testing.T, a inbound.Antwort, paging bool) {
 	t.Helper()
+	modus := ""
+	if paging {
+		modus = "offset"
+	}
+	pagingModusKopf(t, a, modus)
+}
+
+func pagingModusKopf(t *testing.T, a inbound.Antwort, modus string) {
+	t.Helper()
 	var werte []string
 	for name, w := range a.Header {
 		if strings.EqualFold(name, "X-SF-Paging") {
 			werte = append(werte, w...)
 		}
 	}
-	if paging && !slices.Equal(werte, []string{"offset"}) || !paging && len(werte) != 0 {
-		t.Errorf("Paging-Kopf %v, erwartet offset=%t", werte, paging)
+	if modus != "" && !slices.Equal(werte, []string{modus}) || modus == "" && len(werte) != 0 {
+		t.Errorf("Paging-Kopf %v, erwartet %q", werte, modus)
 	}
 }
 
 func pagingCollection(u *umg, m *mock.Mocker, methode, roh string, o model.Optionen) (model.CollectionAntwort, []byte) {
 	u.t.Helper()
-	a, err := pagingRufe(u, m, methode, roh, pagingURL(u.t, model.RessourceMenge, setProducts, roh, o))
+	return pagingCollectionSet(u, m, methode, setProducts, roh, o)
+}
+
+func pagingCollectionSet(u *umg, m *mock.Mocker, methode, set, roh string, o model.Optionen) (model.CollectionAntwort, []byte) {
+	u.t.Helper()
+	ast := pagingURL(u.t, model.RessourceMenge, set, roh, o)
+	a, err := pagingRufe(u, m, methode, roh, ast)
 	if err != nil || a.Status != 200 {
 		u.t.Fatalf("Collection %q: Status %d, %v", roh, a.Status, err)
 	}
-	pagingKopf(u.t, a, true)
+	modus := string(ast.Blaettern.Modus)
+	if modus == "" {
+		modus = "offset"
+	}
+	pagingModusKopf(u.t, a, modus)
 	if u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Coverage.Get") != 1 {
 		u.t.Errorf("Collection las Bestand/Coverage nicht genau einmal: %v", u.p.ops())
 	}
@@ -231,10 +250,12 @@ func TestOffsetBestandswechsel(t *testing.T) {
 	}
 }
 
-// pagingTokenNamen bildet das kartesische Produkt der wörtlichen und einmal prozentkodierten Zeichen des Namens.
-func pagingTokenNamen() []string {
+func pagingTokenNamen() []string { return pagingNamen("$skiptoken") }
+
+// pagingNamen bildet das kartesische Produkt der wörtlichen und einmal prozentkodierten Zeichen des Namens.
+func pagingNamen(wort string) []string {
 	namen := []string{""}
-	for _, c := range []byte("$skiptoken") {
+	for _, c := range []byte(wort) {
 		escape := fmt.Sprintf("%%%02X", c)
 		formen := []string{string(c), escape}
 		if klein := strings.ToLower(escape); klein != escape {
@@ -502,11 +523,11 @@ func TestOffsetTokenRang(t *testing.T) {
 	}
 }
 
-// TestOffsetWeitereModi (P02) führt die 64 nichtleeren Segmentpositionen je Methode und Modus. Ein Token kann vor oder hinter dem
+// TestOffsetWeitereModi (P02) führt die 64 nichtleeren Segmentpositionen je Methode für Snapshot. Ein Token kann vor oder hinter dem
 // Modus stehen, wenn an der jeweiligen Seite ein Platz frei ist. Leersegmente zählen bei der Ortsermittlung nicht mit.
 func TestOffsetWeitereModi(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
-		for _, modus := range []string{"cursor", "snapshot"} {
+		for _, modus := range []string{"snapshot"} {
 			pruefeModusRang(t, methode, "paging="+modus, "query/1")
 			for _, token := range []string{"", "&$skiptoken=A", "&$skiptoken=-_aZ"} {
 				pruefeModusRang(t, methode, "sap-x=a&%70aging="+modus+token, "query/2")

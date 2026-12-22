@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-paging-cursor
+**Fund:** F-4: Der parallele F1-Folgeseitenzweig war im Race-Fänger ungeführt. TestPagingGleichzeitig führt 23 Queryklassen je Methode, 2944 Aufrufe und je 128 F1-Erst-/Folgeseiten, pro Kontext mit Port- und Ergebnissoll. V06 war in fünf getrennten Race-Prozessen rot. Belege: `2026-12-22-slice-v2-paging-cursor-review`, `2026-12-22-slice-v2-paging-cursor-verifikation`, `2026-12-22-slice-v2-paging-cursor-verifikation-nachpruefung`, Plan §3/§4/§6/§7.

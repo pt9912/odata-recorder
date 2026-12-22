@@ -113,13 +113,28 @@ func TestKeineVergabe(t *testing.T) {
 		zaehlePagingStellen(d, f, stellen)
 	}
 	soll := map[pagingStelle]int{
-		{"blaettern.go", "offsetToken", "sha256.Sum256"}:     2,
-		{"blaettern.go", "tokenPosition", "sha256.Size"}:     2,
-		{"blaettern.go", "tokenPosition", "offsetToken"}:     1,
-		{"blaettern.go", "leseOffsetSeite", "tokenPosition"}: 1,
-		{"blaettern.go", "schneideSeite", "offsetToken"}:     1,
-		{"lesen.go", "collection", "leseOffsetSeite"}:        1,
-		{"lesen.go", "collection", "schneideSeite"}:          1,
+		{"blaettern.go", "tokenPraefix", "sha256.Sum256"}:            1,
+		{"blaettern.go", "kodiereToken", "sha256.Sum256"}:            1,
+		{"blaettern.go", "tokenDaten", "sha256.Size"}:                2,
+		{"blaettern.go", "offsetToken", "kodiereToken"}:              1,
+		{"blaettern.go", "offsetToken", "tokenPraefix"}:              1,
+		{"blaettern.go", "tokenPosition", "tokenDaten"}:              1,
+		{"blaettern.go", "tokenPosition", "offsetToken"}:             1,
+		{"blaettern.go", "cursorToken", "kodiereToken"}:              1,
+		{"blaettern.go", "cursorToken", "tokenPraefix"}:              1,
+		{"blaettern.go", "cursorTokenPosition", "tokenDaten"}:        1,
+		{"blaettern.go", "cursorTokenPosition", "tokenPraefix"}:      1,
+		{"blaettern.go", "cursorTokenPosition", "cursorToken"}:       1,
+		{"blaettern.go", "leseBlaetterSeite", "cursorTokenPosition"}: 1,
+		{"blaettern.go", "leseBlaetterSeite", "tokenPosition"}:       1,
+		{"blaettern.go", "schneideSeite", "offsetToken"}:             1,
+		{"blaettern.go", "schneideSeite", "folgeLink"}:               1,
+		{"blaettern.go", "cursorErgebnis", "cursorToken"}:            1,
+		{"blaettern.go", "cursorErgebnis", "folgeLink"}:              1,
+		{"blaettern.go", "cursorErgebnis", "FuehreCursorAus"}:        1,
+		{"lesen.go", "collection", "leseBlaetterSeite"}:              1,
+		{"lesen.go", "collection", "schneideSeite"}:                  1,
+		{"lesen.go", "collection", "cursorErgebnis"}:                 1,
 	}
 	if !maps.Equal(stellen, soll) {
 		t.Errorf("Paging-Stellen %v, erwartet %v", stellen, soll)
@@ -149,7 +164,7 @@ func zaehlePagingStellen(datei string, f *ast.File, stellen map[pagingStelle]int
 					stellen[pagingStelle{datei, funktion, "sha256." + x.Sel.Name}]++
 				}
 			case *ast.Ident:
-				if x != deklariert && slices.Contains([]string{"offsetToken", "tokenPosition", "leseOffsetSeite", "schneideSeite"}, x.Name) {
+				if x != deklariert && slices.Contains([]string{"tokenPraefix", "kodiereToken", "tokenDaten", "offsetToken", "tokenPosition", "cursorToken", "cursorTokenPosition", "leseBlaetterSeite", "schneideSeite", "cursorErgebnis", "folgeLink", "FuehreCursorAus"}, x.Name) {
 					stellen[pagingStelle{datei, funktion, x.Name}]++
 				}
 			}

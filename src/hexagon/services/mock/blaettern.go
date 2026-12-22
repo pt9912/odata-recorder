@@ -1,8 +1,10 @@
 package mock
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -10,11 +12,16 @@ import (
 	"strings"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// offsetSeite gilt für einen Aufruf: das Fenster beginnt an position und hat höchstens groesse Entities (SPEC-177 Nr. 4).
-type offsetSeite struct {
+const maxCursorToken = 16384
+
+// blaetterSeite führt die Seitengröße und genau die Position des aktiven Modus für einen Aufruf (SPEC-177 Nr. 4/5).
+type blaetterSeite struct {
+	modus    model.BlaetternModus
 	position int
+	cursor   *model.CursorPosition
 	groesse  int
 	segmente []string
 }
@@ -47,55 +54,98 @@ func ohneToken(roh string) []string {
 	})
 }
 
-// offsetToken trägt den Modus, den Service, den Fingerabdruck der rohen übrigen Segmente und die Position (SPEC-177 Nr. 7).
-// Ein abschließendes & je Segment unterscheidet beim Hash auch null Segmente von einem leeren Segment. Die Prüfsumme fängt
-// versehentlich geänderte Bytes (SPEC-177 Nr. 7 c).
-func offsetToken(dienst string, segmente []string, position int) string {
+// tokenPraefix trägt Modus, Service und Fingerabdruck; ein abschließendes & je Segment unterscheidet null Segmente von einem leeren Segment.
+func tokenPraefix(modus model.BlaetternModus, dienst string, segmente []string) []byte {
 	fingerabdruck := ""
 	if len(segmente) > 0 {
 		fingerabdruck = strings.Join(segmente, "&") + "&"
 	}
-	daten := fmt.Appendf(nil, "offset:%q:%x:%d", dienst, sha256.Sum256([]byte(fingerabdruck)), position)
+	return fmt.Appendf(nil, "%s:%q:%x:", modus, dienst, sha256.Sum256([]byte(fingerabdruck)))
+}
+
+// kodiereToken ergänzt die Prüfsumme über die vollständigen Bindungsdaten (SPEC-177 Nr. 7 c).
+func kodiereToken(daten []byte) string {
 	pruefsumme := sha256.Sum256(daten)
 	return base64.RawURLEncoding.EncodeToString(append(daten, pruefsumme[:]...))
 }
 
-// tokenPosition nimmt allein die kanonische Ausgabe für die gelesene Position und dieselben Bindungen an (SPEC-177 Nr. 7 c).
-func tokenPosition(token, dienst string, segmente []string) (int, bool) {
+func tokenDaten(token string) ([]byte, bool) {
 	daten, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(daten) <= sha256.Size {
+		return nil, false
+	}
+	return daten[:len(daten)-sha256.Size], true
+}
+
+func offsetToken(dienst string, segmente []string, position int) string {
+	return kodiereToken(strconv.AppendInt(tokenPraefix(model.BlaetternOffset, dienst, segmente), int64(position), 10))
+}
+
+// tokenPosition nimmt allein die kanonische Ausgabe für die gelesene Position und dieselben Bindungen an (SPEC-177 Nr. 7 c).
+func tokenPosition(token, dienst string, segmente []string) (int, bool) {
+	daten, ok := tokenDaten(token)
+	if !ok {
 		return 0, false
 	}
-	text := string(daten[:len(daten)-sha256.Size])
+	text := string(daten)
 	p, err := strconv.ParseUint(text[strings.LastIndexByte(text, ':')+1:], 10, strconv.IntSize-1)
 	return int(p), err == nil && token == offsetToken(dienst, segmente, int(p))
 }
 
-// leseOffsetSeite prüft Modus und Token vor Coverage und Lesen von Entities (SPEC-177 Nr. 4 a und 7).
-func leseOffsetSeite(l lauf) (offsetSeite, error) {
+func cursorToken(dienst string, segmente []string, position *model.CursorPosition) (string, error) {
+	daten, err := json.Marshal(position)
+	if err != nil {
+		return "", model.ErrUngueltig
+	}
+	return kodiereToken(append(tokenPraefix(model.BlaetternCursor, dienst, segmente), daten...)), nil
+}
+
+func cursorTokenPosition(token, dienst string, segmente []string, typ model.EntityType) (*model.CursorPosition, bool) {
+	daten, ok := tokenDaten(token)
+	if !ok {
+		return nil, false
+	}
+	position, ok := bytes.CutPrefix(daten, tokenPraefix(model.BlaetternCursor, dienst, segmente))
+	var p model.CursorPosition
+	if !ok || json.Unmarshal(position, &p) != nil || !p.GueltigFuer(typ) {
+		return nil, false
+	}
+	kanonisch, err := cursorToken(dienst, segmente, &p)
+	return &p, err == nil && token == kanonisch
+}
+
+// leseBlaetterSeite prüft Modus und Token vor Coverage und Lesen von Entities (SPEC-177 Nr. 4 a und 7).
+func leseBlaetterSeite(l lauf) (blaetterSeite, error) {
 	if l.d.PageSize == 0 {
-		return offsetSeite{}, nil
+		return blaetterSeite{}, nil
 	}
 	b := l.u.Blaettern
-	if b.Modus != "" && b.Modus != model.BlaetternOffset {
-		return offsetSeite{}, optionBlaettern(blaetterOrt(l.rohQuery, "paging"))
+	if b.Modus == "" {
+		b.Modus = model.BlaetternOffset
 	}
-	seite := offsetSeite{groesse: l.d.PageSize, segmente: ohneToken(l.rohQuery)}
+	if b.Modus != model.BlaetternOffset && b.Modus != model.BlaetternCursor {
+		return blaetterSeite{}, optionBlaettern(blaetterOrt(l.rohQuery, "paging"))
+	}
+	seite := blaetterSeite{modus: b.Modus, groesse: l.d.PageSize, segmente: ohneToken(l.rohQuery)}
 	if b.Groesse != 0 {
 		seite.groesse = b.Groesse
 	}
 	if b.Token != "" {
-		p, ok := tokenPosition(b.Token, l.d.ID, seite.segmente)
-		if !ok {
-			return offsetSeite{}, mitCode(model.CodeE6005, &model.URLFehler{Ursache: model.URLWert, Ort: blaetterOrt(l.rohQuery, "$skiptoken")})
+		var ok bool
+		if seite.modus == model.BlaetternCursor {
+			seite.cursor, ok = cursorTokenPosition(b.Token, l.d.ID, seite.segmente, l.typ)
+		} else {
+			seite.position, ok = tokenPosition(b.Token, l.d.ID, seite.segmente)
 		}
-		seite.position = p
+		if !ok {
+			return blaetterSeite{}, mitCode(model.CodeE6005, &model.URLFehler{Ursache: model.URLWert, Ort: blaetterOrt(l.rohQuery, "$skiptoken")})
+		}
 	}
 	return seite, nil
 }
 
-// schneideSeite schneidet aus dem bereits gefilterten, geordneten und begrenzten Fenster. Anzahl bleibt die Zahl vor dem Fenster.
-func (m *Mocker) schneideSeite(l lauf, seite offsetSeite, erg *model.Ergebnis) string {
+// schneideSeite schneidet aus dem bereits gefilterten, geordneten und begrenzten Offset-Fenster. Anzahl bleibt vor dem Fenster.
+func (m *Mocker) schneideSeite(l lauf, seite blaetterSeite, erg *model.Ergebnis) string {
 	anfang := min(seite.position, len(erg.Entities))
 	rest := erg.Entities[anfang:]
 	if len(rest) <= seite.groesse {
@@ -103,7 +153,33 @@ func (m *Mocker) schneideSeite(l lauf, seite offsetSeite, erg *model.Ergebnis) s
 		return ""
 	}
 	erg.Entities = rest[:seite.groesse]
-	token := offsetToken(l.d.ID, seite.segmente, anfang+seite.groesse)
+	return m.folgeLink(l, seite, offsetToken(l.d.ID, seite.segmente, anfang+seite.groesse))
+}
+
+// cursorErgebnis führt die Cursor-Auswertung mit der erforderlichen Positionsbildung vor dem Schreiber aus.
+func (m *Mocker) cursorErgebnis(l lauf, seite blaetterSeite, entities []model.Entity, opt model.Optionen, beobachtet func(string) bool) (model.Ergebnis, string, error) {
+	if !redigiertFrei(entities, opt) {
+		return model.Ergebnis{}, "", mitCode(model.CodeE9001, nil)
+	}
+	erg, folge, err := model.FuehreCursorAus(l.typ, entities, opt, beobachtet, seite.cursor, seite.groesse)
+	if err != nil {
+		return model.Ergebnis{}, "", abbilden(err, outbound.GegenstandSonstiges)
+	}
+	erg.Entities = ohneRedigiert(erg.Entities)
+	if folge == nil {
+		return erg, "", nil
+	}
+	token, err := cursorToken(l.d.ID, seite.segmente, folge)
+	if err != nil {
+		return model.Ergebnis{}, "", abbilden(err, outbound.GegenstandSonstiges)
+	}
+	if len(token) > maxCursorToken {
+		return model.Ergebnis{}, "", optionBlaettern(blaetterOrt(l.rohQuery, "paging"))
+	}
+	return erg, m.folgeLink(l, seite, token), nil
+}
+
+func (m *Mocker) folgeLink(l lauf, seite blaetterSeite, token string) string {
 	query := strings.Join(append(seite.segmente, "$skiptoken="+token), "&")
 	return m.wurzel(l.d) + "/" + l.set + "?" + query
 }

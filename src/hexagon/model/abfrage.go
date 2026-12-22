@@ -12,25 +12,30 @@ type Ergebnis struct {
 // Programmfehler des Aufrufers, ein *FilterTypFehler oder ein *AbfrageFehler für einen Verstoß des Clients; die Eingabe bleibt
 // unverändert, das Ergebnis gehört dem Aufrufer.
 func FuehreAus(typ EntityType, entities []Entity, opt Optionen, beobachtet func(name string) bool) (Ergebnis, error) {
-	if err := pruefeArgumente(typ, entities, opt); err != nil {
-		return Ergebnis{}, err
-	}
-	if err := pruefeNamen(typ, opt, beobachtet); err != nil {
-		return Ergebnis{}, err
-	}
-	if err := pruefeVorhandene(entities, opt); err != nil {
-		return Ergebnis{}, err
-	}
-	treffer, err := filtere(entities, opt.Filter)
-	if err != nil {
-		return Ergebnis{}, err
-	}
-	geordnet, err := ordne(typ, treffer, opt.OrderBy)
+	geordnet, err := fuehreGeordnetAus(typ, entities, opt, beobachtet)
 	if err != nil {
 		return Ergebnis{}, err
 	}
 	von, bis := seite(len(geordnet), opt.Skip, opt.Top)
 	return Ergebnis{Entities: projiziere(geordnet[von:bis], opt.Select), Anzahl: len(geordnet)}, nil
+}
+
+// fuehreGeordnetAus führt die Stufen vor Fenster und Projektion gemeinsam für die gewöhnliche Abfrage und Cursor aus.
+func fuehreGeordnetAus(typ EntityType, entities []Entity, opt Optionen, beobachtet func(string) bool) ([]Entity, error) {
+	if err := pruefeArgumente(typ, entities, opt); err != nil {
+		return nil, err
+	}
+	if err := pruefeNamen(typ, opt, beobachtet); err != nil {
+		return nil, err
+	}
+	if err := pruefeVorhandene(entities, opt); err != nil {
+		return nil, err
+	}
+	treffer, err := filtere(entities, opt.Filter)
+	if err != nil {
+		return nil, err
+	}
+	return ordne(typ, treffer, opt.OrderBy)
 }
 
 // pruefeNamen ist Stufe 2 bis 4 der Rangfolge (SPEC-190 Nr. 5): `$filter`, `$orderby`, `$select`.

@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 3 · `SPEC-171` Nr. 4 und 6 (Deklaration und Auswertung der Bedingung) · `SPEC-172` Nr. 6 (Schreiber) · `SPEC-173` Nr. 4 · `SPEC-262` · `SPEC-264` Nr. 1 (Datenbasis, mit und ohne Bedingung), Nr. 2 · `SPEC-266` Nr. 5 (die Version `2.0` lehnt Erweiterungen heute ab) · `ARC-011`.
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 3 · `SPEC-171` Nr. 4 und 6 (Deklaration und Auswertung der Bedingung) · `SPEC-172` Nr. 6 (Schreiber) · `SPEC-173` Nr. 4 · `SPEC-262` · `SPEC-264` Nr. 1 (Datenbasis, mit und ohne Bedingung), Nr. 2 · `SPEC-266` Nr. 5 (die Version `2.0` lehnt Erweiterungen heute ab) · `ARC-011` · `SPEC-264` Nr. 2 f/4 und `SPEC-266` Nr. 1/2/5 (A-/B-Lieferstufen).
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -33,10 +33,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Metadaten der Version `2.0` liefern die Angaben, aus denen `model.Beziehungen` die Verknüpfung bestimmt, der Schreiber gibt eingebettete Entities in der V2-Form aus, und der URL-Leser liest `$expand` hinter einer Einhängestelle; am Binary bleibt `$expand` für V2 `ODR-E6006`. Der Leser nimmt mehrere Navigationen einer Ebene und `$select`-Pfade zu den expandierten Navigationen an (W8, §6).
 
+**Nimmt an** (A aus [`slice-expand-bausteine`](slice-expand-bausteine.md), B aus [`slice-expand-schreiber`](slice-expand-schreiber.md)): A liefert die V4-Paare und den unabhängig erhaltenen V2-Deklarationsmarker (A5); die zweite Datenbasis ergänzt daran ihre gebundene Fähigkeit und ihr Beziehungs-Ergebnis. B liefert den gemeinsamen Ausgabe-Wert und direkten V4-Schreiber (B1–B9) mit der V2-Abweisung nichtleerer Erweiterungen (B8). Dieser V2-Plan nimmt die später zu aktivierende V2-Rollen-/Bedingungs-Auswertung und V2-Schreiberform an. Die vollständige vorbereitete W8-Präzisierung muss vor Code auf main liegen; sie bewahrt die V4-Fälle, den Marker, mehrere Navigationen derselben Ebene und W8-`$select`.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Ausführen im Mock, Handbuch, Rundlauf — [`slice-v2-expand`](slice-v2-expand.md) (dessen §1 nimmt sie an).
-- `model.Beziehungen`, `model.Erweiterung` und die Fassung für Version `4.0` — [`slice-expand-bausteine`](slice-expand-bausteine.md), den dieser Slice in `done/` voraussetzt.
+- Gemeinsame Resolver-/Modellform (A), Ausgabe-Wert und Schreiberfassung für Version `4.0` (B) — [`slice-expand-bausteine`](slice-expand-bausteine.md) (A) und [`slice-expand-schreiber`](slice-expand-schreiber.md) (B), beide hier in `done/` vorausgesetzt.
 - Mehr als eine Ebene (`A/B`), `__deferred` für nicht erweiterte Navigationen — Out-of-Scope der Welle.
 - Importiertes `link_evidence` liefert [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md). Den daraus abgeleiteten Linkzustand liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
 
@@ -60,8 +62,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Metadaten V2: Referenzbedingungen der Assoziation und die Gegenrichtung als Angaben des Modells; `model.Beziehungen` bestimmt daraus die Verknüpfung; eine Navigation ohne Referenzbedingung verknüpft nach den Paaren von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), eine unbekannte Navigation nicht (`LH-RB-01`).
-- [ ] Schreiber V2: Collection, Einzel-Entity und leere Navigation eingebettet nach dem Vertrag (`LH-FA-16` Boundary).
+- [ ] Metadaten V2: auf dem übernommenen A-Modellvertrag Referenzbedingungen der Assoziation und die Gegenrichtung als Angaben des Modells; `model.Beziehungen` bestimmt daraus die Verknüpfung; eine Navigation ohne Referenzbedingung verknüpft nach den Paaren von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), eine unbekannte Navigation nicht (`LH-RB-01`).
+- [ ] Schreiber V2: der übernommene B-Ausgabe-Wert für Collection, Einzel-Entity und leere Navigation eingebettet nach dem Vertrag (`LH-FA-16` Boundary).
 - [ ] URL-Leser V2: `$expand` mit der Einhängestelle nach dem Vertrag, ohne sie wie heute.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -88,12 +90,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `ReferentialConstraint` und `$expand`; der Planner sucht beim Start neu): unter `outboundtest` die Dateien `metadata_codec_v2_funde.go` und `metadata_codec_v2_lesen.go`; unter `urlparserv2` die Dateien `query_test.go`, `orakel_test.go`, `helfer_test.go`, `rang_test.go`, `einhaengung_test.go`, `nebenlaeufig_test.go`, `argumente_test.go`, `kompat_test.go`; die Schreiber-Tests unter `jsoncodecv2`; `src/bootstrap/expand_wurzel_test.go`.
 
+**Annahme-Fänger der Zwischenstände:** Die V2-Auswertung ergänzt die A5-Fälle am vorhandenen Marker und an den später aufgelösten Rollen; die V2-Schreiberform übernimmt B8 an jeder Entity-Position. Die bereits gelieferten Fänger für V4-Bestimmung, V4-Ausgabe, nil/leer und unzulässige Tiefe bleiben wirksam. Die eigentliche Ausführung und gegebenenfalls verbundene Paging-Ausführung liegen bei `slice-v2-expand`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), `slice-expand-bausteine` und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1, W6 und W8 (§6) sind beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), [`slice-expand-bausteine`](slice-expand-bausteine.md), [`slice-expand-schreiber`](slice-expand-schreiber.md) und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1, W6 und W8 (§6) sind beantwortet und der vollständige vorbereitete W8-Vertrag liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Vorab benannter Teil (`AGENTS.md` §3.14): der URL-Leser (Liefer-Punkt 3, allein `urlparserv2`), zuletzt in eigenem Commit; er teilt mit Metadaten und Schreiber keinen Code.
 
@@ -124,7 +128,9 @@ dasteht.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Bedingung lesen, Entity eingebettet schreiben, `$expand` lesen; Argumentarten: fehlende Rolle oder Property, ungleiche Zahl der Properties, Richtung 1 zu n und n zu 1, leere Navigation, Pfad mit `/`, doppelt — **Ausgang:** offen; Architect.
 - Umfang des Lesers und Schreibers nach W8 — **Ausgang:** offen; Architect für Vertrag und Randformen vor dem Code.
 
-- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag für `$expand` parallel zum Bedarfspfad vorbereiten. Die Implementierung braucht die gemeinsamen Expand-Bausteine und die V2-Datenbasis ohne Referenzbedingung (§4).
+- **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag für `$expand` parallel zum Bedarfspfad vorbereiten. Die Implementierung braucht beide gemeinsamen Expand-Bausteine und die V2-Datenbasis ohne Referenzbedingung (§4).
+
+- Stufenannahme — **Ausgang:** entschieden (`SPEC-264` Nr. 2 f/4, `SPEC-266` Nr. 1/2/5); A5 und B8 gelten bis zu ihrer spezialisierten V2-Erweiterung. Beide Geber sind in §1 angenommen und ihre Closures sind Startbedingungen. Vollständige vorbereitete W8-Fänger vor Code übernehmen.
 
 ## 7. Closure-Notiz
 

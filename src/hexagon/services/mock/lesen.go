@@ -164,7 +164,7 @@ func (m *Mocker) vorErgebnis(ctx context.Context, l lauf) (model.CoverageStatus,
 
 // collection beantwortet die Collection (SPEC-196 Nr. 5).
 func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error) {
-	seite, err := leseOffsetSeite(l)
+	seite, err := leseBlaetterSeite(l)
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
@@ -174,13 +174,18 @@ func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error
 	}
 	o := l.u.Optionen
 	opt := model.Optionen{Filter: o.Filter, OrderBy: o.OrderBy, Top: o.Top, Skip: o.Skip, Select: o.Select}
-	erg, err := fuehreAus(l.typ, entities, opt, beobachtet)
+	var erg model.Ergebnis
+	folge := ""
+	if seite.modus == model.BlaetternCursor {
+		erg, folge, err = m.cursorErgebnis(l, seite, entities, opt, beobachtet)
+	} else {
+		erg, err = fuehreAus(l.typ, entities, opt, beobachtet)
+		if err == nil && l.d.PageSize > 0 {
+			folge = m.schneideSeite(l, seite, &erg)
+		}
+	}
 	if err != nil {
 		return inbound.Antwort{}, err
-	}
-	folge := ""
-	if l.d.PageSize > 0 {
-		folge = m.schneideSeite(l, seite, &erg)
 	}
 	var buf bytes.Buffer
 	dar, err := l.d.Codecs.Schreiber.SchreibeCollection(ctx, &buf, l.modell, model.CollectionAntwort{
@@ -197,7 +202,7 @@ func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error
 	}
 	a, err := liefere(l, dar, buf.Bytes(), string(status), "")
 	if err == nil && l.d.PageSize > 0 {
-		a.Header["X-SF-Paging"] = []string{string(model.BlaetternOffset)}
+		a.Header["X-SF-Paging"] = []string{string(seite.modus)}
 	}
 	return a, err
 }

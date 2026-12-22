@@ -73,8 +73,11 @@ func pagingReferenz(t *testing.T) *httptest.Server {
 			if root == "vier" {
 				_, _ = io.WriteString(w, fixture.CSDL)
 			} else {
-				_, _ = io.WriteString(w, v2FilterMetadaten)
+				_, _ = io.WriteString(w, cursorPagingMetadaten())
 			}
+		case "CursorKeys":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"d":{"results":[{"K":%q,"Name":"lang"},{"K":"z","Name":"ende"}]}}`, strings.Repeat("b", 7000))
 		case "Products":
 			w.Header().Set("Content-Type", "application/json")
 			switch root {
@@ -156,10 +159,10 @@ type pagingSeite struct {
 	}
 }
 
-func pagingLeseSeite(t *testing.T, r antwort) pagingSeite {
+func pagingLeseSeiteModus(t *testing.T, r antwort, modus string) pagingSeite {
 	t.Helper()
 	var s pagingSeite
-	if r.status != 200 || r.header.Get("DataServiceVersion") != "2.0" || !slices.Equal(r.header.Values("X-SF-Paging"), []string{"offset"}) {
+	if r.status != 200 || r.header.Get("DataServiceVersion") != "2.0" || !slices.Equal(r.header.Values("X-SF-Paging"), []string{modus}) {
 		t.Fatalf("Collection: Status %d, Köpfe %v, Body %q", r.status, r.header, r.body)
 	}
 	if err := json.Unmarshal(r.body, &s); err != nil {
@@ -179,9 +182,13 @@ func pagingIDs(s pagingSeite) []int {
 func pagingKette(t *testing.T, anfang, ws, basis string, g int, ids []int, count *string, projiziert bool) {
 	t.Helper()
 	link := anfang
+	modus := "offset"
+	if strings.Contains(basis, "paging=cursor") {
+		modus = "cursor"
+	}
 	for pos := 0; ; pos += g {
 		r := pagingVoll(t, link, ws)
-		s := pagingLeseSeite(t, r)
+		s := pagingLeseSeiteModus(t, r, modus)
 		wieder := pagingVoll(t, link, ws)
 		pruefeGleich(t, "Wiederholung derselben URL", r, wieder)
 		ende := min(pos+g, len(ids))
@@ -237,6 +244,9 @@ func v2OffsetAmBinary(t *testing.T) {
 				t.Fatalf("Aufnahme %s: %d %s", d.ID, r.status, r.body)
 			}
 		}
+	}
+	if r := holen(t, rec.p.adresse, anfrage{pfad: "/klein/CursorKeys"}); r.status != 200 {
+		t.Fatalf("Aufnahme CursorKeys: %d", r.status)
 	}
 	const replayPfad = "/klein/Products?paging=cursor&$top=1&$skiptoken=abc&customPageSize=1"
 	aufgenommen := holen(t, rec.p.adresse, anfrage{pfad: replayPfad})
@@ -300,10 +310,13 @@ func v2OffsetAmBinary(t *testing.T) {
 	}
 	t.Run("Querygrenzen", func(t *testing.T) {
 		for _, d := range dienste[:2] {
-			t.Run(d.QueryPlus, func(t *testing.T) { v2PagingGrenzen(t, origin+d.Root+"/Products", workspaces[d.ID]) })
+			for _, modus := range []string{"offset", "cursor"} {
+				t.Run(d.QueryPlus+"_"+modus, func(t *testing.T) { v2PagingGrenzen(t, origin+d.Root+"/Products", workspaces[d.ID], modus) })
+			}
 		}
 	})
 	t.Run("Ressourcen", func(t *testing.T) { v2PagingRessourcen(t, klein, ws) })
+	t.Run("Cursor", func(t *testing.T) { v2CursorAmBinary(t, m.p.adresse, klein, ws, def, workspaces["default"], ids) })
 	vier := origin + "/vier/Products?paging=offset&customPageSize=1"
 	r := pagingVoll(t, vier, workspaces["vier"])
 	var doc struct {
@@ -319,9 +332,9 @@ func v2OffsetAmBinary(t *testing.T) {
 	m.beende()
 }
 
-func v2PagingGrenzen(t *testing.T, klein, ws string) {
+func v2PagingGrenzen(t *testing.T, klein, ws, modus string) {
 	t.Helper()
-	q := "paging=offset&customPageSize=1&$select=Id,Name&sap-client=a%23b+a&" + strings.Repeat("sap-x=x&", 59) + "sap-puffer="
+	q := "paging=" + modus + "&customPageSize=1&$select=Id,Name&sap-client=a%23b+a&" + strings.Repeat("sap-x=x&", 59) + "sap-puffer="
 	q += strings.Repeat("x", 32768-len(q))
 	if len(q) != 32768 || strings.Count(q, "&")+1 != 64 {
 		t.Fatal("Queryaufbau am Limit")
@@ -331,9 +344,9 @@ func v2PagingGrenzen(t *testing.T, klein, ws string) {
 	for _, roh := range []string{q + "x", q[:len(q)-len("&sap-extra=x")] + "&sap-extra=x"} {
 		pagingFehlerV2(t, "Query über Grenze", pagingVoll(t, klein+"?"+roh, ws), 400, "ODR-E6005")
 	}
-	seg := []string{"", "paging=offset", "customPageSize=1", "sap-client=a%23b", "sap-language=%44E", "sap-flag", "", "$format=json", ""}
+	seg := []string{"", "paging=" + modus, "customPageSize=1", "sap-client=a%23b", "sap-language=%44E", "sap-flag", "", "$format=json", ""}
 	basis := strings.Join(seg, "&")
-	s := pagingLeseSeite(t, pagingVoll(t, klein+"?"+basis, ws))
+	s := pagingLeseSeiteModus(t, pagingVoll(t, klein+"?"+basis, ws), modus)
 	if s.D.Next == nil {
 		t.Fatal("Folgelink fehlt")
 	}
@@ -344,7 +357,7 @@ func v2PagingGrenzen(t *testing.T, klein, ws string) {
 	for _, name := range []string{"$skiptoken", "%24skiptoken"} {
 		for i := 0; i <= len(seg); i++ {
 			roh := strings.Join(slices.Insert(slices.Clone(seg), i, name+"="+token), "&")
-			s := pagingLeseSeite(t, pagingVoll(t, klein+"?"+roh, ws))
+			s := pagingLeseSeiteModus(t, pagingVoll(t, klein+"?"+roh, ws), modus)
 			if !slices.Equal(pagingIDs(s), []int{2}) || s.D.Next == nil || !strings.HasPrefix(*s.D.Next, klein+"?"+basis+"&$skiptoken=") || strings.Count(*s.D.Next, "$skiptoken=") != 1 {
 				t.Errorf("Token an Position %d: %+v", i, s.D)
 			}
@@ -397,7 +410,13 @@ func v2PagingRessourcen(t *testing.T, klein, ws string) {
 	for _, modus := range []string{"snapshot", "cursor"} {
 		for _, token := range []string{"", "&$skiptoken=abc"} {
 			r := pagingVoll(t, klein+"?paging="+modus+token, ws)
-			pagingFehlerV2(t, "weiterer Modus", r, 501, "ODR-E6006")
+			if modus == "snapshot" {
+				pagingFehlerV2(t, "Snapshot", r, 501, "ODR-E6006")
+			} else if token != "" {
+				pagingFehlerV2(t, "Cursor-Token", r, 400, "ODR-E6005")
+			} else {
+				pagingLeseSeiteModus(t, r, "cursor")
+			}
 		}
 		r := pagingVoll(t, klein+"/$count?customPageSize=1&paging="+modus, ws)
 		if r.status != 200 || string(r.body) != "5" || r.header.Get("X-SF-Paging") != "" {
