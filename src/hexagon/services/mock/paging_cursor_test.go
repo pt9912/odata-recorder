@@ -195,6 +195,21 @@ func TestCursorTokenBindung(t *testing.T) {
 			a, err := pagingRufe(u, dienst, methode, q, pagingURL(t, model.RessourceMenge, set, q, o))
 			pagingFehler(t, u, a, err, model.CodeE6005, "query/"+strconv.Itoa(len(model.QuerySegmente(roh))+1))
 		}
+		check(strings.Join(slices.Delete(slices.Clone(seg), 7, 8), "&"), token, setProducts, m)
+		check("&"+basis, token, setProducts, m)
+		check(basis+"&", token, setProducts, m)
+		alternativen := []string{"%70aging=cursor", "customPageSize=%31", "$select=N%61me", "$filter=Id%20gt%20%30", "$inlinecount=allp%61ges", "$format=%6ason", "sap-x=%61%23b", "", "sap-flag="}
+		if len(alternativen) != len(seg) {
+			t.Fatalf("Rohsegmente %d, Alternativen %d", len(seg), len(alternativen))
+		}
+		for i, alternative := range alternativen {
+			if alternative == seg[i] {
+				continue
+			}
+			roh := slices.Clone(seg)
+			roh[i] = alternative
+			check(strings.Join(roh, "&"), token, setProducts, m)
+		}
 		for i := range seg {
 			geandert := slices.Clone(seg)
 			geandert[i] += "x"
@@ -214,6 +229,12 @@ func TestCursorTokenBindung(t *testing.T) {
 		daten, err := base64.RawURLEncoding.DecodeString(token)
 		if err != nil {
 			t.Fatal(err)
+		}
+		// Die falsche Modusbindung trägt dieselbe kanonische Position und eine passende Prüfsumme.
+		for _, modus := range []string{"offset", "snapshot", "unbekannt"} {
+			d := []byte(strings.Replace(string(daten[:len(daten)-sha256.Size]), "cursor:", modus+":", 1))
+			summe := sha256.Sum256(d)
+			check(basis, base64.RawURLEncoding.EncodeToString(append(d, summe[:]...)), setProducts, m)
 		}
 		daten[len(daten)-1] ^= 1
 		for _, falsch := range []string{"A", "Abc", "-_aZ", token[:len(token)-1], base64.RawURLEncoding.EncodeToString(daten), strings.Repeat("A", 16384)} {

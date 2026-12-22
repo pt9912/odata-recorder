@@ -240,7 +240,7 @@ type pagingAufruf struct {
 
 type pagingAufrufID struct{}
 
-// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und aktive Offset-/Cursor- und Fehlerklassen. Der Detektor prüft
+// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und 20 Queryklassen mit aktiven Seitengrößen 1, 2 und 3. Der Detektor prüft
 // gleichzeitige Aufrufe auf demselben Mocker, die Wirkungsprobe vergleicht Antwort, Collection-Schreiber und Datenport-Aufrufzahlen.
 func TestPagingGleichzeitig(t *testing.T) {
 	u := pagingUmg(t, 1)
@@ -255,16 +255,22 @@ func TestPagingGleichzeitig(t *testing.T) {
 	c, _ = pagingCollection(u, m, "GET", cursorMitte, model.Optionen{})
 	cursorEnde := pagingQuery(t, c.FolgeLink)
 	cursorLeer := cursorBasis + "&$skiptoken=" + cursorTokenOrakel(dienstID, cursorBasis, cursorIntPosition(3))
+	cursorBasis2 := cursorBasis + "&customPageSize=2"
+	c, _ = pagingCollection(u, m, "GET", cursorBasis2, model.Optionen{})
+	cursorFolge2 := pagingQuery(t, c.FolgeLink)
+
 	u.co.setze(baselineID, "Sks", model.CoverageComplete)
 	u.en.setze("Sks", cursorStringEintrag("a", strings.Repeat("a", 13000)), cursorStringEintrag("z", "z"))
 	var faelle []pagingAufruf
 	for _, methode := range []string{"GET", "HEAD"} {
 		for _, f := range []pagingAufruf{
 			{query: "", ids: "1"}, {query: mitte, ids: "2"}, {query: ende, ids: "3"},
-			{query: "paging=offset", ids: "1"}, {query: "$top=0"},
+			{query: "paging=offset", ids: "1"}, {query: "customPageSize=2", ids: "1,2"}, {query: "$top=0"},
 			{query: cursorBasis, ids: "1"}, {query: cursorMitte, ids: "2"}, {query: cursorEnde, ids: "3"}, {query: cursorLeer},
+			{query: cursorBasis2, ids: "1,2"}, {query: cursorFolge2, ids: "3"}, {query: "paging=cursor&customPageSize=3", ids: "1,2,3"},
 			{query: "paging=cursor&$skiptoken=A", code: model.CodeE6005},
 			{query: "paging=cursor&customPageSize=1", set: "Sks", code: model.CodeE6006},
+			{query: "customPageSize=2&paging=cursor", set: "Sks", ids: "a,z"},
 			{query: "paging=snapshot&$skiptoken=A", code: model.CodeE6006},
 			{query: "$skiptoken=A", code: model.CodeE6005}, {query: "$skiptoken=-_aZ", code: model.CodeE6005}, {query: "$skiptoken=+", code: model.CodeE6005},
 		} {
@@ -274,6 +280,9 @@ func TestPagingGleichzeitig(t *testing.T) {
 			}
 			faelle = append(faelle, f)
 		}
+	}
+	if len(faelle) != 2*20 {
+		t.Fatalf("%d Methodenklassen, erwartet 40", len(faelle))
 	}
 	asts := make(map[string]model.ODataURL)
 	for _, f := range faelle {
@@ -357,7 +366,8 @@ func pruefePagingPortaufrufe(t *testing.T, u *umg, faelle []pagingAufruf, soll [
 			}
 			zaehler[id]++
 			if op == "Schreiber.SchreibeCollection" && !reflect.DeepEqual(e.args[2], soll[id%len(faelle)]) {
-				t.Errorf("Collection bei Aufruf %d: %+v statt %+v", id, e.args[2], soll[id%len(faelle)])
+				got, want := e.args[2].(model.CollectionAntwort), soll[id%len(faelle)]
+				t.Errorf("Collection bei Aufruf %d %q: Entities %s statt %s; Linklänge %d statt %d; Schreiberargumente weichen ab", id, faelle[id%len(faelle)].query, ids(got.Entities), ids(want.Entities), len(got.FolgeLink), len(want.FolgeLink))
 			}
 		}
 		for id, n := range zaehler {
