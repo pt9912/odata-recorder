@@ -148,6 +148,35 @@ func TestOffsetFenster(t *testing.T) {
 	}
 }
 
+// TestOffsetOhneCount prüft die explizite Abwahl des Count-Glieds auf jeder Seite, auch im leeren Fenster.
+func TestOffsetOhneCount(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, modus := range []string{"", "paging=offset&"} {
+			for _, leer := range []bool{false, true} {
+				u := pagingUmg(t, 1)
+				m := u.mocker()
+				roh := modus + "$inlinecount=none"
+				o := model.Optionen{Count: model.WahrOption{Gesetzt: true}}
+				want := []string{"1", "2", "3"}
+				if leer {
+					roh += "&$top=0"
+					o.Top = model.ZahlOption{Gesetzt: true}
+					want = []string{""}
+				}
+				for i, id := range want {
+					c, body := pagingCollection(u, m, methode, roh, o)
+					if c.Anzahl.Vorhanden || ids(c.Entities) != id || (c.FolgeLink != "") != (i+1 < len(want)) || methode == "HEAD" && len(body) != 0 {
+						t.Fatalf("%s Seite %d von %q: %s, Count %+v, Link %q", methode, i, roh, ids(c.Entities), c.Anzahl, c.FolgeLink)
+					}
+					if c.FolgeLink != "" {
+						roh = pagingQuery(t, c.FolgeLink)
+					}
+				}
+			}
+		}
+	}
+}
+
 // TestOffsetSeitengroessen (P05/P06) prüft 0, G-1, G, G+1 und 2G, die Dienstgröße 1000 und die Anfragegröße in beiden Richtungen.
 func TestOffsetSeitengroessen(t *testing.T) {
 	for _, dienst := range []int{2, 1000} {
@@ -202,50 +231,67 @@ func TestOffsetBestandswechsel(t *testing.T) {
 	}
 }
 
-// pagingTokenNamen führt die wörtliche, jede einzeln prozentkodierte Position in beiden Hex-Schreibweisen und die volle Kodierung.
+// pagingTokenNamen bildet das kartesische Produkt der wörtlichen und einmal prozentkodierten Zeichen des Namens.
 func pagingTokenNamen() []string {
-	const name = "$skiptoken"
-	namen := []string{name, "%24%73%6B%69%70%74%6F%6B%65%6E", "%24%73%6b%69%70%74%6f%6b%65%6e"}
-	for i := range len(name) {
-		kodiert := fmt.Sprintf("%%%02X", name[i])
-		for _, escape := range []string{kodiert, strings.ToLower(kodiert)} {
-			wert := name[:i] + escape + name[i+1:]
-			if !slices.Contains(namen, wert) {
-				namen = append(namen, wert)
+	namen := []string{""}
+	for _, c := range []byte("$skiptoken") {
+		escape := fmt.Sprintf("%%%02X", c)
+		formen := []string{string(c), escape}
+		if klein := strings.ToLower(escape); klein != escape {
+			formen = append(formen, klein)
+		}
+		var erweitert []string
+		for _, name := range namen {
+			for _, form := range formen {
+				erweitert = append(erweitert, name+form)
 			}
 		}
+		namen = erweitert
 	}
 	return namen
 }
 
 // TestOffsetFolgeSegmente (P12) hält die rohen übrigen Optionen samt Leersegmenten für jede Position des alten Tokennamens.
 func TestOffsetFolgeSegmente(t *testing.T) {
-	u := pagingUmg(t, 1)
-	u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
-	m := u.mocker()
 	segmente := []string{"", "$filter=Id%20gt%200", "$orderby=Id", "$select=Name", "$top=9", "$skip=0", "$inlinecount=allpages", "$format=json", "paging=offset", "customPageSize=1", "sap-client=00%31", "sap-raute=a#b", "sap-escape=a%23b", "sap-language=DE", "sap-flag", "sap-x=%2b+%2B", "", ""}
 	basis := strings.Join(segmente, "&")
 	o := model.Optionen{Filter: idGroesser("0"), OrderBy: []model.Sortierung{{Name: "Id"}}, Select: &model.SelectOption{Namen: []string{"Name"}}, Top: model.ZahlOption{Gesetzt: true, Wert: 9}, Count: model.WahrOption{Gesetzt: true, Wert: true}}
-	c, _ := pagingCollection(u, m, "GET", basis, o)
-	q := pagingQuery(t, c.FolgeLink)
-	prefix := basis + "&$skiptoken="
-	token, ok := strings.CutPrefix(q, prefix)
-	if !ok || token == "" {
-		t.Fatalf("Folgequery %q, erwartet Präfix %q", q, prefix)
-	}
 	namen := pagingTokenNamen()
-	if len(namen) != 17 || len(segmente)+1 != 19 {
-		t.Fatalf("Token-Namen %d und Positionen %d, erwartet 17 und 19", len(namen), len(segmente)+1)
+	if len(namen) != 5184 || len(segmente)+1 != 19 {
+		t.Fatalf("Token-Namen %d und Positionen %d, erwartet 5184 und 19", len(namen), len(segmente)+1)
 	}
+	gesehen := make(map[string]bool, len(namen))
 	for _, name := range namen {
-		for i := 0; i <= len(segmente); i++ {
-			roh := strings.Join(slices.Insert(slices.Clone(segmente), i, name+"="+token), "&")
-			seite, _ := pagingCollection(u, m, "GET", roh, o)
-			folge := pagingQuery(t, seite.FolgeLink)
-			if ids(seite.Entities) != "2" || !strings.HasPrefix(folge, prefix) || strings.Count(folge, "$skiptoken=") != 1 {
-				t.Fatalf("Token %s an %d: Seite %s, Query %q", name, i, ids(seite.Entities), folge)
-			}
+		dekodiert, err := url.PathUnescape(name)
+		if err != nil || dekodiert != "$skiptoken" || gesehen[name] {
+			t.Fatalf("Token-Namensform %q: %q, %v", name, dekodiert, err)
 		}
+		gesehen[name] = true
+	}
+	for i := 0; i <= len(segmente); i++ {
+		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			u := pagingUmg(t, 1)
+			u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
+			m := u.mocker()
+			c, _ := pagingCollection(u, m, "GET", basis, o)
+			q := pagingQuery(t, c.FolgeLink)
+			prefix := basis + "&$skiptoken="
+			token, ok := strings.CutPrefix(q, prefix)
+			if !ok || token == "" {
+				t.Fatalf("Folgequery %q, erwartet Präfix %q", q, prefix)
+			}
+			zweite, _ := pagingCollection(u, m, "GET", q, o)
+			if ids(zweite.Entities) != "2" || !strings.HasPrefix(pagingQuery(t, zweite.FolgeLink), prefix) {
+				t.Fatalf("Zweite Seite: %+v", zweite)
+			}
+			for _, name := range namen {
+				roh := strings.Join(slices.Insert(slices.Clone(segmente), i, name+"="+token), "&")
+				seite, _ := pagingCollection(u, m, "GET", roh, o)
+				if !reflect.DeepEqual(seite, zweite) || strings.Count(seite.FolgeLink, "$skiptoken=") != 1 {
+					t.Fatalf("Token %s an %d: Seite %s, Link %q", name, i, ids(seite.Entities), seite.FolgeLink)
+				}
+			}
+		})
 	}
 }
 
@@ -376,57 +422,103 @@ func TestOffsetTokenRang(t *testing.T) {
 	}
 }
 
-// TestOffsetWeitereModi (P02) hält die Abweisung nach syntaktischer URL, Workspace, Metadaten und Set und vor Coverage.
+// TestOffsetWeitereModi (P02) führt die 64 nichtleeren Segmentpositionen je Methode und Modus. Ein Token kann vor oder hinter dem
+// Modus stehen, wenn an der jeweiligen Seite ein Platz frei ist. Leersegmente zählen bei der Ortsermittlung nicht mit.
 func TestOffsetWeitereModi(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		for _, modus := range []string{"cursor", "snapshot"} {
+			pruefeModusRang(t, methode, "paging="+modus, "query/1")
 			for _, token := range []string{"", "&$skiptoken=A", "&$skiptoken=-_aZ"} {
-				for _, rang := range []struct {
-					name string
-					code model.Code
-					ort  string
-					bau  func(*umg, *model.ODataURL)
-				}{
-					{"Modus", model.CodeE6006, "query/2", func(u *umg, _ *model.ODataURL) {
-						u.k.StrictCoverage = true
-						u.co.setze(baselineID, setProducts, model.CoveragePartial)
-					}},
-					{"Workspace", model.CodeE7001, "", func(u *umg, _ *model.ODataURL) { u.ws.entferne(wsID) }},
-					{"Workspace Dienst", model.CodeE5004, "", func(u *umg, _ *model.ODataURL) { u.ws.setze(model.Workspace{ID: wsID, ServiceID: "fremd"}) }},
-					{"Metadaten", model.CodeE6004, "", func(u *umg, _ *model.ODataURL) { u.md.setze(model.Service{ID: dienstID}) }},
-					{"Modell", model.CodeE6004, "", func(u *umg, _ *model.ODataURL) {
-						u.p.setzeFehler("MetadatenCodec.ParseMetadata", model.ErrMetadatenUngueltig)
-					}},
-					{"Set", model.CodeE6008, "", func(_ *umg, ast *model.ODataURL) { ast.Ressource.EntitySet = "Unbekannt" }},
-				} {
-					u := pagingUmg(t, 1)
-					roh := "sap-x=a&%70aging=" + modus + token
-					ast := pagingURL(t, model.RessourceMenge, setProducts, roh, model.Optionen{})
-					rang.bau(u, &ast)
-					a, err := pagingRufe(u, u.mocker(), methode, roh, ast)
-					pagingFehler(t, u, a, err, rang.code, rang.ort)
-				}
-				// Fehler des URL-Lesers gewinnt vor jedem Zugriff auf Workspace oder Coverage.
-				u := pagingUmg(t, 1)
-				u.ws.entferne(wsID)
-				u.c.url.f = func(string, string) (model.ODataURL, error) {
-					return model.ODataURL{}, &model.URLFehler{Ursache: model.URLWert, Ort: "query/2"}
-				}
-				a := anfrage(methode, dienstRoot+"/Products")
-				a.RawQuery = "paging=" + modus + "&$skiptoken=+"
-				antwort, err := u.rufe(a)
-				pagingFehler(t, u, antwort, err, model.CodeE6005, "query/2")
-				if u.p.anzahl("Workspaces.Get") != 0 {
-					t.Errorf("Workspace vor URL-Fehler gelesen")
-				}
+				pruefeModusRang(t, methode, "sap-x=a&%70aging="+modus+token, "query/2")
+			}
+			pruefeModusSyntaxrang(t, methode, "paging="+modus+"&$skiptoken=+", "query/2")
+			for pos := range 64 {
+				t.Run(fmt.Sprintf("%s_%s_%d", methode, modus, pos+1), func(t *testing.T) {
+					segmente := make([]string, 64)
+					for i := range segmente {
+						segmente[i] = "sap-x=a"
+					}
+					segmente[pos] = "%70aging=" + modus
+					ort := "query/" + strconv.Itoa(pos+1)
+					pruefeModusRang(t, methode, strings.Join(segmente, "&&"), ort)
+					for _, tokenPos := range []int{0, len(segmente) - 1} {
+						if tokenPos == pos {
+							continue
+						}
+						for _, token := range []string{"A", "-_aZ"} {
+							segmente[tokenPos] = "$skiptoken=" + token
+							pruefeModusRang(t, methode, strings.Join(segmente, "&&"), ort)
+						}
+						segmente[tokenPos] = "$skiptoken=+"
+						pruefeModusSyntaxrang(t, methode, strings.Join(segmente, "&&"), "query/"+strconv.Itoa(tokenPos+1))
+						segmente[tokenPos] = "sap-x=a"
+					}
+				})
 			}
 		}
+	}
+}
+
+// pruefeModusRang hält die Abweisung nach syntaktischer URL, Workspace, Metadaten und Set und vor Coverage und Tokendeutung.
+func pruefeModusRang(t *testing.T, methode, roh, ort string) {
+	t.Helper()
+	for _, rang := range []struct {
+		code model.Code
+		ort  string
+		bau  func(*umg, *model.ODataURL)
+	}{
+		{model.CodeE6006, ort, func(u *umg, _ *model.ODataURL) {
+			u.k.StrictCoverage = true
+			u.co.setze(baselineID, setProducts, model.CoveragePartial)
+		}},
+		{model.CodeE7001, "", func(u *umg, _ *model.ODataURL) { u.ws.entferne(wsID) }},
+		{model.CodeE5004, "", func(u *umg, _ *model.ODataURL) { u.ws.setze(model.Workspace{ID: wsID, ServiceID: "fremd"}) }},
+		{model.CodeE6004, "", func(u *umg, _ *model.ODataURL) { u.md.setze(model.Service{ID: dienstID}) }},
+		{model.CodeE6004, "", func(u *umg, _ *model.ODataURL) {
+			u.p.setzeFehler("MetadatenCodec.ParseMetadata", model.ErrMetadatenUngueltig)
+		}},
+		{model.CodeE6008, "", func(_ *umg, ast *model.ODataURL) { ast.Ressource.EntitySet = "Unbekannt" }},
+	} {
+		u := pagingUmg(t, 1)
+		ast := pagingURL(t, model.RessourceMenge, setProducts, roh, model.Optionen{})
+		rang.bau(u, &ast)
+		a, err := pagingRufe(u, u.mocker(), methode, roh, ast)
+		pagingFehler(t, u, a, err, rang.code, rang.ort)
+	}
+}
+
+// pruefeModusSyntaxrang gibt den Fehler des URL-Lesers am Token vor Workspace und Coverage weiter.
+func pruefeModusSyntaxrang(t *testing.T, methode, roh, ort string) {
+	t.Helper()
+	u := pagingUmg(t, 1)
+	u.ws.entferne(wsID)
+	u.c.url.f = func(string, string) (model.ODataURL, error) {
+		return model.ODataURL{}, &model.URLFehler{Ursache: model.URLWert, Ort: ort}
+	}
+	a := anfrage(methode, dienstRoot+"/Products")
+	a.RawQuery = roh
+	antwort, err := u.rufe(a)
+	pagingFehler(t, u, antwort, err, model.CodeE6005, ort)
+	if u.p.anzahl("Workspaces.Get") != 0 {
+		t.Error("Workspace vor URL-Fehler gelesen")
 	}
 }
 
 // TestPagingRessourcen (P16) führt alle Paging-Optionen an allen anderen Ressourcen, einschließlich jeder Reihenfolge.
 func TestPagingRessourcen(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
+		u := pagingUmg(t, 1)
+		a, err := pagingRufe(u, u.mocker(), methode, "", pagingURL(t, model.RessourceEntity, setProducts, "", model.Optionen{}))
+		if err != nil || a.Status != 200 {
+			t.Fatalf("Einzel-Entity %s: %d, %v", methode, a.Status, err)
+		}
+		pagingKopf(t, a, false)
+		if body := lies(t, a); methode == "HEAD" && len(body) != 0 {
+			t.Error("HEAD Einzel-Entity mit Body")
+		}
+		if u.p.anzahl("Schreiber.SchreibeEntity") != 1 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
+			t.Errorf("Einzel-Entity %s: %v", methode, u.p.ops())
+		}
 		for _, modus := range []string{"offset", "cursor", "snapshot"} {
 			optionen := []string{"%24skiptoken=A", "%70aging=" + modus, "custom%50ageSize=1"}
 			for _, i := range []int{0, 1, 2} {
@@ -488,30 +580,59 @@ func TestPagingRessourcen(t *testing.T) {
 	}
 }
 
-// TestPagingNew führt die Bereichsgrenzen je Position in einer Dienstliste, auch gemischt mit einem Dienst ohne Paging.
+// TestPagingNew führt jede wirksame Größe samt beiden ungültigen Nachbarn an allen sechs Dienstpositionen.
 func TestPagingNew(t *testing.T) {
-	for _, g := range []int{-1, 0, 1, 999, 1000, 1001} {
-		for n := 1; n <= 3; n++ {
-			for i := range n {
-				u := neueUmg(t)
-				u.k.Dienste = []mock.Dienst{{ID: "a", Root: "/a"}, {ID: "b", Root: "/b", PageSize: 1}, {ID: "c", Root: "/c", PageSize: 1000, Codecs: u.c.satz(false, "4.0")}}
-				u.k.Dienste = u.k.Dienste[:n]
-				u.k.Dienste[i].PageSize = g
-				m, err := mock.New(u.k)
-				if g < 0 || g > 1000 {
-					var f *inbound.Fehler
-					if m != nil || !errors.Is(err, model.ErrUngueltig) || errors.As(err, &f) || strings.Contains(err.Error(), strconv.Itoa(g)) {
-						t.Errorf("New mit Größe %d an %d: %v, %v", g, i, m, err)
-					}
-				} else if m == nil || err != nil {
-					t.Errorf("New mit Größe %d an %d: %v, %v", g, i, m, err)
-				}
-				if len(u.p.ops()) != 0 || len(u.tel.Aufrufe()) != 0 {
-					t.Error("New rief einen Port")
-				}
+	var bestand []model.EntityState
+	for i := 1; i <= 1001; i++ {
+		bestand = append(bestand, produkt(i, "A"))
+	}
+	for n := 1; n <= 3; n++ {
+		for i := range n {
+			for g := -1; g <= 1001; g++ {
+				t.Run(fmt.Sprintf("%d_%d_%d", n, i, g), func(t *testing.T) {
+					pruefePagingNew(t, n, i, g, bestand)
+				})
 			}
 		}
 	}
+}
+
+func pruefePagingNew(t *testing.T, n, i, g int, bestand []model.EntityState) {
+	t.Helper()
+	u := leseUmg(t)
+	u.k.Dienste = []mock.Dienst{{ID: "a", Root: "/a"}, {ID: "b", Root: "/b", PageSize: 1}, {ID: "c", Root: "/c", PageSize: 1000, Codecs: u.c.satz(false, "4.0")}}
+	u.k.Dienste = u.k.Dienste[:n]
+	u.k.Dienste[i].ID, u.k.Dienste[i].Root, u.k.Dienste[i].PageSize = dienstID, dienstRoot, g
+	m, err := mock.New(u.k)
+	if len(u.p.ops()) != 0 || len(u.tel.Aufrufe()) != 0 {
+		t.Error("New rief einen Port")
+	}
+	if g < 0 || g > 1000 {
+		var f *inbound.Fehler
+		if m != nil || !errors.Is(err, model.ErrUngueltig) || errors.As(err, &f) || strings.Contains(err.Error(), strconv.Itoa(g)) {
+			t.Errorf("New mit Größe %d an %d: %v, %v", g, i, m, err)
+		}
+		return
+	}
+	if m == nil || err != nil {
+		t.Fatalf("New mit Größe %d an %d: %v, %v", g, i, m, err)
+	}
+	// Ein Bestand mit genau einem weiteren Treffer unterscheidet den Dienstwert von jeder anderen Größe.
+	want := g
+	if g == 0 {
+		want = 2
+	}
+	u.en.setze(setProducts, bestand[:max(2, g+1)]...)
+	a, err := pagingRufe(u, m, "GET", "", pagingURL(t, model.RessourceMenge, setProducts, "", model.Optionen{}))
+	if err != nil || a.Status != 200 {
+		t.Fatalf("Dienst %d/%d, Größe %d: %v, %v", i, n, g, a.Status, err)
+	}
+	pagingKopf(t, a, g > 0)
+	c := u.letzteCollection()
+	if len(c.Entities) != want || (c.FolgeLink != "") != (g > 0) {
+		t.Errorf("Dienst %d/%d, Größe %d: %d Entities, Link vorhanden %t; erwartet %d", i, n, g, len(c.Entities), c.FolgeLink != "", want)
+	}
+	lies(t, a)
 }
 
 // TestPagingFehlerKopf (P15) prüft den fehlenden Kopf bei jedem Fehler der Collection nach der URL-Prüfung.

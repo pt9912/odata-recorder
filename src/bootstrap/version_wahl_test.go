@@ -797,6 +797,9 @@ func TestWahlQueryPlus(t *testing.T) {
 			if got := plusLiest(t, was, dienste[i].Codecs); got != drei[j].leer {
 				t.Errorf("%s: %s lesbar %v, erwartet %v", was, plusNameDesc, got, drei[j].leer)
 			}
+			if drei[j].version == "2.0" {
+				pruefePlusPagingGrenze(t, dienste[i].Codecs, drei[j].leer)
+			}
 			for m := 0; m < i; m++ {
 				if dienste[m].Codecs.URL == dienste[i].Codecs.URL {
 					t.Errorf("Folge %v: Dienst %d und %d teilen einen URL-Leser", folge, m, i)
@@ -861,5 +864,23 @@ func TestWahlPaging(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// pruefePlusPagingGrenze führt einen V2-URL-Leser des Root mit beiden Plus-Lesarten an der gemeinsamen Querygrenze.
+func pruefePlusPagingGrenze(t *testing.T, satz *outbound.CodecSatz, leer bool) {
+	t.Helper()
+	roh := "paging=offset&customPageSize=1&sap-client=a+b&" + strings.Repeat("sap-x=x&", 60) + "sap-puffer="
+	roh += strings.Repeat("x", 32768-len(roh))
+	if len(roh) != 32768 || strings.Count(roh, "&")+1 != 64 {
+		t.Fatal("Queryaufbau an beiden Grenzen")
+	}
+	want := "a+b"
+	if leer {
+		want = "a b"
+	}
+	u, err := satz.URL.ParseURL("/Products", roh+"&$skiptoken=Az")
+	if err != nil || u.Blaettern != (model.Blaettern{Groesse: 1, Modus: model.BlaetternOffset, Token: "Az"}) || len(u.Optionen.Sonstige) != 62 || u.Optionen.Sonstige[0].Name != "sap-client" || u.Optionen.Sonstige[0].Wert != want {
+		t.Errorf("Plus-Lesart Leerzeichen=%t mit Paging: %v, Blättern %+v, %d sonstige Optionen", leer, err, u.Blaettern, len(u.Optionen.Sonstige))
 	}
 }

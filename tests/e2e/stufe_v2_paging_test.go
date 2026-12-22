@@ -18,11 +18,12 @@ import (
 )
 
 type pagingDienst struct {
-	ID       string `json:"id"`
-	Root     string `json:"service_root"`
-	Version  string `json:"odata_version"`
-	Groesse  int    `json:"page_size,omitempty,string"`
-	Upstream string `json:"upstream_url,omitempty"`
+	ID        string `json:"id"`
+	Root      string `json:"service_root"`
+	Version   string `json:"odata_version"`
+	Groesse   int    `json:"page_size,omitempty,string"`
+	QueryPlus string `json:"query_plus,omitempty"`
+	Upstream  string `json:"upstream_url,omitempty"`
 }
 
 // pagingStart setzt nur SERVICES_FILE für die Dienstkonfiguration und übernimmt den Admin-Client der anderen Stufen.
@@ -221,7 +222,7 @@ func pagingKette(t *testing.T, anfang, ws, basis string, g int, ids []int, count
 func v2OffsetAmBinary(t *testing.T) {
 	ref := pagingReferenz(t)
 	defer ref.Close()
-	dienste := []pagingDienst{{ID: "klein", Root: "/klein", Version: "2.0", Groesse: 2}, {ID: "andere", Root: "/andere", Version: "2.0", Groesse: 3}, {ID: "default", Root: "/default", Version: "2.0"}, {ID: "vier", Root: "/vier", Version: "4.0"}}
+	dienste := []pagingDienst{{ID: "klein", Root: "/klein", Version: "2.0", Groesse: 2, QueryPlus: "space"}, {ID: "andere", Root: "/andere", Version: "2.0", Groesse: 3, QueryPlus: "literal"}, {ID: "default", Root: "/default", Version: "2.0"}, {ID: "vier", Root: "/vier", Version: "4.0"}}
 	dir := t.TempDir()
 	for i := range dienste {
 		dienste[i].Upstream = ref.URL + dienste[i].Root
@@ -269,6 +270,8 @@ func v2OffsetAmBinary(t *testing.T) {
 	for _, d := range dienste[:2] {
 		link := origin + d.Root + "/Products"
 		pagingKette(t, link, workspaces[d.ID], link, d.Groesse, []int{1, 2, 3, 4, 5}, nil, false)
+		countNone := link + "?$inlinecount=none&customPageSize=1"
+		pagingKette(t, countNone, workspaces[d.ID], countNone, 1, []int{1, 2, 3, 4, 5}, nil, false)
 	}
 	kodierterPfad := strings.Replace(klein, "/Products", "/%50roducts", 1)
 	pagingKette(t, kodierterPfad, ws, klein, 2, []int{1, 2, 3, 4, 5}, nil, false)
@@ -295,7 +298,11 @@ func v2OffsetAmBinary(t *testing.T) {
 		link := def + "?$top=" + strconv.Itoa(top)
 		pagingKette(t, link, workspaces["default"], link, 1000, ids[:top], nil, false)
 	}
-	t.Run("Querygrenzen", func(t *testing.T) { v2PagingGrenzen(t, klein, ws) })
+	t.Run("Querygrenzen", func(t *testing.T) {
+		for _, d := range dienste[:2] {
+			t.Run(d.QueryPlus, func(t *testing.T) { v2PagingGrenzen(t, origin+d.Root+"/Products", workspaces[d.ID]) })
+		}
+	})
 	t.Run("Ressourcen", func(t *testing.T) { v2PagingRessourcen(t, klein, ws) })
 	vier := origin + "/vier/Products?paging=offset&customPageSize=1"
 	r := pagingVoll(t, vier, workspaces["vier"])
@@ -314,7 +321,7 @@ func v2OffsetAmBinary(t *testing.T) {
 
 func v2PagingGrenzen(t *testing.T, klein, ws string) {
 	t.Helper()
-	q := "paging=offset&customPageSize=1&$select=Id,Name&sap-client=a%23b&" + strings.Repeat("sap-x=x&", 59) + "sap-puffer="
+	q := "paging=offset&customPageSize=1&$select=Id,Name&sap-client=a%23b+a&" + strings.Repeat("sap-x=x&", 59) + "sap-puffer="
 	q += strings.Repeat("x", 32768-len(q))
 	if len(q) != 32768 || strings.Count(q, "&")+1 != 64 {
 		t.Fatal("Queryaufbau am Limit")
@@ -363,6 +370,12 @@ func pagingFehlerV2(t *testing.T, name string, r antwort, status int, code strin
 
 func v2PagingRessourcen(t *testing.T, klein, ws string) {
 	t.Helper()
+	for _, methode := range []string{"GET", "HEAD"} {
+		r := holen(t, strings.TrimPrefix(strings.TrimSuffix(klein, "/klein/Products"), "http://"), anfrage{methode: methode, pfad: "/klein/Products(1)", header: map[string][]string{wsKopf: {ws}}})
+		if r.status != 200 || len(r.header.Values("X-SF-Paging")) != 0 || methode == "HEAD" && len(r.body) != 0 {
+			t.Errorf("Einzel-Entity %s: %d, %v, %q", methode, r.status, r.header, r.body)
+		}
+	}
 	for _, q := range []string{"$count=true&$skiptoken=x", "$skiptoken=x&$count=true"} {
 		pagingFehlerV2(t, "Rang URL-Leser", pagingVoll(t, klein+"?"+q, ws), 501, "ODR-E6006")
 	}

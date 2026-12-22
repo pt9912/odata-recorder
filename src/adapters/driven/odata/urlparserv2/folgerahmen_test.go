@@ -93,6 +93,47 @@ func rahmenKodiertePositionen(text string) []string {
 	return formen
 }
 
+// TestFolgerahmenKodierteNamen prüft das allgemeine Byte- und Segmentbudget für jede nicht-kanonische Namensform.
+func TestFolgerahmenKodierteNamen(t *testing.T) {
+	formen := []string{""}
+	const name = "$skiptoken"
+	for i := range len(name) {
+		escape := pct(name[i : i+1])
+		teile := []string{name[i : i+1], escape}
+		if klein := strings.ToLower(escape); klein != escape {
+			teile = append(teile, klein)
+		}
+		var erweitert []string
+		for _, f := range formen {
+			for _, teil := range teile {
+				erweitert = append(erweitert, f+teil)
+			}
+		}
+		formen = erweitert
+	}
+	if len(formen) != 5184 || formen[0] != name {
+		t.Fatalf("Namensformen: %d, erste %q", len(formen), formen[0])
+	}
+	p := mitBlaettern()
+	gesehen := make(map[string]bool, len(formen))
+	for _, form := range formen[1:] {
+		if gesehen[form] {
+			t.Fatalf("Namensform doppelt: %q", form)
+		}
+		gesehen[form] = true
+		t.Run(form, func(t *testing.T) {
+			ende := "&" + form + "=Az"
+			// Bei beiden Grenzen bleibt ein kodierter Name ein gewöhnliches Segment der Rohquery.
+			basis := rahmenQuery(1, 32768-len(ende))
+			rahmenErfolg(t, p, basis+ende, 1, "Az")
+			rahmenFehler(t, p, "/S", basis+"x"+ende, model.URLZuLang, "query")
+			basis = rahmenQuery(63, 512)
+			rahmenErfolg(t, p, basis+ende, 63, "Az")
+			rahmenFehler(t, p, "/S", basis+"&sap-x=x"+ende, model.URLZuViele, "query")
+		})
+	}
+}
+
 // TestFolgerahmenOhneZusatz (P20) führt jede ausgeschlossene Rohform mit allgemeinem Budget an beiden Grenzen.
 func TestFolgerahmenOhneZusatz(t *testing.T) {
 	type rohform struct {
