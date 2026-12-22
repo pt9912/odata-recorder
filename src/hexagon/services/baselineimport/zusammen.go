@@ -44,9 +44,12 @@ func neuZusammen() *zusammen {
 	return &zusammen{entities: map[entitaetSchluessel]*entitaet{}}
 }
 
-// beobachte nimmt eine Beobachtung der Entity (set, e.Schluessel) aus dem Exchange auf; ein
-// Widerspruch zu den bisherigen Beobachtungen ist ein *model.KonfliktFehler (Nr. 10 e, f, h).
-func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
+// beobachte prüft den Versatzvertrag vor dem Zusammenführen (SPEC-127 Nr. 9) und nimmt
+// die Beobachtung der Entity (set, e.Schluessel) aus dem Exchange auf (Nr. 10).
+func (z *zusammen) beobachte(m model.ServiceModel, exchangeID, set string, e model.Entity) error {
+	if err := pruefeZeitversatz(m, e); err != nil {
+		return err
+	}
 	z.beobachtungen++
 	k := entitaetSchluessel{set, e.Schluessel}
 	ent, vorhanden := z.entities[k]
@@ -86,8 +89,36 @@ func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
 	return nil
 }
 
+// pruefeZeitversatz prüft den Versatzvertrag des Codec-Erfolgswerts vor dem Zusammenführen (SPEC-127 Nr. 9).
+func pruefeZeitversatz(m model.ServiceModel, e model.Entity) error {
+	typ, _ := m.EntityType(e.Typ)
+	erhalten := map[string]bool{}
+	for _, p := range typ.Properties {
+		if p.VersatzErhalten {
+			erhalten[p.Name] = true
+		}
+	}
+	for _, p := range e.Properties {
+		w := p.Wert
+		if !erhalten[p.Name] || w.Art == model.ArtNull || w.Art == model.ArtRedigiert {
+			if w.Versatz != "" {
+				return ungueltig("Versatz am Codec-Wert nicht zulässig")
+			}
+			continue
+		}
+		if _, ok := w.OrtszeitMitVersatz(); !ok {
+			return ungueltig("Zeitwert des Codecs hat keine kanonische Darstellung")
+		}
+	}
+	return nil
+}
+
 // payloadWert ist der Wert einer Property im Payload nach seiner Art (Nr. 11 a).
 func payloadWert(w model.Wert) any {
+	if w.Versatz != "" {
+		ortszeit, _ := w.OrtszeitMitVersatz()
+		return ortszeit
+	}
 	switch w.Art {
 	case model.ArtNull:
 		return nil

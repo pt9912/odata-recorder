@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	// siebenV2 sind die unterstützten V2-Typen (SPEC-170 Nr. 4), achtV2 die bekannten nicht unterstützten (SPEC-171 Nr. 5).
-	siebenV2 = "Edm.String Edm.Boolean Edm.Int32 Edm.Int64 Edm.Decimal Edm.Guid Edm.DateTime"
-	achtV2   = "Edm.Binary Edm.Byte Edm.DateTimeOffset Edm.Double Edm.Int16 Edm.SByte Edm.Single Edm.Time"
+	// unterstuetzteV2 enthält die Typen von SPEC-170 Nr. 4, uebrigeV2 die weiteren bekannten Typen von SPEC-171 Nr. 5.
+	unterstuetzteV2 = "Edm.String Edm.Boolean Edm.Int32 Edm.Int64 Edm.Decimal Edm.Guid Edm.DateTime Edm.DateTimeOffset"
+	uebrigeV2       = "Edm.Binary Edm.Byte Edm.Double Edm.Int16 Edm.SByte Edm.Single Edm.Time"
 	// nurV4 sind die Namen von V4, die V2 nicht kennt.
 	nurV4 = "Edm.Date Edm.Duration Edm.TimeOfDay Edm.Stream Edm.Untyped " +
 		"Edm.Geography Edm.GeographyPoint Edm.GeographyLineString Edm.GeographyPolygon Edm.GeographyMultiPoint Edm.GeographyMultiLineString Edm.GeographyMultiPolygon Edm.GeographyCollection " +
@@ -23,11 +23,8 @@ const (
 
 // modellTypV2 ist der Typ im Modell zu einem bekannten Namen des Dokuments (SPEC-171 Nr. 5).
 func modellTypV2(name string) string {
-	switch name {
-	case "Edm.DateTime":
+	if name == "Edm.DateTime" {
 		return "Edm.DateTimeOffset"
-	case "Edm.DateTimeOffset":
-		return "Edm.DateTimeOffset(V2)"
 	}
 	return name
 }
@@ -179,10 +176,10 @@ func zeileV2D3(t *testing.T, neu CodecNeu) { pruefeFaelle(t, neu, faelleV2D3()) 
 
 func faelleV2D4() []fall {
 	var out []fall
-	typen := append(strings.Fields(siebenV2+" "+achtV2), "Ns.Cx", "Ns.Other")
+	typen := append(strings.Fields(unterstuetzteV2+" "+uebrigeV2), "Ns.Cx", "Ns.Other")
 	for _, ty := range typen {
 		doc := eins2(`<ComplexType Name="Cx"/>` + typ("Other", "") + `<EntityType Name="E"><Key><PropertyRef Name="K"/></Key>` + prop("K", ty) + `</EntityType>`)
-		if slices.Contains(strings.Fields(siebenV2), ty) {
+		if slices.Contains(strings.Fields(unterstuetzteV2), ty) {
 			out = append(out, gut("Schlüssel "+ty, doc))
 		} else {
 			out = append(out, schlecht("Schlüssel "+ty, doc, model.UrsacheSchluesseltyp, "Ns.E/K"))
@@ -193,9 +190,9 @@ func faelleV2D4() []fall {
 	return append(out, schlecht("Schlüssel über einen Pfad", eins2(`<ComplexType Name="Cx"/>`+pfad), model.UrsacheSchluesseltyp, "Ns.E/Addr/City"))
 }
 
-// zeileV2D4: nur die sieben Typen sind als Schlüssel gültig, jeder andere ist schluesseltyp (SPEC-171 Nr. 5, 7 f).
+// zeileV2D4: die acht unterstützten Typen sind als Schlüssel gültig, jeder andere ist schluesseltyp (SPEC-171 Nr. 5, 7 f).
 func zeileV2D4(t *testing.T, neu CodecNeu) {
-	if n := len(strings.Fields(siebenV2)) + len(strings.Fields(achtV2)); n != 15 {
+	if n := len(strings.Fields(unterstuetzteV2)) + len(strings.Fields(uebrigeV2)); n != 15 {
 		t.Fatalf("%d bekannte Namen, erwartet 15", n)
 	}
 	if got := strings.Join(model.UnterstuetzteEDMTypen(), " "); got != "Edm.String Edm.Boolean Edm.Int32 Edm.Int64 Edm.Decimal Edm.Guid Edm.Date Edm.DateTimeOffset" {
@@ -215,10 +212,34 @@ func zeileV2D4(t *testing.T, neu CodecNeu) {
 		}
 		p := e.Properties[len(e.Properties)-1]
 		wantTyp := modellTypV2(ty)
-		unterstuetzt := slices.Contains(strings.Fields(siebenV2), ty)
-		if p.EdmType != wantTyp || p.Unterstuetzt() != unterstuetzt || (name == "Schlüssel" && !slices.Equal(e.Keys, []string{"K"})) {
+		unterstuetzt := slices.Contains(strings.Fields(unterstuetzteV2), ty)
+		if p.EdmType != wantTyp || p.Unterstuetzt() != unterstuetzt || p.VersatzErhalten != (ty == "Edm.DateTimeOffset") || (name == "Schlüssel" && !slices.Equal(e.Keys, []string{"K"})) {
 			t.Errorf("%s: Property %+v, Keys %v, erwartet %s", f.name, p, e.Keys, wantTyp)
 		}
+	}
+	pruefeGeerbteZeittypenV2(t, neu)
+}
+
+// pruefeGeerbteZeittypenV2 prüft das Versatzmerkmal beider Zeittypen je Property und Schlüsselfeld in zwei Ableitungen.
+func pruefeGeerbteZeittypenV2(t *testing.T, neu CodecNeu) {
+	t.Helper()
+	basis := `<EntityType Name="Basis" Abstract="true"><Key><PropertyRef Name="Seit"/><PropertyRef Name="Tag"/></Key>` +
+		prop("Seit", "Edm.DateTimeOffset") + prop("Tag", "Edm.DateTime") +
+		prop("Ende", "Edm.DateTimeOffset") + prop("Beginn", "Edm.DateTime") + `</EntityType>`
+	dokument := eins2(basis + ableitung("Mitte", "Ns.Basis", "") + ableitung("Blatt", "Ns.Mitte", ""))
+	modell, bericht := pruefeFall(t, neu, gut("Geerbte Zeittypen", dokument))
+	gleich(t, "Funde", bericht.Funde, []model.Fund{})
+	keys := []string{"Seit", "Tag"}
+	properties := []model.Property{
+		{Name: "Seit", EdmType: "Edm.DateTimeOffset", Nullable: true, VersatzErhalten: true},
+		{Name: "Tag", EdmType: "Edm.DateTimeOffset", Nullable: true},
+		{Name: "Ende", EdmType: "Edm.DateTimeOffset", Nullable: true, VersatzErhalten: true},
+		{Name: "Beginn", EdmType: "Edm.DateTimeOffset", Nullable: true},
+	}
+	for _, name := range []string{"Ns.Basis", "Ns.Mitte", "Ns.Blatt"} {
+		typ, _ := modell.EntityType(name)
+		gleich(t, name+" Keys", typ.Keys, keys)
+		gleich(t, name+" Properties", typ.Properties, properties)
 	}
 }
 
@@ -227,7 +248,7 @@ func faelleV2D5() []fall {
 		return []byte(edmx2(schemaAlias2("Ns", "Self", `<ComplexType Name="Cx"/>`+typ("Other", "")+typ("T", prop("P", ty)))))
 	}
 	var out []fall
-	for _, ty := range append(strings.Fields(siebenV2+" "+achtV2), "Self.Cx", "Ns.Other", "Ns.T") {
+	for _, ty := range append(strings.Fields(unterstuetzteV2+" "+uebrigeV2), "Self.Cx", "Ns.Other", "Ns.T") {
 		out = append(out, gut("Typ "+ty, doc(ty)))
 	}
 	nA := []string{"Collection(Edm.String)", "Collection(Self.Cx)", "Collection(Collection(Edm.String))", "Collection(Self.Nope)", "Collection()",
@@ -326,12 +347,12 @@ func zeileV2D5(t *testing.T, neu CodecNeu) {
 		case "Self.Cx", "Ns.Other", "Ns.T":
 			wantTyp, fund = "Ns."+ty[strings.Index(ty, ".")+1:], "Ns."+ty[strings.Index(ty, ".")+1:]
 		}
-		unterstuetzt := slices.Contains(strings.Fields(siebenV2), ty)
+		unterstuetzt := slices.Contains(strings.Fields(unterstuetzteV2), ty)
 		funde := []model.Fund{{Art: model.FundKonstrukt, Ort: "Ns.Cx", Name: "ComplexType"}}
 		if !unterstuetzt {
 			funde = append(funde, model.Fund{Art: model.FundPropertyTyp, Ort: "Ns.T/P", Name: fund})
 		}
-		if p.EdmType != wantTyp || p.Unterstuetzt() != unterstuetzt || !slices.Equal(b.Funde, funde) {
+		if p.EdmType != wantTyp || p.Unterstuetzt() != unterstuetzt || p.VersatzErhalten != (ty == "Edm.DateTimeOffset") || !slices.Equal(b.Funde, funde) {
 			t.Errorf("%s: Property %+v, Funde %v, erwartet %s und %v", f.name, p, b.Funde, wantTyp, funde)
 		}
 	}
@@ -656,7 +677,7 @@ type d11Soll struct {
 
 // d11Dokument erzeugt das Dokument zu p und seine Erwartung.
 func d11Dokument(p d11V2) ([]byte, d11Soll) {
-	sieben := strings.Fields(siebenV2)
+	unterstuetzte := strings.Fields(unterstuetzteV2)
 	var soll d11Soll
 	schemas := make([]strings.Builder, p.schemas)
 	var kopf strings.Builder
@@ -679,9 +700,9 @@ func d11Dokument(p d11V2) ([]byte, d11Soll) {
 		et := model.EntityType{Name: qn(i), Keys: []string{"Id"}, Properties: []model.Property{{Name: "Id", EdmType: "Edm.Int32", Nullable: true}}}
 		inhalt := schluesselID
 		for k := range p.props {
-			ty := sieben[(k+i)%7]
+			ty := unterstuetzte[(k+i)%len(unterstuetzte)]
 			inhalt += prop(fmt.Sprintf("P%d", k), ty)
-			et.Properties = append(et.Properties, model.Property{Name: fmt.Sprintf("P%d", k), EdmType: modellTypV2(ty), Nullable: true})
+			et.Properties = append(et.Properties, model.Property{Name: fmt.Sprintf("P%d", k), EdmType: modellTypV2(ty), Nullable: true, VersatzErhalten: ty == "Edm.DateTimeOffset"})
 		}
 		if p.assoc && i == 1 {
 			inhalt += `<NavigationProperty Name="N" Relationship="N1.R" FromRole="F" ToRole="G"/>`

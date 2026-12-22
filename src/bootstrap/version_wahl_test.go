@@ -563,15 +563,16 @@ type stelleVersion struct{ datei, funktion string }
 // SPEC-175 Nr. 3, 8, SPEC-136 Nr. 8). Ein Zugriff an einer anderen Stelle oder ein weiterer in einer dieser Funktionen ändert die Tabelle.
 func versionStellen() map[stelleVersion]int {
 	return map[stelleVersion]int{
-		{"konfig_version.go", "pruefeVersionModus"}: 1,
-		{"konfig_dienste.go", "einzelDienst"}:       3,
-		{"konfig_dienste.go", "dateiEintrag"}:       3,
-		{"version.go", "etagFuerSatz"}:              1,
-		{"version.go", "v2FormFuerSatz"}:            1,
-		{"version.go", "wirksameDienste"}:           3,
-		{"version.go", "waehle"}:                    4,
-		{"lebenszyklus.go", "legeDiensteAn"}:        1,
-		{"lebenszyklus.go", "abweichungen"}:         2,
+		{"konfig_version.go", "pruefeVersionModus"}:   1,
+		{"konfig_dienste.go", "einzelDienst"}:         4,
+		{"konfig_dienste.go", "dateiEintrag"}:         4,
+		{"version.go", "etagFuerSatz"}:                1,
+		{"version.go", "v2FormFuerSatz"}:              1,
+		{"version.go", "wirksameDienste"}:             4,
+		{"version.go", "waehle"}:                      2,
+		{"version.go", "pruefeVersionseinstellungen"}: 3,
+		{"lebenszyklus.go", "legeDiensteAn"}:          1,
+		{"lebenszyklus.go", "abweichungen"}:           2,
 	}
 }
 

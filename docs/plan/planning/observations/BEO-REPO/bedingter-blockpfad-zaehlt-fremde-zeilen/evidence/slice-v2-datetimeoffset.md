@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-datetimeoffset
+**Fund:** Der Verzeichnisblock `src/hexagon/model` misst 1317 Zeilen des abgeschlossenen Linknachweis-Modell-Slice, fünf gemeinsame Bootstrap-Pfade weitere 73 Zeilen der Paging-Konfiguration. Der Endmesspunkt auf `483564a5` beträgt 4272 bei Marke 2700, rechnerisch bereinigt 2882 Zeilen. Der direkte Diff über die 27 Blockpfade gegen `b693a206` misst 2908 Zeilen. Beleg: Plan §4 (Teilungsvereinbarungen und Messung) und §7 (Endmesspunkt und Rückgabe an den Architect).

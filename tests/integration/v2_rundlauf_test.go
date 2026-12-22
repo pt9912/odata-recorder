@@ -664,6 +664,14 @@ func v2FilterLiterale() map[string][]v2Vergleichsfall {
 			f["datetime"] = append(f["datetime"], v2Vergleichsfall{"Created " + g.op + " " + p + "'" + g.wert + "'", g.ids})
 		}
 	}
+	f["datetimeoffset"] = []v2Vergleichsfall{
+		{"Created eq 2020-01-02T03:04:05Z", "1"},
+		{"2020-01-01T21:34:05-0530 eq Created", "1"},
+		{"Created eq DateTimeOffset'2020-01-01T21:34:05-05:30'", "1"},
+		{"Created eq datetimeoffset'2020-12-31T23:00:00.123000000000-0100'", "2"},
+		{"Created in (datetimeoffset'2020-01-02T03:04:05Z',2020-12-31T23:00:00.123-01:00)", "1,2"},
+		{"Created in 2020-01-02T03:04:05Z,datetimeoffset'2020-12-31T23:00:00.123-0100'", "1,2"},
+	}
 	for _, property := range []string{"Name", "Active", "Stock", "Qty", "Price", "Created", "Ref"} {
 		f["null"] = append(f["null"], v2Vergleichsfall{property + " eq null", "3"}, v2Vergleichsfall{property + " ne null", "1,2"})
 	}
@@ -701,7 +709,7 @@ func TestV2LiteralFormen(t *testing.T) {
 	}
 	soll := map[string]int{
 		"Zeichenkette": 3, "Nullen": 4, "Wahrheitswert": 2 * 3, "ganze Zahl": 5 * 2, "Dezimalzahl": 3 * 2, "Int64": 3 * 2,
-		"guid": 3 * 2, "datetime": 3 * 10, "null": 7 * 2,
+		"guid": 3 * 2, "datetime": 3 * 10, "datetimeoffset": 6, "null": 7 * 2,
 	}
 	if !maps.Equal(anzahl, soll) {
 		t.Errorf("Fälle je Form %v, erwartet %v", anzahl, soll)
@@ -723,6 +731,8 @@ func TestV2LiteralFormen(t *testing.T) {
 		{"KDateTime", "DATETIME'2020-01-02T03:04:05'", "Zeit"},
 		{"KDateTime", "DateTime'2020-01-02T03:04:05.0'", "Zeit"},
 		{"KDateTime", "datetime'2020-01-02T03:04:05.0000000'", "Zeit"},
+		{"KDateTime", "2020-01-02T08:34:05+05:30", "Zeit"},
+		{"KDateTime", "DateTimeOffset'2020-01-01T21:34:05-0530'", "Zeit"},
 	}
 	for _, f := range schluessel {
 		r := frage("GET", "/odata/"+f.set+"("+f.literal+")")
@@ -730,20 +740,20 @@ func TestV2LiteralFormen(t *testing.T) {
 			t.Errorf("%s(%s): %d %s", f.set, f.literal, r.status, r.body)
 		}
 	}
-	v2Zaehle(t, "Schreibweisen des Schlüssels", len(schluessel), 11)
+	v2Zaehle(t, "Schreibweisen des Schlüssels", len(schluessel), 13)
 
 	ausserhalb := []string{
 		"1.5d", "1.5D", "1.5f", "1.5F", "1e3", "1.5E-3", "INF", "-INF", "NaN",
-		"binary'AA'", "X'AA'", "time'PT1H'", "datetimeoffset'2021-01-01T00:00:00Z'", "geography'a'", "geometry'a'",
+		"binary'AA'", "X'AA'", "time'PT1H'", "geographyPoint'a'", "geography'a'", "geometry'a'",
 	}
 	for _, literal := range ausserhalb {
 		v2Fehlerobjekt(t, literal, filter("Products", "Price eq "+literal), 501, "ODR-E6006")
 	}
 	v2Zaehle(t, "Literale außerhalb", len(ausserhalb), 15)
-	// die Formen von V4 ohne Präfix (Guid, Datum, Zeitpunkt, Uhrzeit) und fehlerhafte Literale, je gegen eine Property des Typs,
+	// die verbleibenden Formen von V4 ohne Präfix (Guid, Datum, Uhrzeit) und fehlerhafte Literale, je gegen eine Property des Typs,
 	// den die Form meint: ein angenommenes Literal ergäbe sonst denselben Fehler wie ein abgewiesenes
 	ungueltig := []string{
-		"Ref eq 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d", "Created eq 2021-01-01", "Created eq 2021-01-01T00:00:00Z",
+		"Ref eq 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d", "Created eq 2021-01-01", "Created eq 2021-01-01T00:00:60Z",
 		"Created eq 00:00:00", "Created eq datetime'2021-01-01T00:00:00Z'", "Created eq datetime'2021-01-01'",
 		"Created eq datetime'2021-01-01T00:00:00.12345678'", "Ref eq guid'0a1b'", "Price eq 7.5L",
 	}

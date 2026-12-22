@@ -5,17 +5,26 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// Schreiber setzt ODataSchreiber für die Version 2.0 um (SPEC-168, SPEC-172 Nr. 6). Er hat keinen Zustand und keinen Cache:
-// gleichzeitige Aufrufe beeinflussen sich nicht.
-type Schreiber struct{}
+// Schreiber setzt ODataSchreiber für die Version 2.0 um (SPEC-168, SPEC-172 Nr. 6). Seine Einstellung
+// wird beim Bau gesetzt und bleibt bei allen Aufrufen unverändert.
+type Schreiber struct{ iso8601 bool }
 
-// NewSchreiber liefert den Schreiber.
-func NewSchreiber() *Schreiber { return &Schreiber{} }
+// SchreiberOption ist eine Einstellung des V2-Schreibers (SPEC-172 Nr. 6 o).
+type SchreiberOption struct{ iso8601 bool }
+
+// WithISO8601 setzt die Schreibform für Zeitwerte mit Versatz auf ISO 8601 (SPEC-172 Nr. 9 d).
+func WithISO8601() SchreiberOption { return SchreiberOption{iso8601: true} }
+
+// NewSchreiber liefert den Schreiber. Ohne WithISO8601 gilt die Schreibform sap.
+func NewSchreiber(optionen ...SchreiberOption) *Schreiber {
+	return &Schreiber{iso8601: slices.Contains(optionen, WithISO8601())}
+}
 
 // versionSchreiber ist die Version, die der Schreiber setzt; das Kennzeichen jeder Ausgabe nennt sie (SPEC-172 Nr. 6 g).
 const versionSchreiber = "2.0"
@@ -30,11 +39,11 @@ func ungueltig(format string, args ...any) error {
 }
 
 // SchreibeEntity schreibt die Entity in der Hülle `d` (SPEC-172 Nr. 6 a).
-func (*Schreiber) SchreibeEntity(ctx context.Context, dst io.Writer, m model.ServiceModel, a model.EntityAntwort) (model.Darstellung, error) {
+func (s *Schreiber) SchreibeEntity(ctx context.Context, dst io.Writer, m model.ServiceModel, a model.EntityAntwort) (model.Darstellung, error) {
 	if err := pruefeZiele(ctx, dst); err != nil {
 		return model.Darstellung{}, err
 	}
-	body, err := baueEntity(m, a)
+	body, err := baueEntity(m, a, s.iso8601)
 	if err != nil {
 		return model.Darstellung{}, err
 	}
@@ -42,11 +51,11 @@ func (*Schreiber) SchreibeEntity(ctx context.Context, dst io.Writer, m model.Ser
 }
 
 // SchreibeCollection schreibt die Collection in der Hülle `d` (SPEC-172 Nr. 6 b, c).
-func (*Schreiber) SchreibeCollection(ctx context.Context, dst io.Writer, m model.ServiceModel, a model.CollectionAntwort) (model.Darstellung, error) {
+func (s *Schreiber) SchreibeCollection(ctx context.Context, dst io.Writer, m model.ServiceModel, a model.CollectionAntwort) (model.Darstellung, error) {
 	if err := pruefeZiele(ctx, dst); err != nil {
 		return model.Darstellung{}, err
 	}
-	body, err := baueCollection(m, a)
+	body, err := baueCollection(m, a, s.iso8601)
 	if err != nil {
 		return model.Darstellung{}, err
 	}

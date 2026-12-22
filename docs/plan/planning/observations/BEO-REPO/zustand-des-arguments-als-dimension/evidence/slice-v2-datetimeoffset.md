@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-datetimeoffset
+**Fund:** Review F-1: Gleichstand der UTC-Zeitpunkte bei verschiedenen Versätzen und beide Operandenpositionen fehlten im Ordnungsraster; M9b blieb grün, die unabhängige Probe wurde bei le/gt rot. Der Fix ergänzt `TestV2ZeitpayloadGleichstand` und `TestZeitpunktOrdnungMitVersatz`; bestätigt in der Verifikation. Belege: `2026-12-22-slice-v2-datetimeoffset`, `2026-12-22-slice-v2-datetimeoffset-verifikation`, Plan §3 (D9, F-1) und §6.

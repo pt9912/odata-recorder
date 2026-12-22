@@ -28,25 +28,29 @@ func satzVersion4() outbound.CodecSatz {
 	}
 }
 
-// satzVersion2 ist der Satz der Codecs der Version 2.0 mit der Lesart von `+` im URL-Leser (plusLeerzeichen, SPEC-173 Nr. 8): der
-// Mock liest nur, und es gibt keine Eingabe (SPEC-139 Nr. 11 b, SPEC-174 Nr. 3).
-func satzVersion2(plusLeerzeichen bool) outbound.CodecSatz {
+// satzVersion2 baut den Satz für einen V2-Dienst mit dessen Query-Lesart und Schreibform (SPEC-175 Nr. 8).
+// Der Mock liest nur (SPEC-139 Nr. 11 b, SPEC-174 Nr. 3).
+func satzVersion2(d Dienst) outbound.CodecSatz {
+	var optionen []jsoncodecv2.SchreiberOption
+	if d.DateTimeFormat == formatISO8601 {
+		optionen = append(optionen, jsoncodecv2.WithISO8601())
+	}
 	return outbound.CodecSatz{
 		Version: version2, Metadaten: csdlv2.New(), Daten: jsoncodecv2.New(),
 		URL: urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
-			urlparserv2.WithPlusLeerzeichen(plusLeerzeichen)),
-		Schreiber: jsoncodecv2.NewSchreiber(), NurLesend: true,
+			urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich)),
+		Schreiber: jsoncodecv2.NewSchreiber(optionen...), NurLesend: true,
 	}
 }
 
 // satzTabelle ist die Tabelle Version → Satz mit genau zwei Einträgen; sie hat keinen Zustand und wird je Aufruf gebildet. Der
 // Eintrag 4.0 liefert in einer Tabelle stets denselben Satz, unabhängig vom Dienst; der Eintrag 2.0 bildet je Aufruf einen eigenen
-// Satz aus den Einstellungen des Dienstes, aus QueryPlus (leer und space sind Leerzeichen, literal wörtlich, SPEC-175 Nr. 8).
+// Satz mit der Lesart von QueryPlus und der Schreibform aus DateTimeFormat (SPEC-175 Nr. 8).
 func satzTabelle() map[string]func(Dienst) outbound.CodecSatz {
 	satz4 := satzVersion4()
 	return map[string]func(Dienst) outbound.CodecSatz{
 		version4: func(Dienst) outbound.CodecSatz { return satz4 },
-		version2: func(d Dienst) outbound.CodecSatz { return satzVersion2(d.QueryPlus != plusWoertlich) },
+		version2: satzVersion2,
 	}
 }
 
@@ -62,12 +66,15 @@ func v2FormFuerSatz(satz outbound.CodecSatz) bool {
 	return satz.Version == version2
 }
 
-// wirksameDienste setzt die Standardwerte für Version und Seitengröße in einer Kopie (SPEC-139 Nr. 2).
+// wirksameDienste setzt die Standardwerte je Version in einer Kopie (SPEC-139 Nr. 2).
 func wirksameDienste(dienste []Dienst) []Dienst {
 	aus := slices.Clone(dienste)
 	for i := range aus {
 		if aus[i].Version == "" {
 			aus[i].Version = version4
+		}
+		if aus[i].Version == version2 && aus[i].DateTimeFormat == "" {
+			aus[i].DateTimeFormat = formatSAP
 		}
 		if aus[i].Version == version2 && aus[i].PageSize == 0 {
 			aus[i].PageSize = standardPageSize
@@ -83,11 +90,8 @@ type wahl struct {
 	Rueckfall outbound.CodecSatz
 }
 
-// waehle ist die eine Stelle, an der der Root nach der Version wählt (SPEC-175 Nr. 3). Eine Version ohne Eintrag, der Modus
-// hybrid mit einem Dienst der Version 2.0, ein QueryPlus außer leer, space und literal und ein nichtleeres QueryPlus an einem Dienst
-// der Version 4.0 sind model.ErrUngueltig (SPEC-139 Nr. 2). Das gilt auch für eine Seitengröße außerhalb des Bereichs oder eine
-// gesetzte Seitengröße an Version 4.0. Jeder Dienst erhält einen eigenen Satz aus seiner Version und seinen
-// Einstellungen, keiner den eines anderen (SPEC-175 Nr. 6, 8).
+// waehle bestimmt den Codec-Satz je Dienst (SPEC-175 Nr. 3). Sie prüft Version, Modus und die
+// Optionen der einzelnen Dienste, bevor Build die Ablage öffnet (SPEC-139 Nr. 2).
 func waehle(k Konfiguration) (wahl, error) {
 	tabelle := satzTabelle()
 	w := wahl{Dienste: make([]outbound.CodecSatz, len(k.Dienste)), Rueckfall: tabelle[version4](Dienst{})}
@@ -98,16 +102,30 @@ func waehle(k Konfiguration) (wahl, error) {
 			return wahl{}, ungueltig("Version eines Dienstes nicht lieferbar")
 		case k.Modus == modusHybrid && d.Version == version2:
 			return wahl{}, ungueltig(grundHybrid)
-		case d.QueryPlus != "" && d.QueryPlus != plusLeerzeichen && d.QueryPlus != plusWoertlich:
-			return wahl{}, ungueltig("QueryPlus eines Dienstes nicht lieferbar")
-		case d.QueryPlus != "" && d.Version == version4:
-			return wahl{}, ungueltig("QueryPlus " + grundNurV2)
-		case d.PageSize < 0 || d.PageSize > maxPageSize:
-			return wahl{}, ungueltig("PageSize eines Dienstes nicht lieferbar")
-		case d.PageSize != 0 && d.Version == version4:
-			return wahl{}, ungueltig("PageSize " + grundNurV2)
+		}
+		if err := pruefeVersionseinstellungen(d); err != nil {
+			return wahl{}, err
 		}
 		w.Dienste[i] = bilde(d)
 	}
 	return w, nil
+}
+
+// pruefeVersionseinstellungen prüft die typisierten Werte der versionsgebundenen Optionen (SPEC-139 Nr. 2).
+func pruefeVersionseinstellungen(d Dienst) error {
+	switch {
+	case d.QueryPlus != "" && d.QueryPlus != plusLeerzeichen && d.QueryPlus != plusWoertlich:
+		return ungueltig("QueryPlus eines Dienstes nicht lieferbar")
+	case d.QueryPlus != "" && d.Version == version4:
+		return ungueltig("QueryPlus " + grundNurV2)
+	case !slices.Contains([]string{"", formatSAP, formatISO8601}, d.DateTimeFormat):
+		return ungueltig("DateTimeFormat eines Dienstes nicht lieferbar")
+	case d.DateTimeFormat != "" && d.Version == version4:
+		return ungueltig("DateTimeFormat " + grundNurV2)
+	case d.PageSize < 0 || d.PageSize > maxPageSize:
+		return ungueltig("PageSize eines Dienstes nicht lieferbar")
+	case d.PageSize != 0 && d.Version == version4:
+		return ungueltig("PageSize " + grundNurV2)
+	}
+	return nil
 }

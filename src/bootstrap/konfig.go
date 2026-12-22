@@ -21,13 +21,15 @@ const ExitKonfiguration = 1
 // des Services, 4.0 oder 2.0 (LH-FA-17.a); die geladene Konfiguration trägt den wirksamen Wert, nie einen leeren (SPEC-110 Nr. 17 a),
 // und Build liest in einer von Hand gebauten Konfiguration eine leere Version als 4.0 (SPEC-139 Nr. 2). QueryPlus ist die Lesart von
 // `+` in der Query, space oder literal: die geladene Konfiguration trägt an 2.0 den wirksamen Wert, an 4.0 den leeren (SPEC-110 Nr. 18
-// c), und Build liest ein leeres QueryPlus an 2.0 als space (SPEC-139 Nr. 2).
+// c), und Build liest ein leeres QueryPlus an 2.0 als space (SPEC-139 Nr. 2). DateTimeFormat bestimmt die Ausgabe von
+// Zeitwerten mit Versatz in V2 (sap oder iso8601; SPEC-110 Nr. 19, SPEC-139 Nr. 2).
 type Dienst struct {
-	ID          string
-	Root        string
-	UpstreamURL string
-	Version     string
-	QueryPlus   string
+	ID             string
+	Root           string
+	UpstreamURL    string
+	Version        string
+	QueryPlus      string
+	DateTimeFormat string
 	// PageSize trägt die wirksame Seitengröße eines V2-Dienstes. Der Nullwert ist ungesetzt (SPEC-110 Nr. 20, SPEC-139 Nr. 2).
 	PageSize int
 }

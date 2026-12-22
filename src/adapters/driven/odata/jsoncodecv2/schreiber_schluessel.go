@@ -17,16 +17,16 @@ const (
 // Keys von t. Hat t keinen Schlüsselteil vom Typ `Edm.Guid` oder `Edm.DateTimeOffset`, bleibt s unzerlegt und unverändert; sonst
 // hat jeder Teil die Form von Nr. 5, oder der Aufruf ist ErrUngueltig.
 func urlSchluessel(t model.EntityType, s string) (string, error) {
-	typen := schluesselTypen(t)
-	if !slices.Contains(typen, edmGUID) && !slices.Contains(typen, edmZeitpunkt) {
+	properties := schluesselProperties(t)
+	if !slices.ContainsFunc(properties, func(p model.Property) bool { return p.EdmType == edmGUID || p.EdmType == edmZeitpunkt }) {
 		return s, nil
 	}
 	var b strings.Builder
 	rest := s
-	for i, edm := range typen {
+	for i, p := range properties {
 		// vor dem Literal steht bei mehreren Teilen `<Name>=`, ab dem zweiten mit `,` davor
 		vorsatz := ""
-		if len(typen) > 1 {
+		if len(properties) > 1 {
 			vorsatz = t.Keys[i] + "="
 			if i > 0 {
 				vorsatz = "," + vorsatz
@@ -36,8 +36,8 @@ func urlSchluessel(t model.EntityType, s string) (string, error) {
 		if !ok {
 			return "", schluesselForm()
 		}
-		n := teilEnde(edm, hinten)
-		lit, ok := urlLiteral(edm, hinten[:n])
+		n := teilEnde(p.EdmType, hinten)
+		lit, ok := urlLiteral(p, hinten[:n])
 		if !ok {
 			return "", schluesselForm()
 		}
@@ -55,15 +55,15 @@ func schluesselForm() error {
 	return ungueltig("Schlüssel hat nicht die Form von SPEC-172 Nr. 5 für die Keys des Typs")
 }
 
-// schluesselTypen liefert zu jedem Key von t den EdmType seiner Property, leer bei einem Namen ohne Property.
-func schluesselTypen(t model.EntityType) []string {
-	typen := make([]string, len(t.Keys))
+// schluesselProperties liefert die Properties der Keys von t in ihrer Reihenfolge. Der Nullwert steht für einen unbekannten Namen.
+func schluesselProperties(t model.EntityType) []model.Property {
+	properties := make([]model.Property, len(t.Keys))
 	for i, name := range t.Keys {
 		if p := slices.IndexFunc(t.Properties, func(p model.Property) bool { return p.Name == name }); p >= 0 {
-			typen[i] = t.Properties[p].EdmType
+			properties[i] = t.Properties[p]
 		}
 	}
-	return typen
+	return properties
 }
 
 // teilEnde liefert die Länge des Literals am Anfang von s: bei `Edm.String` bis zum schließenden Anführungszeichen (0 ohne
@@ -97,10 +97,9 @@ func textEnde(s string) int {
 	return 0
 }
 
-// urlLiteral prüft lit als kanonische Schreibweise des Typs edm (SPEC-172 Nr. 5, Nr. 6 k) und liefert das Literal der V2-URL; ein
-// Typ außerhalb der sieben hat keine Form.
-func urlLiteral(edm, lit string) (string, bool) {
-	switch edm {
+// urlLiteral prüft lit in der kanonischen Schreibweise der Property und liefert das Literal der V2-URL (SPEC-172 Nr. 5 und 6 h).
+func urlLiteral(p model.Property, lit string) (string, bool) {
+	switch p.EdmType {
 	case "Edm.String":
 		return lit, lit != "" && textEnde(lit) == len(lit)
 	case "Edm.Boolean":
@@ -114,6 +113,9 @@ func urlLiteral(edm, lit string) (string, bool) {
 	case edmGUID:
 		return "guid'" + lit + "'", kanonGUID(lit)
 	case edmZeitpunkt:
+		if p.VersatzErhalten {
+			return "datetimeoffset'" + lit + "'", model.KanonischerZeitpunkt(lit)
+		}
 		_, ok := zeitpunktMillis(lit)
 		return "datetime'" + strings.TrimSuffix(lit, "Z") + "'", ok
 	}

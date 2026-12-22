@@ -110,7 +110,7 @@ func TestFlV4FormenOhnePraefix(t *testing.T) {
 	wert := []string{
 		guidBasis, string(gross), "00" + guidBasis[2:], "a0EEbc99-9C0b-4ef8-bb6d-6bb9bd380a11", // Guid-Form, Buchstabe und Ziffer am Anfang
 		"2020-01-01", "2020-13-45", "2020-01-01x",
-		"2020-01-01T00:00:00Z", "2020-01-01T00:00:00+02:00", "2020-01-01T00:00:00", "2020-01-01T00:00:00.123Z",
+		"2020-01-01t00:00:00Z", "2020-01-01t00:00:00+02:00", "2020-01-01t00:00:00", "2020-01-01t00:00:00.123Z",
 		"12:30", "12:30:00", "12:30:00.5", "12:30x",
 	}
 	typ := []string{"INF", "NaN", "-INF"}

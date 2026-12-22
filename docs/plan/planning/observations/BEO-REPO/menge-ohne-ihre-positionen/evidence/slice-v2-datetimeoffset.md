@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-datetimeoffset
+**Fund:** Review F-4: Der Fänger kreuzte den Doppelsatz zunächst allein mit V2, später blieb das Weglassen der Formatprüfung an späterer Dienstposition grün. `TestDateTimeFormatDoppelsatzDiensteModi` führt 1080 Zellen über fünf Betriebsarten und sechs Dienstpositionen; unabhängige Mutationen an späterer Position und im fremden Modus `anderer` (Index 2) wurden auf `483564a5` rot. Belege: `2026-12-22-slice-v2-datetimeoffset`, `2026-12-22-slice-v2-datetimeoffset-verifikation`, Plan §3 (D17), §6.

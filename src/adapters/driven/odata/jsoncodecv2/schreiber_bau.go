@@ -98,10 +98,10 @@ func (ts *typSicht) werte(e model.Entity) (map[string]int, error) {
 	werte := make(map[string]int, len(e.Properties))
 	for i, pw := range e.Properties {
 		pi, ok := ts.idx[pw.Name]
-		if !ok || !ts.typ.Properties[pi].Unterstuetzt() {
+		if !ok || !propertyUnterstuetzt(ts.typ.Properties[pi]) {
 			return nil, ungueltig("Name der Property ist unbekannt oder nicht unterstützt")
 		}
-		if pw.Name == metadataName || ts.typ.Properties[pi].EdmType == "Edm.Date" {
+		if pw.Name == metadataName {
 			return nil, ungueltig("Property ist in V2 nie ein Teil der Antwort")
 		}
 		if _, doppelt := werte[pw.Name]; doppelt {
@@ -158,15 +158,21 @@ func (a *ausgabe) wert(w model.Wert) {
 	case model.ArtBoolean, model.ArtInt32:
 		a.roh(w.Text)
 	case model.ArtDateTimeOffset:
-		ms, _ := zeitpunktMillis(w.Text)
-		a.roh(`"\/Date(` + strconv.FormatInt(ms, 10) + `)\/"`)
+		ms, ganz := zeitpunktMillis(w.Text)
+		if w.Versatz != "" && (a.iso8601 || !ganz) {
+			text, _ := w.OrtszeitMitVersatz()
+			a.text(text)
+			return
+		}
+		zone := strings.ReplaceAll(w.Versatz, ":", "")
+		a.roh(`"\/Date(` + strconv.FormatInt(ms, 10) + zone + `)\/"`)
 	default:
 		a.roh(`"` + w.Text + `"`)
 	}
 }
 
 // baueEntity prüft die Argumente und baut die Ausgabe von SchreibeEntity.
-func baueEntity(m model.ServiceModel, an model.EntityAntwort) ([]byte, error) {
+func baueEntity(m model.ServiceModel, an model.EntityAntwort, iso8601 bool) ([]byte, error) {
 	s, err := neueSicht(m, an.Set)
 	if err != nil {
 		return nil, err
@@ -174,7 +180,7 @@ func baueEntity(m model.ServiceModel, an model.EntityAntwort) ([]byte, error) {
 	if err := s.pruefeAuswahl(an.Auswahl); err != nil {
 		return nil, err
 	}
-	var a ausgabe
+	a := ausgabe{iso8601: iso8601}
 	a.roh(`{"d":`)
 	if err := s.entity(&a, an.Entity, an.Wurzel, an.Set); err != nil {
 		return nil, err
@@ -184,7 +190,7 @@ func baueEntity(m model.ServiceModel, an model.EntityAntwort) ([]byte, error) {
 }
 
 // baueCollection prüft die Argumente und baut die Ausgabe von SchreibeCollection.
-func baueCollection(m model.ServiceModel, an model.CollectionAntwort) ([]byte, error) {
+func baueCollection(m model.ServiceModel, an model.CollectionAntwort, iso8601 bool) ([]byte, error) {
 	s, err := neueSicht(m, an.Set)
 	if err != nil {
 		return nil, err
@@ -201,7 +207,7 @@ func baueCollection(m model.ServiceModel, an model.CollectionAntwort) ([]byte, e
 	if err := pruefeFolgeLink(an); err != nil {
 		return nil, err
 	}
-	var a ausgabe
+	a := ausgabe{iso8601: iso8601}
 	a.roh(`{"d":{`)
 	if an.Anzahl.Vorhanden {
 		a.roh(`"__count":"` + strconv.FormatInt(an.Anzahl.Wert, 10) + `",`)
