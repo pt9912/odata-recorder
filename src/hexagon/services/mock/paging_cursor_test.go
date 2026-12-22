@@ -382,16 +382,19 @@ func pruefeCursorAusgabefehler(t *testing.T, u *umg, a inbound.Antwort, err erro
 
 func pruefeCursorAusgabefehlerOrt(t *testing.T, u *umg, a inbound.Antwort, err error, code model.Code, ort string) {
 	t.Helper()
-	erwarteFehler(t, "Cursor", err, code)
+	f := erwarteFehler(t, "Cursor", err, code)
 	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
 		t.Errorf("Cursor-Ausgabefehler: %+v %v", a, u.p.ops())
 	}
+	if f == nil {
+		return
+	}
 	if code == model.CodeE6006 {
 		var k *model.KompatFehler
-		if !errors.As(err, &k) || k.Ursache != model.KompatOption || k.Ort != ort {
+		if !errors.As(f, &k) || k.Ursache != model.KompatOption || k.Ort != ort {
 			t.Errorf("Paging-Ort: %v, erwartet %s", err, ort)
 		}
-	} else if !errors.Is(err, model.ErrUngueltig) {
+	} else if !errors.Is(f, model.ErrUngueltig) {
 		t.Errorf("Keine interne Fehlerursache: %v", err)
 	}
 }
