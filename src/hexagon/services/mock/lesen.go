@@ -47,8 +47,7 @@ type lauf struct {
 // frage führt Collection, Entity und Anzahl unter dem Span `odata.mock.query` aus (SPEC-290): der Span beginnt nach dem Lesen des
 // Workspace und endet mit der Rückkehr, auf jedem Weg; das `ctx` des Spans verwirft der Dienst.
 func (m *Mocker) frage(ctx context.Context, a inbound.Anfrage, d Dienst, w model.Workspace, u model.ODataURL) (inbound.Antwort, error) {
-	_, span := m.k.Telemetrie.StartSpan(ctx, support.SpanMockQuery,
-		support.Str(attrEntitySet, platzhalterSet), support.Str(attrCoverageStatus, coverageNichtGelesen))
+	span := m.querySpan(ctx)
 	defer span.End()
 	s, err := m.holeService(ctx, d)
 	if err != nil {
@@ -57,23 +56,19 @@ func (m *Mocker) frage(ctx context.Context, a inbound.Anfrage, d Dienst, w model
 	return m.lese(ctx, a, d, w, s, u, span)
 }
 
+func (m *Mocker) querySpan(ctx context.Context) support.Span {
+	_, span := m.k.Telemetrie.StartSpan(ctx, support.SpanMockQuery,
+		support.Str(attrEntitySet, platzhalterSet), support.Str(attrCoverageStatus, coverageNichtGelesen))
+	return span
+}
+
 // lese beantwortet Collection, Entity und Anzahl (SPEC-196, SPEC-197, SPEC-198): das Modell, das Entity-Set, dann der
 // Ablauf der Art. Das Modell lebt nur für den Aufruf. Der Name des Sets aus dem Modell, nicht der des Requests, ist das Attribut des Spans.
 func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.Workspace, s model.Service, u model.ODataURL, span support.Span) (inbound.Antwort, error) {
-	modell, bericht, err := m.ladeModell(ctx, d, s)
+	l, err := m.leseLauf(ctx, a, d, w, s, u, span)
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
-	set, ok := modell.EntitySet(u.Ressource.EntitySet)
-	if !ok {
-		return inbound.Antwort{}, mitCode(ohneSet(bericht, u.Ressource.EntitySet), nil)
-	}
-	span.Set(support.Str(attrEntitySet, set.Name))
-	typ, ok := modell.EntityType(set.EntityType)
-	if !ok {
-		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
-	}
-	l := lauf{kopf: a.Methode == "HEAD", rohQuery: a.RawQuery, d: d, w: w, u: u, modell: modell, set: set.Name, typ: typ, accept: werteVon(a.Header, "accept"), span: span}
 	switch u.Ressource.Art {
 	case model.RessourceMenge:
 		return m.collection(ctx, l)
@@ -81,6 +76,24 @@ func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.
 		return m.anzahl(ctx, l)
 	}
 	return m.entity(ctx, l)
+}
+
+// leseLauf prüft das Modell und den Set-Typ vor allen Daten- und Paging-Tokenprüfungen.
+func (m *Mocker) leseLauf(ctx context.Context, a inbound.Anfrage, d Dienst, w model.Workspace, s model.Service, u model.ODataURL, span support.Span) (lauf, error) {
+	modell, bericht, err := m.ladeModell(ctx, d, s)
+	if err != nil {
+		return lauf{}, err
+	}
+	set, ok := modell.EntitySet(u.Ressource.EntitySet)
+	if !ok {
+		return lauf{}, mitCode(ohneSet(bericht, u.Ressource.EntitySet), nil)
+	}
+	span.Set(support.Str(attrEntitySet, set.Name))
+	typ, ok := modell.EntityType(set.EntityType)
+	if !ok {
+		return lauf{}, mitCode(model.CodeE9001, nil)
+	}
+	return lauf{kopf: a.Methode == "HEAD", rohQuery: a.RawQuery, d: d, w: w, u: u, modell: modell, set: set.Name, typ: typ, accept: werteVon(a.Header, "accept"), span: span}, nil
 }
 
 // ohneSet ist der Code eines Namens, den das Modell nicht als Entity-Set führt: der eines Funktionsimports, bytegleich, ist
@@ -187,6 +200,12 @@ func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
+	return m.schreibeCollection(ctx, l, seite.modus, erg, folge, status)
+}
+
+// schreibeCollection übergibt die bereits bestimmte Seite und bildet die Antwort samt Paging-Kopf (SPEC-177 Nr. 3/8).
+func (m *Mocker) schreibeCollection(ctx context.Context, l lauf, modus model.BlaetternModus, erg model.Ergebnis, folge string, status model.CoverageStatus) (inbound.Antwort, error) {
+	o := l.u.Optionen
 	var buf bytes.Buffer
 	dar, err := l.d.Codecs.Schreiber.SchreibeCollection(ctx, &buf, l.modell, model.CollectionAntwort{
 		Wurzel:    m.wurzel(l.d),
@@ -202,7 +221,7 @@ func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error
 	}
 	a, err := liefere(l, dar, buf.Bytes(), string(status), "")
 	if err == nil && l.d.PageSize > 0 {
-		a.Header["X-SF-Paging"] = []string{string(seite.modus)}
+		a.Header["X-SF-Paging"] = []string{string(modus)}
 	}
 	return a, err
 }

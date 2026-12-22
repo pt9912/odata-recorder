@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -186,11 +187,21 @@ func pagingKette(t *testing.T, anfang, ws, basis string, g int, ids []int, count
 	if strings.Contains(basis, "paging=cursor") {
 		modus = "cursor"
 	}
+	if strings.Contains(basis, "paging=snapshot") {
+		modus = "snapshot"
+	}
 	for pos := 0; ; pos += g {
 		r := pagingVoll(t, link, ws)
 		s := pagingLeseSeiteModus(t, r, modus)
 		wieder := pagingVoll(t, link, ws)
-		pruefeGleich(t, "Wiederholung derselben URL", r, wieder)
+		if modus == "snapshot" && pos == 0 && s.D.Next != nil {
+			zweite := pagingLeseSeiteModus(t, wieder, modus)
+			if zweite.D.Next == nil || *zweite.D.Next == *s.D.Next || !reflect.DeepEqual(zweite.D.Results, s.D.Results) || !reflect.DeepEqual(zweite.D.Count, s.D.Count) {
+				t.Fatalf("Neue Snapshot-Erstanfrage: %+v, %+v", s.D, zweite.D)
+			}
+		} else {
+			pruefeGleich(t, "Wiederholung derselben URL", r, wieder)
+		}
 		ende := min(pos+g, len(ids))
 		if got := pagingIDs(s); !slices.Equal(got, ids[pos:ende]) {
 			t.Fatalf("Seite ab %d: %v, erwartet %v", pos, got, ids[pos:ende])
@@ -237,6 +248,7 @@ func v2OffsetAmBinary(t *testing.T) {
 	rec := pagingStart(t, dir, "record", dienste)
 	sessions := pagingSession(t, rec)
 	workspaces := map[string]string{}
+	baselines := map[string]string{}
 	for _, d := range dienste {
 		for _, pfad := range []string{"/$metadata", "/Products"} {
 			r := holen(t, rec.p.adresse, anfrage{pfad: d.Root + pfad})
@@ -261,6 +273,7 @@ func v2OffsetAmBinary(t *testing.T) {
 		rec.rufe(200, "POST", "/__admin/sessions/"+s+"/close", "")
 		anfrage := fmt.Sprintf(`{"import_id":%q,"service_id":%q,"source_session_ids":[%q]}`, "e2e-paging-"+d.ID, d.ID, s)
 		baseline := rec.feld(rec.rufe(201, "POST", "/__admin/imports", anfrage), "baseline_snapshot_id")
+		baselines[d.ID] = baseline
 		workspaces[d.ID] = rec.feld(rec.rufe(201, "POST", "/__admin/workspaces", fmt.Sprintf(`{"baseline_snapshot_id":%q}`, baseline)), "id")
 	}
 	rec.beende()
@@ -310,7 +323,7 @@ func v2OffsetAmBinary(t *testing.T) {
 	}
 	t.Run("Querygrenzen", func(t *testing.T) {
 		for _, d := range dienste[:2] {
-			for _, modus := range []string{"offset", "cursor"} {
+			for _, modus := range []string{"offset", "cursor", "snapshot"} {
 				t.Run(d.QueryPlus+"_"+modus, func(t *testing.T) { v2PagingGrenzen(t, origin+d.Root+"/Products", workspaces[d.ID], modus) })
 			}
 		}
@@ -329,6 +342,15 @@ func v2OffsetAmBinary(t *testing.T) {
 		t.Fatalf("V4 mit Blätteroptionen: %d %s, %v", r.status, r.body, err)
 	}
 	pruefeFehler(t, "V4 Token", pagingVoll(t, vier+"&$skiptoken=abc", workspaces["vier"]), 501, "ODR-E6001")
+	t.Run("Snapshot", func(t *testing.T) {
+		alt := v2SnapshotAmBinary(t, m, klein, ws, baselines["klein"], origin+"/andere/Products", workspaces["andere"])
+		m.beende()
+		m = pagingStart(t, dir, "mock", dienste)
+		neuOrigin := "http://" + m.p.adresse
+		pagingFehlerV2(t, "Snapshot nach Neustart", pagingVoll(t, neuOrigin+strings.TrimPrefix(alt, origin), ws), 400, "ODR-E6005")
+		q := neuOrigin + "/klein/Products?paging=snapshot&customPageSize=1"
+		pagingKette(t, q, ws, q, 1, []int{1, 2, 3, 4, 5}, nil, false)
+	})
 	m.beende()
 }
 
@@ -410,12 +432,10 @@ func v2PagingRessourcen(t *testing.T, klein, ws string) {
 	for _, modus := range []string{"snapshot", "cursor"} {
 		for _, token := range []string{"", "&$skiptoken=abc"} {
 			r := pagingVoll(t, klein+"?paging="+modus+token, ws)
-			if modus == "snapshot" {
-				pagingFehlerV2(t, "Snapshot", r, 501, "ODR-E6006")
-			} else if token != "" {
+			if token != "" {
 				pagingFehlerV2(t, "Cursor-Token", r, 400, "ODR-E6005")
 			} else {
-				pagingLeseSeiteModus(t, r, "cursor")
+				pagingLeseSeiteModus(t, r, modus)
 			}
 		}
 		r := pagingVoll(t, klein+"/$count?customPageSize=1&paging="+modus, ws)

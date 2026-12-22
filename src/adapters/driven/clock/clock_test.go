@@ -54,6 +54,7 @@ func TestVertrag(t *testing.T) {
 		supporttest.UhrVertrag(t, clock.NeuMit(func() time.Time { return time.Now().In(z) }))
 	})
 	t.Run("ZufallsIDs", func(t *testing.T) { supporttest.IDVertrag(t, clock.NewZufallsIDs()) })
+	t.Run("PagingIDs", func(t *testing.T) { supporttest.PagingIDVertrag(t, clock.NewZufallsIDs()) })
 }
 
 func TestSystemuhrOhneRundung(t *testing.T) {
@@ -146,6 +147,7 @@ func TestZufallsIDsUnabhaengig(t *testing.T) {
 		"KorrelationsID": {a.KorrelationsID(), b.KorrelationsID()},
 		"WorkspaceID":    {a.WorkspaceID(), b.WorkspaceID()},
 		"SnapshotID":     {a.SnapshotID(), b.SnapshotID()},
+		"PagingID":       {a.PagingID(), b.PagingID()},
 	} {
 		if p[0] == p[1] {
 			t.Errorf("%s: zwei Instanzen liefern %q", name, p[0])
@@ -175,7 +177,7 @@ func TestZufallsIDsLiestCryptoRand(t *testing.T) {
 		ruf     func() string
 	}{
 		{"ses", g.SessionID}, {"exc", g.ExchangeID}, {"cor", g.KorrelationsID},
-		{"wsp", g.WorkspaceID}, {"snp", g.SnapshotID},
+		{"wsp", g.WorkspaceID}, {"snp", g.SnapshotID}, {"pgf", g.PagingID},
 	}
 	for i, op := range ops {
 		var hex string

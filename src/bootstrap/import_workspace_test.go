@@ -157,6 +157,7 @@ func TestWorkspaceErhaeltWerte(t *testing.T) {
 				"IDs":         got.IDs != nil && got.IDs == bootstrap.IDsVon(hd),
 				"Log":         got.Log != nil && got.Log != log,
 				"Audit":       got.Audit != nil && got.Audit == h.wartung.Audit,
+				"Paging":      got.Paging == nil,
 			}
 			typ := reflect.TypeOf(*got)
 			if len(dieselbe) != typ.NumField() {

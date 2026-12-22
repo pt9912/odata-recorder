@@ -33,6 +33,7 @@ type Konfig struct {
 	IDs         support.IDGenerator
 	Log         *slog.Logger
 	Audit       support.AuditLog
+	Paging      support.PagingKoordination
 }
 
 // Verwaltung setzt die Operationen von WorkspaceUseCase um. Sie hält keinen Zustand außer ihrer
@@ -111,6 +112,22 @@ func (v *Verwaltung) transaktion(ctx context.Context, f func(outbound.WorkspaceS
 	case err == nil:
 		return nil
 	case fe != nil && errors.Is(err, fe):
+		return fe
+	}
+	return mitCode(err, outbound.GegenstandSonstiges)
+}
+
+// mitPaging ordnet die bestätigte Verwaltungsoperation und ihren flüchtigen Verfall (SPEC-129 Nr. 11 e/15, SPEC-177 Nr. 6 f).
+func (v *Verwaltung) mitPaging(ctx context.Context, f func(*model.PagingFolgen) error) error {
+	if v.k.Paging == nil {
+		return f(nil)
+	}
+	var fe error
+	err := v.k.Paging.Mit(ctx, func(p *model.PagingFolgen) error {
+		fe = f(p)
+		return fe
+	})
+	if fe != nil && errors.Is(err, fe) {
 		return fe
 	}
 	return mitCode(err, outbound.GegenstandSonstiges)

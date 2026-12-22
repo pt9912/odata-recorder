@@ -100,6 +100,19 @@ func IDVertrag(t *testing.T, gen support.IDGenerator) {
 	}
 }
 
+// PagingIDVertrag prüft SPEC-114 Nr. 11 und 8 für den schmalen PagingIDGenerator, auch bei gleichzeitigen Aufrufen.
+func PagingIDVertrag(t *testing.T, gen support.PagingIDGenerator) {
+	t.Helper()
+	form := regexp.MustCompile(`^pgf-[0-9a-f]{32}$`)
+	eindeutig(t, "PagingID", func() string {
+		id := gen.PagingID()
+		if !form.MatchString(id) {
+			t.Errorf("PagingID liefert %q, erwartet pgf-<32 x 0-9a-f>", id)
+		}
+		return id
+	})
+}
+
 // eindeutig ruft erzeuge gleichzeitig und verlangt paarweise verschiedene Kennungen.
 func eindeutig(t *testing.T, name string, erzeuge func() string) {
 	t.Helper()

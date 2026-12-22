@@ -1,0 +1,191 @@
+package bootstrap_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"sync"
+	"testing"
+
+	"github.com/pt9912/odata-recorder/src/bootstrap"
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
+)
+
+func pagingRoot(t *testing.T) support.PagingKoordination {
+	t.Helper()
+	v, h := versionBau(t, modusMock, []string{"2.0", "4.0"}, false)
+	p := v.workspace.Paging
+	if p == nil || p != v.mock[0].Paging || any(v.mock[0].PagingIDs) != any(bootstrap.IDsVon(h)) {
+		t.Fatal("Paging-Port nicht gemeinsam")
+	}
+	return p
+}
+
+func pagingRootFolge(i int) model.PagingFolge {
+	return model.PagingFolge{Bindung: model.PagingBindung{DienstID: "s0", WorkspaceID: "ws", Set: "Products"}, Kennung: fmt.Sprintf("pgf-%032x", i), Entities: []model.Entity{{Schluessel: "1"}, {Schluessel: "2"}}, Coverage: model.CoverageComplete}
+}
+
+func TestPagingRootGetrennteBuilds(t *testing.T) {
+	p, q := pagingRoot(t), pagingRoot(t)
+	if p == q {
+		t.Fatal("Builds teilen Koordination")
+	}
+	f := pagingRootFolge(1)
+	ctx := context.Background()
+	if e := p.Mit(ctx, func(b *model.PagingFolgen) error { return b.Veroeffentliche(f, 1) }); e != nil {
+		t.Fatal(e)
+	}
+	for i, k := range []support.PagingKoordination{p, q} {
+		if e := k.Mit(ctx, func(b *model.PagingFolgen) error {
+			s, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
+			if e != nil || ok != (i == 0) || i == 1 && !reflect.DeepEqual(s, model.PagingSeite{}) {
+				t.Errorf("Build %d: %+v %t %v", i, s, ok, e)
+			}
+			return e
+		}); e != nil {
+			t.Fatal(e)
+		}
+	}
+}
+
+type pagingWarteKontext struct {
+	context.Context
+	wartet chan struct{}
+	einmal sync.Once
+}
+
+func (c *pagingWarteKontext) Done() <-chan struct{} {
+	c.einmal.Do(func() { close(c.wartet) })
+	return c.Context.Done()
+}
+
+func TestPagingRootMit(t *testing.T) {
+	p := pagingRoot(t)
+	ctx := context.Background()
+	errProbe := errors.New("Callback")
+	if e := p.Mit(nil, func(*model.PagingFolgen) error { return nil }); !errors.Is(e, model.ErrUngueltig) {
+		t.Fatal(e)
+	}
+	if e := p.Mit(ctx, nil); !errors.Is(e, model.ErrUngueltig) {
+		t.Fatal(e)
+	}
+	abbruch, cancel := context.WithCancel(ctx)
+	cancel()
+	if e := p.Mit(abbruch, func(*model.PagingFolgen) error { t.Error("Callback nach Abbruch"); return nil }); e != context.Canceled {
+		t.Fatal(e)
+	}
+	gehalten, los := make(chan struct{}), make(chan struct{})
+	erste := make(chan error, 1)
+	go func() {
+		erste <- p.Mit(ctx, func(*model.PagingFolgen) error { close(gehalten); <-los; return errProbe })
+	}()
+	<-gehalten
+	wartend, ab := context.WithCancel(ctx)
+	wc := &pagingWarteKontext{Context: wartend, wartet: make(chan struct{})}
+	zweite := make(chan error, 1)
+	unerwartet := make(chan struct{})
+	go func() {
+		zweite <- p.Mit(wc, func(*model.PagingFolgen) error { close(unerwartet); return errors.New("Callback beim Warten") })
+	}()
+	select {
+	case <-wc.wartet:
+	case <-unerwartet:
+		t.Error("Callback vor Freigabe")
+	}
+	ab()
+	if e := <-zweite; e != context.Canceled {
+		t.Errorf("Warteabbruch %v", e)
+	}
+	close(los)
+	if e := <-erste; e != errProbe {
+		t.Errorf("Callbackfehler %v", e)
+	}
+	f := pagingRootFolge(1)
+	innen, ende := context.WithCancel(ctx)
+	if e := p.Mit(innen, func(b *model.PagingFolgen) error { ende(); return b.Veroeffentliche(f, 1) }); e != nil {
+		t.Fatalf("Bestätigter Callback: %v", e)
+	}
+	marker := &struct{ n int }{1}
+	func() {
+		defer func() {
+			if recover() != marker {
+				t.Error("Callbackpanik verändert")
+			}
+		}()
+		if e := p.Mit(ctx, func(*model.PagingFolgen) error { panic(marker) }); e != nil {
+			t.Error(e)
+		}
+	}()
+	if e := p.Mit(ctx, func(b *model.PagingFolgen) error {
+		s, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
+		if !ok || s.Anzahl != 2 {
+			t.Error("Callback rückgängig")
+		}
+		return e
+	}); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestPagingRootParallel(t *testing.T) {
+	p := pagingRoot(t)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	folge := make([]int, 0, 16)
+	var protMu sync.Mutex
+	for i := 1; i <= 16; i++ {
+		wg.Go(func() {
+			<-start
+			f := pagingRootFolge(i)
+			if e := p.Mit(context.Background(), func(b *model.PagingFolgen) error {
+				protMu.Lock()
+				folge = append(folge, i)
+				protMu.Unlock()
+				return b.Veroeffentliche(f, 1)
+			}); e != nil {
+				t.Error(e)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	if e := p.Mit(context.Background(), func(b *model.PagingFolgen) error {
+		if len(folge) != 16 {
+			t.Fatalf("Publikationsordnung %v", folge)
+		}
+		for pos, i := range folge {
+			f := pagingRootFolge(i)
+			_, ok, e := b.NehmeAn(f.Bindung, f.Kennung, 1, 1)
+			if e != nil || ok != (pos >= 8) {
+				t.Errorf("FIFO Position %d: %t %v", pos, ok, e)
+			}
+		}
+		return nil
+	}); e != nil {
+		t.Error(e)
+	}
+}
+
+func TestPagingRootModi(t *testing.T) {
+	for _, b := range alleBelegungen() {
+		for _, modus := range versionModi(b) {
+			v, h := versionBau(t, modus, b, false)
+			aktiv := modus == modusMock && mitV2(b)
+			if (v.workspace.Paging != nil) != aktiv {
+				t.Errorf("Modus %s Versionen %v: Paging %v", modus, b, v.workspace.Paging)
+			}
+			if len(v.mock) > 0 {
+				for i, d := range v.mock[0].Dienste {
+					if d.SnapshotBlaettern != (aktiv && b[i] == "2.0") {
+						t.Errorf("Fähigkeit Modus %s Dienst %d: %t", modus, i, d.SnapshotBlaettern)
+					}
+				}
+				if v.mock[0].Paging != v.workspace.Paging || (v.mock[0].PagingIDs != nil) != aktiv || aktiv && any(v.mock[0].PagingIDs) != any(bootstrap.IDsVon(h)) {
+					t.Errorf("Modus %s gemeinsame Bindung", modus)
+				}
+			}
+		}
+	}
+}

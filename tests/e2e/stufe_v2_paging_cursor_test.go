@@ -50,10 +50,13 @@ func v2CursorAmBinary(t *testing.T, adresse, klein, ws, def, wsDef string, ids [
 			q      string
 			status int
 			modus  string
-		}{{"/klein/Products?paging=cursor&customPageSize=1", 200, "cursor"}, {"/klein/CursorKeys?paging=cursor&customPageSize=1", 501, ""}, {"/klein/CursorKeys?paging=cursor&customPageSize=2", 200, "cursor"}, {"/klein/Products?paging=snapshot&$skiptoken=A", 501, ""}} {
+		}{{"/klein/Products?paging=cursor&customPageSize=1", 200, "cursor"}, {"/klein/CursorKeys?paging=cursor&customPageSize=1", 501, ""}, {"/klein/CursorKeys?paging=cursor&customPageSize=2", 200, "cursor"}, {"/klein/Products?paging=snapshot&$skiptoken=A", 400, ""}} {
 			r := holen(t, adresse, anfrage{methode: methode, pfad: fall.q, header: map[string][]string{wsKopf: {ws}}})
 			if r.status != fall.status || methode == "HEAD" && len(r.body) != 0 || fall.modus == "" && len(r.header.Values("X-SF-Paging")) != 0 || fall.modus != "" && !slices.Equal(r.header.Values("X-SF-Paging"), []string{fall.modus}) {
 				t.Errorf("Cursor %s %s: %d %v", methode, fall.q, r.status, r.header)
+			}
+			if methode == "GET" && fall.status == 400 {
+				pagingFehlerV2(t, "Snapshot-Token", r, 400, "ODR-E6005")
 			}
 			if methode == "GET" && fall.status == 501 {
 				pagingFehlerV2(t, "Cursor Grenzfehler", r, 501, "ODR-E6006")

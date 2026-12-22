@@ -93,7 +93,11 @@ func pagingCollectionSet(u *umg, m *mock.Mocker, methode, set, roh string, o mod
 		modus = "offset"
 	}
 	pagingModusKopf(u.t, a, modus)
-	if u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Coverage.Get") != 1 {
+	anzahlLesen := 1
+	if modus == "snapshot" && ast.Blaettern.Token != "" {
+		anzahlLesen = 0
+	}
+	if u.p.anzahl("Entities.ListSet") != anzahlLesen || u.p.anzahl("Coverage.Get") != anzahlLesen {
 		u.t.Errorf("Collection las Bestand/Coverage nicht genau einmal: %v", u.p.ops())
 	}
 	return u.letzteCollection(), lies(u.t, a)

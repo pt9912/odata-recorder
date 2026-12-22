@@ -3,6 +3,7 @@ package mock_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/supporttest"
 	"github.com/pt9912/odata-recorder/src/hexagon/services/mock"
 )
 
@@ -647,20 +649,42 @@ const (
 )
 
 // umg ist ein Aufbau: die acht Fakes auf einem Protokoll und die Konfig, die sie verdrahtet.
+type pagingIDsFake struct {
+	mu    sync.Mutex
+	p     *prot
+	folge []string
+	n     int
+}
+
+func (f *pagingIDsFake) PagingID() string {
+	if err := f.p.beginn(nil, "PagingIDs.PagingID"); err != nil {
+		panic(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.n++
+	if f.n <= len(f.folge) {
+		return f.folge[f.n-1]
+	}
+	return fmt.Sprintf("pgf-%032x", f.n)
+}
+
 type umg struct {
-	t   *testing.T
-	p   *prot
-	ws  *workspaces
-	md  *metadaten
-	bl  *blobs
-	en  *entities
-	co  *coverage
-	c   *codecs
-	tx  *transaktion
-	ei  *eingabeFake
-	tel *telemetrieFake
-	k   mock.Konfig
-	ctx ctxMethoden
+	paging    *supporttest.PagingKoordination
+	pagingIDs *pagingIDsFake
+	t         *testing.T
+	p         *prot
+	ws        *workspaces
+	md        *metadaten
+	bl        *blobs
+	en        *entities
+	co        *coverage
+	c         *codecs
+	tx        *transaktion
+	ei        *eingabeFake
+	tel       *telemetrieFake
+	k         mock.Konfig
+	ctx       ctxMethoden
 	// fehlerobjektErlaubt nimmt den Test von der Prüfung aus, die den Aufruf von SchreibeFehler verbietet (der Test der
 	// Fakes ruft jede Operation selbst).
 	fehlerobjektErlaubt bool

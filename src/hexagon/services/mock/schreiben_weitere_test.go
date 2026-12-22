@@ -113,28 +113,42 @@ func TestKeineVergabe(t *testing.T) {
 		zaehlePagingStellen(d, f, stellen)
 	}
 	soll := map[pagingStelle]int{
-		{"blaettern.go", "tokenPraefix", "sha256.Sum256"}:            1,
-		{"blaettern.go", "kodiereToken", "sha256.Sum256"}:            1,
-		{"blaettern.go", "tokenDaten", "sha256.Size"}:                2,
-		{"blaettern.go", "offsetToken", "kodiereToken"}:              1,
-		{"blaettern.go", "offsetToken", "tokenPraefix"}:              1,
-		{"blaettern.go", "tokenPosition", "tokenDaten"}:              1,
-		{"blaettern.go", "tokenPosition", "offsetToken"}:             1,
-		{"blaettern.go", "cursorToken", "kodiereToken"}:              1,
-		{"blaettern.go", "cursorToken", "tokenPraefix"}:              1,
-		{"blaettern.go", "cursorTokenPosition", "tokenDaten"}:        1,
-		{"blaettern.go", "cursorTokenPosition", "tokenPraefix"}:      1,
-		{"blaettern.go", "cursorTokenPosition", "cursorToken"}:       1,
-		{"blaettern.go", "leseBlaetterSeite", "cursorTokenPosition"}: 1,
-		{"blaettern.go", "leseBlaetterSeite", "tokenPosition"}:       1,
-		{"blaettern.go", "schneideSeite", "offsetToken"}:             1,
-		{"blaettern.go", "schneideSeite", "folgeLink"}:               1,
-		{"blaettern.go", "cursorErgebnis", "cursorToken"}:            1,
-		{"blaettern.go", "cursorErgebnis", "folgeLink"}:              1,
-		{"blaettern.go", "cursorErgebnis", "FuehreCursorAus"}:        1,
-		{"lesen.go", "collection", "leseBlaetterSeite"}:              1,
-		{"lesen.go", "collection", "schneideSeite"}:                  1,
-		{"lesen.go", "collection", "cursorErgebnis"}:                 1,
+		{"blaettern.go", "queryFingerabdruck", "sha256.Sum256"}:             1,
+		{"blaettern.go", "kodiereToken", "sha256.Sum256"}:                   1,
+		{"blaettern.go", "tokenDaten", "sha256.Size"}:                       2,
+		{"blaettern.go", "offsetToken", "kodiereToken"}:                     1,
+		{"blaettern.go", "offsetToken", "tokenPraefix"}:                     1,
+		{"blaettern.go", "tokenPosition", "tokenDaten"}:                     1,
+		{"blaettern.go", "tokenPosition", "offsetToken"}:                    1,
+		{"blaettern.go", "cursorToken", "kodiereToken"}:                     1,
+		{"blaettern.go", "cursorToken", "tokenPraefix"}:                     1,
+		{"blaettern.go", "cursorTokenPosition", "tokenDaten"}:               1,
+		{"blaettern.go", "cursorTokenPosition", "tokenPraefix"}:             1,
+		{"blaettern.go", "cursorTokenPosition", "cursorToken"}:              1,
+		{"blaettern.go", "leseBlaetterSeite", "cursorTokenPosition"}:        1,
+		{"blaettern.go", "leseBlaetterSeite", "tokenPosition"}:              1,
+		{"blaettern.go", "schneideSeite", "offsetToken"}:                    1,
+		{"blaettern.go", "schneideSeite", "folgeLink"}:                      1,
+		{"blaettern.go", "cursorErgebnis", "cursorToken"}:                   1,
+		{"blaettern.go", "cursorErgebnis", "folgeLink"}:                     1,
+		{"blaettern.go", "cursorErgebnis", "FuehreCursorAus"}:               1,
+		{"lesen.go", "collection", "leseBlaetterSeite"}:                     1,
+		{"lesen.go", "collection", "schneideSeite"}:                         1,
+		{"lesen.go", "collection", "cursorErgebnis"}:                        1,
+		{"blaettern.go", "leseBlaetterSeite", "snapshotTokenPosition"}:      1,
+		{"paging_snapshot.go", "snapshotToken", "kodiereToken"}:             1,
+		{"paging_snapshot.go", "snapshotToken", "tokenPraefix"}:             1,
+		{"paging_snapshot.go", "snapshotTokenPosition", "tokenDaten"}:       1,
+		{"paging_snapshot.go", "snapshotTokenPosition", "tokenPraefix"}:     1,
+		{"paging_snapshot.go", "snapshotTokenPosition", "snapshotToken"}:    1,
+		{"paging_snapshot.go", "snapshotUnterOrdnung", "leseBlaetterSeite"}: 1,
+		{"paging_snapshot.go", "snapshotUnterOrdnung", "folgeLink"}:         2,
+		{"paging_snapshot.go", "snapshotUnterOrdnung", "snapshotToken"}:     1,
+		{"paging_snapshot.go", "snapshotErste", "folgeLink"}:                1,
+		{"paging_snapshot.go", "snapshotErste", "snapshotToken"}:            1,
+		{"paging_snapshot.go", "snapshotErste", "PagingID"}:                 1,
+		{"paging_snapshot.go", "snapshotCollection", "folgeLink"}:           1,
+		{"paging_snapshot.go", "", "folgeLink"}:                             1,
 	}
 	if !maps.Equal(stellen, soll) {
 		t.Errorf("Paging-Stellen %v, erwartet %v", stellen, soll)
@@ -164,7 +178,7 @@ func zaehlePagingStellen(datei string, f *ast.File, stellen map[pagingStelle]int
 					stellen[pagingStelle{datei, funktion, "sha256." + x.Sel.Name}]++
 				}
 			case *ast.Ident:
-				if x != deklariert && slices.Contains([]string{"tokenPraefix", "kodiereToken", "tokenDaten", "offsetToken", "tokenPosition", "cursorToken", "cursorTokenPosition", "leseBlaetterSeite", "schneideSeite", "cursorErgebnis", "folgeLink", "FuehreCursorAus"}, x.Name) {
+				if x != deklariert && slices.Contains([]string{"tokenPraefix", "kodiereToken", "tokenDaten", "offsetToken", "tokenPosition", "cursorToken", "cursorTokenPosition", "snapshotToken", "snapshotTokenPosition", "PagingID", "leseBlaetterSeite", "schneideSeite", "cursorErgebnis", "folgeLink", "FuehreCursorAus"}, x.Name) {
 					stellen[pagingStelle{datei, funktion, x.Name}]++
 				}
 			}
@@ -443,9 +457,9 @@ func TestSchluesselZeichen(t *testing.T) {
 // teilen eine Stelle des Textes mit der Mutation oder dem Lesen.
 func TestStellenImQuelltext(t *testing.T) {
 	ops := map[string]bool{"WithWorkspaceTransaction": true, "Get": true, "Put": true, "Advance": true, "SchreibeEntity": true, "SchreibeAnzahl": true,
-		"SchreibeCollection": true, "Adresse": true, "LeseEntity": true, "Open": true, "ParseMetadata": true, "ParseURL": true, "ListSet": true}
+		"SchreibeCollection": true, "Adresse": true, "LeseEntity": true, "Open": true, "ParseMetadata": true, "ParseURL": true, "ListSet": true, "Mit": true, "PagingID": true}
 	ports := map[string]bool{"URL": true, "Metadaten": true, "Workspaces": true, "Blobs": true, "Coverage": true, "Entities": true, "Schreiber": true,
-		"Eingabe": true, "Transaktion": true, "sch": true}
+		"Eingabe": true, "Transaktion": true, "sch": true, "Paging": true, "PagingIDs": true}
 	dateien, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -479,13 +493,15 @@ func TestStellenImQuelltext(t *testing.T) {
 				return true
 			}
 			gesamt++
-			if id, ok := ce.Args[0].(*ast.Ident); ok && id.Name == "ctx" {
-				mitCtx++
+			if len(ce.Args) > 0 {
+				if id, ok := ce.Args[0].(*ast.Ident); ok && id.Name == "ctx" {
+					mitCtx++
+				}
 			}
 			return true
 		})
 	}
-	if gesamt != 22 || mitCtx != 20 {
-		t.Errorf("%d Aufrufe der Ports im Quelltext, davon %d mit ctx; erwartet 22 und 20 (SPEC-195 Nr. 11)", gesamt, mitCtx)
+	if gesamt != 24 || mitCtx != 21 {
+		t.Errorf("%d Aufrufe der Ports im Quelltext, davon %d mit ctx; erwartet 24 und 21 (SPEC-195 Nr. 11)", gesamt, mitCtx)
 	}
 }

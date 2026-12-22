@@ -10,6 +10,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/supporttest"
 	"github.com/pt9912/odata-recorder/src/hexagon/services/workspace"
 )
 
@@ -18,26 +19,34 @@ import (
 func TestNewNilFeld(t *testing.T) {
 	w := neu(t)
 	typ := reflect.TypeOf(workspace.Konfig{})
-	if typ.NumField() != 10 {
+	if typ.NumField() != 11 {
 		t.Fatalf("Felder %d", typ.NumField())
 	}
 	faelle := 0
-	for i := 0; i < typ.NumField(); i++ {
-		for j := i; j < typ.NumField(); j++ {
-			k := w.konfig
-			v := reflect.ValueOf(&k).Elem()
-			v.Field(i).SetZero()
-			v.Field(j).SetZero()
-			d, err := workspace.New(k)
-			if d != nil {
-				t.Errorf("%s/%s: Dienst trotz nil", typ.Field(i).Name, typ.Field(j).Name)
+	for _, paging := range []support.PagingKoordination{nil, supporttest.NewPagingKoordination()} {
+		gueltig := w.konfig
+		gueltig.Paging = paging
+		if v, e := workspace.New(gueltig); e != nil || v == nil {
+			t.Fatalf("Optionaler Paging-Port %v", e)
+		}
+		for i := 0; i < typ.NumField()-1; i++ {
+			for j := i; j < typ.NumField()-1; j++ {
+				k := w.konfig
+				k.Paging = paging
+				v := reflect.ValueOf(&k).Elem()
+				v.Field(i).SetZero()
+				v.Field(j).SetZero()
+				d, err := workspace.New(k)
+				if d != nil {
+					t.Errorf("%s/%s: Dienst trotz nil", typ.Field(i).Name, typ.Field(j).Name)
+				}
+				pruefeOhneCode(t, err, model.ErrUngueltig)
+				faelle++
 			}
-			pruefeOhneCode(t, err, model.ErrUngueltig)
-			faelle++
 		}
 	}
-	if faelle != 10+45 {
-		t.Errorf("Fälle %d, erwartet 55 (zehn einzelne, 45 Paare)", faelle)
+	if faelle != 2*(10+45) {
+		t.Errorf("Fälle %d, erwartet 110 (mit und ohne Paging je zehn einzelne, 45 Paare)", faelle)
 	}
 	if w.audit.Aufrufe() != 0 {
 		t.Errorf("New rief den Audit-Port %d-mal", w.audit.Aufrufe())
@@ -107,7 +116,7 @@ func TestPortUndKonfigFestgeschrieben(t *testing.T) {
 		{"IDs", reflect.TypeOf((*support.IDGenerator)(nil)).Elem()},
 	}
 	typ := reflect.TypeOf(workspace.Konfig{})
-	if typ.NumField() != 10 {
+	if typ.NumField() != 11 {
 		t.Fatalf("Felder %d", typ.NumField())
 	}
 	for i, s := range soll {
@@ -120,6 +129,9 @@ func TestPortUndKonfigFestgeschrieben(t *testing.T) {
 	}
 	if f := typ.Field(8); f.Name != "Log" || f.Type.String() != "*slog.Logger" {
 		t.Errorf("Feld 8: %s %v", f.Name, f.Type)
+	}
+	if f := typ.Field(10); f.Name != "Paging" || f.Type != reflect.TypeFor[support.PagingKoordination]() {
+		t.Errorf("Feld 10: %s %v", f.Name, f.Type)
 	}
 	port := reflect.TypeOf((*inbound.WorkspaceUseCase)(nil)).Elem()
 	methoden := map[string]string{

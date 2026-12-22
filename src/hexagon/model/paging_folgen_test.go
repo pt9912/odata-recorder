@@ -1,0 +1,420 @@
+package model_test
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
+)
+
+func pgID(n int) string { return fmt.Sprintf("pgf-%032x", n) }
+
+func pgBindung(d, w, set string) model.PagingBindung {
+	return model.PagingBindung{DienstID: d, WorkspaceID: w, Set: set, Fingerabdruck: [32]byte{1, 2, 3}}
+}
+
+func pgFolge(b model.PagingBindung, n int) model.PagingFolge {
+	return model.PagingFolge{Bindung: b, Kennung: pgID(n), Coverage: model.CoveragePartial, Entities: []model.Entity{
+		{Typ: "N.T", Schluessel: "z", Etag: `W/"17"`, Properties: []model.PropertyWert{abS("Name", "a"), {Name: "Zeit", Wert: model.Wert{Art: model.ArtDateTimeOffset, Text: "2020-01-01T00:00:00Z", Versatz: "+01:00"}}}, Uebersprungen: []model.Uebersprungen{{Name: "Fremd", Grund: model.UebersprungTyp}}},
+		{Typ: "N.T", Schluessel: "a", Properties: []model.PropertyWert{}, Uebersprungen: nil},
+		{Typ: "N.T", Schluessel: "b", Properties: nil, Uebersprungen: []model.Uebersprungen{}},
+	}}
+}
+
+func pgVeroeffentliche(t *testing.T, p *model.PagingFolgen, f model.PagingFolge, g int) {
+	t.Helper()
+	if err := p.Veroeffentliche(f, g); err != nil {
+		t.Fatalf("Veroeffentliche %s %s: %v", f.Bindung.DienstID, f.Kennung, err)
+	}
+}
+
+func pgAnnahme(t *testing.T, p *model.PagingFolgen, f model.PagingFolge, pos, g int, da bool) model.PagingSeite {
+	t.Helper()
+	s, ok, err := p.NehmeAn(f.Bindung, f.Kennung, pos, g)
+	if err != nil || ok != da {
+		t.Fatalf("NehmeAn %s %s %d/%d: ok=%v Fehler=%v, erwartet %v", f.Bindung.DienstID, f.Kennung, pos, g, ok, err, da)
+	}
+	if !da && !reflect.DeepEqual(s, model.PagingSeite{}) {
+		t.Errorf("Ungültiger Token lieferte %+v", s)
+	}
+	return s
+}
+
+// TestPagingFolgenKopie führt sämtliche strukturellen Entity-Felder, beide Listenformen und alle Positionen einschließlich letzter Seite.
+func TestPagingFolgenKopie(t *testing.T) {
+	var p model.PagingFolgen
+	b := pgBindung("d", "w", "S")
+	for i, coverage := range model.AlleCoverageStatus() {
+		f, want := pgFolge(b, i+1), pgFolge(b, i+1)
+		f.Coverage, want.Coverage = coverage, coverage
+		pgVeroeffentliche(t, &p, f, 1)
+		f.Entities[0].Properties[0].Wert.Text = "eingaenderung"
+		f.Entities[0].Uebersprungen[0].Name = "aenderung"
+		f.Entities[1].Schluessel = "aenderung"
+		for pos := range want.Entities {
+			for _, g := range []int{1, 2, 1000} {
+				for range 2 {
+					s := pgAnnahme(t, &p, want, pos, g, true)
+					if s.Anzahl != 3 || s.Coverage != coverage || !reflect.DeepEqual(s.Entities, want.Entities[pos:min(pos+g, 3)]) {
+						t.Fatalf("Kopie %s ab %d Umfang %d: %+v", coverage, pos, g, s)
+					}
+					if len(s.Entities[0].Properties) > 0 {
+						s.Entities[0].Properties[0].Wert.Text = "ausgaenderung"
+					}
+					if len(s.Entities[0].Uebersprungen) > 0 {
+						s.Entities[0].Uebersprungen[0].Name = "ausgaenderung"
+					}
+					s.Entities[0].Typ = "ausgaenderung"
+				}
+			}
+		}
+	}
+}
+
+// TestPagingFolgenFIFO prüft die gemeinsam gezählten Plätze über Workspaces/Sets und dienstbezogene FIFO-Ordnung.
+func TestPagingFolgenFIFO(t *testing.T) {
+	var p model.PagingFolgen
+	var fs []model.PagingFolge
+	for n := 1; n <= 9; n++ {
+		b := pgBindung("d", fmt.Sprintf("w%d", n%2), fmt.Sprintf("S%d", n%3))
+		fs = append(fs, pgFolge(b, n))
+	}
+	andere := pgFolge(pgBindung("e", "w1", "S1"), 1)
+	pgVeroeffentliche(t, &p, andere, 1)
+	for _, f := range fs[:8] {
+		pgVeroeffentliche(t, &p, f, 1)
+	}
+	for _, i := range []int{0, 3} {
+		pgAnnahme(t, &p, fs[i], 2, 1, true)
+	}
+	pgVeroeffentliche(t, &p, fs[8], 1)
+	for i, f := range fs {
+		pgAnnahme(t, &p, f, 0, 1, i != 0)
+	}
+	pgAnnahme(t, &p, andere, 0, 1, true)
+	if err := p.PruefeKennung("d", fs[0].Kennung); err != nil {
+		t.Errorf("Verfallene Kennung: %v", err)
+	}
+	pgVeroeffentliche(t, &p, fs[0], 1)
+	pgAnnahme(t, &p, fs[0], 0, 1, true)
+}
+
+// TestPagingFolgenVerfall hält den dienstweiten und prozessweiten Workspace-Verfall einschließlich leerer und fremder Kennung.
+func TestPagingFolgenVerfall(t *testing.T) {
+	for _, ziel := range []string{"Dienst", "Workspace"} {
+		var p model.PagingFolgen
+		var fs []model.PagingFolge
+		for _, dienst := range []string{"d", "e"} {
+			for i := 0; i < 8; i++ {
+				ws := "w"
+				if i%2 == 1 {
+					ws = "x"
+				}
+				f := pgFolge(pgBindung(dienst, ws, fmt.Sprintf("S%d", i%3)), len(fs)+1)
+				fs = append(fs, f)
+				pgVeroeffentliche(t, &p, f, 1)
+			}
+		}
+		for _, id := range []string{"", "fremd", "D", "W", "d ", " w"} {
+			p.VerwirfDienst(id)
+			p.VerwirfWorkspace(id)
+			pgAlleAlt(t, &p, fs)
+		}
+		betroffen := func(f model.PagingFolge) bool {
+			return ziel == "Dienst" && f.Bindung.DienstID == "d" || ziel == "Workspace" && f.Bindung.WorkspaceID == "w"
+		}
+		verwerfen := func() {
+			if ziel == "Dienst" {
+				p.VerwirfDienst("d")
+			} else {
+				p.VerwirfWorkspace("w")
+			}
+		}
+		for range 2 {
+			verwerfen()
+			for _, f := range fs {
+				pgAnnahme(t, &p, f, 0, 1, !betroffen(f))
+			}
+		}
+		for _, f := range fs {
+			if betroffen(f) {
+				if e := p.PruefeKennung(f.Bindung.DienstID, f.Kennung); e != nil {
+					t.Fatal(e)
+				}
+				pgVeroeffentliche(t, &p, f, 1)
+			}
+		}
+		verwerfen()
+		for _, f := range fs {
+			pgAnnahme(t, &p, f, 0, 1, !betroffen(f))
+		}
+		// Die verbliebenen Folgen gehen in unveränderter Reihenfolge in den nächsten FIFO-Überlauf ein.
+		for _, dienst := range []string{"d", "e"} {
+			var rest []model.PagingFolge
+			for _, f := range fs {
+				if f.Bindung.DienstID == dienst && !betroffen(f) {
+					rest = append(rest, f)
+				}
+			}
+			for i := len(rest); i <= 8; i++ {
+				f := pgFolge(pgBindung(dienst, "neu", "S"), 100+i)
+				pgVeroeffentliche(t, &p, f, 1)
+				rest = append(rest, f)
+			}
+			for i, f := range rest {
+				pgAnnahme(t, &p, f, 0, 1, i > 0)
+			}
+		}
+	}
+}
+
+func pgFalscheKennungen() []string {
+	gut := pgID(17)
+	r := []string{"", "pgf-" + strings.Repeat("a", 31), "pgf-" + strings.Repeat("a", 33), "PGF-" + strings.Repeat("a", 32), "svc-" + strings.Repeat("a", 32)}
+	for i := range gut {
+		for _, c := range []byte{'G', '/', 0, 255} {
+			r = append(r, gut[:i]+string([]byte{c})+gut[i+1:])
+		}
+	}
+	for i := 4; i < len(gut); i++ {
+		r = append(r, gut[:i]+"A"+gut[i+1:])
+	}
+	return r
+}
+
+func pgVoll(t *testing.T) (*model.PagingFolgen, []model.PagingFolge) {
+	t.Helper()
+	p := &model.PagingFolgen{}
+	var alt []model.PagingFolge
+	for i := 1; i <= 8; i++ {
+		f := pgFolge(pgBindung("d", "w", "S"), i)
+		pgVeroeffentliche(t, p, f, 1)
+		alt = append(alt, f)
+	}
+	return p, alt
+}
+
+func pgAlleAlt(t *testing.T, p *model.PagingFolgen, alt []model.PagingFolge) {
+	t.Helper()
+	for _, f := range alt {
+		pgAnnahme(t, p, f, 0, 1, true)
+	}
+}
+
+func pgNaechste(t *testing.T, p *model.PagingFolgen, alt []model.PagingFolge) {
+	t.Helper()
+	neu := pgFolge(pgBindung("d", "w", "S"), 9)
+	pgVeroeffentliche(t, p, neu, 1)
+	for i, f := range alt {
+		pgAnnahme(t, p, f, 0, 1, i != 0)
+	}
+	pgAnnahme(t, p, neu, 0, 1, true)
+}
+
+// TestPagingKennung prüft die reine Kennungsprüfung an leerem und vollem FIFO, einschließlich dienstfremder und verfallener ID.
+func TestPagingKennung(t *testing.T) {
+	for _, voll := range []bool{false, true} {
+		p := &model.PagingFolgen{}
+		var alt []model.PagingFolge
+		if voll {
+			p, alt = pgVoll(t)
+		}
+		for _, id := range append(pgFalscheKennungen(), pgID(9)) {
+			for _, dienst := range []string{"", "d", "e"} {
+				gut := id == pgID(9) && dienst != ""
+				for range 2 {
+					err := p.PruefeKennung(dienst, id)
+					if gut && err != nil || !gut && !errors.Is(err, model.ErrUngueltig) {
+						t.Errorf("Kennungsprüfung Dienst %q ID %q: %v", dienst, id, err)
+					}
+				}
+				pgAlleAlt(t, p, alt)
+			}
+		}
+		for _, f := range alt {
+			if !errors.Is(p.PruefeKennung("d", f.Kennung), model.ErrUngueltig) || p.PruefeKennung("e", f.Kennung) != nil {
+				t.Error("Kennungsprüfung unterscheidet den Dienst nicht")
+			}
+		}
+		if voll {
+			pgNaechste(t, p, alt)
+			if err := p.PruefeKennung("d", alt[0].Kennung); err != nil {
+				t.Fatalf("Verfallene Kennung: %v", err)
+			}
+		} else {
+			pgVeroeffentliche(t, p, pgFolge(pgBindung("d", "w", "S"), 9), 1)
+		}
+	}
+}
+
+// TestPagingFolgenPublikation prüft jeden unzulässigen Programmparameter und jedes Paar vor Kopie und FIFO-Verdrängung.
+func TestPagingFolgenPublikation(t *testing.T) {
+	b := pgBindung("d", "w", "S")
+	zuGross := make([]model.Entity, 300001)
+	maxInt := int(^uint(0) >> 1)
+	fehler := []func(*model.PagingFolge, *int){
+		func(f *model.PagingFolge, _ *int) { f.Bindung.DienstID = "" },
+		func(f *model.PagingFolge, _ *int) { f.Bindung.WorkspaceID = "" },
+		func(f *model.PagingFolge, _ *int) { f.Bindung.Set = "" },
+		func(f *model.PagingFolge, _ *int) { f.Kennung = pgID(1) },
+		func(f *model.PagingFolge, _ *int) { f.Kennung = "" },
+		func(f *model.PagingFolge, _ *int) { f.Entities = nil },
+		func(f *model.PagingFolge, _ *int) { f.Entities = []model.Entity{} },
+		func(f *model.PagingFolge, _ *int) { f.Entities = []model.Entity{{Schluessel: "eins"}} },
+		func(f *model.PagingFolge, _ *int) { f.Entities = zuGross },
+		func(f *model.PagingFolge, _ *int) { f.Coverage = "" },
+		func(f *model.PagingFolge, _ *int) { f.Coverage = "fremd" },
+	}
+	for _, g := range []int{-maxInt - 1, -1, 0, 1001, maxInt} {
+		fehler = append(fehler, func(_ *model.PagingFolge, p *int) { *p = g })
+	}
+	pruefe := func(p *model.PagingFolgen, alt []model.PagingFolge, f model.PagingFolge, g int) {
+		t.Helper()
+		if !errors.Is(p.Veroeffentliche(f, g), model.ErrUngueltig) {
+			t.Errorf("Ungültige Veröffentlichung angenommen, G=%d W=%d", g, len(f.Entities))
+		}
+		pgAlleAlt(t, p, alt)
+		pgNaechste(t, p, alt)
+	}
+	for i, a := range fehler {
+		for j := i; j < len(fehler); j++ {
+			p, alt := pgVoll(t)
+			f, g := pgFolge(b, 9), 1
+			a(&f, &g)
+			fehler[j](&f, &g)
+			pruefe(p, alt, f, g)
+		}
+	}
+	for _, id := range pgFalscheKennungen() {
+		p, alt := pgVoll(t)
+		f := pgFolge(b, 9)
+		f.Kennung = id
+		pruefe(p, alt, f, 1)
+	}
+	for _, c := range model.AlleCoverageStatus() {
+		var p model.PagingFolgen
+		f := pgFolge(b, 1)
+		f.Coverage = c
+		pgVeroeffentliche(t, &p, f, 1)
+		if s := pgAnnahme(t, &p, f, 0, 1, true); s.Coverage != c {
+			t.Errorf("Coverage %v", s.Coverage)
+		}
+	}
+	// Die direkte Formprüfung akzeptiert nichtleere Werte bytegleich, auch den Null-Digest.
+	var p model.PagingFolgen
+	f := pgFolge(model.PagingBindung{DienstID: " d ", WorkspaceID: "/", Set: "s"}, 9)
+	pgVeroeffentliche(t, &p, f, 1)
+	pgAnnahme(t, &p, f, 0, 1, true)
+}
+
+// TestPagingFolgenAnnahme bildet Programmargumente × Tokenform × Bindung × Position ab; Programmfehler haben Vorrang.
+func TestPagingFolgenAnnahme(t *testing.T) {
+	p, alt := pgVoll(t)
+	pgNaechste(t, p, alt)
+	alt = append(alt[1:], pgFolge(pgBindung("d", "w", "S"), 9))
+	b := pgBindung("d", "w", "S")
+	andere := pgFolge(pgBindung("e", "w", "S"), 2)
+	pgVeroeffentliche(t, p, andere, 1)
+	alt = append(alt, andere)
+	finger := b
+	finger.Fingerabdruck[31] = 17
+	bindungen := []model.PagingBindung{b, andere.Bindung, pgBindung("d", "x", "S"), pgBindung("d", "w", "T"), finger,
+		{WorkspaceID: "w", Set: "S"}, {DienstID: "d", Set: "S"}, {DienstID: "d", WorkspaceID: "w"}}
+	ids := append(pgFalscheKennungen(), pgID(1), pgID(2), pgID(9), pgID(99))
+	maxInt := int(^uint(0) >> 1)
+	for pos := range 32 {
+		fremd := b
+		fremd.Fingerabdruck[pos] ^= 1
+		bindungen = append(bindungen, fremd)
+	}
+	for maske := 1; maske < 8; maske++ {
+		fremd := b
+		if maske&1 != 0 {
+			fremd.DienstID = ""
+		}
+		if maske&2 != 0 {
+			fremd.WorkspaceID = ""
+		}
+		if maske&4 != 0 {
+			fremd.Set = ""
+		}
+		bindungen = append(bindungen, fremd)
+	}
+	for _, fremd := range []model.PagingBindung{pgBindung("D", "w", "S"), pgBindung("d", "W", "S"), pgBindung("d", "w", "s"), pgBindung("d ", "w", "S"), pgBindung("d", "w ", "S"), pgBindung("d", "w", "S ")} {
+		bindungen = append(bindungen, fremd)
+	}
+	for _, bindung := range bindungen {
+		for _, g := range []int{-maxInt - 1, -1, 0, 1, 2, 1000, 1001, maxInt} {
+			programmfehler := bindung.DienstID == "" || bindung.WorkspaceID == "" || bindung.Set == "" || g < 1 || g > 1000
+			for _, id := range ids {
+				for _, pos := range []int{-maxInt - 1, -1, 0, 1, 2, 3, 4, maxInt} {
+					s, ok, err := p.NehmeAn(bindung, id, pos, g)
+					var want model.PagingSeite
+					if !programmfehler && pos >= 0 && pos < 3 {
+						for _, f := range alt {
+							if f.Kennung == id && f.Bindung == bindung {
+								want = model.PagingSeite{Entities: f.Entities[pos:min(pos+g, 3)], Anzahl: 3, Coverage: f.Coverage}
+							}
+						}
+					}
+					if ok != (want.Entities != nil) || !reflect.DeepEqual(s, want) || programmfehler && !errors.Is(err, model.ErrUngueltig) || !programmfehler && err != nil {
+						t.Fatalf("Annahme %+v %q Position%d G%d: %v %t %v", bindung, id, pos, g, s, ok, err)
+					}
+				}
+			}
+		}
+	}
+	pgAlleAlt(t, p, alt)
+}
+
+func TestPagingFolgenMengengrenzen(t *testing.T) {
+	for _, g := range []int{1, 1000} {
+		for _, n := range []int{g - 1, g, g + 1, 299999, 300000, 300001} {
+			var p model.PagingFolgen
+			f := pgFolge(pgBindung("d", "w", "S"), 1)
+			f.Entities = slices.Repeat([]model.Entity{{Schluessel: "key"}}, n)
+			err := p.Veroeffentliche(f, g)
+			if n > g && n <= 300000 {
+				if err != nil {
+					t.Fatal(err)
+				}
+				s := pgAnnahme(t, &p, f, n-1, g, true)
+				if s.Anzahl != n || len(s.Entities) != 1 {
+					t.Errorf("Grenze %d: %+v", n, s)
+				}
+			} else if !errors.Is(err, model.ErrUngueltig) {
+				t.Fatalf("Grenze %d: %v", n, err)
+			}
+		}
+	}
+}
+
+func TestPagingFolgenBindung(t *testing.T) {
+	var p model.PagingFolgen
+	for i, b := range []model.PagingBindung{{DienstID: " d ", WorkspaceID: "W", Set: "S"}, {DienstID: "d", WorkspaceID: " w ", Set: "S"}, {DienstID: "d", WorkspaceID: "w", Set: " s ", Fingerabdruck: [32]byte{}}} {
+		f := pgFolge(b, i+1)
+		pgVeroeffentliche(t, &p, f, 1)
+		pgAnnahme(t, &p, f, 0, 1, true)
+		for _, feld := range []string{"Dienst", "Workspace", "Set"} {
+			fremd := f
+			switch feld {
+			case "Dienst":
+				fremd.Bindung.DienstID += " "
+			case "Workspace":
+				fremd.Bindung.WorkspaceID += " "
+			case "Set":
+				fremd.Bindung.Set += " "
+			}
+			pgAnnahme(t, &p, fremd, 0, 1, false)
+		}
+		for pos := range 32 {
+			fremd := f
+			fremd.Bindung.Fingerabdruck[pos] ^= 1
+			pgAnnahme(t, &p, fremd, 0, 1, false)
+		}
+	}
+}

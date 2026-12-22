@@ -1697,3 +1697,57 @@ func TestV2CursorRundlauf(t *testing.T) {
 		}
 	}
 }
+
+func TestV2SnapshotRundlauf(t *testing.T) {
+	w := v2Aufbau(t)
+	h, c := w.start("mock")
+	frage := w.anfrageAn(c)
+	basis := "/odata/Products?paging=snapshot&customPageSize=1&$inlinecount=allpages&$orderby=Id%20desc&$select=Id"
+	pfad := basis
+	var ersterLink string
+	for i := 3; i >= 1; i-- {
+		r := frage("GET", pfad)
+		if r.status != 200 || !slices.Equal(r.header.Values("X-SF-Paging"), []string{"snapshot"}) {
+			t.Fatalf("Snapshot-Seite %d: %d %v", i, r.status, r.header)
+		}
+		es, count := v2Elemente(t, r.body)
+		if len(es) != 1 || count != `"3"` || string(v2Mitglieder(t, es[0])["Id"]) != strconv.Itoa(i) {
+			t.Fatalf("Snapshot-Seite %d: %s", i, r.body)
+		}
+		var d struct {
+			D struct {
+				Next string `json:"__next"`
+			}
+		}
+		if e := json.Unmarshal(r.body, &d); e != nil {
+			t.Fatal(e)
+		}
+		if i == 3 {
+			ersterLink = strings.TrimPrefix(d.D.Next, v2Basis)
+		} else {
+			wieder := frage("GET", pfad)
+			if wieder.status != 200 || string(wieder.body) != string(r.body) {
+				t.Fatalf("Wiederholung %s", wieder.body)
+			}
+		}
+		if i == 1 {
+			if d.D.Next != "" {
+				t.Fatal("Letzte Snapshot-Seite mit Link")
+			}
+		} else {
+			if !strings.HasPrefix(d.D.Next, v2Basis+basis+"&$skiptoken=") {
+				t.Fatalf("Folgelink %s", d.D.Next)
+			}
+			pfad = strings.TrimPrefix(d.D.Next, v2Basis)
+		}
+	}
+	if _, e := h.Workspaces().Reset(context.Background(), w.ws.ID); e != nil {
+		t.Fatal(e)
+	}
+	if r := frage("GET", ersterLink); r.status != 400 || !strings.Contains(string(r.body), "ODR-E6005") {
+		t.Errorf("Token nach Reset %d %s", r.status, r.body)
+	}
+	if r := frage("GET", basis); r.status != 200 {
+		t.Errorf("Neue erste Seite %d %s", r.status, r.body)
+	}
+}

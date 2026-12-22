@@ -18,3 +18,8 @@ type IDGenerator interface {
 	WorkspaceID() string
 	SnapshotID() string
 }
+
+// PagingIDGenerator liefert die flüchtige Folgenkennung pgf-<32 Zeichen aus 0-9a-f> (SPEC-114 Nr. 11).
+type PagingIDGenerator interface {
+	PagingID() string
+}

@@ -266,7 +266,11 @@ func (s *store) WithWorkspaceTransaction(ctx context.Context, f func(outbound.Wo
 		return err
 	}
 	k := s.einreihen()
-	return s.laufe(ctx, k, f)
+	err := s.laufe(ctx, k, f)
+	if err == nil {
+		s.p.haltepunkt("Transaktion.Commit")
+	}
+	return err
 }
 
 func (s *store) laufe(ctx context.Context, k *karte, f func(outbound.WorkspaceStores) error) (err error) {
