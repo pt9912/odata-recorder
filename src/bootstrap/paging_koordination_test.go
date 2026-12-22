@@ -256,4 +256,26 @@ func TestPagingRootZustand(t *testing.T) {
 		}
 		return true
 	})
+
+	konstruktoren := map[string]int{}
+	for _, datei := range quellDateien(t) {
+		f, e := parser.ParseFile(token.NewFileSet(), datei, nil, 0)
+		if e != nil {
+			t.Fatal(e)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			x, ok := sel.X.(*ast.Ident)
+			if ok && x.Name == "clock" && (sel.Sel.Name == "NewZufallsIDs" || sel.Sel.Name == "ZufallsIDs") {
+				konstruktoren[datei+"/"+sel.Sel.Name]++
+			}
+			return true
+		})
+	}
+	if !reflect.DeepEqual(konstruktoren, map[string]int{"wurzel.go/NewZufallsIDs": 1}) {
+		t.Errorf("Generatorstellen %v", konstruktoren)
+	}
 }

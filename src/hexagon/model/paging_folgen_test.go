@@ -373,6 +373,13 @@ func TestPagingFolgenAnnahme(t *testing.T) {
 }
 
 func TestPagingFolgenMengengrenzen(t *testing.T) {
+	var p model.PagingFolgen
+	zuGross := pgFolge(pgBindung("d", "w", "S"), 1)
+	zuGross.Entities = slices.Repeat([]model.Entity{{Schluessel: "key"}}, 1002)
+	if e := p.Veroeffentliche(zuGross, 1001); !errors.Is(e, model.ErrUngueltig) {
+		t.Fatalf("G=1001 bei W=1002: %v", e)
+	}
+
 	for _, g := range []int{1, 1000} {
 		for _, n := range []int{g - 1, g, g + 1, 299999, 300000, 300001} {
 			var p model.PagingFolgen
