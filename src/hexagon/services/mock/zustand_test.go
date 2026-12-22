@@ -240,7 +240,7 @@ type pagingAufruf struct {
 
 type pagingAufrufID struct{}
 
-// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und 22 Queryklassen mit aktiven Seitengrößen 1, 2 und 3. Der Detektor prüft
+// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und 23 Queryklassen mit aktiven Seitengrößen 1, 2 und 3. Der Detektor prüft
 // gleichzeitige Aufrufe auf demselben Mocker, die Wirkungsprobe vergleicht Antwort, Collection-Schreiber und Datenport-Aufrufzahlen.
 func TestPagingGleichzeitig(t *testing.T) {
 	u := pagingUmg(t, 1)
@@ -289,8 +289,8 @@ func TestPagingGleichzeitig(t *testing.T) {
 			faelle = append(faelle, f)
 		}
 	}
-	if len(faelle) != 2*22 {
-		t.Fatalf("%d Methodenklassen, erwartet 44", len(faelle))
+	if len(faelle) != 2*23 {
+		t.Fatalf("%d Methodenklassen, erwartet 46", len(faelle))
 	}
 	asts := make(map[string]model.ODataURL)
 	for _, f := range faelle {
