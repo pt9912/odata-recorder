@@ -13,10 +13,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17.g`, `LH-FA-18`, `LH-FA-11`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md).
 
-**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 j und k · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2 und 5. **Wiederverwendete Spec-Stellen:** `SPEC-126` Nr. 1–5 und 13 a/b sowie `SPEC-175` Nr. 4.
+**Berührte Spec-Stellen:** `SPEC-127` Nr. 19 j und k · `SPEC-171` Nr. 6 · `SPEC-172` Nr. 1, 2, 5 und 9 c/e. **Wiederverwendete Spec-Stellen:** `SPEC-126` Nr. 1–5 und 13 a/b sowie `SPEC-175` Nr. 4.
 Der Verweis zeigt **aufwärts**.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-linkseiten-codec)
 
 **Autor:** pt9912. **Datum:** 2026-12-16.
 
@@ -31,7 +31,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** V2-Metadaten halten deklarierte Referenzbedingungen je Assoziation fest. Der optionale V2-Codec liest eine aufgezeichnete Linkseite und liefert kanonische Quell- und Zielschlüssel, Teilbefunde, den gelesenen Kenntnisstand und den obersten Fortsetzungsbefund.
+**Ziel:** V2-Metadaten halten deklarierte Referenzbedingungen je Assoziation fest. Der optionale V2-Codec liest eine aufgezeichnete Linkseite und liefert kanonische Quell- und Zielschlüssel, Teilbefunde, den gelesenen Kenntnisstand und den obersten Fortsetzungsbefund. Die kanonische Identität der V2-Zeit-Schlüssel folgt `SPEC-172` Nr. 9 c und e. Zwei Schreibweisen mit demselben UTC-Zeitpunkt bezeichnen denselben Schlüssel.
 
 **Übernimmt** von [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md) den Metadatenmarker, den Codec-Port und den V2-Linkseitenleser aus `SPEC-171` Nr. 6 und `SPEC-127` Nr. 19 j/k.
 
@@ -76,23 +76,24 @@ Aussagen-Berührung steht hier gar nicht.
 | R1 | Linkseitenleser übernimmt Argument- und Kontextvertrag, `SPEC-127` Nr. 19 j/k und `SPEC-126` Nr. 1. | Alle gemeinsamen Argumente und je Descriptor-Feld fehlend, leer, doppelt, fremd, falsche Kardinalität oder Bedingung. Prüfrang statisch, Kontext, Quell-Set, Modellbindung. Nullwert der Seite und null `Read`-Aufrufe je Abweisung. | Argumentprüfung oder Kontextpriorität pro Stelle verschieben. | andere |
 | R2 | Byte-, Struktur- und Fehlergrenzen folgen dem V2-Collection-Leser, `SPEC-127` Nr. 19 k. | Exakte Byte-/Tiefengrenzen samt Nachbarn. UTF-8, Restbytes, doppelte Namen in beliebigen JSON-Objekten (auch in nicht angeforderten Mitgliedern) nach `SPEC-126` Nr. 4, I/O-Fehler zusammen mit gültigen, unvollständigen oder ungültigen Bytes, Kontext vor `Read` und nach gültigem EOF. | Je Grenze abschwächen, doppelte Namen an einer Objektstelle zulassen oder Lese- und Datenfehler vertauschen. | andere |
 | R3 | `d.results` ist Array, auch leer. Quellen und Navigationsbefunde stehen in gelesener bzw. angeforderter Folge, `SPEC-127` Nr. 19 j/k. | Wurzeln `d`/`results` jeweils fehlend, null, falscher Typ und leer. Mehrere Quellen und zwei Navigationen mit verschiedener Objekt- und Aufruffolge. | Wrapper weglassen, leere Liste verwerfen oder Objektfolge statt Aufruffolge liefern. | andere |
-| R4 | Schlüssel sind kanonische Schlüssel des Sets. Expliziter Typ ist qualifiziert, `SPEC-127` Nr. 19 j/k. | Quelle und Ziel je mit Einzel-/Verbundschlüssel, alternativer Darstellung und Wertfamilien aus `SPEC-172` Nr. 5. Ausgelassener Typ, expliziter Alias und verschiedene unpassende Formen. Falsche URI als Störwert. | URI als Ersatz nehmen, Kanonisierung auslassen oder nicht genannten Typ ergänzen. | andere |
+| R4 | Schlüssel sind kanonische Schlüssel des Sets. Expliziter Typ ist qualifiziert, `SPEC-127` Nr. 19 j/k. | Quelle und Ziel je mit Einzel-/Verbundschlüssel, alternativer Darstellung und Wertfamilien aus `SPEC-172` Nr. 5. Zeit-Schlüssel je mit SAP-/ISO-Leseform, gleichem UTC-Zeitpunkt bei verschiedenen Versätzen und einem anderen UTC-Zeitpunkt, gemischte `Edm.DateTime`-Vergleichsfälle nach Nr. 9 c/e. Ausgelassener Typ, expliziter Alias und verschiedene unpassende Formen. Falsche URI als Störwert. | URI als Ersatz nehmen, Kanonisierung auslassen, Versatz zur Schlüsselidentität hinzunehmen oder nicht genannten Typ ergänzen. | andere |
 | R5 | Fehlendes, aufgeschobenes und redigiertes Mitglied liefern keinen Teilbefund, `SPEC-127` Nr. 19 k. | Fehlend, reines `__deferred` und Redaktionsmarker gegenüber allen vorläufigen konkreten Formen und beiden expliziten Leerformen. | Fehlendes Mitglied als vollständige Leere oder aufgeschobenes Mitglied als vorläufiges Ziel behandeln. | andere |
 | R6 | Einzelrelation und Sammlung haben ihre jeweiligen V2-Formen, `SPEC-127` Nr. 19 k. | Einzel null und Entity, Sammlung `results:[]` und `results:[…]`. Jede Form auch an der jeweils anderen Kardinalität und mit abweichender Form. | Sammlung und Einzel vertauschen oder fremde Form zu vollständiger Leere machen. | andere |
 | R7 | Eingebetteter `__next` und Anzahlfehler mindern Vollständigkeit mit Erhalt verwendbarer Ziele, `SPEC-127` Nr. 19 c/k. | Alle Formen vorhandener Fortsetzung sowie Anzahl fehlend, gleich, kleiner, größer, ungültig. Rohduplikate versus verschiedene Ziele. Lesbare und fehlerhafte Elemente an jeder Position. | Eingebetteten Link ignorieren, rohe Zahl vergleichen oder positives Ziel mit Fehler verwerfen. | andere |
 | R8 | Oberster Fortsetzungsbefund unterscheidet Ende, URL und unbrauchbar. Fehlerhafte Anzahl oder Fortsetzung erhält positives Material, `SPEC-127` Nr. 19 k. | Abwesend, leere, redigierte, fremd typisierte und verwendbare URL-Werte mit/ohne ungültige Anzahl und verwertbarem Ziel. | Unbrauchbares Ergebnis in Ende ändern oder den bereits lesbaren Body verwerfen. | andere |
-| R9 | Linkseite liest Schlüssel und Typ. Übrige Payload bleibt außen vor. Eine unlesbare Quelle entwertet den Abschluss, `SPEC-127` Nr. 19 j/k. | Unbekannte, redigierte oder falsch geformte Nicht-Key-Property an Quelle und Ziel, dann dieselbe Störung am Key oder Typ. Gültige Nachbarentity vor und nach Fehler. | Vollständigen Entity-Decoder auf irrelevante Daten anwenden oder unbekannten Quell-Key als verwendbar markieren. | andere |
+| R9 | Linkseite liest Schlüssel und Typ. Übrige Payload bleibt außen vor. Eine unlesbare Quelle entwertet den Abschluss, `SPEC-127` Nr. 19 j/k. | Unbekannte, redigierte oder falsch geformte Nicht-Key-Property an Quelle und Ziel, dann dieselbe Störung am Key oder Typ. Ungültige Zone oder Präzision je Zeit-Key an Quelle und Ziel, gültige Nachbarentity vor und nach Fehler mit Fortsetzungsbefund. | Vollständigen Entity-Decoder auf irrelevante Daten anwenden, ungültigen Zeit-Key an Quelle oder Ziel als verwendbar markieren oder unbekannten Quell-Key als verwendbar markieren. | andere |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der [Wellentrigger](../welle-odata-v2-iam.md#2-trigger-welle-startet) ist eingetreten. Vertrag, Raster und die Annahme durch den Baseline-Slice liegen auf `main`. Die gemeinsame Basis enthält den integrierten [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) mit den kanonischen Schlüsseln für Zeitwerte. Der Planner prüft die gemeinsamen Pfade auf dieser Basis und setzt die Marke vor dem ersten Code-Commit. Bei konkurrierender Arbeit gilt der Bedarfsvorrang der [Roadmap](../in-progress/roadmap.md).
+**Start** (`next` → `in-progress`): Der [Wellentrigger](../welle-odata-v2-iam.md#2-trigger-welle-startet) ist eingetreten. Vertrag, Raster und die Annahme durch den Baseline-Slice liegen auf `main`. Die gemeinsame Basis enthält den integrierten [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) mit den kanonischen Schlüsseln für Zeitwerte. Der Planner prüft die gemeinsamen Pfade auf dieser Basis und setzt die Marke vor dem ersten Code-Commit. Bei konkurrierender Arbeit gilt der Bedarfsvorrang der [Roadmap](../in-progress/roadmap.md).
 
-**Größenmarke** (`SPEC-128` Nr. 1): Schätzung 1230, vorläufige Marke 1700. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
+**Größenmarke** (Planner, 2026-12-22, `SPEC-128` Nr. 1): 11 Zusagen der Klasse `andere`, keine `nebenläufig`, keine neuen Fakes, 350 erwartete Produktcode-Zeilen. Schätzung 1230, Marke 1700. Die Metrik ist die Summe aus Einfügungen und Löschungen von `git diff --numstat <Basis>..<letzter Commit des Slice>` über seine Pfade, Tests eingeschlossen.
 
 ~~~groessenmarke
+basis: 596a43281cd6d11647c3db449d289bfba6846a55
 pfad: src/hexagon/model/service_model.go
 pfad: src/hexagon/model/linkseite.go
 pfad: src/hexagon/ports/outbound/codec_satz.go
@@ -108,9 +109,10 @@ pfad: src/adapters/driven/odata/jsoncodecv2/linkseite.go
 pfad: src/adapters/driven/odata/jsoncodecv2/linkseite_test.go
 produktcode: 350
 fakes: 0
+marke: 1700
 ~~~
 
-**Kollisionen:** Mit [`slice-v2-datetimeoffset`](../in-progress/slice-v2-datetimeoffset.md) sind `src/adapters/driven/odata/csdlv2/aufloesen.go`, `src/adapters/driven/odata/jsoncodecv2/entity.go` und `src/hexagon/model/service_model.go` gemeinsam. [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md) liegt in `done/` und nimmt kanonische Schlüssel als Werte entgegen. Der Codec verwendet dieselbe Schlüsselbildung wie der V2-Entity-Leser. Die Pfade des Offset-Paging liegen im URL-Leser, Mock und Bootstrap. Der B2-Modi-Slice nennt auch `jsoncodecv2`, B4 nennt `src/hexagon/ports/outbound/codec_satz.go`; vor dem Start gelten der Pfadabgleich und der Bedarfsvorrang.
+**Kollisionen:** Die integrierte Basis enthält [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) einschließlich `src/adapters/driven/odata/csdlv2/aufloesen.go`, `src/adapters/driven/odata/jsoncodecv2/entity.go` und `src/hexagon/model/service_model.go`. [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md) liegt in `done/` und nimmt kanonische Schlüssel als Werte entgegen. Der Codec verwendet dieselbe Schlüsselbildung wie der V2-Entity-Leser. Pfadabgleich am Start, 2026-12-22: die 13 Messpfade dieses Slice haben mit den 17 Offset-Paging-Messpfaden und den neun Produkt-/Testpfaden des Offset-Standes `c191e0b4` keine Schnittmenge. Offset integriert parallel seine noch fehlende Bootstrap-Verdrahtung und den Binary-Rundlauf. Der B2-Modi-Slice nennt auch `jsoncodecv2`, B4 nennt `src/hexagon/ports/outbound/codec_satz.go`; bei deren Start gelten der erneute Pfadabgleich und der Bedarfsvorrang.
 
 **Rückführungen**
 
@@ -132,8 +134,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Schlüsselgleichheit** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 k und `SPEC-172` Nr. 5). R4 führt Quell- und Zielschlüssel beider Schlüsselformen auf derselben Basis wie der gewöhnliche V2-Leser.
-- **Startpfade** — **Ausgang:** offen, Planner. Der Start folgt der Integration von DateTimeOffset und dem Pfadabgleich in §4; der Bedarfspfad hat bei konkurrierender Arbeit Vorrang.
+- **Schlüsselgleichheit** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 k und `SPEC-172` Nr. 5). R4 führt Quell- und Zielschlüssel beider Schlüsselformen auf derselben Basis wie der gewöhnliche V2-Leser. Für Zeit-Schlüssel bindet `SPEC-172` Nr. 9 c/e die UTC-Identität, R4 und R9 führen SAP/ISO, Versatzgleichheit des Zeitpunkts, Fehlwerte und verwendbare Nachbarn.
+- **Startpfade** — **Ausgang:** entfallen (Planner, 2026-12-22). DateTimeOffset liegt in `done/`; der Pfadabgleich in §4 ermöglicht die parallele Lieferung mit Offset-Paging. Der Bedarfspfad hat bei konkurrierender Arbeit Vorrang.
 
 | Operation | Fehlend oder leer | Fremd oder unbekannt | Ungültig oder widersprüchlich | Abbruch | Wiederholung | Fänger |
 |---|---|---|---|---|---|---|
@@ -145,6 +147,7 @@ dasteht.
 | Statischer Argumentfehler, Kontext, unbekanntes Quell-Set, fremder oder falsch gebundener Descriptor | Prüfrang nach `SPEC-127` Nr. 19 j, jeder Fehler vor `Read`. | R1 |
 | Byteverletzung und I/O desselben Reads; Kontext vor `Read` oder nach gültigem EOF | Rang nach `SPEC-126` Nr. 1–5 und 13 a/b, übernommen in `SPEC-127` Nr. 19 k. | R2 |
 | Anzahl/Schlüssel/Link ungültig und andere Ziele lesbar | `SPEC-127` Nr. 19 j/k | R7, R8, R9 |
+| Zeit-Schlüssel an Quelle und Ziel bei Einzel- und Verbundschlüssel | `SPEC-172` Nr. 9 c/e und `SPEC-127` Nr. 19 j/k: UTC-Identität, ungültiger Zeitwert ohne verwendbaren Schlüssel | R4, R9 |
 | Fremde Struktur bei Einzel- und Sammlungsnavigation | `SPEC-127` Nr. 19 j/k | R5, R6, R7 |
 
 ## 7. Closure-Notiz
@@ -179,6 +182,6 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist der Default `*` der Modus-Deklaration in `harness/conventions.md`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Start prüft der Planner das Register gegen den Reader-Vertrag. Der Baseline-Import belegt `BEO-REPO/randform-erst-im-review-entschieden` und `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation`.
+**Vorgelagert — offene Beobachtungen sichten:** Am Start (2026-12-22) geprüft: `BEO-REPO/randform-erst-im-review-entschieden` (55 Belege), `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation` (8), `BEO-REPO/menge-ohne-ihre-positionen` (37), `BEO-REPO/teil-zusage-ohne-isolierende-mutation` (6) und `BEO-REPO/bedingter-blockpfad-zaehlt-fremde-zeilen` (8). §3 und §6 führen die Schlüssel-, Positions- und Fehlerklassen vor dem Code; §4 nennt einzelne Messpfade. Kein Registereintrag verlangt vor diesem Slice einen eigenen Slice.
 
 Alle berührten Sub-Areas GF.
