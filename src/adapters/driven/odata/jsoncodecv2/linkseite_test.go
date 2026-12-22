@@ -953,3 +953,195 @@ func TestLinkseiteTypableitung(t *testing.T) {
 		}
 	}
 }
+
+// F-1: jedes Positionspaar bis Länge 16, mit gültigem Modell und bei konkurrierendem Kontext-/Set-Fehler.
+func TestLinkseiteDescriptorPaare(t *testing.T) {
+	m := linkStandardmodell()
+	kontexte := []context.Context{context.Background()}
+	beendet, cancel := context.WithCancel(context.Background())
+	cancel()
+	kontexte = append(kontexte, beendet)
+	for laenge := 2; laenge <= 16; laenge++ {
+		typen, bindings := m.EntityTypes(), []model.NavigationBinding{}
+		navs := make([]model.Linknavigation, 0, laenge)
+		typen[0].NavigationProperties = nil
+		for i := range laenge {
+			name := fmt.Sprintf("%c%d", "Nn"[i%2], i/2)
+			navs = append(navs, model.Linknavigation{Name: name, ZielSet: "Ziele"})
+			typen[0].NavigationProperties = append(typen[0].NavigationProperties, model.NavigationProperty{Name: name, Target: "Ns.Z"})
+			bindings = append(bindings, model.NavigationBinding{Set: "Quellen", Path: name, Target: "C/Ziele"})
+		}
+		mod := model.NeuesServiceModel("2.0", m.Namespaces(), typen, m.EntitySets(), bindings)
+		linkPruefe(t, mod, navs, linkLeer, model.Linkseite{Quellen: []model.Linkquelle{}, Fortsetzung: model.Linkfortsetzung{Art: model.LinkEnde}})
+		for i := range navs {
+			for j := i + 1; j < len(navs); j++ {
+				for _, ziel := range []string{"Ziele", "Andere"} {
+					for _, sammlung := range []bool{false, true} {
+						doppelt := slices.Clone(navs)
+						doppelt[j] = model.Linknavigation{Name: navs[i].Name, ZielSet: ziel, Sammlung: sammlung}
+						for _, ctx := range kontexte {
+							for _, set := range []string{"Quellen", "unbekannt", "OhneTyp"} {
+								strom := eStromText(linkLeer)
+								got, err := jsoncodecv2.New().ParseLinkseite(ctx, strom, mod, set, doppelt, eGrenze)
+								linkUngueltig(t, got, err)
+								if strom.readN != 0 {
+									t.Errorf("Länge %d, Positionen %d/%d, Set %s: %d Reads", laenge, i, j, set, strom.readN)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+type linkSchluesselform struct {
+	p                           model.Property
+	formen                      [2]string
+	kanon, anders, andererKanon string
+}
+
+// Gleichwertige Schreibweisen und jeweils eine andere Identität für die V2-Schlüsselarten.
+func linkSchluesselformen() []linkSchluesselform {
+	schr := string([]byte{92, 47})
+	return []linkSchluesselform{
+		{model.Property{EdmType: "Edm.String"}, [2]string{`"a'b"`, `"a` + esc("0027") + `b"`}, "'a''b'", `"z"`, "'z'"},
+		{model.Property{EdmType: "Edm.Boolean"}, [2]string{"true", "true"}, "true", "false", "false"},
+		{model.Property{EdmType: "Edm.Int32"}, [2]string{"12", "1.2e1"}, "12", "13", "13"},
+		{model.Property{EdmType: "Edm.Int64"}, [2]string{"123", `"123"`}, "123", `"124"`, "124"},
+		{model.Property{EdmType: "Edm.Decimal"}, [2]string{"12.5", `"125e-1"`}, "12.5", "12.6", "12.6"},
+		{model.Property{EdmType: "Edm.Guid"}, [2]string{`"CBCFA7A4-B703-49A3-8AEE-D9891BF790DD"`, `"cbcfa7a4-b703-49a3-8aee-d9891bf790dd"`}, "cbcfa7a4-b703-49a3-8aee-d9891bf790dd", `"cbcfa7a4-b703-49a3-8aee-d9891bf790de"`, "cbcfa7a4-b703-49a3-8aee-d9891bf790de"},
+		{model.Property{EdmType: "Edm.DateTimeOffset"}, [2]string{`"/Date(0)/"`, `"` + schr + `Date(0)` + schr + `"`}, "1970-01-01T00:00:00Z", `"/Date(1)/"`, "1970-01-01T00:00:00.001Z"},
+		{model.Property{EdmType: "Edm.DateTimeOffset", VersatzErhalten: true}, [2]string{`"/Date(0+0530)/"`, `"1969-12-31T23:00-01:00"`}, "1970-01-01T00:00:00Z", `"/Date(1+0530)/"`, "1970-01-01T00:00:00.001Z"},
+	}
+}
+
+func linkMetadatenTyp(typ string) string {
+	if typ == "" {
+		return ""
+	}
+	return `"__metadata":{"type":` + strconv.Quote(typ) + `}`
+}
+
+// F-2: jedes Paar der Schlüsselarten und eine dritte Navigation, mit eigener Bindung und expliziter Typidentität.
+func TestLinkseiteZielDecoderJeNavigation(t *testing.T) {
+	formen := linkSchluesselformen()
+	for _, a := range formen {
+		for _, b := range formen {
+			for wechsel := range 2 {
+				for setwechsel := range 2 {
+					for typangabe := range 3 {
+						m, navs, member, befunde := linkGetrennteZiele([]linkSchluesselform{a, b, formen[3]}, wechsel, setwechsel, typangabe)
+						body := linkBody(linkObjekt("23", false, strings.Join(member, ",")))
+						for i := range len(navs) {
+							folge := append(slices.Clone(navs[i:]), navs[:i]...)
+							teile := append(slices.Clone(befunde[i:]), befunde[:i]...)
+							for _, rueckwaerts := range []bool{false, true} {
+								if rueckwaerts {
+									slices.Reverse(folge)
+									slices.Reverse(teile)
+								}
+								for laenge := 2; laenge <= len(folge); laenge++ {
+									linkPruefe(t, m, folge[:laenge], body, model.Linkseite{Quellen: []model.Linkquelle{{Schluessel: "23", Teilbefunde: teile[:laenge]}}, Fortsetzung: model.Linkfortsetzung{Art: model.LinkEnde}})
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func linkGetrennteZiele(formen []linkSchluesselform, wechsel, setwechsel, typangabe int) (model.ServiceModel, []model.Linknavigation, []string, []model.Linkteilbefund) {
+	q := linkTyp("Ns.Q", model.Property{EdmType: "Edm.Int32"}, false)
+	typen := []model.EntityType{}
+	sets := []model.EntitySet{{Name: "Quellen", EntityType: q.Name}}
+	var bindings []model.NavigationBinding
+	var navs []model.Linknavigation
+	var member []string
+	var befunde []model.Linkteilbefund
+	for i, f := range formen {
+		name, set := fmt.Sprintf("N%d", i), fmt.Sprintf("Ziele%d", i)
+		verbund := (i+setwechsel)%2 == 0
+		basis := linkTyp("Ns.Basis"+set, f.p, verbund)
+		kind, enkel := basis, basis
+		kind.Name, kind.BaseType = "Ns.Kind"+set, basis.Name
+		enkel.Name, enkel.BaseType = "Ns.Enkel"+set, kind.Name
+		settyp := basis.Name
+		if verbund {
+			settyp = kind.Name
+		}
+		typ := []string{"", settyp, enkel.Name}[typangabe]
+		n := model.Linknavigation{Name: name, ZielSet: set, Sammlung: (i+wechsel)%2 == 0}
+		navs = append(navs, n)
+		q.NavigationProperties = append(q.NavigationProperties, model.NavigationProperty{Name: name, Target: basis.Name, Collection: n.Sammlung})
+		typen = append(typen, basis, kind, enkel)
+		sets = append(sets, model.EntitySet{Name: set, EntityType: settyp})
+		bindings = append(bindings, model.NavigationBinding{Set: "Quellen", Path: name, Target: "Container/" + set})
+		ziel := linkObjekt(f.formen[wechsel], verbund, linkMetadatenTyp(typ))
+		if n.Sammlung {
+			ziel = `{"results":[` + ziel + `]}`
+		}
+		member = append(member, strconv.Quote(name)+":"+ziel)
+		befunde = append(befunde, model.Linkteilbefund{Name: name, Status: model.LinkComplete, Ziele: []model.Linkziel{{Schluessel: linkKanonischerSchluessel(f.kanon, verbund), Typ: typ}}})
+	}
+	typen = append(typen, q)
+	return model.NeuesServiceModel("2.0", []string{"Ns"}, typen, sets, bindings), navs, member, befunde
+}
+
+// F-3: Form von results ohne unabhängigen Hüllen-, Anzahl- oder Schlüsselfehler.
+func TestLinkseiteReineResultsForm(t *testing.T) {
+	nav := linkNavigationen()[0]
+	linkMitglied(t, nav, `{}`, model.LinkPartial)
+	for _, form := range []string{"null", "false", "true", "0", "-1", `1.5`, `""`, `"x"`, "{}", `{"x":{"Id":2}}`, `{"x":{"Id":2},"y":{"Id":3}}`, `{"x":[{"Id":2}]}`} {
+		linkMitglied(t, nav, `{"results":`+form+`}`, model.LinkPartial)
+	}
+	linkMitglied(t, nav, `{"results":[]}`, model.LinkComplete)
+	linkMitglied(t, nav, `{"results":[{"Id":2}]}`, model.LinkComplete, model.Linkziel{Schluessel: "2"})
+}
+
+// F-4: Der Zähler vergleicht allein kanonische Schlüssel, bei erhaltenen Typen und Zielpositionen.
+func TestLinkseiteAnzahlKanonischeIdentitaet(t *testing.T) {
+	nav := linkNavigationen()[0]
+	for _, f := range linkSchluesselformen() {
+		for _, verbund := range []bool{false, true} {
+			m := linkModell(model.Property{EdmType: "Edm.Int32"}, f.p, verbund)
+			for _, typA := range []string{"", "Ns.Kind", "Ns.Enkel"} {
+				for _, typB := range []string{"", "Ns.Kind", "Ns.Enkel"} {
+					for _, a := range f.formen {
+						for _, b := range f.formen {
+							linkGleicheZiele(t, m, nav, f, verbund, a, b, typA, typB)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func linkGleicheZiele(t *testing.T, m model.ServiceModel, nav model.Linknavigation, f linkSchluesselform, verbund bool, a, b, typA, typB string) {
+	t.Helper()
+	key := linkKanonischerSchluessel(f.kanon, verbund)
+	anders := linkKanonischerSchluessel(f.andererKanon, verbund)
+	for laenge := 2; laenge <= 4; laenge++ {
+		for i := range laenge {
+			for j := i + 1; j < laenge; j++ {
+				objekte := slices.Repeat([]string{linkObjekt(f.anders, verbund, "")}, laenge)
+				ziele := slices.Repeat([]model.Linkziel{{Schluessel: anders}}, laenge)
+				objekte[i], objekte[j] = linkObjekt(a, verbund, linkMetadatenTyp(typA)), linkObjekt(b, verbund, linkMetadatenTyp(typB))
+				ziele[i], ziele[j] = model.Linkziel{Schluessel: key, Typ: typA}, model.Linkziel{Schluessel: key, Typ: typB}
+				anzahl := min(laenge-1, 2)
+				for _, count := range []int{anzahl - 1, anzahl, anzahl + 1} {
+					mitglied := `"Viele":{"results":[` + strings.Join(objekte, ",") + `],"__count":` + strconv.Itoa(count) + `}`
+					status := model.LinkPartial
+					if count == anzahl {
+						status = model.LinkComplete
+					}
+					linkPruefe(t, m, []model.Linknavigation{nav}, linkBody(linkObjekt("23", verbund, mitglied)), model.Linkseite{Quellen: []model.Linkquelle{{Schluessel: linkKanonischerSchluessel("23", verbund), Teilbefunde: []model.Linkteilbefund{{Name: nav.Name, Status: status, Ziele: ziele}}}}, Fortsetzung: model.Linkfortsetzung{Art: model.LinkEnde}})
+				}
+			}
+		}
+	}
+}
