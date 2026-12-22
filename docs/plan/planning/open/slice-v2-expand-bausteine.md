@@ -33,12 +33,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Metadaten der Version `2.0` liefern die Angaben, aus denen `model.Beziehungen` die Verknüpfung bestimmt, der Schreiber gibt eingebettete Entities in der V2-Form aus, und der URL-Leser liest `$expand` hinter einer Einhängestelle; am Binary bleibt `$expand` für V2 `ODR-E6006`. Der Leser nimmt mehrere Navigationen einer Ebene und `$select`-Pfade zu den expandierten Navigationen an (W8, §6).
 
-**Nimmt an** (A aus [`slice-expand-bausteine`](../next/slice-expand-bausteine.md), B aus [`slice-expand-schreiber`](slice-expand-schreiber.md)): A liefert die V4-Paare und den unabhängig erhaltenen V2-Deklarationsmarker (A5); die zweite Datenbasis ergänzt daran ihre gebundene Fähigkeit und ihr Beziehungs-Ergebnis. B liefert den gemeinsamen Ausgabe-Wert und direkten V4-Schreiber (B1–B9) mit der V2-Abweisung nichtleerer Erweiterungen (B8). Dieser V2-Plan nimmt die später zu aktivierende V2-Rollen-/Bedingungs-Auswertung und V2-Schreiberform an. Die vollständige vorbereitete W8-Präzisierung muss vor Code auf main liegen; sie bewahrt die V4-Fälle, den Marker, mehrere Navigationen derselben Ebene und W8-`$select`.
+**Nimmt an** (A aus [`slice-expand-bausteine`](../in-progress/slice-expand-bausteine.md), B aus [`slice-expand-schreiber`](slice-expand-schreiber.md)): A liefert die V4-Paare und den unabhängig erhaltenen V2-Deklarationsmarker (A5); die zweite Datenbasis ergänzt daran ihre gebundene Fähigkeit und ihr Beziehungs-Ergebnis. B liefert den gemeinsamen Ausgabe-Wert und direkten V4-Schreiber (B1–B9) mit der V2-Abweisung nichtleerer Erweiterungen (B8). Dieser V2-Plan nimmt die später zu aktivierende V2-Rollen-/Bedingungs-Auswertung und V2-Schreiberform an. Die vollständige vorbereitete W8-Präzisierung muss vor Code auf main liegen; sie bewahrt die V4-Fälle, den Marker, mehrere Navigationen derselben Ebene und W8-`$select`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Ausführen im Mock, Handbuch, Rundlauf — [`slice-v2-expand`](slice-v2-expand.md) (dessen §1 nimmt sie an).
-- Gemeinsame Resolver-/Modellform (A), Ausgabe-Wert und Schreiberfassung für Version `4.0` (B) — [`slice-expand-bausteine`](../next/slice-expand-bausteine.md) (A) und [`slice-expand-schreiber`](slice-expand-schreiber.md) (B), beide hier in `done/` vorausgesetzt.
+- Gemeinsame Resolver-/Modellform (A), Ausgabe-Wert und Schreiberfassung für Version `4.0` (B) — [`slice-expand-bausteine`](../in-progress/slice-expand-bausteine.md) (A) und [`slice-expand-schreiber`](slice-expand-schreiber.md) (B), beide hier in `done/` vorausgesetzt.
 - Mehr als eine Ebene (`A/B`), `__deferred` für nicht erweiterte Navigationen — Out-of-Scope der Welle.
 - Importiertes `link_evidence` liefert [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md). Den daraus abgeleiteten Linkzustand liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
 
@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), [`slice-expand-bausteine`](../next/slice-expand-bausteine.md), [`slice-expand-schreiber`](slice-expand-schreiber.md) und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1, W6 und W8 (§6) sind beantwortet und der vollständige vorbereitete W8-Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md), [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)), [`slice-expand-bausteine`](../in-progress/slice-expand-bausteine.md), [`slice-expand-schreiber`](slice-expand-schreiber.md) und [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) liegen in `done/`, W1, W6 und W8 (§6) sind beantwortet und der vollständige vorbereitete W8-Vertrag liegt auf `main`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Vorab benannter Teil (`AGENTS.md` §3.14): der URL-Leser (Liefer-Punkt 3, allein `urlparserv2`), zuletzt in eigenem Commit; er teilt mit Metadaten und Schreiber keinen Code.
 
