@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging`](../in-progress/slice-v2-paging.md), [`slice-v2-paging-cursor`](slice-v2-paging-cursor.md), [`slice-v2-paging-modi`](slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](../in-progress/slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist fremde Namen nach `SPEC-173` Nr. 11 c ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes).
+- Die Wirkung von `asOfDate`, `fromDate`, `toDate` ([`slice-v2-zeitscheiben`](slice-v2-zeitscheiben.md)), von `paging` ([`slice-v2-paging`](../done/slice-v2-paging.md), [`slice-v2-paging-cursor`](slice-v2-paging-cursor.md), [`slice-v2-paging-modi`](slice-v2-paging-modi.md)) und `customPageSize` ([`slice-v2-paging`](../done/slice-v2-paging.md)) — Zusagen `LH-FA-17` d und e, Bedarf von open-iam; dieser Slice weist fremde Namen nach `SPEC-173` Nr. 11 c ab (`recordStatus`, `versionId`, `filterParentDate` und Unbekanntes).
 - Dienste der Version `4.0` — ihre Lesart von Optionen ohne `$` bleibt nach W5 bestehen.
 - Record, Replay und Import — die Aufzeichnung und der Match-Key führen die Query unverändert, und der Import liest den URL-Leser nie.
 

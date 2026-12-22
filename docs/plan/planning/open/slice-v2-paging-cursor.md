@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der V2-Mock liefert nach bildbarer typisierter Schlüsselposition die erste und jede folgende Collection-Seite in `paging=cursor`, mit `X-SF-Paging: cursor` und dem absoluten Folgeverweis. Bei unverändertem Bestand liefert die vollständige Folge alle Treffer einmal in Schlüsselordnung.
 
-**Übernimmt** von [slice-v2-paging](../in-progress/slice-v2-paging.md) den gelesenen Modus, das Token- und Folgequery-Gerüst, die wirksame Seitengröße und die Abweisung der unbedienten Modi; von [slice-v2-paging-modi](slice-v2-paging-modi.md) den Cursor-Lieferwert aus `SPEC-177` Nr. 5/7. Die gemeinsame Satzwahl und die Fänger für Offset/Cursor gehen an den nachfolgenden Snapshot-Slice.
+**Übernimmt** von [slice-v2-paging](../done/slice-v2-paging.md) den gelesenen Modus, das Token- und Folgequery-Gerüst, die wirksame Seitengröße und die Abweisung der unbedienten Modi; von [slice-v2-paging-modi](slice-v2-paging-modi.md) den Cursor-Lieferwert aus `SPEC-177` Nr. 5/7. Die gemeinsame Satzwahl und die Fänger für Offset/Cursor gehen an den nachfolgenden Snapshot-Slice.
 
 Mit dieser Lieferung bedient der Mock Cursor zusätzlich zu Offset. Snapshot bleibt nach `SPEC-177` Nr. 4 a abgewiesen, auch bei syntaktisch lesbarem Folgetoken. Die Zustandswege bleiben unverändert. F1 (Owner, 2026-12-22): ein benötigtes Cursor-Folgetoken oberhalb von 16384 ASCII-Bytes ist `ODR-E6006`, Ursache `option`, Ort des Paging-Segments, vor dem Schreiber; eine letzte Seite ohne Token bleibt nutzbar.
 
@@ -88,7 +88,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): [slice-v2-paging](../in-progress/slice-v2-paging.md) und [slice-v2-datetimeoffset](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`. Der Vertrag zur Cursor-Zwischenstufe und F1 einschließlich Raster liegen auf `main`. Der Planner bestätigt die Pfade und setzt die vollständige Marke vor Code. B2 folgt in der [Roadmap](../in-progress/roadmap.md) vor B3.
+**Start** (`next` → `in-progress`): [slice-v2-paging](../done/slice-v2-paging.md) und [slice-v2-datetimeoffset](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`. Der Vertrag zur Cursor-Zwischenstufe und F1 einschließlich Raster liegen auf `main`. Der Planner bestätigt die Pfade und setzt die vollständige Marke vor Code. B2 folgt in der [Roadmap](../in-progress/roadmap.md) vor B3.
 
 ~~~groessenmarke
 pfad: src/hexagon/model/abfrage_ordnung.go
