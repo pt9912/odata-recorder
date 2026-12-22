@@ -107,9 +107,15 @@ func TestLinkspurKandidaten(t *testing.T) {
 		{"entity", "query", func(e *model.Exchange) { e.Path = "/Quellen(1)" }},
 		{"fremd", "pfad", func(e *model.Exchange) { e.Path = "/Unbekannt" }},
 		{"nav", "pfad", func(e *model.Exchange) { e.Path = "/Quellen(1)/Ein" }},
-		{"capture", "capture", func(e *model.Exchange) { e.Capture = model.CaptureFailed }},
-		{"status", "status", status(201)},
-		{"body", "body", func(e *model.Exchange) { e.ResponseBody = model.BodyAbsent }},
+		{"capture-fehlgeschlagen", "capture", func(e *model.Exchange) { e.Capture = model.CaptureFailed }},
+		{"capture-unvollstaendig", "capture", func(e *model.Exchange) { e.Capture = model.CaptureIncomplete }},
+		{"capture-unbekannt", "capture", func(e *model.Exchange) { e.Capture = "fremd" }},
+		{"status-unter", "status", status(199)},
+		{"status-ueber", "status", status(201)},
+		{"status-fehlt", "status", status(0)},
+		{"body-fehlt", "body", func(e *model.Exchange) { e.ResponseBody = model.BodyAbsent }},
+		{"body-verworfen", "body", func(e *model.Exchange) { e.ResponseBody = model.BodyDiscarded }},
+		{"body-unbekannt", "body", func(e *model.Exchange) { e.ResponseBody = "fremd" }},
 		{"key_redacted", "query", func(e *model.Exchange) { e.KeyRedacted = true }},
 		{"query", "query", func(e *model.Exchange) { e.RawQuery += "&$inlinecount=allpages" }},
 		{"mime", "query", ct("application/xml")},
@@ -154,6 +160,27 @@ func TestLinkspurKandidaten(t *testing.T) {
 	linkAufrufe(t, w)
 }
 
+// I2: die gültigen Formen des vorhandenen Content-Type- und Body-Vertrags
+// bleiben an der tatsächlichen Aufrufstelle der Linkspur lesbar.
+func TestLinkspurZulaessigeKandidaten(t *testing.T) {
+	for _, a := range []aenderung{
+		ct("application/json"),
+		ct(" Application/JSON ; charset=UTF-8"),
+		ct(`application/json; charset="utf-8"; odata.metadata=minimal`),
+		func(e *model.Exchange) { e.ResponseHeaders = map[string][]string{"cOnTeNt-TyPe": {"application/json"}} },
+		func(e *model.Exchange) { e.ResponseRedact = model.RedactionApplied },
+	} {
+		w, b := linkWelt(t, false)
+		e := b.linkAufnahme(linkSet, "$expand=Viele", linkSeite(quelleLink("1", teil(mehr, model.LinkComplete))), a)
+		r := linkImport(t, w)
+		linkAufrufe(t, w, e)
+		linkPruefeManifest(t, w, linkSoll("1", mehr, "complete", nil, e))
+		if got := uebersprungen(t, r); !reflect.DeepEqual(got, map[string]int{"query": 1}) {
+			t.Errorf("Report eines zulässigen Link-Exchange: %v", got)
+		}
+	}
+}
+
 // I3: strikte Query einschließlich einfacher Namen, Grenzen und die ausschließliche Nebenoptionsmenge.
 func TestLinkspurStartquery(t *testing.T) {
 	gut := []string{"$expand=Viele", "%24expand=%56iele", "$expand=Viele,Ein", "$expand=Viele%2CEin",
@@ -183,7 +210,7 @@ func TestLinkspurStartquery(t *testing.T) {
 		namen = append(namen, fmt.Sprintf("N%d", i))
 	}
 	gut = append(gut, "$expand=Viele,"+strings.Join(namen[:31], ","), "$expand=Viele,"+strings.Repeat("X", 128))
-	schlecht = append(schlecht, "$expand=Viele,"+strings.Join(namen, ","))
+	schlecht = append(schlecht, "$expand=Viele,"+strings.Join(namen, ","), "$expand=Viele&$select=Id")
 	for _, faelle := range []struct {
 		queries []string
 		lese    bool
@@ -542,6 +569,30 @@ func TestLinkspurVorlaeufigeSeiten(t *testing.T) {
 					linkPruefeManifest(t, w, want...)
 				})
 			}
+		}
+	}
+}
+
+// I8: die unlesbare Quelle lässt die konkreten positiven Nachbarquellen
+// an jeder Position derselben gelesenen Seite erhalten.
+func TestLinkspurPositiveNachbarn(t *testing.T) {
+	for pos := range 3 {
+		for _, ende := range []bool{false, true} {
+			w, b := linkWelt(t, false)
+			q := []model.Linkquelle{
+				quelleLink("1", teil(mehr, model.LinkComplete, linkZiel("11", ""))),
+				quelleLink("2", teil(mehr, model.LinkComplete, linkZiel("12", ""))),
+			}
+			q = slices.Insert(q, pos, quelleLink("", teil(mehr, model.LinkPartial, linkZiel("13", ""))))
+			s := linkSeite(q...)
+			if !ende {
+				s = linkMitFolge(s, "?"+linkFolgeQuery(1))
+			}
+			e := b.linkAufnahme(linkSet, "$expand=Viele", s)
+			b.linkAufnahme(linkSet, linkFolgeQuery(1), linkSeite(quelleLink("1", teil(mehr, model.LinkComplete, linkZiel("13", "")))))
+			linkImport(t, w)
+			linkAufrufe(t, w, e)
+			linkPruefeManifest(t, w, linkSoll("1", mehr, "partial", []string{"11"}, e), linkSoll("2", mehr, "partial", []string{"12"}, e))
 		}
 	}
 }
