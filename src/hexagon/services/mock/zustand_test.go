@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"io"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -232,14 +233,14 @@ func TestGleichzeitig(t *testing.T) {
 
 // Paging-Fälle tragen ihr Soll im Protokoll des sequenziellen Einzelaufrufs und identifizieren jeden parallelen Portaufruf per ctx.
 type pagingAufruf struct {
-	methode, query string
-	code           model.Code
-	ids            string
+	methode, query, set string
+	code                model.Code
+	ids                 string
 }
 
 type pagingAufrufID struct{}
 
-// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und zehn Query-Klassen. Der Detektor prüft
+// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und aktive Offset-/Cursor- und Fehlerklassen. Der Detektor prüft
 // gleichzeitige Aufrufe auf demselben Mocker, die Wirkungsprobe vergleicht Antwort, Collection-Schreiber und Datenport-Aufrufzahlen.
 func TestPagingGleichzeitig(t *testing.T) {
 	u := pagingUmg(t, 1)
@@ -248,15 +249,29 @@ func TestPagingGleichzeitig(t *testing.T) {
 	mitte := pagingQuery(t, c.FolgeLink)
 	c, _ = pagingCollection(u, m, "GET", mitte, model.Optionen{})
 	ende := pagingQuery(t, c.FolgeLink)
+	cursorBasis := "paging=cursor"
+	c, _ = pagingCollection(u, m, "GET", cursorBasis, model.Optionen{})
+	cursorMitte := pagingQuery(t, c.FolgeLink)
+	c, _ = pagingCollection(u, m, "GET", cursorMitte, model.Optionen{})
+	cursorEnde := pagingQuery(t, c.FolgeLink)
+	cursorLeer := cursorBasis + "&$skiptoken=" + cursorTokenOrakel(dienstID, cursorBasis, cursorIntPosition(3))
+	u.co.setze(baselineID, "Sks", model.CoverageComplete)
+	u.en.setze("Sks", cursorStringEintrag("a", strings.Repeat("a", 13000)), cursorStringEintrag("z", "z"))
 	var faelle []pagingAufruf
 	for _, methode := range []string{"GET", "HEAD"} {
 		for _, f := range []pagingAufruf{
 			{query: "", ids: "1"}, {query: mitte, ids: "2"}, {query: ende, ids: "3"},
 			{query: "paging=offset", ids: "1"}, {query: "$top=0"},
-			{query: "paging=cursor", code: model.CodeE6006}, {query: "paging=snapshot", code: model.CodeE6006},
+			{query: cursorBasis, ids: "1"}, {query: cursorMitte, ids: "2"}, {query: cursorEnde, ids: "3"}, {query: cursorLeer},
+			{query: "paging=cursor&$skiptoken=A", code: model.CodeE6005},
+			{query: "paging=cursor&customPageSize=1", set: "Sks", code: model.CodeE6006},
+			{query: "paging=snapshot&$skiptoken=A", code: model.CodeE6006},
 			{query: "$skiptoken=A", code: model.CodeE6005}, {query: "$skiptoken=-_aZ", code: model.CodeE6005}, {query: "$skiptoken=+", code: model.CodeE6005},
 		} {
 			f.methode = methode
+			if f.set == "" {
+				f.set = setProducts
+			}
 			faelle = append(faelle, f)
 		}
 	}
@@ -266,7 +281,7 @@ func TestPagingGleichzeitig(t *testing.T) {
 		if f.query == "$top=0" {
 			o.Top = model.ZahlOption{Gesetzt: true}
 		}
-		asts[f.query] = pagingURL(t, model.RessourceMenge, setProducts, f.query, o)
+		asts[f.query] = pagingURL(t, model.RessourceMenge, f.set, f.query, o)
 	}
 	u.c.url.f = func(_, roh string) (model.ODataURL, error) {
 		if roh == "$skiptoken=+" {
@@ -293,7 +308,11 @@ func TestPagingGleichzeitig(t *testing.T) {
 			if err != nil || a.Status != 200 {
 				t.Fatalf("Einzelaufruf %s %q: %d, %v", f.methode, f.query, a.Status, err)
 			}
-			pagingKopf(t, a, true)
+			modus := string(asts[f.query].Blaettern.Modus)
+			if modus == "" {
+				modus = "offset"
+			}
+			pagingModusKopf(t, a, modus)
 			sollCollection[i] = u.letzteCollection()
 			if ids(sollCollection[i].Entities) != f.ids {
 				t.Fatalf("Einzelaufruf %q: Entities %s statt %s", f.query, ids(sollCollection[i].Entities), f.ids)
@@ -309,11 +328,13 @@ func TestPagingGleichzeitig(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			for r := range runden {
-				for i, f := range faelle {
-					ctx := context.WithValue(u.ctx, pagingAufrufID{}, (g*runden+r)*len(faelle)+i)
+				for i := range faelle {
+					j := (i + g + r) % len(faelle)
+					f := faelle[j]
+					ctx := context.WithValue(u.ctx, pagingAufrufID{}, (g*runden+r)*len(faelle)+j)
 					a, err := rufe(ctx, f)
-					if got := ergebnis(a, err) + fmt.Sprint(err); got != sollAntwort[i] {
-						t.Errorf("Paralleler Aufruf %d %q: %s statt %s", g, f.query, got, sollAntwort[i])
+					if got := ergebnis(a, err) + fmt.Sprint(err); got != sollAntwort[j] {
+						t.Errorf("Paralleler Aufruf %d %q: %s statt %s", g, f.query, got, sollAntwort[j])
 					}
 				}
 			}
@@ -322,6 +343,7 @@ func TestPagingGleichzeitig(t *testing.T) {
 	close(start)
 	wg.Wait()
 	pruefePagingPortaufrufe(t, u, faelle, sollCollection, goroutinen*runden)
+	pruefePagingPortfolge(t, u, faelle, goroutinen*runden)
 }
 
 func pruefePagingPortaufrufe(t *testing.T, u *umg, faelle []pagingAufruf, soll []model.CollectionAntwort, runden int) {
@@ -340,12 +362,58 @@ func pruefePagingPortaufrufe(t *testing.T, u *umg, faelle []pagingAufruf, soll [
 		}
 		for id, n := range zaehler {
 			want := 0
-			if faelle[id%len(faelle)].code == 0 {
+			f := faelle[id%len(faelle)]
+			if f.code == 0 || f.set == "Sks" && op != "Schreiber.SchreibeCollection" {
 				want = 1
 			}
 			if n != want {
 				t.Errorf("%s bei Aufruf %d: %d statt %d", op, id, n, want)
 			}
+		}
+	}
+}
+
+// pruefePagingPortfolge zählt jeden kontexttragenden Port pro Aufruf, den Parser insgesamt und jede fremde Operation.
+func pruefePagingPortfolge(t *testing.T, u *umg, faelle []pagingAufruf, runden int) {
+	t.Helper()
+	anzahl := runden * len(faelle)
+	if u.p.anzahl("URL.ParseURL") != anzahl {
+		t.Errorf("Parser-Aufrufe %d, erwartet %d", u.p.anzahl("URL.ParseURL"), anzahl)
+	}
+	vor := []string{"Workspaces.Get", "Metadaten.Get", "Blobs.Open", "MetadatenCodec.ParseMetadata"}
+	alle := append(slices.Clone(vor), "Coverage.Get", "Entities.ListSet", "Schreiber.SchreibeCollection")
+	for _, op := range u.p.ops() {
+		if op != "URL.ParseURL" && !slices.Contains(alle, op) {
+			t.Errorf("Unerwartete Operation %s", op)
+		}
+	}
+	proID := make([][]string, anzahl)
+	for _, ev := range u.p.ev {
+		if ev.op == "URL.ParseURL" {
+			continue
+		}
+		if ev.ctx == nil {
+			t.Fatalf("%s ohne ctx", ev.op)
+		}
+		id, ok := ev.ctx.Value(pagingAufrufID{}).(int)
+		if !ok || id < 0 || id >= anzahl {
+			t.Fatalf("%s ohne Aufruf-ID", ev.op)
+		}
+		proID[id] = append(proID[id], ev.op)
+	}
+	for id, ops := range proID {
+		f := faelle[id%len(faelle)]
+		want := vor
+		switch {
+		case f.query == "$skiptoken=+":
+			want = nil
+		case f.code == 0:
+			want = alle
+		case f.set == "Sks":
+			want = alle[:len(alle)-1]
+		}
+		if !slices.Equal(ops, want) {
+			t.Errorf("Portfolge %d %q: %v statt %v", id, f.query, ops, want)
 		}
 	}
 }

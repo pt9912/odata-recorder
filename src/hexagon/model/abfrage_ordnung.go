@@ -103,14 +103,17 @@ func baueSpalte(treffer []Entity, name string, absteigend, schluessel bool) (spa
 
 // vergleiche ordnet die Entities a und b nach dieser Spalte; die Werte sind in baueSpalte geprüft.
 func (s spalte) vergleiche(a, b int) int {
-	var c int
-	if s.guid {
-		c = strings.Compare(s.werte[a].Text, s.werte[b].Text)
-	} else {
-		c, _ = OrdneWerte(s.werte[a], s.werte[b])
-	}
+	c, _ := ordneSchluesselWerte(s.werte[a], s.werte[b], s.guid)
 	if s.absteigend {
 		return -c
 	}
 	return c
+}
+
+// ordneSchluesselWerte teilt die Wertordnung und die Guid-Hilfsordnung mit dem Cursor (SPEC-191 Nr. 3 d).
+func ordneSchluesselWerte(a, b Wert, guid bool) (int, error) {
+	if guid {
+		return strings.Compare(a.Text, b.Text), nil
+	}
+	return OrdneWerte(a, b)
 }

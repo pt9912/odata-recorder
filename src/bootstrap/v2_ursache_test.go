@@ -347,3 +347,30 @@ func TestV2KopfOhneBody(t *testing.T) {
 		t.Errorf("Menge: %d Ressourcen, erwartet 4", n)
 	}
 }
+
+// TestV2CursorUrsache hält den Ort inkompatibler Optionen in beiden Textfolgen und den Tokenfehler am gebauten Port.
+func TestV2CursorUrsache(t *testing.T) {
+	adresse, ws, wache := v2uMock(t)
+	for _, option := range []string{"$orderby=Id", "$top=1", "$skip=1"} {
+		for _, query := range []string{"paging=cursor&" + option, option + "&paging=cursor"} {
+			a, ok := v2uSendeAmPort(t, adresse, wache, "GET", "/odata/Products?"+query, ws)
+			if !ok {
+				continue
+			}
+			var k *model.KompatFehler
+			if !errors.As(a.err, &k) || k.Ursache != model.KompatOption || k.Ort != "query/2" {
+				t.Errorf("Cursor-Kompatibilität %q: %v", query, a.err)
+			}
+		}
+	}
+	for _, query := range []struct{ roh, ort string }{{"paging=cursor&$skiptoken=A", "query/2"}, {"%24skiptoken=A&paging=cursor", "query/1"}} {
+		a, ok := v2uSendeAmPort(t, adresse, wache, "GET", "/odata/Products?"+query.roh, ws)
+		if !ok {
+			continue
+		}
+		var f *model.URLFehler
+		if !errors.As(a.err, &f) || f.Ursache != model.URLWert || f.Ort != query.ort {
+			t.Errorf("Cursor-Token %q: %v", query.roh, a.err)
+		}
+	}
+}
