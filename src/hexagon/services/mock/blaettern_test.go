@@ -295,6 +295,7 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 	}
 	for i := 0; i <= len(segmente); i++ {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			t.Parallel()
 			u := pagingUmg(t, 1)
 			u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
 			m := u.mocker()
@@ -326,8 +327,10 @@ func pagingFehler(t *testing.T, u *umg, a inbound.Antwort, err error, code model
 	if f == nil {
 		return
 	}
-	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Entities.Get") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeEntity") != 0 || u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 {
-		t.Errorf("Abweisung: Antwort %v, Portaufrufe %v", a, u.p.ops())
+	ops := u.p.ops()
+	verboten := []string{"Coverage.Get", "Entities.ListSet", "Entities.Get", "Schreiber.SchreibeCollection", "Schreiber.SchreibeEntity", "Schreiber.SchreibeAnzahl"}
+	if !reflect.DeepEqual(a, inbound.Antwort{}) || slices.ContainsFunc(ops, func(op string) bool { return slices.Contains(verboten, op) }) {
+		t.Errorf("Abweisung: Antwort %v, Portaufrufe %v", a, ops)
 	}
 	if ort == "" {
 		return
@@ -422,6 +425,7 @@ func TestOffsetTokenOrte(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		for n := 1; n <= 65; n++ {
 			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
+				t.Parallel()
 				u := pagingUmg(t, 1)
 				m := u.mocker()
 				for pos := range n {

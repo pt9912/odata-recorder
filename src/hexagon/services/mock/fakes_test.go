@@ -137,12 +137,23 @@ func (p *prot) von(op string) []ereignis {
 	return r
 }
 
-func (p *prot) anzahl(op string) int { return len(p.von(op)) }
+func (p *prot) anzahl(op string) int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	n := 0
+	for _, e := range p.ev {
+		if e.op == op {
+			n++
+		}
+	}
+	return n
+}
 
 func (p *prot) leeren() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.ev = nil
+	clear(p.ev)
+	p.ev = p.ev[:0]
 }
 
 // workspaces ist der Fake von WorkspaceRepository: Get liest die Tabelle (oder ersatz), jede andere Operation zählt.

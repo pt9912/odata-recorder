@@ -233,6 +233,7 @@ func TestSnapshotTokenNamen(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		for pos := 0; pos <= len(seg); pos++ {
 			t.Run(fmt.Sprintf("%s_%d", methode, pos), func(t *testing.T) {
+				t.Parallel()
 				u := snapshotUmg(t, 1)
 				m := u.mocker()
 				snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
@@ -250,11 +251,26 @@ func TestSnapshotTokenNamen(t *testing.T) {
 
 func pruefeSnapshotNamensorte(t *testing.T, u *umg, m *mock.Mocker, methode string, seg []string, pos, ordinal int, namen []string, basis, kennung string, o model.Optionen) {
 	t.Helper()
+	vorn, hinten := strings.Join(seg[:pos], "&"), strings.Join(seg[pos:], "&")
+	if pos > 0 {
+		vorn += "&"
+	}
+	if pos < len(seg) {
+		hinten = "&" + hinten
+	}
+	erwarteteFolge := basis + "&$skiptoken=" + snapshotTokenOrakel(dienstID, basis, kennung, "2")
+	an := snapshotAnfrage(methode, dienstRoot, wsID, setProducts, "")
+	wantBody := "Schreiber.SchreibeCollection:PROBE-" + kanarienwert + "|2"
+	if methode == "HEAD" {
+		wantBody = ""
+	}
 	for art, wert := range []string{snapshotTokenOrakel(dienstID, basis, kennung, "1"), "A", snapshotTokenOrakel(dienstID, basis, snapshotKennung(999999), "1")} {
 		ast := pagingURL(t, model.RessourceMenge, setProducts, basis+"&$skiptoken="+wert, o)
+		u.c.url.f = func(string, string) (model.ODataURL, error) { return ast, nil }
 		for _, name := range namen {
-			roh := strings.Join(slices.Insert(slices.Clone(seg), pos, name+"="+wert), "&")
-			a, e := pagingRufe(u, m, methode, roh, ast)
+			an.RawQuery = vorn + name + "=" + wert + hinten
+			u.p.leeren()
+			a, e := m.Mock(u.ctx, an)
 			if art != 0 {
 				pagingFehler(t, u, a, e, model.CodeE6005, pagingOrt(ordinal))
 			} else {
@@ -263,14 +279,10 @@ func pruefeSnapshotNamensorte(t *testing.T, u *umg, m *mock.Mocker, methode stri
 				}
 				pagingModusKopf(t, a, "snapshot")
 				c := u.letzteCollection()
-				if ids(c.Entities) != "2" || pagingQuery(t, c.FolgeLink) != basis+"&$skiptoken="+snapshotTokenOrakel(dienstID, basis, kennung, "2") {
+				if ids(c.Entities) != "2" || pagingQuery(t, c.FolgeLink) != erwarteteFolge {
 					t.Fatalf("Folge %s an %d: %+v", name, pos, c)
 				}
 				body := lies(t, a)
-				wantBody := "Schreiber.SchreibeCollection:PROBE-" + kanarienwert + "|2"
-				if methode == "HEAD" {
-					wantBody = ""
-				}
 				if string(body) != wantBody || c.Anzahl != (model.Anzahl{Vorhanden: o.Count.Gesetzt && o.Count.Wert, Wert: 3}) || !slices.Equal(a.Header["X-Recorder-Coverage"], []string{"complete"}) || u.p.von("Schreiber.SchreibeCollection")[0].ctx != u.ctx {
 					t.Fatalf("Ausgabe %s an %d: %+v, %q, %v", name, pos, c, body, a.Header)
 				}
@@ -294,6 +306,7 @@ func TestSnapshotTokenOrte(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		for n := 2; n <= 65; n++ {
 			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
+				t.Parallel()
 				u := snapshotUmg(t, 1)
 				m := u.mocker()
 				for pos := 0; pos < n; pos++ {
@@ -744,87 +757,104 @@ func TestSnapshotGehalteneKopie(t *testing.T) {
 }
 
 func TestSnapshotMengengrenze(t *testing.T) {
-	// Eine minimale tatsächliche Entity-Typstruktur begrenzt den Speicher der Grenz-Fixture.
-	u := snapshotUmg(t, 1)
-	u.c.mc.modell = model.NeuesServiceModel("2.0", []string{"N"}, []model.EntityType{{Name: typProduct, Keys: []string{"Id"}, Properties: []model.Property{{Name: "Id", EdmType: "Edm.Int32"}, {Name: "Name", EdmType: "Edm.String"}}}}, []model.EntitySet{{Name: setProducts, EntityType: typProduct}}, nil)
-	es := make([]model.EntityState, 300001)
-	known := []string{"Id", "Name"}
-	for i := range es {
-		id := strconv.Itoa(i + 1)
-		es[i] = eintrag(setProducts, id, `{"Id":`+id+`,"Name":"a"}`, known...)
-	}
-	m := u.mocker()
 	for _, methode := range []string{"GET", "HEAD"} {
-		for _, fall := range []struct {
-			n       int
-			name    string
-			pos     int
-			auswahl string
-			filter  bool
-		}{{299999, "paging", 0, "", false}, {300000, "%70aging", 1, "", false}, {300001, "p%61ging", 2, "", false}, {300001, "pagin%67", 0, "Id", true}, {300001, "%70%61%67%69%6e%67", 1, "Name", true}} {
-			n := fall.n
-			u.en.setze(setProducts, es[:n]...)
-			seg := []string{"sap-a=x", "$inlinecount=allpages"}
-			seg = slices.Insert(seg, fall.pos, fall.name+"=snapshot")
-			basis := strings.Join(seg, "&")
-			o := model.Optionen{Count: model.WahrOption{Gesetzt: true, Wert: true}}
-			if fall.filter {
-				basis += "&$filter=Id%20gt%201&$select=" + fall.auswahl
-				o.Filter = idGroesser("1")
-				o.Select = &model.SelectOption{Namen: []string{fall.auswahl}}
+		t.Run(methode, func(t *testing.T) {
+			t.Parallel()
+			u := snapshotUmg(t, 1)
+			idProp := model.Property{Name: "Id", EdmType: "Edm.Int32"}
+			modell := func(ps []model.Property) model.ServiceModel {
+				return model.NeuesServiceModel("2.0", []string{"N"}, []model.EntityType{{Name: typProduct, Keys: []string{"Id"}, Properties: ps}}, []model.EntitySet{{Name: setProducts, EntityType: typProduct}}, nil)
 			}
-			var alte []string
-			if n == 300001 && !fall.filter {
-				u.en.setze(setProducts, es[:2]...)
-				for i := 0; i < 8; i++ {
-					alte = append(alte, snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, "paging=snapshot", model.Optionen{}))
-				}
-				u.en.setze(setProducts, es[:n]...)
-				for _, op := range []string{"Coverage.Get", "Entities.ListSet"} {
-					u.p.setzeFehler(op, errors.New("vor W"))
-					a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
-					if e == nil || !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
-						t.Errorf("Rang %s: %v", op, e)
+			u.c.mc.modell = modell([]model.Property{idProp})
+			es := make([]model.EntityState, 300001)
+			known := []string{"Id"}
+			for i := range es {
+				id := strconv.Itoa(i + 1)
+				es[i] = eintrag(setProducts, id, `{"Id":`+id+`}`, known...)
+			}
+			var bestand []model.EntityState
+			u.en.ersatz = func(string) ([]model.EntityState, error) { return slices.Clone(bestand), nil }
+			m := u.mocker()
+
+			for _, fall := range []struct {
+				n       int
+				name    string
+				pos     int
+				auswahl string
+				filter  bool
+			}{{299999, "paging", 0, "", false}, {300000, "%70aging", 1, "", false}, {300001, "p%61ging", 2, "", false}, {300001, "pagin%67", 0, "Id", true}, {300001, "%70%61%67%69%6e%67", 1, "Name", true}} {
+				n := fall.n
+				if fall.auswahl == "Name" {
+					u.c.mc.modell = modell([]model.Property{idProp, {Name: "Name", EdmType: "Edm.String"}})
+					knownName := []string{"Id", "Name"}
+					for i := range es {
+						es[i].Payload = `{"Id":` + es[i].EntityKey + `,"Name":"a"}`
+						es[i].KnownProperties = knownName
 					}
-					u.p.setzeFehler(op, nil)
 				}
-			}
-			a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
-			if n == 300001 && !fall.filter {
-				f := erwarteFehler(t, "W-Grenze", e, model.CodeE6006)
-				var k *model.KompatFehler
-				if f == nil || f.Status != 501 || !reflect.DeepEqual(a, inbound.Antwort{}) || !errors.As(e, &k) || k.Ort != pagingOrt(fall.pos) || k.Ursache != model.KompatOption || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 {
-					t.Fatalf("W-Grenze: %v %v", e, u.p.ops())
-				}
-				for _, q := range alte {
-					snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{}, false)
-				}
-				u.en.setze(setProducts, es[:2]...)
-				snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, "paging=snapshot", model.Optionen{})
-				a, e = snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, alte[0], model.Optionen{})
-				pagingFehler(t, u, a, e, model.CodeE6005, "query/2")
-				for _, q := range alte[1:] {
-					snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{}, false)
-				}
-			} else {
-				if e != nil || a.Status != 200 {
-					t.Fatalf("W %d Filter %t: %v", n, fall.filter, e)
-				}
-				lies(t, a)
-				c := u.letzteCollection()
-				want := n
+				bestand = es[:n]
+				seg := []string{"sap-a=x", "$inlinecount=allpages"}
+				seg = slices.Insert(seg, fall.pos, fall.name+"=snapshot")
+				basis := strings.Join(seg, "&")
+				o := model.Optionen{Count: model.WahrOption{Gesetzt: true, Wert: true}}
 				if fall.filter {
-					want--
+					basis += "&$filter=Id%20gt%201&$select=" + fall.auswahl
+					o.Filter = idGroesser("1")
+					o.Select = &model.SelectOption{Namen: []string{fall.auswahl}}
 				}
-				if c.Anzahl.Wert != int64(want) || len(c.Entities) != 1 || c.FolgeLink == "" || u.p.anzahl("PagingIDs.PagingID") != 1 || fall.filter && namenVon(c.Entities[0]) != fall.auswahl {
-					t.Fatalf("W %d: %+v", n, c)
+				var alte []string
+				if n == 300001 && !fall.filter {
+					bestand = es[:2]
+					for i := 0; i < 8; i++ {
+						alte = append(alte, snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, "paging=snapshot", model.Optionen{}))
+					}
+					bestand = es[:n]
+					for _, op := range []string{"Coverage.Get", "Entities.ListSet"} {
+						u.p.setzeFehler(op, errors.New("vor W"))
+						a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
+						if e == nil || !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
+							t.Errorf("Rang %s: %v", op, e)
+						}
+						u.p.setzeFehler(op, nil)
+					}
+				}
+				a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis, o)
+				if n == 300001 && !fall.filter {
+					f := erwarteFehler(t, "W-Grenze", e, model.CodeE6006)
+					var k *model.KompatFehler
+					if f == nil || f.Status != 501 || !reflect.DeepEqual(a, inbound.Antwort{}) || !errors.As(e, &k) || k.Ort != pagingOrt(fall.pos) || k.Ursache != model.KompatOption || u.p.anzahl("PagingIDs.PagingID") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 {
+						t.Fatalf("W-Grenze: %v %v", e, u.p.ops())
+					}
+					for _, q := range alte {
+						snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{}, false)
+					}
+					bestand = es[:2]
+					snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, "paging=snapshot", model.Optionen{})
+					a, e = snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, alte[0], model.Optionen{})
+					pagingFehler(t, u, a, e, model.CodeE6005, "query/2")
+					for _, q := range alte[1:] {
+						snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, q, model.Optionen{}, false)
+					}
+				} else {
+					if e != nil || a.Status != 200 {
+						t.Fatalf("W %d Filter %t: %v", n, fall.filter, e)
+					}
+					lies(t, a)
+					c := u.letzteCollection()
+					want := n
+					if fall.filter {
+						want--
+					}
+					if c.Anzahl.Wert != int64(want) || len(c.Entities) != 1 || c.FolgeLink == "" || u.p.anzahl("PagingIDs.PagingID") != 1 || fall.filter && namenVon(c.Entities[0]) != fall.auswahl {
+						t.Fatalf("W %d: %+v", n, c)
+					}
+				}
+				// Große aufeinanderfolgende Werte prompt freigeben, die FIFO-Grenze führt TestSnapshotFIFO getrennt.
+				if err := u.paging.Mit(u.ctx, func(p *model.PagingFolgen) error { p.VerwirfDienst(dienstID); return nil }); err != nil {
+					t.Fatal(err)
 				}
 			}
-			// Große aufeinanderfolgende Werte prompt freigeben, die FIFO-Grenze führt TestSnapshotFIFO getrennt.
-			if err := u.paging.Mit(u.ctx, func(p *model.PagingFolgen) error { p.VerwirfDienst(dienstID); return nil }); err != nil {
-				t.Fatal(err)
-			}
-		}
+		})
 	}
 }
 
