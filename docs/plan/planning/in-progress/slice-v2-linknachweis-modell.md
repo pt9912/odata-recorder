@@ -43,16 +43,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Normalisierte Beobachtungen liefern den vereinbarten Zustand und die konfliktfreie Zusammenführung. Konflikte liefern den ersten widersprechenden Beleg und den aktuellen Beleg.
-- [ ] Der Modellvertrag behandelt Programmfehler, Wiederholung, Reihenfolge und die Eigenständigkeit der Ergebnisdaten gemäß `SPEC-127` Nr. 19 l.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Normalisierte Beobachtungen liefern den vereinbarten Zustand und die konfliktfreie Zusammenführung. Konflikte liefern den ersten widersprechenden Beleg und den aktuellen Beleg.
+- [x] Der Modellvertrag behandelt Programmfehler, Wiederholung, Reihenfolge und die Eigenständigkeit der Ergebnisdaten gemäß `SPEC-127` Nr. 19 l.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Registerbelege in §7 benannt. Das Register wird durch den Integrationsschritt nachgezogen (Parallelbetrieb Nr. 4).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -183,7 +183,7 @@ dasteht.
 - **Prüfgrenzen der Review-Fänger** — **Ausgang:** eingetreten und als Prüfgrenze dokumentiert. Beim Byteorakel liegen ab Wortlänge drei bereits die 1331 Wörter der Länge drei über dem gewählten Alphabet außerhalb der erschöpfenden Schleife. Längere oder aus anderen Symbolen gebildete Schlüssel können andere Normalisierungen verdecken. Die Kettenmatrix führt jeweils 1 oder 3 Seiten. Bei einer Kette mit vier Seiten fehlen in dieser Längenklasse alle 16 Kombinationen aus Mitglieds- und Prüfposition. Bei längeren Ketten können weitere innere Positionen abweichen. Die UTF-8-Matrix setzt pro Wort genau eine der 18 ausgewählten Fehlfolgen. Die zusätzliche Achse mit 18 mal 18 geordneten Paaren zweier Fehlfolgen und weitere Rohbytefolgen bleiben außerhalb des Generators. Ein Parser mit positions- oder folgenabhängiger Ausnahme könnte ein ungültiges Feld annehmen; der Reducer verwendet den vollständigen Standardbibliotheks-UTF-8-Test.
 
 - **Zeitwertschlüssel** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 l). Die vorgelagerte Schlüsselbildung liefert die kanonischen Zeichenketten. Im Modell gilt bytegleiche Identität.
-- **Messung des Modellpakets** — **Ausgang:** offen, Planner. Die Modellpfade des Zeitwerte-Slice erfassen das ganze Paket. Die gemessenen Zweigstände und die bei der Integration hinzukommenden Zeilen werden getrennt belegt.
+- **Messung des Modellpakets** — **Ausgang:** eingetreten. Die Messung des Zeitwerte-Slice am Stand `3259c979` umfasst 2386 Zeilen. Die drei Linknachweispfade umfassen am Stand `23223a4c` 1317 weitere Zeilen. Sie liegen im Messverzeichnis des Zeitwerte-Slice und sind von dessen Produkt- und Teständerungen getrennt. Die Vereinigung dieser beiden Stände umfasst 3703 Zeilen im Zeitwerte-Messblock.
 
 ## 7. Closure-Notiz
 
@@ -199,7 +199,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Closure** (Planner, 2026-12-22, `23223a4c`). Der Modell-Reducer führt normalisierte gerichtete Linkbeobachtungen gemäß `SPEC-127` Nr. 19 l zusammen. Er erhält den ersten widersprechenden Beleg, die kanonisch sortierte Ansicht und die Eigenständigkeit der Daten bei Annahme, Ablehnung und Abfrage. Der Baseline-Linknachweis-Slice übernimmt die Nutzung der Modelloperationen (§1 dort).
+
+**Prüfrunden.** Review `2026-12-16-slice-v2-linknachweis-modell-review` und Verifikation `2026-12-16-slice-v2-linknachweis-modell-verifikation`. Alle sechs Review-Befunde waren in der Verifikation gefangen. Für V-1 bis V-3 bestätigt die unabhängige Nachprüfung am 2026-12-22 den Fix auf `23223a4c`. Die Nullprobe lief grün. Sieben Mutationstestprozesse (sechs Mutanten, ohne Detektor) wurden aus dem erwarteten Grund rot. Drei zusätzliche Varianten prüfen Kettenseiten bei der ersten abgewiesenen Beobachtung, eine mittlere Provenienzposition beim Teilkonflikt und bytegleiche ungültige Mitgliedskennungen. Ein-Minuten-Hostlast 7,09 bis 7,61 vorher und 7,09 bis 7,57 nachher, vier Container-CPUs, Messender der unabhängige Verifier. Beide Rohbyte-Diagnosen sind gegengelesen. Prüfprotokoll SHA-256 `b8e443648772284cb6677c53a327cc4f24655593d985617655cb71dc9b8900fc`.
+
+**Gates und Größe.** Der am 2026-12-16 erzeugte Gate-Stempel passt zum exakten sauberen `23223a4c`; der am 2026-12-22 nachberechnete Arbeitsbaum-Hash passt zum gespeicherten `e10a57622458eb742deb0106e5d673455216ff44123ab8082ad2f12f9c6a45e5`. Die temporären Protokolle vom 2026-12-16 sind nicht mehr verfügbar. Messpunkt `zeilen=11 nebenlaeufig=0 fakes=0 produktcode=250 schaetzung=1130 marke=1600 messung=1317`. Stand `Ende`, Produktcode von Hand nicht gemessen.
+
+**Lerneintrag.** Bei Belegketten prüft der Fänger Mitglieds- und Kettenposition unabhängig in beiden Indizes. Nach einem abgewiesenen Aufruf folgt eine gültige Beobachtung mit eigener Fixture und neuer Session beziehungsweise neu gebundenem Beleg. Eingabelisten werden am abgewiesenen Aufruf selbst beobachtet. Das Register erhält die Belege `BEO-REPO/menge-ohne-ihre-positionen` und `BEO-REPO/teil-zusage-ohne-isolierende-mutation`.
+
+**Paarungen.** Der Folgeslice `slice-v2-linknachweis-baseline` führt die Übernahme in §1. Die Registerkennungen benennen vorhandene Beobachtungen. Die Welle prüft die Paarungen bei ihrer Closure. Die Risiko-Ausgänge stehen in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
