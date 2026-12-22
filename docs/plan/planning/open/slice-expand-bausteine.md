@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-264` Nr. 1–4 (Angaben, Kopien und Bestimmung) · `SPEC-125` Nr. 5, 7, 11, 14 · `SPEC-171` Nr. 6 (Deklarationsmarker von V2) · `SPEC-262`, `SPEC-263` · `SPEC-002` · `ARC-001`, `ARC-004`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-expand-bausteine)
 
 **Autor:** pt9912. **Datum:** 2026-11-28.
 
@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Sendung:** [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) nimmt die gelieferte Dreier-Signatur von `model.Beziehungen`, `model.Beziehung`/`model.BeziehungsPaar` und Paar-/Rang-Vertrag in §1 an, dort C3. Die V2-Datenbasis [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) nimmt die reine Modellfunktion, V4-Paar-/Binding-/Rang-Fänger und den V2-Deklarationsmarker an, ergänzt später die gebundene zweite Datenbasis nach `SPEC-264` Nr. 5. [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) nimmt die V2-Weiterführung des Lesers und Resolvers samt A5 an. Die V4-Fälle bleiben gültig.
 
-**Schnitt:** [`slice-expand-schreiber`](slice-expand-schreiber.md) nimmt von diesem Plan B1–B9/G3, den Ausgabe-Wert, den Serializer-Contract-Test und die bedingte Paging-Kopierpflicht an. Die beiden direkten Lieferungen sind unabhängig: der Schreiber benötigt Name, Target und Collection der bereits vorhandenen Navigationen, die Beziehungsfunktion verarbeitet allein Modell und geprüften Knoten (§4). Bei späterer V4-/W8-Ausführung werden beide verwendet.
+**Schnitt:** [`slice-expand-schreiber`](slice-expand-schreiber.md) nimmt von diesem Plan B1–B9/G3, den Ausgabe-Wert und den Serializer-Contract-Test an. Die Kopierpflicht B-Paging nimmt B vom zuerst gestarteten Snapshot-Slice an. Die beiden direkten Lieferungen sind unabhängig: der Schreiber benötigt Name, Target und Collection der bereits vorhandenen Navigationen, die Beziehungsfunktion verarbeitet allein Modell und geprüften Knoten (§4). Bei späterer V4-/W8-Ausführung werden beide verwendet.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/ports/outbound/outboundtest/metadata_codec_{expand,vertrag,funde}.go` | neu / update | bestehender Vertrag des MetadataCodec, neue Felder und gemeinsame Leserinstanz (A1–A4/A12) |
 | `src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go`, `src/adapters/driven/odata/csdlv2/linkbedingung_test.go` | update | vollständiger V2-Modellvergleich und bestehender Deklarationsmarker (A5) |
 
-**Bestehende Tests, die mitziehen** (geprüft an fb62a064): `model.NavigationProperty` ist mit dem Listenfeld nicht mehr vergleichbar; `metadata_codec_v2_assoziation.go` vergleicht zwei Listen davon mit `slices.Equal`. Die Anpassung prüft die ganze Form einschließlich Marker und neuer Felder mindestens so streng wie vorher (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). Bricht eine weitere Testdatei, trägt der Plan sie vor Änderung mit Grund in den Block ein. Die bisherigen I2/I3 des MetadataCodec bleiben erhalten; A12 führt die neuen Werte mit derselben konkreten Leserinstanz und zwei unterschiedlichen Streams.
+**Bestehende Tests, die mitziehen** (auf `aa6800c7` erneut geprüft): `model.NavigationProperty` ist mit dem Listenfeld nicht mehr vergleichbar; `metadata_codec_v2_assoziation.go` vergleicht zwei Listen davon mit `slices.Equal`. Die Anpassung prüft die ganze Form einschließlich Marker und neuer Felder mindestens so streng wie vorher (`BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger`). Bricht eine weitere Testdatei, trägt der Plan sie vor Änderung mit Grund in den Block ein. Die bisherigen I2/I3 des MetadataCodec bleiben erhalten; A12 führt die neuen Werte mit derselben konkreten Leserinstanz und zwei unterschiedlichen Streams.
 
 **Entscheidungen zum Vertrag:** Datenbasis aus Referenzbedingungen (`SPEC-264` Nr. 1), eigene Bedingungen bei Singular, Partner-Bedingungen bei Collection, eindeutiges Binding und Rang nach Nr. 3/4; Kopien und V2-Marker nach Nr. 2. Kein neuer Fehlercode.
 
@@ -115,9 +115,10 @@ Aussagen-Berührung steht hier gar nicht.
 | G1 | Prüfgrenze zur unbeschränkten Menge möglicher Modellkonfigurationen und Ordnungen (`SPEC-264` Nr. 3) | A6/A7: 1 bis 32 Teile je Richtung; je Achse Identität, alle Transpositionen, Umkehrung, unabhängige zweite Ordnung identisch; verbleibende Permutationen und Modelle in §6 | Akzeptiertes Negativ: dort benannte ungeführte Klasse | andere |
 | G2 | Keine zusätzliche Rückprüfung des Partners von P (`SPEC-264` Nr. 3 c, Ungeprüft) | A10: fehlender und widersprechender Rück-Partner bei ansonsten gültiger Beziehung | Akzeptiertes Negativ: keine Validierung gegenseitiger Partnerangaben; §6 | andere |
 
-**Größenmarke, Teil des Architect/Planner-Entwurfs:** konkrete erwartete Dateipfade des A-Anteils. Produktcode ca. 235 Zeilen (Modell/Kopien 15, CSDL 55, Resolver 165); vorhandene Reader-/Modell-Fixtures, keine neuen Port-Fakes/Testserver. Beim tatsächlichen Start Pfade und Schätzung abgleichen.
+**Größenmarke, Teil des Architect/Planner-Ansatzes:** konkrete erwartete Dateipfade des A-Anteils. Produktcode ca. 235 Zeilen (Modell/Kopien 15, CSDL 55, Resolver 165). Vorhandene Reader-/Modell-Fixtures, keine neuen Port-Fakes/Testserver. Die zwölf konkreten Pfade (neun Bestand, drei neu) sind an der tatsächlichen Startbasis geprüft.
 
 ```groessenmarke
+basis: aa6800c773eec69f4539db852b75065984433795
 pfad: src/hexagon/model/service_model.go
 pfad: src/hexagon/model/service_model_test.go
 pfad: src/hexagon/model/beziehung.go
@@ -132,6 +133,8 @@ pfad: src/hexagon/ports/outbound/outboundtest/metadata_codec_v2_assoziation.go
 pfad: src/adapters/driven/odata/csdlv2/linkbedingung_test.go
 produktcode: 235
 fakes: 0
+schaetzung: 1360
+marke: 1900
 ```
 
 **Betriebsregeln** (gelten für jede Rolle dieses Slice):
@@ -147,12 +150,12 @@ fakes: 0
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Vertrag `SPEC-264` Nr. 1–4 und seine Stufennaht samt V2-Deklarationsmarker liegt auf `main`; die [Welle](../welle-expand-batch.md) ist gestartet, [`slice-expand-parser`](../done/slice-expand-parser.md) und [`slice-expand-validator`](../done/slice-expand-validator.md) liegen in `done/`. Der Rang aus Nr. 4 und Owner-Umfang sind entschieden (§6). Einplanung auf der frei gewordenen Nebenlinie nach bestätigter Closure von [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md); Bedarf B2/B3 hat bei konkurrierender Arbeit Vorrang. Der Planner setzt die Marke vor Code.
+**Start** (`next` → `in-progress`), Planner 2026-12-22: Auf Basis `aa6800c773eec69f4539db852b75065984433795` stehen `SPEC-264` Nr. 1–4 und seine Stufennaht samt V2-Deklarationsmarker auf main. Die [Welle](../welle-expand-batch.md) ist gestartet, [`slice-expand-parser`](../done/slice-expand-parser.md), [`slice-expand-validator`](../done/slice-expand-validator.md) und [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) liegen in `done/`. Der Rang aus Nr. 4 und Owner-Umfang sind entschieden (§6). Frei gewordene Nebenlinie nach W9-Integration, Bedarf B2/B3 hat bei konkurrierender Arbeit Vorrang. Die direkte A-Lieferung ist von der laufenden Snapshot-Koordination getrennt (§4).
 
-- **Voraussetzungen, geprüft auf fb62a064:** `welle-mock` und beide Parser-/Validator-Geber sind `done/`; Knoten, `PruefeExpand` und `ExpandFehler` vorhanden. Die W9-Closure ist die Einplanung der Nebenlinie, der Resolver selbst benötigt keinen W9-Code und keinen Workspace.
+- **Voraussetzungen, geprüft auf `aa6800c7`:** `welle-mock` und beide Parser-/Validator-Geber sind `done/`. Knoten, `PruefeExpand` und `ExpandFehler` sind vorhanden. Die bestätigte W9-Baseline-Closure ermöglichte die Einplanung dieser Nebenlinie. Der Resolver selbst benötigt keinen W9-Code und keinen Workspace. A trägt den direkt aufrufbaren V4-Beziehungswert und die unabhängigen V2-Marker-Fänger. V4- und W8-Ausführung behalten ihre nachgelagerte Aktivierung.
 - **Schnitt vor Code** (`SPEC-128` Nr. 1, `AGENTS.md` §3.14): aus dem am 2026-11-28 vor Code abgetrennten gemeinsamen A/B-Plan wird nach der tatsächlichen Zusagen-/Negativzählung am 2026-12-22 A als Metadaten-/Resolver-Vertrag geführt. Die 24 Grundzeilen gemeinsam ergeben zwei nebenläufige und 22 andere, keine Fakes und p350, S2280/M3100; auch p300 ergibt die Schnittfrage. B [`slice-expand-schreiber`](slice-expand-schreiber.md) ist der vollständige zweite direkte Lieferwert. Beide sind direkt prüfbar; B verwendet nur bestehende Navigationen, A den geprüften Knoten, ohne gemeinsamen Mechanismus. W9 braucht A, W8 und V4-Ausführung brauchen beide.
-- **Vorläufige Größenrechnung:** 14 Zeilen, a1/b13/f0/p235, S1360/M1900. Keine weitere Schnittfrage. Die Metrik summiert Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Basis, schaetzung und marke setzt der Planner nach Abgleich am tatsächlichen Startstand vor dem ersten Code-Commit.
-- **Kollisionen:** Die tatsächlichen Cursor-/W9-Baseline-Fixpfade und die Snapshot-Vorbereitung sind auf fb62a064 disjunkt zu A. Der W9-Datenbasis- und der spätere W8-Modellgeber erweitern den gelieferten Resolver erst nach A. B berührt `Entity` und die Schreiber, A die Metadaten-/Beziehungsform; B-Paging liegt ausschließlich beim späteren B-/Snapshot-Geber. Einzelpfade und Integrationsreihenfolge beim Start erneut abgleichen.
+- **Größenmarke** (Planner, 2026-12-22, `SPEC-128` Nr. 1): 14 Zeilen, eine nebenläufige (A12) und 13 andere (A1–A11/G1/G2), keine zusätzlichen Fakes, 235 erwartete Produktcode-Zeilen, Schätzung 1360, Marke 1900. Keine weitere Schnittfrage. Die Metrik summiert Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die zwölf Blockpfade, Tests eingeschlossen. §3/§4 führen die tatsächliche Basis, Schätzung und Marke vor erstem Code-Commit.
+- **Kollisionen:** Abgleich auf `aa6800c7` gegen die laufende [Snapshot-Lieferung](../in-progress/slice-v2-paging-modi.md) (Zweigstand `fd3a1a22`): 12 A-Messpfade und 48 Snapshot-Messpfade ohne Schnittmenge. Auch der direkte Produkt-/Testdiff `fb62a064..aa6800c7` der inzwischen integrierten Cursor- und W9-Baseline-Lieferungen schneidet keinen A-Pfad. A erweitert die Navigations-Metadaten und den reinen Beziehungsresolver, Snapshot hält strukturelle Entity-Werte und benutzt den bestehenden ServiceModel-Zugriff. A fügt `NavigationProperty` eine Liste hinzu; die tatsächlich betroffene `slices.Equal`-Vergleichsstelle im V2-Codec-Contracttest liegt im A-Block und erhält weiterhin das vollständige Orakel (§3). W9-Datenbasis erweitert später den gelieferten Resolver, V4-/W8-Ausführung benötigen A und B, B folgt Snapshot mit B-Paging. Bedarf B2/B3 behält bei Konkurrenz Vorrang. Gemeinsam benutzte Pakete bleiben über die bestehende Form nutzbar, tatsächliche zusätzliche Pfade vor einer Änderung in den Plan aufnehmen.
 
 **Rückführungen:** `in-progress` → `next` bei einem vorab abtrennbaren Lieferwert nach `SPEC-128`; eine gemessene Überschreitung erhält `ueberschreitung` mit Grund. `in-progress` → `open` bei einer Randform ohne Vertragsort.
 
@@ -228,10 +231,10 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register auf fb62a064 gesichtet (Planner, 2026-12-22; Zähler je Zahl der Dateien unter `evidence/`). Beim Start nach den vorausgehenden Closures erneut abgleichen.
+**Vorgelagert — offene Beobachtungen sichten:** Register auf `aa6800c7` vor dem Start gesichtet (Planner, 2026-12-22; Zähler je Zahl der Dateien unter `evidence/`).
 
 - `BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags` (5×) für den Übergang an W9/W8/V4 (§1/6); `anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×) für vollständigen Modellvergleich; `schnitt-laesst-keinen-gruenen-stand-zwischen-den-slices` (1×), `bedingter-blockpfad-zaehlt-fremde-zeilen` (9×) für getrennte direkte Lieferwerte und Einzelpfade.
-- `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (27×) und `unbeschraenkte-menge-ohne-benannte-pruefgrenze` (46×): A12 und G1 mit konkreten Ordnungen, unabhängigen Reader-Eingaben, kausaler Wirkung. Die bestehenden verkörperten Positions-/Mutations-/Randformregeln gelten.
+- `BEO-REPO/nebenlaeufiger-lauf-nur-im-glueck-gruen` (27×) und `unbeschraenkte-menge-ohne-benannte-pruefgrenze` (47×): A12 und G1 mit konkreten Ordnungen, unabhängigen Reader-Eingaben, kausaler Wirkung. Die Cursor- und W9-Closure ergänzt `BEO-REPO/allaussage-an-jeder-stelle-mit-faenger-an-erster-und-zweiter-stelle` (14×), `BEO-REPO/suite-ohne-generator-fuer-klassen-der-spezifikation` (12×), `BEO-REPO/menge-ohne-ihre-positionen` (39×), `BEO-REPO/menge-im-plan-weicht-vom-orakel-des-tests-ab` (17×) und `BEO-REPO/vertrag-sagt-mehr-zu-als-ein-gate-prueft` (106×). A6/A7 und G1 führen alle Paarstellungen und konkret benannte Ordnungsachsen, A11 die globale Programmfehler-Rangfolge mit tatsächlich unabhängigem Orakel, A1–A5 die vollständigen vorhandenen Vertragsfelder. Kein Registereintrag fordert einen eigenen Vorgänger-Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
