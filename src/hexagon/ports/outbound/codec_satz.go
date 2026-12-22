@@ -11,6 +11,8 @@ type CodecSatz struct {
 	Metadaten MetadataCodec
 	// Daten liest die Antworten der Version (SPEC-126, SPEC-172).
 	Daten ODataCodec
+	// Linkseiten liest bei Bedarf die Antworten der eigenen Linkspur (SPEC-127 Nr. 19).
+	Linkseiten LinkseitenCodec
 	// URL liest Pfad und Query der OData-URL der Version (SPEC-160, SPEC-173); der Import liest es nie.
 	URL URLCodec
 	// Schreiber erzeugt die Antworten der Version (SPEC-168, SPEC-169, SPEC-172 Nr. 6); der Import liest es nie.

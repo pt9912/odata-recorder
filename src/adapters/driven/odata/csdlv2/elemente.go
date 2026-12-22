@@ -122,11 +122,13 @@ func (l *lauf) konstrukt(p rahmen, se xml.StartElement) error {
 }
 
 // merke hält aus einem gemeldeten Konstrukt fest, was das Auflösen oder der Bericht braucht: den Namen eines
-// ComplexType unter Schema (Nr. 5) und den eines FunctionImport unter dem Container (Nr. 9). Nur ein Element im
-// Namensraum edm mit nichtleerem `Name` zählt; die Form und die Eindeutigkeit des Namens prüft der Leser nicht.
+// ComplexType unter Schema (Nr. 5), eines FunctionImport unter dem Container (Nr. 9) und die Deklaration einer
+// Referenzbedingung unter einer Association (Nr. 6).
 func (l *lauf) merke(p rahmen, se xml.StartElement) {
 	n, _ := attr(se, "Name")
 	switch {
+	case p.art == kAssoc && se.Name.Local == "ReferentialConstraint" && istEdm(se.Name.Space):
+		p.assoc.referenzbedingungDeklariert = true
 	case n == "" || !istEdm(se.Name.Space):
 	case p.art == kSchema && se.Name.Local == "ComplexType":
 		l.d.deklariert[p.ort+"."+n] = true

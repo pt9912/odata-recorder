@@ -28,9 +28,10 @@ func (p Property) Unterstuetzt() bool {
 // NavigationProperty verweist auf einen Entity-Typ; Target ist sein qualifizierter Name ohne
 // `Collection(…)`.
 type NavigationProperty struct {
-	Name       string
-	Target     string
-	Collection bool
+	Name                        string
+	Target                      string
+	Collection                  bool
+	ReferenzbedingungDeklariert bool
 }
 
 // EntityType ist ein Entity-Typ mit seinen wirksamen Schlüsseln und Members, die geerbten
