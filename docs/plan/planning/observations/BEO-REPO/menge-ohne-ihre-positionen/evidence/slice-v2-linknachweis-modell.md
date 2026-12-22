@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-linknachweis-modell
+**Fund:** Review F-1 bis F-6 und Verifikation V-1/V-3 belegen fehlende Achsen der Byteidentität, Belegposition und Aufruffolge. Die Fänger unterscheiden Mitglieds- und Kettenseiten, beide Bindungsrichtungen, die erste abgewiesene Beobachtung sowie bytegleiche ungültige Kennungen. Die Fixes und ihre Prüfgrenzen stehen im Slice-Plan §3 und §6. Belege: `2026-12-16-slice-v2-linknachweis-modell-review`, `2026-12-16-slice-v2-linknachweis-modell-verifikation`.

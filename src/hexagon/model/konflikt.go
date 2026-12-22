@@ -5,21 +5,22 @@ import (
 	"strconv"
 )
 
-// KonfliktUrsache ist die Ursache eines KonfliktFehler (SPEC-127 Nr. 10).
+// KonfliktUrsache ist die Ursache eines KonfliktFehler (SPEC-127 Nr. 10 h und 19 g).
 type KonfliktUrsache string
 
-// Die zwei Ursachen: zwei bekannte Werte derselben Property oder zwei Typen derselben Entity.
+// Konflikte betreffen bekannte Property-Werte, Entity-Typen oder beobachtete Navigationen.
 const (
-	KonfliktWert KonfliktUrsache = "wert"
-	KonfliktTyp  KonfliktUrsache = "typ"
+	KonfliktWert       KonfliktUrsache = "wert"
+	KonfliktTyp        KonfliktUrsache = "typ"
+	KonfliktNavigation KonfliktUrsache = "navigation"
 )
 
 // ErrKonflikt erkennt jeden KonfliktFehler über errors.Is.
 var ErrKonflikt = errors.New("model: Konflikt zwischen zwei Beobachtungen")
 
-// KonfliktFehler ist der Widerspruch, der den Import beendet (SPEC-127 Nr. 10 h): ODR-E6101 mit den
-// Kennungen der zwei Exchanges, dem Set und der Property (bei KonfliktTyp leer). Er trägt weder
-// einen Wert noch den Schlüssel der Entity.
+// KonfliktFehler beendet den Import (SPEC-127 Nr. 10 h und 19 g). Er trägt die Kennungen
+// der beiden Exchanges, das Set und den Property- oder Navigationsnamen. Bei einem Typkonflikt
+// bleibt Property leer. Werte und Schlüssel sind von der Ausgabe ausgeschlossen.
 type KonfliktFehler struct {
 	Ursache   KonfliktUrsache
 	EntitySet string
