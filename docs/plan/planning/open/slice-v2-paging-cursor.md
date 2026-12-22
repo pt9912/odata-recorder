@@ -88,7 +88,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): [slice-v2-paging](../in-progress/slice-v2-paging.md) und [slice-v2-datetimeoffset](../in-progress/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`. Der Vertrag zur Cursor-Zwischenstufe und F1 einschließlich Raster liegen auf `main`. Der Planner bestätigt die Pfade und setzt die vollständige Marke vor Code. B2 folgt in der [Roadmap](../in-progress/roadmap.md) vor B3.
+**Start** (`next` → `in-progress`): [slice-v2-paging](../in-progress/slice-v2-paging.md) und [slice-v2-datetimeoffset](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`. Der Vertrag zur Cursor-Zwischenstufe und F1 einschließlich Raster liegen auf `main`. Der Planner bestätigt die Pfade und setzt die vollständige Marke vor Code. B2 folgt in der [Roadmap](../in-progress/roadmap.md) vor B3.
 
 ~~~groessenmarke
 pfad: src/hexagon/model/abfrage_ordnung.go
