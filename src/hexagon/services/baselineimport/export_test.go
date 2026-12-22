@@ -47,3 +47,6 @@ func OptionenPaare(raw string) [][2]string {
 func (i *Importer) LiesLinkseite(ctx context.Context, cache map[string]*model.Linkseite, e model.Exchange, m model.ServiceModel, set string, navs []model.Linknavigation, codec outbound.LinkseitenCodec) (*model.Linkseite, error) {
 	return i.liesLinkseite(ctx, cache, e, m, set, navs, codec)
 }
+
+// LinkQuery ist die Query-Prüfung der Linkspur (SPEC-127 Nr. 19 b).
+func LinkQuery(raw string) ([]string, bool) { return linkquery(raw) }

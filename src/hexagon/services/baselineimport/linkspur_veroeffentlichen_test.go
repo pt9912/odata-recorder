@@ -133,6 +133,210 @@ func TestLinkspurKonfliktrangQuellenUndNavigationen(t *testing.T) {
 	}
 }
 
+// seitenKette zeichnet die Seiten in ihrer Lesefolge auf. Ein zweiter Start
+// verweist auf dieselbe erste Folgeseite und steht in der Session davor.
+func seitenKette(b *bauer, nav string, seiten []model.Linkseite, ueberlappt *model.Linkseite) ([]model.Exchange, model.Exchange) {
+	var exs []model.Exchange
+	var zweiter model.Exchange
+	query := func(i int) string {
+		q := "$expand=" + nav
+		if i > 0 {
+			q += fmt.Sprintf("&$skiptoken=%d", i)
+		}
+		return q
+	}
+	for i, s := range seiten {
+		if i+1 < len(seiten) {
+			s = linkMitFolge(s, "?"+query(i+1))
+		}
+		exs = append(exs, b.linkAufnahme(linkSet, query(i), s))
+		if i == 0 && ueberlappt != nil {
+			zweiter = b.linkAufnahme(linkSet, query(0)+"&$orderby=Label", linkMitFolge(*ueberlappt, "?"+query(1)))
+		}
+	}
+	return exs, zweiter
+}
+
+func linkSeitenKonflikt(t *testing.T, w *welt, nav string, erste, zweite model.Exchange, gelesen []model.Exchange) {
+	t.Helper()
+	r, err := w.importiere(anfrage())
+	var f *inbound.Fehler
+	var k *model.KonfliktFehler
+	if r != (inbound.ImportErgebnis{}) || !errors.As(err, &f) || f.Code != model.CodeE6101 || f.Status != 422 ||
+		!errors.Is(err, model.ErrKonflikt) || !errors.Is(err, model.ErrDatenUngueltig) || !errors.As(err, &k) ||
+		k.Ursache != model.KonfliktNavigation || k.EntitySet != linkSet || k.Property != nav || k.Erste != erste.ID || k.Zweite != zweite.ID {
+		t.Errorf("Konfliktfolge %s -> %s (%s): %v / %+v", erste.ID, zweite.ID, nav, err, k)
+	}
+	linkAufrufe(t, w, gelesen...)
+	linkKeineSchreibungen(t, w)
+}
+
+// P1: alle früher/später-Paare innerhalb einer Kette mit zwei bis vier
+// Seiten. Wiederholte gleichwertige Belege zwischen den Konfliktseiten und
+// weitere kollidierende Mitglieder danach dürfen den ersten Rang nicht ändern.
+func TestLinkspurKonfliktrangSeiten(t *testing.T) {
+	ziele := func(key string) model.Linkziel { return linkZiel(key, "") }
+	for _, f := range []struct {
+		nav   string
+		a, b  model.Linkteilbefund
+		offen bool
+	}{
+		{mehr, teil(mehr, model.LinkComplete), teil(mehr, model.LinkComplete, ziele("11")), false},
+		{mehr, teil(mehr, model.LinkComplete, ziele("11")), teil(mehr, model.LinkComplete, ziele("12")), false},
+		{mehr, teil(mehr, model.LinkComplete, ziele("11")), teil(mehr, model.LinkPartial, ziele("12")), false},
+		{mehr, teil(mehr, model.LinkComplete), teil(mehr, model.LinkPartial, ziele("11")), false},
+		{ein, teil(ein, model.LinkComplete), teil(ein, model.LinkComplete, ziele("11")), false},
+		{ein, teil(ein, model.LinkComplete, ziele("11")), teil(ein, model.LinkComplete, ziele("12")), false},
+		{ein, teil(ein, model.LinkComplete, ziele("11")), teil(ein, model.LinkPartial, ziele("12")), false},
+		{ein, teil(ein, model.LinkComplete), teil(ein, model.LinkPartial, ziele("11")), false},
+		{ein, teil(ein, model.LinkPartial, ziele("11")), teil(ein, model.LinkPartial, ziele("12")), false},
+		{ein, teil(ein, model.LinkComplete, ziele("11")), teil(ein, model.LinkComplete, ziele("12")), true},
+	} {
+		for n := 2; n <= 4; n++ {
+			for i := 0; i < n; i++ {
+				for j := i + 1; j < n; j++ {
+					for _, umgekehrt := range []bool{false, true} {
+						for _, ueberlappt := range []bool{false, true} {
+							w, b := linkWelt(t, false)
+							a, c := f.a, f.b
+							if umgekehrt {
+								a, c = c, a
+							}
+							seiten := make([]model.Linkseite, n)
+							for pos := range seiten {
+								q := quelleLink("2")
+								if pos >= i && pos < j {
+									q = quelleLink("1", a)
+								}
+								if pos >= j {
+									q = quelleLink("1", c)
+								}
+								seiten[pos] = linkSeite(q)
+							}
+							if f.offen {
+								seiten[n-1].Fortsetzung = model.Linkfortsetzung{Art: model.LinkUnbrauchbar}
+							}
+							var zweiter *model.Linkseite
+							if ueberlappt {
+								s := linkSeite(quelleLink("2"))
+								zweiter = &s
+							}
+							exs, _ := seitenKette(b, f.nav, seiten, zweiter)
+							linkSeitenKonflikt(t, w, f.nav, exs[i], exs[j], exs)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// P1: zwei vorherige positive Gegenpaare widersprechen demselben späteren
+// vollständigen Mitglied; der erste frühere Exchange bestimmt den Konflikt.
+func TestLinkspurKonfliktrangMehrereGegenpaare(t *testing.T) {
+	for n := 3; n <= 4; n++ {
+		for i := 0; i < n; i++ {
+			for j := i + 1; j < n; j++ {
+				for k := j + 1; k < n; k++ {
+					for _, tausche := range []bool{false, true} {
+						w, b := linkWelt(t, false)
+						seiten := make([]model.Linkseite, n)
+						for p := range seiten {
+							seiten[p] = linkSeite(quelleLink("2"))
+						}
+						keys := []string{"11", "12"}
+						if tausche {
+							slices.Reverse(keys)
+						}
+						seiten[i] = linkSeite(quelleLink("1", teil(mehr, model.LinkPartial, linkZiel(keys[0], ""))))
+						seiten[j] = linkSeite(quelleLink("1", teil(mehr, model.LinkPartial, linkZiel(keys[1], ""))))
+						seiten[k] = linkSeite(quelleLink("1", teil(mehr, model.LinkComplete)))
+						exs, _ := seitenKette(b, mehr, seiten, nil)
+						linkSeitenKonflikt(t, w, mehr, exs[i], exs[k], exs)
+					}
+				}
+			}
+		}
+	}
+}
+
+// P1: die erste vorläufige Kette beobachtet zwei positive Paare. Ihre
+// gemeinsame Seite wird in der zweiten geschlossenen Kette erneut
+// ausgewertet und kollidiert mit dem früher geprüften späteren Exchange.
+func TestLinkspurKonfliktrangAusCache(t *testing.T) {
+	for n := 3; n <= 5; n++ {
+		for i := 1; i < n; i++ {
+			for j := i + 1; j < n; j++ {
+				for _, tausche := range []bool{false, true} {
+					w, b := linkWelt(t, false)
+					seiten := make([]model.Linkseite, n)
+					for pos := range seiten {
+						seiten[pos] = linkSeite(quelleLink("2"))
+					}
+					seiten[0].AnzahlUnbrauchbar = true
+					keys := []string{"11", "12"}
+					if tausche {
+						slices.Reverse(keys)
+					}
+					seiten[i] = linkSeite(quelleLink("1", teil(mehr, model.LinkComplete, linkZiel(keys[0], ""))))
+					for k := j; k < n; k++ {
+						seiten[k] = linkSeite(quelleLink("1", teil(mehr, model.LinkComplete, linkZiel(keys[1], ""))))
+					}
+					zweiter := linkSeite(quelleLink("2"))
+					exs, c := seitenKette(b, mehr, seiten, &zweiter)
+					linkSeitenKonflikt(t, w, mehr, exs[j], exs[i], append(slices.Clone(exs), c))
+				}
+			}
+		}
+	}
+}
+
+// P1/P3: ein konkretes Mitglied an jeder Seitenposition trägt bei
+// complete den gesamten geschlossenen Kettenbeleg, bei partial seine Seite.
+func TestLinkspurSeitenprovenienz(t *testing.T) {
+	for n := 2; n <= 4; n++ {
+		for i := 0; i < n; i++ {
+			for _, offen := range []bool{false, true} {
+				for _, status := range []model.Linkstatus{model.LinkComplete, model.LinkPartial} {
+					for _, ueberlappt := range []bool{false, true} {
+						w, b := linkWelt(t, false)
+						seiten := make([]model.Linkseite, n)
+						for pos := range seiten {
+							seiten[pos] = linkSeite(quelleLink("2"))
+						}
+						seiten[i] = linkSeite(quelleLink("1", teil(mehr, status, linkZiel("11", ""))))
+						if offen {
+							seiten[n-1].Fortsetzung = model.Linkfortsetzung{Art: model.LinkUnbrauchbar}
+						}
+						var zweiter *model.Linkseite
+						if ueberlappt {
+							s := linkSeite(quelleLink("2"))
+							zweiter = &s
+						}
+						exs, c := seitenKette(b, mehr, seiten, zweiter)
+						linkImport(t, w)
+						belege := []model.Exchange{exs[i]}
+						wantStatus := "partial"
+						if !offen && status == model.LinkComplete {
+							wantStatus = "complete"
+							belege = slices.Clone(exs)
+							if ueberlappt && i > 0 {
+								belege = slices.Insert(belege, 1, c)
+							}
+						}
+						gelesen := slices.Clone(exs)
+						if ueberlappt {
+							gelesen = append(gelesen, c)
+						}
+						linkAufrufe(t, w, gelesen...)
+						linkPruefeManifest(t, w, linkSoll("1", mehr, wantStatus, []string{"11"}, belege...))
+					}
+				}
+			}
+		}
+	}
+}
+
 // P2/P3: alle Manifestzustände, Reihenfolge, Hash des tatsächlichen Blobs und gewöhnlicher Report.
 func TestLinkspurManifestHash(t *testing.T) {
 	w, b := linkWelt(t, true)
@@ -278,6 +482,158 @@ func TestLinkspurFolgeLesefehler(t *testing.T) {
 			})
 		}
 	}
+}
+
+// linkFehlerKlasse trägt den Code und Status der Abbildung mit Gegenstand
+// Sonstiges (SPEC-109 Nr. 5, SPEC-127 Nr. 17/19 g). Code 0 ist Kontext.
+type linkFehlerKlasse struct {
+	fehler error
+	code   model.Code
+	status int
+}
+
+func linkFehlerKlassen() []linkFehlerKlasse {
+	var faelle []linkFehlerKlasse
+	for _, f := range portFehler() {
+		code, status := erwarteterCode("Sonstiges", f.name)
+		faelle = append(faelle, linkFehlerKlasse{f.err, code, status})
+	}
+	for _, fehler := range []error{errors.Join(model.ErrUngueltig, outbound.ErrBlobFehlt), errors.Join(outbound.ErrBlobFehlt, model.ErrUngueltig)} {
+		faelle = append(faelle, linkFehlerKlasse{fehler, model.CodeE3001, 500})
+	}
+	for _, fehler := range kontextNebenFehler() {
+		faelle = append(faelle, linkFehlerKlasse{fehler: fehler})
+	}
+	for _, ctxErr := range []error{context.Canceled, context.DeadlineExceeded} {
+		faelle = append(faelle, linkFehlerKlasse{fehler: ctxErr})
+		neben := &model.DatenFehler{Ursache: model.DatenSyntax}
+		faelle = append(faelle, linkFehlerKlasse{fehler: errors.Join(ctxErr, neben)}, linkFehlerKlasse{fehler: errors.Join(neben, ctxErr)}, linkFehlerKlasse{fehler: fmt.Errorf("%w: %w", ctxErr, neben)})
+	}
+	return faelle
+}
+
+// linkFehlerKetten liefert einen Start, zwei Folgeseiten und einen zweiten,
+// überlappenden Start. Das Ende belegt allein das erste konkrete Mitglied.
+func linkFehlerKetten(t *testing.T) (*welt, []model.Exchange) {
+	t.Helper()
+	w, b := linkWelt(t, false)
+	q, r := linkFolgeQuery(1), linkFolgeQuery(2)
+	a := b.linkAufnahme(linkSet, "$expand=Viele", linkMitFolge(linkSeite(quelleLink("1", teil(mehr, model.LinkComplete, linkZiel("11", "")))), "?"+q))
+	weiterer := b.linkAufnahme(linkSet, "$expand=Viele&$orderby=Label", linkMitFolge(linkSeite(quelleLink("2")), "?"+q))
+	f := b.linkAufnahme(linkSet, q, linkMitFolge(linkSeite(quelleLink("2")), "?"+r))
+	g := b.linkAufnahme(linkSet, r, linkSeite(quelleLink("2")))
+	return w, []model.Exchange{a, f, g, weiterer}
+}
+
+// P4: jede Lesestelle an beiden Starts und an beiden Folgeschritten
+// mit technischen und einfachen/zusammengesetzten Kontextfehlern.
+func TestLinkspurFehlervertrag(t *testing.T) {
+	for pos := range 4 {
+		for _, op := range []string{"Blobs.Open", linkOp, "Read1", "Read2", "Close"} {
+			for i, klasse := range linkFehlerKlassen() {
+				for j, fehler := range []error{klasse.fehler, fmt.Errorf("Port: %w", klasse.fehler), errors.Join(klasse.fehler, errPlatte)} {
+					t.Run(fmt.Sprint(pos, "/", op, "/", i, "/", j), func(t *testing.T) {
+						w, seiten := linkFehlerKetten(t)
+						ctx := context.WithValue(context.Background(), satzCtxSchluessel{}, "Fehlervertrag")
+						w.start()
+						aufruf, n := op, pos+1
+						switch op {
+						case "Blobs.Open", "Close":
+							n = 5 + pos
+						case "Read1", "Read2":
+							aufruf, n = "Read", 2*pos+1
+							if op == "Read2" {
+								n++
+							}
+						}
+						w.p.scheitere(aufruf, n, fehler)
+						r, err := w.imp.Import(ctx, anfrage())
+						if op == "Close" {
+							if err != nil || !r.Neu {
+								t.Fatalf("Close-Ergebnis %v %v", r.Neu, err)
+							}
+							linkAufrufe(t, w, seiten...)
+							linkPruefeManifest(t, w, linkSoll("1", mehr, "complete", []string{"11"}, seiten[:3]...))
+							return
+						}
+						linkPruefeLesefehler(t, r, err, fehler, klasse)
+						linkPruefeFehleraufrufe(ctx, t, w, seiten, pos, op)
+					})
+				}
+			}
+		}
+	}
+}
+
+func linkPruefeLesefehler(t *testing.T, r inbound.ImportErgebnis, err, ursache error, klasse linkFehlerKlasse) {
+	t.Helper()
+	if r != (inbound.ImportErgebnis{}) {
+		t.Errorf("Ergebnis nach Lesefehler: %+v", r)
+	}
+	var f *inbound.Fehler
+	if klasse.code == 0 {
+		if err != ursache || errors.As(err, &f) {
+			t.Errorf("Kontextfehler %v (%T), erwartet derselbe Fehlerwert %v (%T) ohne Code", err, err, ursache, ursache)
+		}
+		return
+	}
+	if !errors.As(err, &f) || f.Code != klasse.code || f.Status != klasse.status || !errors.Is(f.Ursache, ursache) {
+		t.Errorf("Lesefehler %v (%+v), erwartet Code %v, Status %d und erreichbare Ursache %v", err, f, klasse.code, klasse.status, ursache)
+	}
+}
+
+// linkPruefeFehleraufrufe prüft die Portfolge ab dem ersten Link-Open
+// einschließlich des letzten Read und der einzigen zulässigen Bereinigung.
+func linkPruefeFehleraufrufe(ctx context.Context, t *testing.T, w *welt, seiten []model.Exchange, pos int, op string) {
+	t.Helper()
+	gelesen := pos + 1
+	if op == "Blobs.Open" {
+		gelesen--
+	}
+	linkAufrufe(t, w, seiten[:gelesen]...)
+	linkKeineSchreibungen(t, w)
+	for i := 0; i < gelesen; i++ {
+		linkArgs(ctx, t, w, seiten[i], i, linkNav(mehr))
+	}
+	openArgs, openCtxs := w.p.argsVon("Blobs.Open"), w.p.ctxVon("Blobs.Open")
+	if len(openArgs) != 5+pos || len(openCtxs) != 5+pos {
+		t.Errorf("Anzahl Open nach Fehler: %d / %d, erwartet %d", len(openArgs), len(openCtxs), 5+pos)
+	} else {
+		for i := 0; i <= pos; i++ {
+			if openArgs[4+i][0] != seiten[i].ResponseBlob || openCtxs[4+i] != ctx {
+				t.Errorf("Open-Argumente auf Linkseite %d: %v / %v", i, openArgs[4+i], openCtxs[4+i])
+			}
+		}
+	}
+	var want []string
+	for range pos {
+		want = append(want, "Blobs.Open", linkOp, "Read", "Read", "Close")
+	}
+	want = append(want, "Blobs.Open")
+	if op != "Blobs.Open" {
+		want = append(want, linkOp)
+		if op == "Read1" || op == "Read2" {
+			want = append(want, "Read")
+		}
+		if op == "Read2" {
+			want = append(want, "Read")
+		}
+		want = append(want, "Close")
+	}
+	folge := w.p.folge()
+	n := 0
+	for i, ereignis := range folge {
+		if ereignis == "Blobs.Open" {
+			n++
+		}
+		if n == 5 {
+			if !slices.Equal(folge[i:], want) {
+				t.Errorf("Portfolge nach erster Linkseite: %v, erwartet %v", folge[i:], want)
+			}
+			return
+		}
+	}
+	t.Errorf("Erster Link-Open fehlt in %v", folge)
 }
 
 func TestLinkspurKontextHaltepunkte(t *testing.T) {

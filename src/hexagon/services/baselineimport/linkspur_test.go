@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
@@ -259,6 +261,200 @@ func TestLinkspurStartquery(t *testing.T) {
 				}
 				linkPruefeManifest(t, w)
 			})
+		}
+	}
+}
+
+// prozentLinkname kodiert alle UTF-8-Bytes und lässt auch ASCII-Buchstaben
+// den Vergleich erst nach der Dekodierung durchlaufen.
+func prozentLinkname(text string) string {
+	const hex = "0123456789ABCDEF"
+	b := make([]byte, 0, 3*len(text))
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		b = append(b, '%', hex[c>>4], hex[c&15])
+	}
+	return string(b)
+}
+
+// linkNamensformen stellt dasselbe Symbol allein und an die drei Positionsklassen.
+// Im Mittelwort ergäbe ein Komma zwei identische Namen.
+func linkNamensformen(symbol string) [4]string {
+	return [4]string{symbol, symbol + "Ab", "Ab" + symbol + "Ab", "Ab" + symbol}
+}
+
+// I3: jedes Unicode-Skalarzeichen an jeder Namenspositionsklasse in roh
+// und vollständig prozentkodiert. Das Orakel liest die Unicode-Kategorien
+// L und Nd direkt. Die übrigen Kategorien und ungültigen Einzelbytes sind
+// fremde Namenzeichen.
+func TestLinkspurZeichenalphabet(t *testing.T) {
+	anzahl := 0
+	buchstaben, ziffern := unicode.Categories["L"], unicode.Categories["Nd"]
+	for r := rune(0); r <= utf8.MaxRune; r++ {
+		if !utf8.ValidRune(r) {
+			continue
+		}
+		anzahl++
+		letter := unicode.Is(buchstaben, r)
+		digit := unicode.Is(ziffern, r)
+		linkAlphabetZeichen(t, string(r), r == '_' || letter, digit)
+	}
+	if anzahl != 1112064 {
+		t.Fatalf("Unicode-Skalare: %d", anzahl)
+	}
+	for i := 128; i <= 255; i++ {
+		linkAlphabetZeichen(t, string([]byte{byte(i)}), false, false)
+	}
+}
+
+func linkAlphabetZeichen(t *testing.T, symbol string, anfang, ziffer bool) {
+	roh := linkNamensformen(symbol)
+	kodiert := linkNamensformen(prozentLinkname(symbol))
+	for i, name := range roh {
+		for code, form := range []string{name, kodiert[i]} {
+			gueltig := anfang || i > 1 && ziffer
+			want := name
+			// Ein rohes & am Ende trennt ein leeres Query-Segment (SPEC-162 Nr. 1).
+			if symbol == "&" && i == 3 && code == 0 {
+				gueltig, want = true, "Ab"
+			}
+			got, folge := baselineimport.LinkQuery("$expand=" + form)
+			if folge || gueltig && !slices.Equal(got, []string{want}) || !gueltig && got != nil {
+				t.Fatalf("Zeichenbytes %x, Position %d, Form %q: Namen %q, Folge %v, gültig %v", symbol, i, form, got, folge, gueltig)
+			}
+		}
+	}
+}
+
+// I3: vollständige ASCII-Zeichenklasse auch am öffentlichen Importweg.
+// Der gültige Name Viele macht die übrigen Namen als Syntaxfälle prüfbar.
+func TestLinkspurASCIIZeichenAmImport(t *testing.T) {
+	for r := rune(0); r < 128; r++ {
+		anfang := r == '_' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z'
+		ziffer := r >= '0' && r <= '9'
+		roh := linkNamensformen(string(r))
+		kodiert := linkNamensformen(prozentLinkname(string(r)))
+		for i, name := range roh {
+			for code, form := range []string{name, kodiert[i]} {
+				t.Run(fmt.Sprint(r, "/", i, "/", code), func(t *testing.T) {
+					w, b := linkWelt(t, false)
+					e := b.linkAufnahme(linkSet, "$expand=Viele,"+form, linkSeite(quelleLink("1", teil(mehr, model.LinkComplete))))
+					linkImport(t, w)
+					if anfang || i > 1 && ziffer || r == '&' && i == 3 && code == 0 {
+						linkOeffnungen(t, w, e)
+						linkAufrufe(t, w, e)
+						linkPruefeManifest(t, w, linkSoll("1", mehr, "complete", nil, e))
+					} else {
+						linkOeffnungen(t, w)
+						linkAufrufe(t, w)
+						linkPruefeManifest(t, w)
+					}
+				})
+			}
+		}
+	}
+}
+
+// linkOeffnungen prüft die tatsächlichen Blob-Opens nach den vier
+// gewöhnlichen Antworten (Metadaten und drei Collections).
+func linkOeffnungen(t *testing.T, w *welt, exs ...model.Exchange) {
+	t.Helper()
+	args := w.p.argsVon("Blobs.Open")
+	if len(args) != 4+len(exs) {
+		t.Fatalf("Open-Anzahl %d, erwartet %d", len(args), 4+len(exs))
+	}
+	for i, e := range exs {
+		if args[4+i][0] != e.ResponseBlob {
+			t.Errorf("Open %d: %v, erwartet %s", i, args[4+i], e.ResponseBlob)
+		}
+	}
+}
+
+// I3: jede Länge von 0 bis zur ersten Überschreitung der 128-Zeichen-Grenze,
+// mit einem ein-, zwei-, drei- und vierbyteigen Unicode-Buchstaben.
+func TestLinkspurNamenslaengen(t *testing.T) {
+	for n := 0; n <= 129; n++ {
+		for _, symbol := range []string{"A", string(rune(0x03b1)), string(rune(0x4e00)), string(rune(0x10400))} {
+			name := strings.Repeat(symbol, n)
+			for _, form := range []string{name, prozentLinkname(name)} {
+				got, folge := baselineimport.LinkQuery("$expand=" + form)
+				if folge || n > 0 && n <= 128 && !slices.Equal(got, []string{name}) || (n == 0 || n > 128) && got != nil {
+					t.Fatalf("Namenslänge %d, Rune %x: %v %v", n, symbol, got, folge)
+				}
+			}
+		}
+	}
+}
+
+func linkExpandNamen(laenge int) []string {
+	namen := make([]string, laenge)
+	namen[0] = mehr
+	for i := 1; i < laenge; i++ {
+		namen[i] = fmt.Sprintf("N%d", i)
+	}
+	return namen
+}
+
+// linkDuplikatQuery bildet ein Paar bytegleicher dekodierter Namen mit
+// unabhängig gewählten Schreibweisen an beiden Positionen.
+func linkDuplikatQuery(namen []string, a, b, ac, bc int, komma string) string {
+	teile := slices.Clone(namen)
+	codes := []string{namen[a], prozentLinkname(namen[a]), strings.ToLower(prozentLinkname(namen[a]))}
+	teile[a], teile[b] = codes[ac], codes[bc]
+	return "$expand=" + strings.Join(teile, komma)
+}
+
+// I3: alle Paarpositionen jeder zulässigen Listengröße bis 32, beide
+// Namens-Schreibweisen unabhängig und roher oder kodierter Trenner.
+func TestLinkspurDuplikatPositionen(t *testing.T) {
+	paare := 0
+	for n := 1; n <= 32; n++ {
+		namen := linkExpandNamen(n)
+		for _, komma := range []string{",", "%2C", "%2c"} {
+			got, folge := baselineimport.LinkQuery("$expand=" + strings.Join(namen, komma))
+			if folge || !slices.Equal(got, namen) {
+				t.Fatalf("eindeutige Liste %d: %v, %v", n, got, folge)
+			}
+		}
+		for a := 0; a < n; a++ {
+			for b := a + 1; b < n; b++ {
+				paare++
+				for ac := 0; ac < 3; ac++ {
+					for bc := 0; bc < 3; bc++ {
+						for _, komma := range []string{",", "%2C", "%2c"} {
+							query := linkDuplikatQuery(namen, a, b, ac, bc, komma)
+							got, folge := baselineimport.LinkQuery(query)
+							if got != nil || folge {
+								t.Fatalf("Duplikat n=%d, Paar=(%d,%d), Query %q: %v %v", n, a, b, query, got, folge)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if paare != 5456 {
+		t.Fatalf("Duplikatpaare: %d", paare)
+	}
+}
+
+// I3: jede der 496 Paarpositionen der maximalen Liste am tatsächlichen
+// Importpfad. Der gebundene Name Viele steht in jeder Liste.
+func TestLinkspurDuplikateAmImport(t *testing.T) {
+	namen := linkExpandNamen(32)
+	for a := 0; a < len(namen); a++ {
+		for b := a + 1; b < len(namen); b++ {
+			for i, codes := range [][2]int{{0, 0}, {1, 0}, {0, 2}} {
+				t.Run(fmt.Sprint(a, "/", b, "/", i), func(t *testing.T) {
+					w, bauer := linkWelt(t, false)
+					query := linkDuplikatQuery(namen, a, b, codes[0], codes[1], ",")
+					bauer.linkAufnahme(linkSet, query, linkSeite(quelleLink("1", teil(mehr, model.LinkComplete, linkZiel("11", "")))))
+					linkImport(t, w)
+					linkOeffnungen(t, w)
+					linkAufrufe(t, w)
+					linkPruefeManifest(t, w)
+				})
+			}
 		}
 	}
 }
