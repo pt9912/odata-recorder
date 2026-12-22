@@ -71,7 +71,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | konfigurieren × fehlend / `0` / negativ / nicht lesbar / über 1 h | Vorgabe 0 / aus / `ODR-E2001` / `ODR-E2001` / `ODR-E2001` | Test je Wert |
 | lesen × Zeitpunkt vor dem ersten Schreiben, genau zur Frist | alter Stand; neuer Stand | Test |
 | schreiben × Schlüssel nur im alten oder nur im neuen Stand | Prüfung auf dem neuesten Stand (Duplikat erkannt) | Test |
-| `snapshot`-Folge von [`slice-v2-paging-modi`](slice-v2-paging-modi.md) × Frist | die Folge hält den Stand der ersten Seite, die Frist wirkt beim Erzeugen | Test |
+| `snapshot`-Folge von [`slice-v2-paging-modi`](../next/slice-v2-paging-modi.md) × Frist | die Folge hält den Stand der ersten Seite, die Frist wirkt beim Erzeugen | Test |
 | Abbruch, Wiederholung | Wiederholung eines Schreibens ist ein neuer Schreibvorgang | Test |
 | Journal ([`slice-v2-journal`](slice-v2-journal.md)) | Zeit des Eintrags ist die des Eingangs | Test im Journal-Slice |
 
