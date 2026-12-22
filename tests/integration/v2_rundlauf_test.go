@@ -1210,7 +1210,7 @@ func TestV2Kompat(t *testing.T) {
 		"format":      {{"GET", "/odata/Products?$format=atom", []string{"atom"}}, {"GET", "/odata/Products?$format=xml", []string{"xml"}}},
 		"methode":     {{"POST", "/odata/Products", []string{"POST"}}, {"MERGE", "/odata/Products(1)", []string{"MERGE"}}},
 		"pfad":        {{"GET", "/odata/", nil}, {"GET", "/odata/Products(1)/Category", []string{"Category"}}},
-		"option":      {{"GET", "/odata/Products?$expand=Category", []string{"Category", "expand"}}, {"GET", "/odata/Products?$skiptoken=x", []string{"skiptoken"}}},
+		"option":      {{"GET", "/odata/Products?$expand=Category", []string{"Category", "expand"}}, {"GET", "/odata/Products?$count=true", []string{"$count"}}},
 		"filter":      {{"GET", "/odata/Products?$filter=length(Name)%20eq%201", []string{"length"}}, {"GET", "/odata/Products?$filter=Price%20add%201%20gt%202", []string{"Price"}}},
 		"literal_typ": {{"GET", "/odata/Products?$filter=Price%20gt%201.5f", []string{"1.5f"}}, {"GET", "/odata/Products?$filter=Id%20eq%20X'AA'", []string{"X'AA'"}}},
 	}

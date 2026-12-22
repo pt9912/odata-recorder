@@ -217,7 +217,7 @@ func TestV2Ursache(t *testing.T) {
 		{"GET", "/odata/", model.KompatPfad, "pfad"},
 		{"GET", "/odata/Products(1)/Category", model.KompatPfad, "pfad/2"},
 		{"GET", "/odata/Products?$expand=Category", model.KompatOption, "query/1"},
-		{"GET", "/odata/Products?$skiptoken=x", model.KompatOption, "query/1"},
+		{"GET", "/odata/Products?$count=true", model.KompatOption, "query/1"},
 		{"GET", "/odata/Products?$filter=length(Name)%20eq%201", model.KompatFilter, "query/1"},
 		{"GET", "/odata/Products?$filter=Price%20add%201%20gt%202", model.KompatFilter, "query/1"},
 		{"GET", "/odata/Products?$filter=Price%20gt%201.5f", model.KompatLiteralTyp, "query/1"},

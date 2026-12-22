@@ -1,6 +1,7 @@
 package urlparserv2
 
 import (
+	"strings"
 	"unicode/utf8"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
@@ -89,4 +90,23 @@ func (l *lauf) pruefeVertraeglichkeit(idx int, gesehen [optAnzahl]bool, b *model
 	if verstoss {
 		l.kompat(model.KompatOption, ort)
 	}
+}
+
+// queryBudget misst die rohe Query nach SPEC-173 Nr. 12. Nur das letzte Segment in Ausgabeform mit aktivem Blättern
+// erhält ein Zusatzbudget; der Leser erhält anschließend alle Segmente.
+func (p *Parser) queryBudget(roh string) (int, int) {
+	if !p.blaettern || len(roh) > maxQuery+1+len("$skiptoken=")+maxToken {
+		return len(roh), 0
+	}
+	trenner := strings.LastIndexByte(roh, '&')
+	wert, ok := strings.CutPrefix(roh[trenner+1:], "$skiptoken=")
+	if !ok || len(wert) == 0 || len(wert) > maxToken {
+		return len(roh), 0
+	}
+	for i := range len(wert) {
+		if !tokenZeichen(wert[i]) {
+			return len(roh), 0
+		}
+	}
+	return max(trenner, 0), 1
 }

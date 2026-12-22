@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -114,8 +115,8 @@ func urlFuerGleichzeitig(p, _ string) (model.ODataURL, error) {
 // TestGleichzeitig hält Z22 für gleichzeitige Aufrufe: 64 Goroutinen × 19 Requests in vier Runden gegen einen Dienst mit acht Services
 // (Standard, leere Metadaten, ohne Eintrag, fehlender Blob, Fehler der Probe, nur lesend, Root `/`, leeres Kennzeichen), in drei
 // Klassen von Workspaces (unbekannt, fremd, eigen) und mit einem Kontextfehler des Ports, geben je Request die Antwort des Einzelaufrufs;
-// unter `make test-race` meldet der Detektor einen ungeordneten Zugriff des Dienstes. Jeder Zweig von `Mock` und seiner
-// Helfer läuft darin, außer New und der Prüfung der Konfig (kein gleichzeitiger Aufruf).
+// unter `make test-race` meldet der Detektor einen ungeordneten Zugriff auf diesen Dienst. Die Aufrufe verwenden Dienste ohne Paging.
+// Die aktiven Offset-Lesewege führt TestPagingGleichzeitig.
 func TestGleichzeitig(t *testing.T) {
 	const goroutinen, requests, runden = 64, 19, 4
 	u := neueUmg(t)
@@ -226,5 +227,125 @@ func TestGleichzeitig(t *testing.T) {
 	wg.Wait()
 	if len(abweichungen) != 0 {
 		t.Errorf("%d Abweichungen, erste: %s", len(abweichungen), abweichungen[0])
+	}
+}
+
+// Paging-Fälle tragen ihr Soll im Protokoll des sequenziellen Einzelaufrufs und identifizieren jeden parallelen Portaufruf per ctx.
+type pagingAufruf struct {
+	methode, query string
+	code           model.Code
+	ids            string
+}
+
+type pagingAufrufID struct{}
+
+// TestPagingGleichzeitig führt 16 Goroutinen in vier Runden über beide Methoden und zehn Query-Klassen. Der Detektor prüft
+// gleichzeitige Aufrufe auf demselben Mocker, die Wirkungsprobe vergleicht Antwort, Collection-Schreiber und Datenport-Aufrufzahlen.
+func TestPagingGleichzeitig(t *testing.T) {
+	u := pagingUmg(t, 1)
+	m := u.mocker()
+	c, _ := pagingCollection(u, m, "GET", "", model.Optionen{})
+	mitte := pagingQuery(t, c.FolgeLink)
+	c, _ = pagingCollection(u, m, "GET", mitte, model.Optionen{})
+	ende := pagingQuery(t, c.FolgeLink)
+	var faelle []pagingAufruf
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, f := range []pagingAufruf{
+			{query: "", ids: "1"}, {query: mitte, ids: "2"}, {query: ende, ids: "3"},
+			{query: "paging=offset", ids: "1"}, {query: "$top=0"},
+			{query: "paging=cursor", code: model.CodeE6006}, {query: "paging=snapshot", code: model.CodeE6006},
+			{query: "$skiptoken=A", code: model.CodeE6005}, {query: "$skiptoken=-_aZ", code: model.CodeE6005}, {query: "$skiptoken=+", code: model.CodeE6005},
+		} {
+			f.methode = methode
+			faelle = append(faelle, f)
+		}
+	}
+	asts := make(map[string]model.ODataURL)
+	for _, f := range faelle {
+		o := model.Optionen{}
+		if f.query == "$top=0" {
+			o.Top = model.ZahlOption{Gesetzt: true}
+		}
+		asts[f.query] = pagingURL(t, model.RessourceMenge, setProducts, f.query, o)
+	}
+	u.c.url.f = func(_, roh string) (model.ODataURL, error) {
+		if roh == "$skiptoken=+" {
+			return model.ODataURL{}, &model.URLFehler{Ursache: model.URLWert, Ort: "query/1"}
+		}
+		return asts[roh], nil
+	}
+	rufe := func(ctx context.Context, f pagingAufruf) (inbound.Antwort, error) {
+		a := anfrage(f.methode, dienstRoot+"/Products")
+		a.RawQuery = f.query
+		return m.Mock(ctx, a)
+	}
+	sollAntwort := make([]string, len(faelle))
+	sollCollection := make([]model.CollectionAntwort, len(faelle))
+	for i, f := range faelle {
+		u.p.leeren()
+		a, err := rufe(u.ctx, f)
+		if f.code != 0 {
+			var fehler *inbound.Fehler
+			if !errors.As(err, &fehler) || fehler.Code != f.code {
+				t.Fatalf("Einzelaufruf %s %q: %v", f.methode, f.query, err)
+			}
+		} else {
+			if err != nil || a.Status != 200 {
+				t.Fatalf("Einzelaufruf %s %q: %d, %v", f.methode, f.query, a.Status, err)
+			}
+			pagingKopf(t, a, true)
+			sollCollection[i] = u.letzteCollection()
+			if ids(sollCollection[i].Entities) != f.ids {
+				t.Fatalf("Einzelaufruf %q: Entities %s statt %s", f.query, ids(sollCollection[i].Entities), f.ids)
+			}
+		}
+		sollAntwort[i] = ergebnis(a, err) + fmt.Sprint(err)
+	}
+	u.p.leeren()
+	const goroutinen, runden = 16, 4
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for g := range goroutinen {
+		wg.Go(func() {
+			<-start
+			for r := range runden {
+				for i, f := range faelle {
+					ctx := context.WithValue(u.ctx, pagingAufrufID{}, (g*runden+r)*len(faelle)+i)
+					a, err := rufe(ctx, f)
+					if got := ergebnis(a, err) + fmt.Sprint(err); got != sollAntwort[i] {
+						t.Errorf("Paralleler Aufruf %d %q: %s statt %s", g, f.query, got, sollAntwort[i])
+					}
+				}
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	pruefePagingPortaufrufe(t, u, faelle, sollCollection, goroutinen*runden)
+}
+
+func pruefePagingPortaufrufe(t *testing.T, u *umg, faelle []pagingAufruf, soll []model.CollectionAntwort, runden int) {
+	t.Helper()
+	for _, op := range []string{"Coverage.Get", "Entities.ListSet", "Schreiber.SchreibeCollection"} {
+		zaehler := make([]int, runden*len(faelle))
+		for _, e := range u.p.von(op) {
+			id, ok := e.ctx.Value(pagingAufrufID{}).(int)
+			if !ok || id < 0 || id >= len(zaehler) {
+				t.Fatalf("%s ohne gültige Aufruf-ID", op)
+			}
+			zaehler[id]++
+			if op == "Schreiber.SchreibeCollection" && !reflect.DeepEqual(e.args[2], soll[id%len(faelle)]) {
+				t.Errorf("Collection bei Aufruf %d: %+v statt %+v", id, e.args[2], soll[id%len(faelle)])
+			}
+		}
+		for id, n := range zaehler {
+			want := 0
+			if faelle[id%len(faelle)].code == 0 {
+				want = 1
+			}
+			if n != want {
+				t.Errorf("%s bei Aufruf %d: %d statt %d", op, id, n, want)
+			}
+		}
 	}
 }

@@ -22,6 +22,8 @@ type Dienst struct {
 	Root   string
 	Codecs *outbound.CodecSatz
 	Etag   bool
+	// PageSize ist die wirksame Seitengröße eines blätternden Dienstes (SPEC-177 Nr. 10); 0 bedeutet ohne Blättern.
+	PageSize int
 }
 
 // Konfig ist die Konfiguration des Dienstes (SPEC-195 Nr. 1).
@@ -75,6 +77,8 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("kein Dienst")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.ID == "" || d.Root == "" }):
 		return ungueltig("Dienst ohne Kennung oder Root")
+	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.PageSize < 0 || d.PageSize > 1000 }):
+		return ungueltig("Seitengröße außerhalb der Grenze")
 	case portFehlt(k):
 		return ungueltig("Port fehlt")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool {

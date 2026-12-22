@@ -31,14 +31,15 @@ const headerEtag = "ETag"
 
 // lauf trägt, was die Schritte nach dem Lesen des Modells brauchen: nur Werte (SPEC-195 Nr. 12).
 type lauf struct {
-	kopf   bool
-	d      Dienst
-	w      model.Workspace
-	u      model.ODataURL
-	modell model.ServiceModel
-	set    string
-	typ    model.EntityType
-	accept []string
+	kopf     bool
+	rohQuery string
+	d        Dienst
+	w        model.Workspace
+	u        model.ODataURL
+	modell   model.ServiceModel
+	set      string
+	typ      model.EntityType
+	accept   []string
 	// span ist der Span der Query (SPEC-290); die Mutation führt ihn nicht und liest die Coverage über liesCoverage.
 	span support.Span
 }
@@ -72,7 +73,7 @@ func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.
 	if !ok {
 		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
 	}
-	l := lauf{kopf: a.Methode == "HEAD", d: d, w: w, u: u, modell: modell, set: set.Name, typ: typ, accept: werteVon(a.Header, "accept"), span: span}
+	l := lauf{kopf: a.Methode == "HEAD", rohQuery: a.RawQuery, d: d, w: w, u: u, modell: modell, set: set.Name, typ: typ, accept: werteVon(a.Header, "accept"), span: span}
 	switch u.Ressource.Art {
 	case model.RessourceMenge:
 		return m.collection(ctx, l)
@@ -163,6 +164,10 @@ func (m *Mocker) vorErgebnis(ctx context.Context, l lauf) (model.CoverageStatus,
 
 // collection beantwortet die Collection (SPEC-196 Nr. 5).
 func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error) {
+	seite, err := leseOffsetSeite(l)
+	if err != nil {
+		return inbound.Antwort{}, err
+	}
 	status, entities, beobachtet, err := m.vorErgebnis(ctx, l)
 	if err != nil {
 		return inbound.Antwort{}, err
@@ -173,23 +178,35 @@ func (m *Mocker) collection(ctx context.Context, l lauf) (inbound.Antwort, error
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
+	folge := ""
+	if l.d.PageSize > 0 {
+		folge = m.schneideSeite(l, seite, &erg)
+	}
 	var buf bytes.Buffer
 	dar, err := l.d.Codecs.Schreiber.SchreibeCollection(ctx, &buf, l.modell, model.CollectionAntwort{
-		Wurzel:   m.wurzel(l.d),
-		Set:      l.set,
-		Entities: erg.Entities,
-		Anzahl:   model.Anzahl{Vorhanden: o.Count.Gesetzt && o.Count.Wert, Wert: int64(erg.Anzahl)},
-		Auswahl:  auswahl(o.Select),
-		Accept:   l.accept,
+		Wurzel:    m.wurzel(l.d),
+		Set:       l.set,
+		Entities:  erg.Entities,
+		FolgeLink: folge,
+		Anzahl:    model.Anzahl{Vorhanden: o.Count.Gesetzt && o.Count.Wert, Wert: int64(erg.Anzahl)},
+		Auswahl:   auswahl(o.Select),
+		Accept:    l.accept,
 	})
 	if err != nil {
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	return liefere(l, dar, buf.Bytes(), string(status), "")
+	a, err := liefere(l, dar, buf.Bytes(), string(status), "")
+	if err == nil && l.d.PageSize > 0 {
+		a.Header["X-SF-Paging"] = []string{string(model.BlaetternOffset)}
+	}
+	return a, err
 }
 
 // anzahl beantwortet `/$count`: wie die Collection, der Interpreter erhält allein den Filter (SPEC-196 Nr. 6).
 func (m *Mocker) anzahl(ctx context.Context, l lauf) (inbound.Antwort, error) {
+	if l.u.Blaettern.Token != "" {
+		return inbound.Antwort{}, optionBlaettern(blaetterOrt(l.rohQuery, "$skiptoken"))
+	}
 	status, entities, beobachtet, err := m.vorErgebnis(ctx, l)
 	if err != nil {
 		return inbound.Antwort{}, err
@@ -214,6 +231,9 @@ func (m *Mocker) entity(ctx context.Context, l lauf) (inbound.Antwort, error) {
 	}
 	if l.u.Optionen.Filter != nil {
 		return inbound.Antwort{}, mitCode(model.CodeE6001, nil)
+	}
+	if l.u.Blaettern != (model.Blaettern{}) {
+		return inbound.Antwort{}, optionBlaettern(blaetterOrt(l.rohQuery, "$skiptoken", "paging", "customPageSize"))
 	}
 	es, err := m.k.Entities.Get(ctx, l.w.ID, l.set, schluessel)
 	switch {
