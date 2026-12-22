@@ -2,7 +2,7 @@
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`, `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Bedarf-Schritt 2, Abschluss (nach [`slice-v2-paging-cursor`](../next/slice-v2-paging-cursor.md)).
+**Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), Bedarf-Schritt 2, Abschluss (nach [`slice-v2-paging-cursor`](../in-progress/slice-v2-paging-cursor.md)).
 
 **Bezug:** [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--weitere-odata-versionen-kann) Zusage d, `LH-FA-09`, `LH-FA-10`, `LH-QA-02`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
@@ -26,11 +26,11 @@
 
 **Koordination und Lebensdauer.** Mit dieser Lieferung setzt der Root `mock.Dienst.SnapshotBlaettern` je V2-Mock-Dienst mit PageSize > 0 und erzeugt bei mindestens einem aktiven Dienst pro Build eine leere gemeinsam gebundene `PagingKoordination` nach `SPEC-177` Nr. 6 e und `SPEC-139` Nr. 11 h. Mock und Workspace-Verwaltung verwenden dieselbe Instanz, ohne gegenseitigen Import. Der Zustand lebt allein dort. Der `PagingIDGenerator` verwendet dieselbe konkrete Root-Generatorinstanz wie die bestehenden Kennungen (`SPEC-114` Nr. 11). Eine Snapshot-Erstanfrage veröffentlicht erst nach erfolgreicher Darstellung und Kontextprüfung unter der Ordnung, auch bei `HEAD`. Eine Folgeseite übernimmt eigene Daten vor Freigabe der Ordnung. Erfolgreiche Verwaltungsvorgänge verwerfen den Zustand vor Freigabe und, bei `Delete`, vor Audit und Cleanup. Die übrigen Lese- und Mutationswege bleiben bei ihren Portfolgen. Änderungen des Entity-State zwischen Seiten werden mit direkten Dienst-Fakes belegt; die öffentlich wirksamen V2-Mutationen sind Gegenstand der späteren Schreib-Lieferung. Dieser Slice belegt am Binary das Blättern und den Verfall über die vorhandenen Verwaltungsoperationen.
 
-**Übernimmt** (Geber [`slice-v2-paging`](../done/slice-v2-paging.md), §1 und W7 in §6) die dort abgewiesene Snapshot-Ausführung mit Kopf nach `SPEC-177` Nr. 6 bis 8. **Übernimmt** von [`slice-v2-paging-cursor`](../next/slice-v2-paging-cursor.md) die ausführbaren Offset-/Cursor-Collections, die gemeinsame Satzwahl und die Fänger der Token-Verträge. `SPEC-177` Nr. 7 c schärft die gemeinsame kanonische Form-, Prüfsummen- und Bindungsprüfung. Allein Snapshot benötigt zusätzlich die gegenwärtig gehaltene, passende Folge nach Nr. 6 a/b und h. Die bisherigen zustandslosen Tokenformen und Typprüfung werden in den gemeinsamen Fängern übernommen. Der ursprüngliche B2-Plan wird am Lieferwert Cursor vor Code geschnitten (§4); die Snapshot-Ausführung mit vollständigem Verfall und Koordination verbleibt hier. Die bestehende Kennung bleibt Startanker für das Ende von B2.
+**Übernimmt** (Geber [`slice-v2-paging`](../done/slice-v2-paging.md), §1 und W7 in §6) die dort abgewiesene Snapshot-Ausführung mit Kopf nach `SPEC-177` Nr. 6 bis 8. **Übernimmt** von [`slice-v2-paging-cursor`](../in-progress/slice-v2-paging-cursor.md) die ausführbaren Offset-/Cursor-Collections, die gemeinsame Satzwahl und die Fänger der Token-Verträge. `SPEC-177` Nr. 7 c schärft die gemeinsame kanonische Form-, Prüfsummen- und Bindungsprüfung. Allein Snapshot benötigt zusätzlich die gegenwärtig gehaltene, passende Folge nach Nr. 6 a/b und h. Die bisherigen zustandslosen Tokenformen und Typprüfung werden in den gemeinsamen Fängern übernommen. Der ursprüngliche B2-Plan wird am Lieferwert Cursor vor Code geschnitten (§4); die Snapshot-Ausführung mit vollständigem Verfall und Koordination verbleibt hier. Die bestehende Kennung bleibt Startanker für das Ende von B2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Cursor-Schlüsselposition und dessen Tokenbudget liefert [`slice-v2-paging-cursor`](../next/slice-v2-paging-cursor.md).
+- Cursor-Schlüsselposition und dessen Tokenbudget liefert [`slice-v2-paging-cursor`](../in-progress/slice-v2-paging-cursor.md).
 - Seitengröße, `customPageSize`, Leser `$skiptoken` — [`slice-v2-paging-bausteine`](../done/slice-v2-paging-bausteine.md) und [`slice-v2-paging`](../done/slice-v2-paging.md) (Voraussetzung).
 - Fehlende, doppelte, fremde Folgeseite, Kopf `offset` ohne Anlass — [`slice-v2-fehlerinjektion`](slice-v2-fehlerinjektion.md) (der Mock erzeugt sie nur auf Regel).
 - Blättern in eingebetteten Collections — Out-of-Scope von [welle-odata-v2-iam](../welle-odata-v2-iam.md).
@@ -85,7 +85,7 @@
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): [slice-v2-paging-cursor](../next/slice-v2-paging-cursor.md) liegt auf `main` in `done/`; die Cursor-Zwischenstufe und ihre Fänger sind geliefert. Der Vertrag der Snapshot-Fähigkeit einschließlich Koordination, Konfig-/Root-Bindung und Raster liegt auf `main`. Die gemeinsame Bootstrap-, Mock-/Modell- und Workspace-Basis wird beim Start abgeglichen. Der Planner setzt die Marke vor Code.
+**Start** (`next` → `in-progress`): [slice-v2-paging-cursor](../in-progress/slice-v2-paging-cursor.md) liegt auf `main` in `done/`; die Cursor-Zwischenstufe und ihre Fänger sind geliefert. Der Vertrag der Snapshot-Fähigkeit einschließlich Koordination, Konfig-/Root-Bindung und Raster liegt auf `main`. Die gemeinsame Bootstrap-, Mock-/Modell- und Workspace-Basis wird beim Start abgeglichen. Der Planner setzt die Marke vor Code.
 
 ~~~groessenmarke
 pfad: src/hexagon/model/paging_folgen.go
