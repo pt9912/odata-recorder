@@ -65,6 +65,12 @@ func TestCursorOrdnung(t *testing.T) {
 				werte := f.werte
 				if n > 3 {
 					werte = werte[:2]
+					for i := 1; i < len(f.werte); i++ {
+						if f.werte[i-1] > f.werte[i] {
+							werte = f.werte[i-1 : i+1]
+							break
+						}
+					}
 				}
 				for i, wert := range werte {
 					for _, rest := range []string{"a", "z"} {
