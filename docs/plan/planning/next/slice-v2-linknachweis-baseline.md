@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein neuer V2-Import legt gerichtete Linknachweise aus separat aufgezeichneten `$expand`-Collections im unveränderlichen Baseline-Manifest ab. Ein ausdrücklich vollständig leerer Befund, ein teilweise beobachteter Befund und fehlende Beobachtung bleiben unterscheidbar. Widersprüche beenden den Import vor der Veröffentlichung, gewöhnliche Entities und Set-Coverage beruhen weiter allein auf ihren normalen Aufnahmen (`SPEC-127` Nr. 19). Der eigene Datenpfad im V2-Importsatz folgt `SPEC-175` Nr. 4.
 
-**Übernimmt** von [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) die V2-Linkspur, den Lesebefund und die Ablage in der Baseline. **Übergibt** an diesen offenen Nehmer das optionale kanonische Baseline-Manifestglied `link_evidence` und dessen an die Baseline gebundene Gültigkeitsgrenze (`SPEC-127` Nr. 19 h/i). [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) nimmt die Sendung in §1 und DoD an, insbesondere Baseline-Altbestand ohne Glied. Dessen tatsächliche Workspace-/Snapshot-/Mutationslieferung hat eigene Startbedingungen.
+**Übernimmt** von [`slice-v2-datenbasis-ohne-bedingung`](../open/slice-v2-datenbasis-ohne-bedingung.md) die V2-Linkspur, den Lesebefund und die Ablage in der Baseline. **Übergibt** an diesen offenen Nehmer das optionale kanonische Baseline-Manifestglied `link_evidence` und dessen an die Baseline gebundene Gültigkeitsgrenze (`SPEC-127` Nr. 19 h/i). [`slice-v2-datenbasis-ohne-bedingung`](../open/slice-v2-datenbasis-ohne-bedingung.md) nimmt die Sendung in §1 und DoD an, insbesondere Baseline-Altbestand ohne Glied. Dessen tatsächliche Workspace-/Snapshot-/Mutationslieferung hat eigene Startbedingungen.
 
 **Übernimmt** von [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md) die Nutzung von `model.Linknachweise` und seinen geordneten, eigenständigen Ergebnissen. Der Import bildet und übergibt die normalisierten Beobachtungen in Prüffolge und schreibt das Modellergebnis samt Belegen ins Manifest (`SPEC-127` Nr. 19 l).
 
@@ -45,7 +45,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - Das Zusammenführen normalisierter Beobachtungen, die fachlichen Konflikte und die kanonische logische Ergebnisreihenfolge liefert [`slice-v2-linknachweis-modell`](../done/slice-v2-linknachweis-modell.md).
 
-- Effektiver Workspace-Zustand, seine Schreib-, Snapshot-, Reset- und Restore-Pfade und ihre Ports gehören [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md). Dieser Slice veröffentlicht die unveränderliche Baseline.
+- Effektiver Workspace-Zustand, seine Schreib-, Snapshot-, Reset- und Restore-Pfade und ihre Ports gehören [`slice-v2-datenbasis-ohne-bedingung`](../open/slice-v2-datenbasis-ohne-bedingung.md). Dieser Slice veröffentlicht die unveränderliche Baseline.
 - Der V2-Codec und der Marker für deklarierte Bedingungen liegen bei [`slice-v2-linkseiten-codec`](../done/slice-v2-linkseiten-codec.md). Die Expand-Slices nutzen später die veröffentlichte Datenbasis.
 - Eingebettete Folgeseiten, separate Einzelabrufe als Link-Evidenz, Payload-Übernahme aus eingebetteten Entities und abgeleitete Gegenrichtung bleiben außerhalb der belegten Collection-Regeln aus `SPEC-127` Nr. 19.
 
@@ -182,7 +182,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Altbestand und Schema** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). Die Erweiterung steckt in den Bytes der Baseline. `Publication` bindet den Hash weiterhin atomar. Ein altes Manifest bleibt ohne Linknachweis lesbar. Das Workspace-Manifest und das SQLite-Schema sind Bestand.
-- **Workspace-Ports und Mutation** — **Ausgang:** eingetreten. [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) übernimmt die Weitergabe und Gültigkeit nach Änderungen.
+- **Workspace-Ports und Mutation** — **Ausgang:** eingetreten. [`slice-v2-datenbasis-ohne-bedingung`](../open/slice-v2-datenbasis-ohne-bedingung.md) übernimmt die Weitergabe und Gültigkeit nach Änderungen.
 - **Reader und zeitliche Schlüssel** — **Ausgang:** entschieden (`SPEC-172` Nr. 5 und `SPEC-127` Nr. 19 k). Der Reader verwendet die bestehende Schlüsselregel je Set. Der integrierte DateTimeOffset-Slice und Linkseiten-Codec tragen die Zeit-Schlüsselregel aus `SPEC-172` Nr. 9 c/e. I10 vergleicht die gelieferten kanonischen Schlüssel beider Zeitwertfamilien mit dem gewöhnlichen Bestand. Der Pfadabgleich auf der Startbasis ist in §4 erfolgt.
 
 - **Empfang der präzisierten Linkseitenbefunde (Geber `slice-v2-linkseiten-codec`, 2026-12-22)** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 c/j/k). Leere Quellidentität wird niemals normalisiert, auch wenn der Decoder vorläufige Teilbefunde liefert. Brauchbare Nachbarquellen derselben Seite bleiben, die Kette endet ohne Abschluss. Ein unbrauchbarer Anzahlbefund verhindert complete, ohne einen sonst verwendbaren obersten Folge-Link zu entwerten. I7/I8/I10 tragen die Aufruferfälle.
