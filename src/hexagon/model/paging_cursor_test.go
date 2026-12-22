@@ -20,7 +20,7 @@ type cursorFamilie struct {
 // Die Wertlisten sind in aufsteigender Ordnung ausgeschrieben und bilden das Vergleichsorakel.
 func cursorFamilien() []cursorFamilie {
 	return []cursorFamilie{
-		{"Edm.String", model.ArtString, []string{"", "A", model.Marker, "a", "ab", "z"}, []string{string([]byte{0}), string([]byte{255})}},
+		{"Edm.String", model.ArtString, []string{"", "A", model.Marker, "a", "ab", "e" + string([]byte{0xcc, 0x81}), "z", string([]byte{0xc3, 0xa9})}, []string{string([]byte{0}), string([]byte{255})}},
 		{"Edm.Boolean", model.ArtBoolean, []string{"false", "true"}, []string{"", "False", "0", "1"}},
 		{"Edm.Int32", model.ArtInt32, []string{"-2147483648", "-10", "-2", "0", "2", "10", "2147483647"}, []string{"-2147483649", "2147483648", "1.5", "1.0", "01", "-0", "+1", "1e2"}},
 		{"Edm.Int64", model.ArtInt64, []string{"-9223372036854775808", "-9007199254740993", "-9007199254740992", "0", "9007199254740992", "9007199254740993", "9223372036854775807"}, []string{"-9223372036854775809", "9223372036854775808", "1.5", "1.0", "01", "-0", "+1", "1e2"}},
@@ -60,8 +60,14 @@ func TestCursorOrdnung(t *testing.T) {
 								w = wert
 							}
 							p := abPW(k, fs[j].art, w)
-							if fs[j].art == model.ArtDateTimeOffset && rest == "a" {
-								p.Wert.Versatz = "+01:00"
+							if fs[j].art == model.ArtDateTimeOffset {
+								p.Wert.Versatz = "+00:00"
+								if rest == "a" {
+									p.Wert.Versatz = "+01:00"
+									if strings.HasPrefix(w, "9999") {
+										p.Wert.Versatz = "-01:00"
+									}
+								}
 							}
 							e.Properties = append(e.Properties, p)
 						}
@@ -154,6 +160,11 @@ func TestCursorPositionForm(t *testing.T) {
 				for _, werte := range [][]model.CursorWert{nil, p.Werte[:n-1], append(slices.Clone(p.Werte), p.Werte[0])} {
 					if (model.CursorPosition{Schluessel: p.Schluessel, Werte: werte}).GueltigFuer(typ) {
 						t.Error("Falsche Komponentenanzahl")
+					}
+				}
+				for _, key := range []string{string([]byte{0}), string([]byte{0xc3, 0xa9})} {
+					if !(model.CursorPosition{Schluessel: key, Werte: p.Werte}).GueltigFuer(typ) {
+						t.Error("Darstellbarer Schlüsseltext abgewiesen")
 					}
 				}
 				for _, key := range []string{"", string([]byte{255})} {

@@ -285,7 +285,7 @@ func TestGleichstandSchluessel(t *testing.T) {
 // Leerraum, ein Zeichen jenseits von ASCII) × 4 Formen (Typ ohne Keys; gleiche Key-Werte; gleiche Key-Werte mit $orderby N
 // aufsteigend und absteigend) × 3 Reihenfolgen der Eingabe gegen die Reihenfolge von sort.Strings.
 func TestSchluesselRest(t *testing.T) {
-	texte := []string{"1", "2", "10", "01", "a", "B", "b", "ab", "A1", "a1", "10 ", " 10", string([]byte{0xc3, 0xa9}),
+	texte := []string{string([]byte{0}), "1", "2", "10", "01", "a", "B", "b", "ab", "A1", "a1", "10 ", " 10", string([]byte{0xc3, 0xa9}),
 		"abcdefgh1", "abcdefgh2", "abcdefgh10", strings.Repeat("x", 100) + "1", strings.Repeat("x", 100) + "2", strings.Repeat("x", 100) + "10"}
 	soll := slices.Clone(texte)
 	sort.Strings(soll)
@@ -316,6 +316,16 @@ func TestSchluesselRest(t *testing.T) {
 			}
 			r := abOk(t, f.name, f.typ, ein, f.opt, nil)
 			abIDsGleich(t, f.name+fmt.Sprint(p[:3]), r.Entities, soll...)
+			if len(f.opt.OrderBy) == 0 {
+				var position *model.CursorPosition
+				for j, schluessel := range soll {
+					seite, folge, err := model.FuehreCursorAus(f.typ, ein, f.opt, nil, position, 1)
+					if err != nil || len(seite.Entities) != 1 || seite.Entities[0].Schluessel != schluessel || (folge == nil) != (j == len(soll)-1) {
+						t.Fatalf("Cursor Rest-Ordnung %s an %d: %+v, %v", f.name, j, seite, err)
+					}
+					position = folge
+				}
+			}
 			n++
 		}
 	}

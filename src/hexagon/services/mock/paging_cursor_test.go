@@ -91,51 +91,75 @@ func TestCursorFenster(t *testing.T) {
 	}
 }
 
+// TestCursorBestandswechsel führt vor, an und hinter der Position je fehlenden Eintrag, Filtertreffer und Nichttreffer.
 func TestCursorBestandswechsel(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
-		for _, positionBleibt := range []bool{false, true} {
-			for _, vor := range []bool{false, true} {
-				for _, hinter := range []bool{false, true} {
-					u := pagingUmg(t, 1)
-					u.en.setze(setProducts, produkt(2, "a"), produkt(6, "a"))
-					m := u.mocker()
-					basis := "paging=cursor&$inlinecount=allpages&$filter=Id%20gt%200"
-					o := model.Optionen{Filter: idGroesser("0"), Count: model.WahrOption{Gesetzt: true, Wert: true}}
-					c, _ := pagingCollection(u, m, methode, basis, o)
-					q := pagingQuery(t, c.FolgeLink)
-					bestand := []model.EntityState{produkt(-1, "a"), produkt(6, "a")}
-					soll := []string{"6"}
-					if positionBleibt {
-						bestand = append(bestand, produkt(2, "neu"))
-					}
-					if vor {
-						bestand = append(bestand, produkt(1, "a"))
-					}
-					if hinter {
-						bestand = append(bestand, produkt(4, "a"))
-						soll = slices.Insert(soll, 0, "4")
-					}
-					u.en.setze(setProducts, bestand...)
-					for i, id := range soll {
-						// Die Position gilt auch in einer frisch gebauten Instanz.
-						c, _ = pagingCollection(u, u.mocker(), methode, q, o)
-						if ids(c.Entities) != id || c.Anzahl.Wert != int64(len(bestand)-1) {
-							t.Fatalf("Bestandswechsel: %+v", c)
+		for _, count := range []string{"", "none", "allpages"} {
+			for _, mitFilter := range []bool{false, true} {
+				for _, vor := range []string{"", "a", "b"} {
+					for _, an := range []string{"", "a", "b"} {
+						for _, hinter := range []string{"", "a", "b"} {
+							pruefeCursorBestandswechsel(t, methode, count, mitFilter, [3]string{vor, an, hinter})
 						}
-						if i < len(soll)-1 {
-							q = pagingQuery(t, c.FolgeLink)
-						} else if c.FolgeLink != "" {
-							t.Fatal("Link am Ende")
-						}
-					}
-					u.en.setze(setProducts, produkt(1, "a"))
-					c, _ = pagingCollection(u, m, methode, q, o)
-					if len(c.Entities) != 0 || c.Anzahl.Wert != 1 || c.FolgeLink != "" {
-						t.Fatalf("Leere Restseite: %+v", c)
 					}
 				}
 			}
 		}
+	}
+}
+
+func pruefeCursorBestandswechsel(t *testing.T, methode, count string, mitFilter bool, zustand [3]string) {
+	t.Helper()
+	u := pagingUmg(t, 1)
+	u.en.setze(setProducts, produkt(2, "a"), produkt(6, "a"))
+	m := u.mocker()
+	basis := "paging=cursor"
+	o := model.Optionen{Count: model.WahrOption{Gesetzt: count != "", Wert: count == "allpages"}}
+	if count != "" {
+		basis += "&$inlinecount=" + count
+	}
+	if mitFilter {
+		basis += "&$filter=Name%20eq%20%27a%27"
+		o.Filter = filterOpt(nameGleich("a"))
+	}
+	c, _ := pagingCollection(u, m, methode, basis, o)
+	if c.Anzahl.Vorhanden != o.Count.Wert || c.Anzahl.Wert != 2 || ids(c.Entities) != "2" {
+		t.Fatalf("Erste Seite: %+v", c)
+	}
+	q := pagingQuery(t, c.FolgeLink)
+	bestand := []model.EntityState{produkt(6, "a")}
+	soll := []string{"6"}
+	anzahl := int64(1)
+	for i, id := range []int{1, 2, 4} {
+		name := zustand[i]
+		if name == "" {
+			continue
+		}
+		bestand = append(bestand, produkt(id, name))
+		if !mitFilter || name == "a" {
+			anzahl++
+			if i == 2 {
+				soll = slices.Insert(soll, 0, "4")
+			}
+		}
+	}
+	u.en.setze(setProducts, bestand...)
+	for i, id := range soll {
+		// Die Position gilt auch in einer frisch gebauten Instanz.
+		c, _ = pagingCollection(u, u.mocker(), methode, q, o)
+		if ids(c.Entities) != id || c.Anzahl != (model.Anzahl{Vorhanden: o.Count.Wert, Wert: anzahl}) {
+			t.Fatalf("Bestandswechsel %v, Filter %t: %+v", zustand, mitFilter, c)
+		}
+		if i < len(soll)-1 {
+			q = pagingQuery(t, c.FolgeLink)
+		} else if c.FolgeLink != "" {
+			t.Fatal("Link am Ende")
+		}
+	}
+	u.en.setze(setProducts, produkt(1, "a"))
+	c, _ = pagingCollection(u, m, methode, q, o)
+	if len(c.Entities) != 0 || c.Anzahl != (model.Anzahl{Vorhanden: o.Count.Wert, Wert: 1}) || c.FolgeLink != "" {
+		t.Fatalf("Leere Restseite: %+v", c)
 	}
 }
 
@@ -145,7 +169,13 @@ func TestCursorTokenBindung(t *testing.T) {
 	seg := []string{"paging=cursor", "customPageSize=1", "$select=Name", "$filter=Id%20gt%200", "$inlinecount=allpages", "$format=json", "sap-x=a%23b", "", "sap-flag"}
 	basis := strings.Join(seg, "&")
 	o := model.Optionen{Select: &model.SelectOption{Namen: []string{"Name"}}}
-	c, _ := pagingCollection(u, m, "GET", basis, o)
+	c, body := pagingCollection(u, m, "GET", basis, o)
+	for _, instanz := range []*mock.Mocker{m, u.mocker()} {
+		wieder, b := pagingCollection(u, instanz, "GET", basis, o)
+		if !reflect.DeepEqual(c, wieder) || !slices.Equal(body, b) {
+			t.Fatal("Cursor-Token bei Wiederholung verändert")
+		}
+	}
 	token := cursorTokenOrakel(dienstID, basis, cursorIntPosition(1))
 	if pagingQuery(t, c.FolgeLink) != basis+"&$skiptoken="+token {
 		t.Fatal("Cursor-Token mit falscher Bindung")
@@ -326,14 +356,19 @@ func pruefeCursorTokenBudget(t *testing.T, basis, set, methode string, laenge in
 
 func pruefeCursorAusgabefehler(t *testing.T, u *umg, a inbound.Antwort, err error, code model.Code) {
 	t.Helper()
+	pruefeCursorAusgabefehlerOrt(t, u, a, err, code, "query/2")
+}
+
+func pruefeCursorAusgabefehlerOrt(t *testing.T, u *umg, a inbound.Antwort, err error, code model.Code, ort string) {
+	t.Helper()
 	erwarteFehler(t, "Cursor", err, code)
 	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 1 || u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 {
 		t.Errorf("Cursor-Ausgabefehler: %+v %v", a, u.p.ops())
 	}
 	if code == model.CodeE6006 {
 		var k *model.KompatFehler
-		if !errors.As(err, &k) || k.Ursache != model.KompatOption || k.Ort != "query/2" {
-			t.Errorf("Paging-Ort: %v", err)
+		if !errors.As(err, &k) || k.Ursache != model.KompatOption || k.Ort != ort {
+			t.Errorf("Paging-Ort: %v, erwartet %s", err, ort)
 		}
 	} else if !errors.Is(err, model.ErrUngueltig) {
 		t.Errorf("Keine interne Fehlerursache: %v", err)
@@ -681,5 +716,131 @@ func TestCursorGeerbterKey(t *testing.T) {
 	c, _ = pagingCollectionSet(u, m, "GET", set, cursorQuery(t, set, c.FolgeLink), o)
 	if ids(c.Entities) != "10" || c.FolgeLink != "" {
 		t.Fatalf("Geerbter Key, Folgeseite: %+v", c)
+	}
+}
+
+// TestCursorTokenOrte hält die Position des alten Tokens in jeder nichtleeren Segmentposition bis zur Querygrenze.
+func TestCursorTokenOrte(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := pagingUmg(t, 1)
+		m := u.mocker()
+		for n := 2; n <= 65; n++ {
+			for pos := range n {
+				if n == 65 && pos != 64 {
+					continue
+				}
+				seg := pagingOrtSegmente(n)
+				modusPos := 0
+				if pos == 0 {
+					modusPos = 1
+				}
+				seg[2*modusPos] = "paging=cursor"
+				basis := strings.Join(slices.Delete(slices.Clone(seg), 2*pos, 2*pos+1), "&")
+				token := cursorTokenOrakel(dienstID, basis, cursorIntPosition(1))
+				namen := []string{"$skiptoken"}
+				if n < 65 {
+					namen = append(namen, "%24skiptoken")
+				}
+				for _, name := range namen {
+					seg[2*pos] = name + "=" + token
+					roh := strings.Join(seg, "&")
+					c, _ := pagingCollection(u, m, methode, roh, model.Optionen{})
+					if ids(c.Entities) != "2" || pagingQuery(t, c.FolgeLink) != basis+"&$skiptoken="+cursorTokenOrakel(dienstID, basis, cursorIntPosition(2)) {
+						t.Fatalf("Token %s an %d: %+v", name, pos, c)
+					}
+					seg[2*pos] = name + "=A"
+					roh = strings.Join(seg, "&")
+					a, err := pagingRufe(u, m, methode, roh, pagingURL(t, model.RessourceMenge, setProducts, roh, model.Optionen{}))
+					pagingFehler(t, u, a, err, model.CodeE6005, pagingOrt(pos))
+				}
+			}
+		}
+	}
+}
+
+// TestCursorBudgetOrt führt F1 an jeder Position der Paging-Option bis zum Querybudget mit leerem Zwischenraum.
+func TestCursorBudgetOrt(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, name := range []string{"paging", "%70aging"} {
+			for pos := range 64 {
+				u := pagingUmg(t, 1)
+				u.co.setze(baselineID, "Sks", model.CoverageComplete)
+				seg := pagingOrtSegmente(64)
+				seg[2*pos] = name + "=cursor"
+				basis := strings.Join(seg, "&")
+				bestand := []model.EntityState{cursorStringEintrag("b", strings.Repeat("b", 13000)), cursorStringEintrag("z", "z")}
+				for _, folge := range []bool{false, true} {
+					roh := basis
+					es := slices.Clone(bestand)
+					if folge {
+						roh += "&$skiptoken=" + cursorTokenOrakel(dienstID, basis, cursorBudgetPosition("Sks", "a", "a"))
+						es = append(es, cursorStringEintrag("a", "a"))
+					}
+					u.en.setze("Sks", es...)
+					a, err := pagingRufe(u, u.mocker(), methode, roh, pagingURL(t, model.RessourceMenge, "Sks", roh, model.Optionen{}))
+					pruefeCursorAusgabefehlerOrt(t, u, a, err, model.CodeE6006, pagingOrt(pos))
+				}
+			}
+		}
+	}
+}
+
+// TestCursorPortArgumente hält die konkreten Argumente der Lese- und Schreiberports für beide Modi und Methoden.
+func TestCursorPortArgumente(t *testing.T) {
+	for _, modus := range []string{"offset", "cursor"} {
+		for _, methode := range []string{"GET", "HEAD"} {
+			u := pagingUmg(t, 1)
+			// Die Fakes liefern auch am fremden Argument Daten, damit die Argumentprüfung selbst fängt.
+			u.ws.ersatz = func(string) (model.Workspace, error) {
+				return model.Workspace{ID: wsID, ServiceID: dienstID, BaselineSnapshotID: baselineID}, nil
+			}
+			u.md.setze(model.Service{ID: "fremd", MetadataBlob: metaRef})
+			u.bl.setzeInhalt("fremd", metaInhalt())
+			u.co.setze("fremd", setProducts, model.CoverageComplete)
+			u.co.setze(baselineID, "fremd", model.CoverageComplete)
+			u.en.setze("fremd", produkt(1, "a"), produkt(2, "b"), produkt(3, "c"))
+
+			m := u.mocker()
+			basis := "paging=" + modus + "&$select=Name&$inlinecount=allpages"
+			q := basis
+			o := model.Optionen{Select: &model.SelectOption{Namen: []string{"Name"}}, Count: model.WahrOption{Gesetzt: true, Wert: true}}
+			for _, id := range []string{"1", "2", "3"} {
+				ast := pagingURL(t, model.RessourceMenge, setProducts, q, o)
+				u.p.leeren()
+				u.c.url.f = func(string, string) (model.ODataURL, error) { return ast, nil }
+				an := anfrage(methode, dienstRoot+"/Products")
+				an.RawQuery = q
+				an.Header["Accept"] = []string{"application/json", "application/json;odata=verbose"}
+				a, err := m.Mock(u.ctx, an)
+				if err != nil || a.Status != 200 {
+					t.Fatalf("Portargumente %q: %v", q, err)
+				}
+				for _, soll := range []struct {
+					op   string
+					args []any
+				}{{"URL.ParseURL", []any{"/Products", q}}, {"Workspaces.Get", []any{wsID}}, {"Metadaten.Get", []any{dienstID}}, {"Blobs.Open", []any{metaRef}}, {"Coverage.Get", []any{baselineID, setProducts}}, {"Entities.ListSet", []any{wsID, setProducts}}} {
+					ev := u.p.von(soll.op)
+					if len(ev) != 1 || !reflect.DeepEqual(ev[0].args, soll.args) || soll.op != "URL.ParseURL" && ev[0].ctx != u.ctx {
+						t.Errorf("%s %q: Argumente %v statt %v", soll.op, q, ev, soll.args)
+					}
+				}
+				stroeme := u.bl.strome()
+				parse := u.p.von("MetadatenCodec.ParseMetadata")
+				if len(parse) != 1 || parse[0].ctx != u.ctx || !reflect.DeepEqual(parse[0].args, []any{stroeme[len(stroeme)-1], u.k.MaxBytes}) || stroeme[len(stroeme)-1].geschlossen() != 1 {
+					t.Errorf("Modell-Leseport %q: %v", q, parse)
+				}
+				c := u.letzteCollection()
+				ev := u.p.von("Schreiber.SchreibeCollection")
+				if ev[0].ctx != u.ctx || ev[0].args[0] == nil || !reflect.DeepEqual(ev[0].args[1], u.c.mc.modell) || c.Wurzel != "https://recorder.test/basis/svc" || c.Set != setProducts || ids(c.Entities) != id || c.Anzahl != (model.Anzahl{Vorhanden: true, Wert: 3}) || !slices.Equal(c.Auswahl, []string{"Name"}) || !slices.Equal(c.Accept, an.Header["Accept"]) {
+					t.Errorf("Schreiberargumente %q: %+v", q, c)
+				}
+				if id != "3" {
+					q = pagingQuery(t, c.FolgeLink)
+				} else if c.FolgeLink != "" {
+					t.Error("Letzte Seite mit Link")
+				}
+				lies(t, a)
+			}
+		}
 	}
 }
