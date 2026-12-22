@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Ausführen im Mock, Handbuch, Rundlauf — [`slice-v2-expand`](slice-v2-expand.md) (dessen §1 nimmt sie an).
 - `model.Beziehungen`, `model.Erweiterung` und die Fassung für Version `4.0` — [`slice-expand-bausteine`](slice-expand-bausteine.md), den dieser Slice in `done/` voraussetzt.
 - Mehr als eine Ebene (`A/B`), `__deferred` für nicht erweiterte Navigationen — Out-of-Scope der Welle.
-- Importiertes `link_evidence` liefert [`slice-v2-linknachweis-baseline`](slice-v2-linknachweis-baseline.md). Den daraus abgeleiteten Linkzustand liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
+- Importiertes `link_evidence` liefert [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md). Den daraus abgeleiteten Linkzustand liefert [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), den dieser Slice in `done/` voraussetzt (W6, §6).
 
 **Nimmt an** (Geber [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), `AGENTS.md` §3.13): für eine Navigation ohne Referenzbedingung liefert `model.Beziehungen` die Paare des Gebers; dieser Slice schreibt die so verknüpften Entities eingebettet wie die einer Navigation mit Bedingung. Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
 

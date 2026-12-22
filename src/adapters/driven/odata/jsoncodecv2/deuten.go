@@ -11,7 +11,7 @@ import (
 type typInfo struct {
 	typ        model.EntityType
 	props      map[string]int
-	navs       map[string]struct{}
+	navs       map[string]int
 	schluessel map[string]struct{}
 }
 
@@ -26,13 +26,21 @@ type deuter struct {
 
 // neuerDeuter liefert den Deuter für das Entity-Set; ok ist falsch, wenn das Modell das Set oder seinen Typ nicht kennt.
 func neuerDeuter(m model.ServiceModel, set string) (*deuter, bool) {
-	s, ok := m.EntitySet(set)
+	d := &deuter{m: m, typen: map[string]*typInfo{}}
+	return d.fuerSet(set)
+}
+
+// fuerSet teilt innerhalb desselben Aufrufs das Typverzeichnis mit dem Deuter des Ziel-Sets.
+func (d *deuter) fuerSet(set string) (*deuter, bool) {
+	s, ok := d.m.EntitySet(set)
 	if !ok {
 		return nil, false
 	}
-	d := &deuter{m: m, set: set, typen: map[string]*typInfo{}}
-	d.setTyp, ok = d.info(s.EntityType)
-	return d, ok
+	info, ok := d.info(s.EntityType)
+	if !ok {
+		return nil, false
+	}
+	return &deuter{m: d.m, set: set, setTyp: info, typen: d.typen}, true
 }
 
 // info liefert die Sicht auf den Typ mit dem qualifizierten Namen.
@@ -45,12 +53,12 @@ func (d *deuter) info(name string) (*typInfo, bool) {
 		d.typen[name] = nil
 		return nil, false
 	}
-	i := &typInfo{typ: t, props: map[string]int{}, navs: map[string]struct{}{}, schluessel: map[string]struct{}{}}
+	i := &typInfo{typ: t, props: map[string]int{}, navs: map[string]int{}, schluessel: map[string]struct{}{}}
 	for n, p := range t.Properties {
 		i.props[p.Name] = n
 	}
-	for _, n := range t.NavigationProperties {
-		i.navs[n.Name] = struct{}{}
+	for j, n := range t.NavigationProperties {
+		i.navs[n.Name] = j
 	}
 	for _, k := range t.Keys {
 		i.schluessel[k] = struct{}{}

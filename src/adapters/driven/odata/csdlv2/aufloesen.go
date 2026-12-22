@@ -338,7 +338,9 @@ func modellTyp(t *rawType) model.EntityType {
 		}
 		for _, m := range c.members {
 			if m.nav {
-				et.NavigationProperties = append(et.NavigationProperties, model.NavigationProperty{Name: m.name, Target: m.edm, Collection: m.collection})
+				et.NavigationProperties = append(et.NavigationProperties, model.NavigationProperty{
+					Name: m.name, Target: m.edm, Collection: m.collection, ReferenzbedingungDeklariert: m.assoc.referenzbedingungDeklariert,
+				})
 			} else {
 				et.Properties = append(et.Properties, model.Property{
 					Name: m.name, EdmType: m.edm, Nullable: m.nullable, VersatzErhalten: m.typ == "Edm.DateTimeOffset",

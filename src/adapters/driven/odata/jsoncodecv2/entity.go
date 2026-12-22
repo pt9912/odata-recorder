@@ -1,28 +1,39 @@
 package jsoncodecv2
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
 
-// metadata deutet `__metadata` (SPEC-172 Nr. 3): ein Objekt, dessen Mitglied `type` einen Entity-Typ nennt; jedes andere Mitglied
-// ist ohne Wirkung. Es liefert den Typ der Entity.
-func (d *deuter) metadata(k *knoten) (*typInfo, error) {
+// mitgliedMitName liefert ein Mitglied eines gelesenen JSON-Objekts.
+func mitgliedMitName(o *knoten, name string) *knoten {
+	i := slices.Index(o.namen, name)
+	if i < 0 {
+		return nil
+	}
+	return &o.kinder[i]
+}
+
+// entityTyp deutet die Typangabe vor den übrigen Mitgliedern (SPEC-172 Nr. 3).
+func (d *deuter) entityTyp(o *knoten) (*typInfo, bool, error) {
+	k := mitgliedMitName(o, "__metadata")
+	if k == nil {
+		return d.setTyp, false, nil
+	}
 	if k.art != artObjekt {
-		return nil, d.fehler(model.DatenStruktur, "__metadata")
+		return nil, false, d.fehler(model.DatenStruktur, "__metadata")
 	}
-	for i, name := range k.namen {
-		if name != "type" {
-			continue
-		}
-		info, ok := d.abgeleitet(&k.kinder[i])
-		if !ok {
-			return nil, d.fehler(model.DatenODataTyp, "__metadata", "type")
-		}
-		return info, nil
+	angabe := mitgliedMitName(k, "type")
+	if angabe == nil {
+		return d.setTyp, false, nil
 	}
-	return d.setTyp, nil
+	info, ok := d.abgeleitet(angabe)
+	if !ok {
+		return nil, false, d.fehler(model.DatenODataTyp, "__metadata", "type")
+	}
+	return info, true, nil
 }
 
 // abgeleitet liefert den Typ, den `type` nennt: ein String, der den qualifizierten Namen des Typs des Sets oder eines von ihm
@@ -32,32 +43,30 @@ func (d *deuter) abgeleitet(k *knoten) (*typInfo, bool) {
 		return nil, false
 	}
 	info, ok := d.info(k.text)
-	if !ok || info.typ.Abstract {
+	if !ok || info.typ.Abstract || !d.typAbgeleitet(info, d.setTyp.typ.Name) {
 		return nil, false
 	}
+	return info, true
+}
+
+// typAbgeleitet besucht jeden Typ der Ableitungskette höchstens einmal.
+func (d *deuter) typAbgeleitet(info *typInfo, basis string) bool {
 	besucht := map[string]bool{}
 	for t := info; t != nil && !besucht[t.typ.Name]; t, _ = d.info(t.typ.BaseType) {
-		if t == d.setTyp {
-			return info, true
+		if t.typ.Name == basis {
+			return true
 		}
 		besucht[t.typ.Name] = true
 	}
-	return nil, false
+	return false
 }
 
 // entity deutet ein Entity-Objekt (SPEC-172 Nr. 2 c Schritt 5, Nr. 3, Nr. 5): zuerst `__metadata`, wo es im Objekt steht, dann
 // die übrigen Mitglieder in der Reihenfolge des Dokuments, zuletzt der Schlüssel.
 func (d *deuter) entity(o *knoten) (model.Entity, error) {
-	info := d.setTyp
-	for i, name := range o.namen {
-		if name != "__metadata" {
-			continue
-		}
-		var err error
-		if info, err = d.metadata(&o.kinder[i]); err != nil {
-			return model.Entity{}, err
-		}
-		break
+	info, _, err := d.entityTyp(o)
+	if err != nil {
+		return model.Entity{}, err
 	}
 	e := model.Entity{Typ: info.typ.Name, Properties: []model.PropertyWert{}, Uebersprungen: []model.Uebersprungen{}}
 	for i, name := range o.namen {

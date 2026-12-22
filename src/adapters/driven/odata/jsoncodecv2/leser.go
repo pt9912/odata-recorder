@@ -45,34 +45,54 @@ func (*Leser) ParseCollection(ctx context.Context, src io.Reader, m model.Servic
 
 // vorbereiten prüft die Argumente (SPEC-172 Nr. 1, SPEC-126 Nr. 1), liest den Strom und liefert den Baum samt dem Deuter.
 func vorbereiten(ctx context.Context, src io.Reader, m model.ServiceModel, entitySet string, grenze int64) (*deuter, knoten, error) {
-	var leer knoten
+	if err := pruefeArgumente(ctx, src, m, entitySet, grenze); err != nil {
+		return nil, knoten{}, err
+	}
+	d, err := quellDeuter(ctx, m, entitySet)
+	if err != nil {
+		return nil, knoten{}, err
+	}
+	wurzel, err := liesBaum(ctx, src, grenze)
+	return d, wurzel, err
+}
+
+func pruefeArgumente(ctx context.Context, src io.Reader, m model.ServiceModel, entitySet string, grenze int64) error {
 	switch {
 	case ctx == nil:
-		return nil, leer, errors.Join(model.ErrUngueltig, errors.New("ctx fehlt"))
+		return errors.Join(model.ErrUngueltig, errors.New("ctx fehlt"))
 	case src == nil:
-		return nil, leer, errors.Join(model.ErrUngueltig, errors.New("src fehlt"))
+		return errors.Join(model.ErrUngueltig, errors.New("src fehlt"))
 	case grenze < 1:
-		return nil, leer, errors.Join(model.ErrUngueltig, errors.New("grenze kleiner 1"))
+		return errors.Join(model.ErrUngueltig, errors.New("grenze kleiner 1"))
 	case entitySet == "":
-		return nil, leer, errors.Join(model.ErrUngueltig, errors.New("entitySet fehlt"))
+		return errors.Join(model.ErrUngueltig, errors.New("entitySet fehlt"))
 	case m.Version() != "2.0":
-		return nil, leer, errors.Join(model.ErrUngueltig, errors.New("das Modell hat nicht die Version 2.0"))
+		return errors.Join(model.ErrUngueltig, errors.New("das Modell hat nicht die Version 2.0"))
 	}
+	return nil
+}
+
+// quellDeuter prüft den Kontext vor der Auflösung des Quell-Sets.
+func quellDeuter(ctx context.Context, m model.ServiceModel, entitySet string) (*deuter, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, leer, err
+		return nil, err
 	}
 	d, ok := neuerDeuter(m, entitySet)
 	if !ok {
-		return nil, leer, &model.DatenFehler{Ursache: model.DatenEntitySet, Ort: entitySet}
+		return nil, &model.DatenFehler{Ursache: model.DatenEntitySet, Ort: entitySet}
 	}
+	return d, nil
+}
+
+func liesBaum(ctx context.Context, src io.Reader, grenze int64) (knoten, error) {
 	wurzel, err := lies(ctx, src, grenze)
 	if err != nil {
-		return nil, leer, err
+		return knoten{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, leer, err
+		return knoten{}, err
 	}
-	return d, wurzel, nil
+	return wurzel, nil
 }
 
 // lies liest src bis io.EOF, höchstens grenze+1 Bytes, und liefert den Baum (SPEC-126 Nr. 2 bis 5). Der Kontext wird vor jedem

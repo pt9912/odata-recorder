@@ -32,9 +32,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** `model.Linknachweise` übernimmt je Aufruf eine normalisierte Beobachtung und liefert geordnete, eigenständige Linknachweise. Ein gültiger Konflikt nennt den ersten widersprechenden Beleg in Aufruffolge und den Beleg des aktuellen Mitglieds. Die erste angenommene Beobachtung bindet die Session. Eine abgelehnte Beobachtung lässt Eingabelisten, Nachweise und die Bindungen der Belegseiten bestehen. Ausbleibende Beobachtung, `LinkPartial` bei offener Zielmenge und `LinkComplete` bei vollständiger Zielmenge bleiben auch ohne Ziele unterscheidbar. Das Modell vergleicht Zielschlüssel bytegleich und belegt jede Kettenseite in beiden Richtungen der Zuordnung von Exchange-Kennung und Sequenz.
 
-**Übernimmt** von [`slice-v2-linknachweis-baseline`](../open/slice-v2-linknachweis-baseline.md) das Zusammenführen, den Konflikt einschließlich seiner Belegkennung und die kanonische logische Ergebnisreihenfolge (`SPEC-127` Nr. 19 f, g, h und l).
+**Übernimmt** von [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md) das Zusammenführen, den Konflikt einschließlich seiner Belegkennung und die kanonische logische Ergebnisreihenfolge (`SPEC-127` Nr. 19 f, g, h und l).
 
-**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Schlüsselabgleich, die Folgekette, das Schreiben des Manifestglieds und die Veröffentlichung bleiben bei [`slice-v2-linknachweis-baseline`](../open/slice-v2-linknachweis-baseline.md), das das Modellergebnis konsumiert.
+**Ausdrücklich NICHT in diesem Slice** — die Auswahl der aufgezeichneten Antworten, Schlüsselabgleich, die Folgekette, das Schreiben des Manifestglieds und die Veröffentlichung bleiben bei [`slice-v2-linknachweis-baseline`](../in-progress/slice-v2-linknachweis-baseline.md), das das Modellergebnis konsumiert.
 
 ## 2. Definition of Done
 

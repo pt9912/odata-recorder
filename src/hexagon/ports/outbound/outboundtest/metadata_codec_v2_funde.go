@@ -251,8 +251,9 @@ func zeileV2G4(t *testing.T, neu CodecNeu) {
 	})
 }
 
-// zeileV2G5: nicht Unterstütztes erscheint nie als unterstützt (LH-RB-01): kein gemeldetes Konstrukt steht im Modell, und
-// jede Property mit nicht unterstütztem Typ hat Unterstuetzt() falsch und einen Fund, über alle gültigen Fälle außer den großen.
+// zeileV2G5: nicht Unterstütztes erscheint nie als unterstützt (LH-RB-01). Die deklarierte ReferentialConstraint
+// trägt den Marker (SPEC-171 Nr. 6). Jede Property mit nicht unterstütztem Typ hat Unterstuetzt() falsch und
+// einen Fund, über alle gültigen Fälle außer den großen.
 func zeileV2G5(t *testing.T, neu CodecNeu) {
 	zeileV2G5Konstrukte(t, neu)
 	for _, f := range alleFaelleV2(t) {
@@ -275,7 +276,8 @@ func zeileV2G5(t *testing.T, neu CodecNeu) {
 	}
 }
 
-// zeileV2G5Konstrukte: kein gemeldetes Konstrukt (sieben) steht im Modell, das gegen das Dokument ohne es unverändert ist.
+// zeileV2G5Konstrukte vergleicht das Modell bei den sieben gemeldeten Konstrukten. Die deklarierte
+// ReferentialConstraint setzt ihren Marker nach SPEC-171 Nr. 6.
 func zeileV2G5Konstrukte(t *testing.T, neu CodecNeu) {
 	basis, _, err := lies(neu, gut("Basis", doc14(nil, nil)))
 	if err != nil {
@@ -291,7 +293,14 @@ func zeileV2G5Konstrukte(t *testing.T, neu CodecNeu) {
 		if err != nil || len(b.Funde) != 1 {
 			t.Errorf("%s: %v %v", name, b.Funde, err)
 		}
-		if fmt.Sprint(m.EntityTypes(), m.EntitySets(), m.NavigationBindings(), m.Namespaces()) != fmt.Sprint(basis.EntityTypes(), basis.EntitySets(), basis.NavigationBindings(), basis.Namespaces()) {
+		erwarteteTypen := basis.EntityTypes()
+		if name == "ReferentialConstraint" {
+			if len(erwarteteTypen) != 1 || erwarteteTypen[0].Name != "Ns.T" || len(erwarteteTypen[0].NavigationProperties) != 1 || erwarteteTypen[0].NavigationProperties[0].Name != "N" {
+				t.Fatal("doc14: Navigation Ns.T/N erwartet")
+			}
+			erwarteteTypen[0].NavigationProperties[0].ReferenzbedingungDeklariert = true
+		}
+		if fmt.Sprint(m.EntityTypes(), m.EntitySets(), m.NavigationBindings(), m.Namespaces()) != fmt.Sprint(erwarteteTypen, basis.EntitySets(), basis.NavigationBindings(), basis.Namespaces()) {
 			t.Errorf("%s: das Modell weicht von dem ohne das Konstrukt ab", name)
 		}
 	}

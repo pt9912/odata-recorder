@@ -78,8 +78,9 @@ type rawEnd struct {
 }
 
 type rawAssoc struct {
-	qn   string
-	ends []rawEnd
+	qn                          string
+	ends                        []rawEnd
+	referenzbedingungDeklariert bool
 }
 
 // end liefert das End mit der Rolle.
