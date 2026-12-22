@@ -659,6 +659,49 @@ func TestBeziehungenEigenstaendig(t *testing.T) {
 	}
 }
 
+// Alle Ergebniswege lassen die vom Aufrufer gehaltenen Argumente unverändert.
+func TestBeziehungenArgumenteUnveraendert(t *testing.T) {
+	for _, sammlung := range []bool{false, true} {
+		for _, fall := range []struct {
+			name, set string
+			namen     []string
+			nilKnoten bool
+			anpassen  func(*bezFall)
+			fehler    error
+		}{
+			{"Erfolg", "Quellen", []string{"N"}, false, nil, nil},
+			{"fachlich", "Quellen", []string{"N"}, false, func(f *bezFall) { (*f.bedingungen())[0].Property = "Fremd" }, model.ErrURLNichtUnterstuetzt},
+			{"Set", "Fremd", []string{"N"}, false, nil, model.ErrUngueltig},
+			{"Typ", "Quellen", []string{"N"}, false, func(f *bezFall) { f.sets[0].EntityType = "Fremd" }, model.ErrUngueltig},
+			{"nil", "Quellen", nil, true, nil, model.ErrUngueltig},
+			{"leer", "Quellen", nil, false, nil, model.ErrUngueltig},
+			{"leerer Name", "Quellen", []string{"N", ""}, false, nil, model.ErrUngueltig},
+			{"Stern", "Quellen", []string{"N", "*"}, false, nil, model.ErrUngueltig},
+			{"fremder Name", "Quellen", []string{"N", "Fremd"}, false, nil, model.ErrUngueltig},
+			{"strukturell", "Quellen", []string{"N", "QK0"}, false, nil, model.ErrUngueltig},
+			{"doppelt", "Quellen", []string{"N", "N"}, false, nil, model.ErrUngueltig},
+		} {
+			f := bezEinfach(sammlung)
+			if fall.anpassen != nil {
+				fall.anpassen(&f)
+			}
+			m := model.NeuesServiceModel(f.version, []string{"Ns", "Andere"}, f.typen, f.sets, f.bindings)
+			wantM := model.NeuesServiceModel(f.version, []string{"Ns", "Andere"}, f.typen, f.sets, f.bindings)
+			var o, wantO *model.ExpandOption
+			if !fall.nilKnoten {
+				o, wantO = bezKnoten(fall.namen...), bezKnoten(fall.namen...)
+			}
+			got, err := model.Beziehungen(m, fall.set, o)
+			if !errors.Is(err, fall.fehler) || fall.fehler == nil && !reflect.DeepEqual(got, f.want()) || fall.fehler != nil && got != nil {
+				t.Fatalf("%t/%s: %v / %v", sammlung, fall.name, got, err)
+			}
+			if !reflect.DeepEqual(o, wantO) || !reflect.DeepEqual(m, wantM) {
+				t.Fatalf("%t/%s: Knoten oder Modell verändert", sammlung, fall.name)
+			}
+		}
+	}
+}
+
 func TestBeziehungenParallel(t *testing.T) {
 	var wg sync.WaitGroup
 	start := make(chan struct{})
