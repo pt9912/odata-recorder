@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/adapters/driven/odata/jsoncodecv2"
 	"github.com/pt9912/odata-recorder/src/adapters/driven/odata/urlparserv2"
@@ -252,6 +254,57 @@ func zeitPruefeFremdeTypen(t *testing.T) {
 			roh, err := zeitSchreiben(jsoncodecv2.NewSchreiber(), m, e, collection)
 			if !errors.Is(err, model.ErrUngueltig) || roh != "" {
 				t.Errorf("%s: %q %v", typ, roh, err)
+			}
+		}
+	}
+}
+
+// TestZeitSchreibformenAlleVersaetze prueft jeden der 2879 kanonischen
+// Minutenversaetze fuer Entity und Collection mit beiden Ausgabeformen.
+// Drei UTC-Zeitpunkte belegen negative Millisekunden, Submillisekunden
+// und den Ursprung. Das Orakel rechnet Ortszeit und Versatz getrennt.
+func TestZeitSchreibformenAlleVersaetze(t *testing.T) {
+	m := zeitModell(true)
+	sap := jsoncodecv2.NewSchreiber()
+	iso := jsoncodecv2.NewSchreiber(jsoncodecv2.WithISO8601())
+	zeitpunkte := []struct {
+		utc       time.Time
+		bruch     string
+		sapMillis int64
+	}{
+		{time.Date(1969, 12, 31, 23, 59, 59, 0, time.UTC), ".999", -1},
+		{time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC), ".123456789123", 0},
+		{time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC), "", 0},
+	}
+	for minuten := -1439; minuten <= 1439; minuten++ {
+		vorzeichen, betrag := "+", minuten
+		if minuten < 0 {
+			vorzeichen, betrag = "-", -minuten
+		}
+		zone := fmt.Sprintf("%s%02d:%02d", vorzeichen, betrag/60, betrag%60)
+		sapZone := fmt.Sprintf("%s%02d%02d", vorzeichen, betrag/60, betrag%60)
+		for _, z := range zeitpunkte {
+			w := zeitkonkret(z.utc.Format("2006-01-02T15:04:05")+z.bruch, zone)
+			lokal := z.utc.Add(time.Duration(minuten) * time.Minute)
+			isoText := strconv.Quote(lokal.Format("2006-01-02T15:04:05") + z.bruch + zone)
+			sapText := isoText
+			if len(z.bruch) <= 4 {
+				sapText = `"\/Date(` + strconv.FormatInt(z.sapMillis, 10) + sapZone + `)\/"`
+			}
+			for _, f := range []struct {
+				s    *jsoncodecv2.Schreiber
+				want string
+			}{{sap, sapText}, {iso, isoText}} {
+				for _, collection := range []bool{false, true} {
+					body, err := zeitSchreiben(f.s, m, zeitSchreibentity("Zeit", w), collection)
+					if err != nil || !strings.Contains(body, `"Zeit":`+f.want) {
+						t.Fatalf("Zone %s, UTC %s, Collection %t: %s %v, erwartet %s", zone, w.Text, collection, body, err, f.want)
+					}
+					e, err := zeitZuruecklesen(m, body, collection)
+					if err != nil || len(e.Properties) != 2 || e.Properties[1].Wert != w {
+						t.Fatalf("Rundlauf Zone %s, UTC %s: %v %v", zone, w.Text, e, err)
+					}
+				}
 			}
 		}
 	}

@@ -416,3 +416,47 @@ func TestDateTimeFormatModi(t *testing.T) {
 		}
 	}
 }
+
+// TestDateTimeFormatDoppelsatzDiensteModi prueft die eigenstaendige
+// Formatpruefung der Datei bei gesetztem Einzelschluessel ueber alle
+// Modusklassen und die sechs Positionen in Dateien mit bis zu drei Diensten.
+func TestDateTimeFormatDoppelsatzDiensteModi(t *testing.T) {
+	for _, modus := range []string{"record", "replay", "mock", "hybrid", "anderer"} {
+		for _, version := range []string{`,"odata_version":"4.0"`, "", `,"odata_version":"v2.0"`} {
+			for _, feld := range []string{`"sap"`, `"iso8601"`, `"ISO8601"`, `true`} {
+				for n := 1; n <= 3; n++ {
+					for i := 0; i < n; i++ {
+						eintraege := make([]string, n)
+						for j := range eintraege {
+							eintraege[j] = `,"upstream_url":"http://localhost/odata"`
+						}
+						eintraege[i] += version + `,"datetime_format":` + feld
+						for _, einzeln := range []string{"sap", "iso8601", "arbitrary"} {
+							env := append(plusDateiUmgebung(t, eintraege...), "MODE="+modus, "SERVICE_DATETIME_FORMAT="+einzeln)
+							want := []string{zeile("SERVICE_DATETIME_FORMAT", "zugleich mit SERVICES_FILE gesetzt")}
+							if modus == "anderer" {
+								want = append(want, zeile("MODE", "Wert nicht in der Aufzählung: record, replay, mock, hybrid"))
+							}
+							key := fmt.Sprintf("SERVICES_FILE[%d]", i)
+							if version == `,"odata_version":"v2.0"` {
+								want = append(want, zeile(key+".odata_version", grundVersionAufzaehlung))
+							}
+							switch feld {
+							case `"ISO8601"`:
+								want = append(want, zeile(key+".datetime_format", datetimeAufzaehlung))
+							case `true`:
+								want = append(want, zeile(key+".datetime_format", grundNurZeichenkette))
+							default:
+								if version != `,"odata_version":"v2.0"` {
+									want = append(want, zeile(key+".datetime_format", "nur für Version 2.0"))
+								}
+							}
+							pruefeDateTimeLaden(t, fmt.Sprintf("Modus %s, Eintrag %d von %d, Version %s, Feld %s, Einzelwert %s",
+								modus, i, n, version, feld, einzeln), env, want, 0, "")
+						}
+					}
+				}
+			}
+		}
+	}
+}
