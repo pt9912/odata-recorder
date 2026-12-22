@@ -323,7 +323,7 @@ func i1Doc() (doc []byte, funde []model.Fund, typen []string) {
 		name := fmt.Sprintf("T%02d", n)
 		typen = append(typen, "Ns."+name)
 		fmt.Fprintf(&b, `<EntityType xmlns:x="urn:x" Name="%s" x:a="1">%s%s%s<Annotation Term="a%d"/><Function Name="f"/></EntityType>`,
-			name, schluesselID, prop("c", "Edm.Double"), prop("a", "Edm.String")+prop("b", "Edm.Boolean"), n)
+			name, schluesselID, prop("c", "Edm.Double"), prop("a", "Edm.String")+prop("b", "Edm.Boolean")+prop("Zeit", "Edm.DateTimeOffset"), n)
 		funde = append(funde, model.Fund{Art: model.FundErweiterung, Ort: "Ns." + name, Name: "{urn:x}a"},
 			model.Fund{Art: model.FundPropertyTyp, Ort: "Ns." + name + "/c", Name: "Edm.Double"},
 			model.Fund{Art: model.FundAnnotation, Ort: "Ns." + name, Name: fmt.Sprintf("a%d", n)},
@@ -340,6 +340,13 @@ func i1Doc() (doc []byte, funde []model.Fund, typen []string) {
 // zeileI1: gleiche Bytes ergeben gleiche Werte in der Reihenfolge des Dokuments (Nr. 14).
 func zeileI1(t *testing.T, neu CodecNeu) {
 	doc, funde, typen := i1Doc()
+	properties := []model.Property{
+		{Name: "Id", EdmType: "Edm.Int32", Nullable: true},
+		{Name: "c", EdmType: "Edm.Double", Nullable: true},
+		{Name: "a", EdmType: "Edm.String", Nullable: true},
+		{Name: "b", EdmType: "Edm.Boolean", Nullable: true},
+		{Name: "Zeit", EdmType: "Edm.DateTimeOffset", Nullable: true},
+	}
 	for i := range 20 {
 		m, b, err := lies(neu, fall{doc: doc})
 		if err != nil {
@@ -348,8 +355,8 @@ func zeileI1(t *testing.T, neu CodecNeu) {
 		var namen, sets []string
 		for _, e := range m.EntityTypes() {
 			namen = append(namen, e.Name)
-			if got := fmt.Sprint(e.Properties); got != "[{Id Edm.Int32 true} {c Edm.Double true} {a Edm.String true} {b Edm.Boolean true}]" {
-				t.Fatalf("Lauf %d: Properties %s", i, got)
+			if !slices.Equal(e.Properties, properties) {
+				t.Fatalf("Lauf %d: Properties %+v, erwartet %+v", i, e.Properties, properties)
 			}
 		}
 		for _, s := range m.EntitySets() {

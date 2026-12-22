@@ -84,14 +84,10 @@ func bekannteEDMTypen() []string {
 	return out
 }
 
-// edmTypImModell bildet einen bekannten Namen auf den Typ im Modell ab (Nr. 5): `Edm.DateTime` auf
-// `Edm.DateTimeOffset`, das `Edm.DateTimeOffset` des Dokuments auf einen Namen, der keiner der acht Typen ist.
+// edmTypImModell bildet `Edm.DateTime` für das Modell auf `Edm.DateTimeOffset` ab (SPEC-171 Nr. 5).
 func edmTypImModell(name string) string {
-	switch name {
-	case "Edm.DateTime":
+	if name == "Edm.DateTime" {
 		return "Edm.DateTimeOffset"
-	case "Edm.DateTimeOffset":
-		return "Edm.DateTimeOffset(V2)"
 	}
 	return name
 }

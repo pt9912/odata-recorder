@@ -209,7 +209,7 @@ func TestLiteralTyp(t *testing.T) {
 // literalVerstoesse sind die 31 Formen eines Schlüsselliterals mit der Ursache `literal` (SPEC-173 Nr. 3).
 func literalVerstoesse() []string {
 	return []string{"null", "NULL", "Null", "+1", ".5", "5.", "42LL", "42Lx", "1.5LM", "0x10", "1_000", guidBasis, "2020-01-02",
-		"2020-01-02T03:04:05Z", "{" + guidBasis + "}", "guid'x'", "guid'", "datetime'2020-01-01'", "datetime'2020-01-02T03:04:05Z'",
+		"0001-01-01T00:00:00+00:01", "{" + guidBasis + "}", "guid'x'", "guid'", "datetime'2020-01-01'", "datetime'2020-01-02T03:04:05Z'",
 		"datetime'2020-01-02T03:04:05+01:00'", "'a'b", "'a", "'a''", "1e", "1E+", "-", "--1", "1 2", "%20", "true1", "yes"}
 }
 

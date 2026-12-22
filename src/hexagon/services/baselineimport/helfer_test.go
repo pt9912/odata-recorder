@@ -661,7 +661,7 @@ func (c *fakeDatenCodec) ParseCollection(ctx context.Context, src io.Reader, m m
 	case herr != nil:
 		return model.EntitySeite{}, herr
 	case v.err != nil:
-		return model.EntitySeite{}, v.err
+		return v.seite, v.err
 	}
 	return v.seite, nil
 }
@@ -676,7 +676,7 @@ func (c *fakeDatenCodec) ParseEntity(ctx context.Context, src io.Reader, m model
 	case herr != nil:
 		return model.Entity{}, herr
 	case v.err != nil:
-		return model.Entity{}, v.err
+		return v.entity, v.err
 	}
 	return v.entity, nil
 }

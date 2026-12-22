@@ -221,10 +221,10 @@ func zeileV2F4(t *testing.T, neu CodecNeu) {
 	pruefeFall(t, neu, gut("Alias gleich Namespace", []byte(edmx2(schemaAlias2("NsA", "NsA", typ("T", ""))))))
 }
 
-// zeileV2F5: Edm.DateTime ergibt Edm.DateTimeOffset, die sechs anderen unterstützten Typen bleiben, die acht nicht unterstützten
-// bleiben im Modell mit Unterstuetzt() falsch, Edm.DateTimeOffset des Dokuments trägt einen Namen, der keiner der acht Typen ist.
+// zeileV2F5 prüft die acht unterstützten V2-Deklarationen, das Merkmal der beiden Zeittypen und die sieben
+// bekannten nicht unterstützten Typen mit ihren Funden (SPEC-171 Nr. 5 und 8).
 func zeileV2F5(t *testing.T, neu CodecNeu) {
-	typen := strings.Fields(siebenV2 + " " + achtV2)
+	typen := strings.Fields(unterstuetzteV2 + " " + uebrigeV2)
 	var inhalt string
 	for i, ty := range typen {
 		inhalt += prop(fmt.Sprintf("P%d", i), ty)
@@ -237,8 +237,8 @@ func zeileV2F5(t *testing.T, neu CodecNeu) {
 	var funde []model.Fund
 	for i, ty := range typen {
 		p := e.Properties[i+1]
-		unterstuetzt := i < 7
-		if p.EdmType != modellTypV2(ty) || p.Unterstuetzt() != unterstuetzt {
+		unterstuetzt := i < 8
+		if p.EdmType != modellTypV2(ty) || p.Unterstuetzt() != unterstuetzt || p.VersatzErhalten != (ty == "Edm.DateTimeOffset") {
 			t.Errorf("%s: Property %+v, erwartet %s und Unterstützung %v", ty, p, modellTypV2(ty), unterstuetzt)
 		}
 		if !unterstuetzt {

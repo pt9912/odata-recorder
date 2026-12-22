@@ -72,7 +72,7 @@ Jede Aussage des Abschnitts `Funktionen in $filter` und der Tabellenzeile gegen 
 
 ## Plan-vs-Code-Diff (`git diff 6247f16a..HEAD`, 22 Dateien)
 
-Alle Pfade des Blocks der Größenmarke sind berührt (`fl_hilfe_test.go` steht im Block, im Text von §3 nicht in der Tabelle der Dateien; das Review kennt den Fall). Außerhalb des Blocks: Plan, Roadmap, `state.md`, die vier Verweis-Nachzüge von `slice-mv` (`done/slice-v2-filter-funktionen-modell.md`, `done/slice-v2-query-plus.md`, `in-progress/slice-v2-datetimeoffset.md`, `welle-odata-v2-iam.md`), Handbuch, Spezifikation, Review-Report: jede Zeile hat einen Grund im Plan oder im Vorgang. Keine Datei, keine Änderung ohne Plan-Zeile; `filter_token.go` blieb unberührt, wie §3 unter *Umsetzung* sagt. Der Fix `6b8a2678` fasst nur `fl_funktion_test.go` und den Plan an.
+Alle Pfade des Blocks der Größenmarke sind berührt (`fl_hilfe_test.go` steht im Block, im Text von §3 nicht in der Tabelle der Dateien; das Review kennt den Fall). Außerhalb des Blocks: Plan, Roadmap, `state.md`, die vier Verweis-Nachzüge von `slice-mv` (`done/slice-v2-filter-funktionen-modell.md`, `done/slice-v2-query-plus.md`, `done/slice-v2-datetimeoffset.md`, `welle-odata-v2-iam.md`), Handbuch, Spezifikation, Review-Report: jede Zeile hat einen Grund im Plan oder im Vorgang. Keine Datei, keine Änderung ohne Plan-Zeile; `filter_token.go` blieb unberührt, wie §3 unter *Umsetzung* sagt. Der Fix `6b8a2678` fasst nur `fl_funktion_test.go` und den Plan an.
 
 ## Findings
 

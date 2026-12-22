@@ -31,8 +31,15 @@ func jsonText(s string) string {
 }
 
 // wertJSON ist der Rohtext eines Wertes im Payload (SPEC-127 Nr. 11 a): boolean und int32 als Literal, null als `null`, jede
-// andere Art als String; die Art `redigiert` kommt aus dem Leser nie.
+// andere Art als String. Zeitwerte mit Versatz stehen in lokaler Uhrzeit mit expliziter Zone (SPEC-172 Nr. 9 e).
 func wertJSON(w model.Wert) (string, bool) {
+	if w.Versatz != "" {
+		text, ok := w.OrtszeitMitVersatz()
+		if !ok {
+			return "", false
+		}
+		return jsonText(text), true
+	}
 	switch w.Art {
 	case model.ArtNull:
 		return "null", true

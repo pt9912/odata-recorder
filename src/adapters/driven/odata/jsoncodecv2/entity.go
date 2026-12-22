@@ -87,10 +87,10 @@ func (d *deuter) mitglied(info *typInfo, e *model.Entity, name string, k *knoten
 	return d.fehler(model.DatenUnbekannteProperty, name)
 }
 
-// property deutet eine Property des Typs: Typen der sieben gelesen, sonst übersprungen, auch `Edm.Date`, den V2 nicht kennt. Ein
-// Schlüssel ist weder `null` noch der Marker noch ein String mit U+0000 (SPEC-126 Nr. 11).
+// property deutet eine Property des Typs und überspringt Typen außerhalb des V2-Umfangs (SPEC-172 Nr. 3). Ein Schlüssel ist
+// weder `null` noch der Marker noch ein String mit U+0000 (SPEC-126 Nr. 11).
 func (d *deuter) property(info *typInfo, e *model.Entity, p model.Property, k *knoten) error {
-	if !p.Unterstuetzt() || p.EdmType == "Edm.Date" {
+	if !propertyUnterstuetzt(p) {
 		e.Uebersprungen = append(e.Uebersprungen, model.Uebersprungen{Name: p.Name, Grund: model.UebersprungTyp})
 		return nil
 	}

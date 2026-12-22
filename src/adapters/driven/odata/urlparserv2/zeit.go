@@ -100,3 +100,25 @@ func zeitpunkt(s string) (model.Literal, bool) {
 	}
 	return model.Literal{Art: model.LiteralZeitpunkt, Text: text + "Z"}, true
 }
+
+// zeitpunktMitVersatz liest das ISO-Zeitliteral ohne oder mit datetimeoffset-Präfix (SPEC-173 Nr. 3).
+func zeitpunktMitVersatz(s string) (model.Literal, bool) {
+	if !isoZeitAnfang(s) {
+		p, inhalt, ok := praefixLiteral(s)
+		if !ok || p != "datetimeoffset" {
+			return model.Literal{}, false
+		}
+		s = inhalt
+	}
+	w, ok := model.LeseZeitwertISO(s, true)
+	if !ok {
+		return model.Literal{}, false
+	}
+	return model.Literal{Art: model.LiteralZeitpunkt, Text: w.Text}, true
+}
+
+func isoZeitAnfang(s string) bool { return len(s) > 10 && s[10] == 'T' && datumAnfang(s) }
+
+func datumAnfang(s string) bool {
+	return len(s) >= 10 && s[4] == '-' && s[7] == '-' && nurZiffern(s[:4]) && nurZiffern(s[5:7]) && nurZiffern(s[8:10])
+}

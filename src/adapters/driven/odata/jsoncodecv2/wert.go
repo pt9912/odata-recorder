@@ -2,8 +2,10 @@ package jsoncodecv2
 
 import "github.com/pt9912/odata-recorder/src/hexagon/model"
 
-// lesWert liest den Wert k nach dem EDM-Typ der Property p (SPEC-172 Nr. 4); eine leere Ursache heißt: gelesen. Das Modell nennt
-// `Edm.DateTimeOffset` für den Typ `Edm.DateTime` von V2 (SPEC-170 Nr. 4).
+// propertyUnterstuetzt unterscheidet den V2-Umfang der Antwort- und Eingabewege (SPEC-170 Nr. 4, SPEC-172 Nr. 3, 6 j und 8 f).
+func propertyUnterstuetzt(p model.Property) bool { return p.Unterstuetzt() && p.EdmType != "Edm.Date" }
+
+// lesWert liest den Wert k nach dem EDM-Typ der Property p (SPEC-172 Nr. 4 und 9). Eine leere Ursache heißt: gelesen.
 func lesWert(p model.Property, k *knoten) (model.Wert, model.DatenUrsache) {
 	if k.art == artNull {
 		if p.Nullable {
@@ -25,9 +27,25 @@ func lesWert(p model.Property, k *knoten) (model.Wert, model.DatenUrsache) {
 	case "Edm.Guid":
 		return lesText(k, model.ArtGUID, guidText)
 	case "Edm.DateTimeOffset":
+		if p.VersatzErhalten {
+			return lesZeitwertMitVersatz(k)
+		}
 		return lesText(k, model.ArtDateTimeOffset, zeitpunktText)
 	}
 	return model.Wert{}, model.DatenTyp
+}
+
+func lesZeitwertMitVersatz(k *knoten) (model.Wert, model.DatenUrsache) {
+	switch {
+	case istMarker(k):
+		return wertRedigiert(), ""
+	case k.art != artString:
+		return model.Wert{}, model.DatenTyp
+	}
+	if w, ok := zeitwertMitVersatz(k.text); ok {
+		return w, ""
+	}
+	return model.Wert{}, model.DatenWert
 }
 
 // istMarker ist wahr für einen JSON-String, dessen Rohtext genau `[REDACTED]` ist (SPEC-126 Nr. 10 f).

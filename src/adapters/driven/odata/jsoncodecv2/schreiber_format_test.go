@@ -610,9 +610,10 @@ func TestGleichzeitig(t *testing.T) {
 	}
 }
 
-// TestSchreiberOhneZustand hält Zeile 39: der Schreiber hat kein Feld.
+// TestSchreiberOhneZustand erlaubt allein das private Feld der beim Bau gewählten Schreibform.
 func TestSchreiberOhneZustand(t *testing.T) {
-	if n := reflect.TypeFor[jsoncodecv2.Schreiber]().NumField(); n != 0 {
-		t.Errorf("Schreiber hat %d Felder", n)
+	typ := reflect.TypeFor[jsoncodecv2.Schreiber]()
+	if typ.NumField() != 1 || typ.Field(0).Name != "iso8601" || typ.Field(0).Type.Kind() != reflect.Bool || typ.Field(0).IsExported() {
+		t.Errorf("Schreiber: %d Felder, erwartet allein die private Konfiguration", typ.NumField())
 	}
 }

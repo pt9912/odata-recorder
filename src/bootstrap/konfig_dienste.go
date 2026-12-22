@@ -18,7 +18,7 @@ const maxServicesFile = 1 << 20
 
 // felderDienst sind die Felder eines Eintrags der SERVICES_FILE.
 func felderDienst() []string {
-	return []string{"id", "service_root", "upstream_url", feldVersion, feldQueryPlus, feldPageSize}
+	return []string{"id", "service_root", "upstream_url", feldVersion, feldQueryPlus, feldDateTimeFormat, feldPageSize}
 }
 
 // liesTLS prüft die Widersprüche der Zertifikatsprüfung (SPEC-110 Nr. 10); ein formal ungültiger
@@ -57,7 +57,7 @@ func (p *pruefer) liesDienste(k *Konfiguration) {
 	pflicht := upstreamPflicht(k)
 	datei, hatDatei := p.wert("SERVICES_FILE")
 	if hatDatei {
-		for _, schluessel := range []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", schluesselVersion, schluesselQueryPlus, schluesselPageSize} {
+		for _, schluessel := range []string{"SERVICE_ID", "SERVICE_ROOT_PATH", "UPSTREAM_URL", schluesselVersion, schluesselQueryPlus, schluesselDateTimeFormat, schluesselPageSize} {
 			if _, gesetzt := p.wert(schluessel); gesetzt {
 				p.melde(schluessel, "zugleich mit SERVICES_FILE gesetzt")
 			}
@@ -100,6 +100,8 @@ func (p *pruefer) einzelDienst(pflicht string) Dienst {
 	d.Version = p.liesVersion(schluesselVersion, w)
 	plus, _ := p.wert(schluesselQueryPlus)
 	d.QueryPlus = p.liesQueryPlus(schluesselQueryPlus, plus, d.Version)
+	format, _ := p.wert(schluesselDateTimeFormat)
+	d.DateTimeFormat = p.liesDateTimeFormat(schluesselDateTimeFormat, format, d.Version)
 	groesse, _ := p.wert(schluesselPageSize)
 	d.PageSize = p.liesPageSize(schluesselPageSize, groesse, d.Version)
 	return d
@@ -182,21 +184,8 @@ func (p *pruefer) dateiEintrag(i int, roh json.RawMessage, pflicht string) Diens
 			p.melde(eintrag, "unbekanntes Feld")
 		}
 	}
-	// text liefert den getrimmten Wert; ok ist false, wenn das Feld den falschen Typ hat und gemeldet ist.
-	text := func(feld string) (wert string, ok bool) {
-		roh, da := felder[feld]
-		if !da {
-			return "", true
-		}
-		var s *string
-		if err := json.Unmarshal(roh, &s); err != nil {
-			p.melde(eintrag+"."+feld, "muss eine Zeichenkette sein")
-			return "", false
-		}
-		if s == nil {
-			return "", true
-		}
-		return kappe(*s), true
+	text := func(feld string) (string, bool) {
+		return p.liesDienstFeld(eintrag+"."+feld, felder[feld])
 	}
 	var d Dienst
 	if w, ok := text("id"); ok {
@@ -214,10 +203,29 @@ func (p *pruefer) dateiEintrag(i int, roh json.RawMessage, pflicht string) Diens
 	if w, ok := text(feldQueryPlus); ok {
 		d.QueryPlus = p.liesQueryPlus(eintrag+"."+feldQueryPlus, w, d.Version)
 	}
+	if w, ok := text(feldDateTimeFormat); ok {
+		d.DateTimeFormat = p.liesDateTimeFormat(eintrag+"."+feldDateTimeFormat, w, d.Version)
+	}
 	if w, ok := text(feldPageSize); ok {
 		d.PageSize = p.liesPageSize(eintrag+"."+feldPageSize, w, d.Version)
 	}
 	return d
+}
+
+// liesDienstFeld liefert ein optionales Zeichenkettenfeld des Service-Objekts (SPEC-110 Nr. 9).
+func (p *pruefer) liesDienstFeld(schluessel string, roh json.RawMessage) (string, bool) {
+	if len(roh) == 0 {
+		return "", true
+	}
+	var s *string
+	if err := json.Unmarshal(roh, &s); err != nil {
+		p.melde(schluessel, "muss eine Zeichenkette sein")
+		return "", false
+	}
+	if s == nil {
+		return "", true
+	}
+	return kappe(*s), true
 }
 
 func (p *pruefer) pflichtfeld(schluessel, wert string, gueltig func(string) bool, grund string) string {

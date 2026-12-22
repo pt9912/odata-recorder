@@ -22,10 +22,6 @@ func eingabeFehlerAn(u model.EingabeUrsache, praefix string, segmente ...string)
 	return &model.EingabeFehler{Ursache: u, Ort: b.String()}
 }
 
-// eingabeUnterstuetzt ist wahr für eine Property, deren Typ einer der sieben von V2 ist; `Edm.Date` gehört nicht dazu, auch
-// wenn Unterstuetzt() wahr ist (SPEC-172 Nr. 3, Nr. 8 f).
-func eingabeUnterstuetzt(p model.Property) bool { return p.Unterstuetzt() && p.EdmType != "Edm.Date" }
-
 // eingabe deutet den Baum gegen das Modell in der Folge von SPEC-172 Nr. 8 i: die Wurzel als Objekt, die Hülle, `__metadata`
 // und sein `type`, die übrigen Mitglieder in der Reihenfolge des Dokuments, die Pflicht am Ende.
 func (d *deuter) eingabe(w *knoten, art model.EingabeArt) (model.EntityEingabe, error) {
@@ -106,7 +102,7 @@ func (d *deuter) eingabeTyp(e *knoten, praefix string) (*typInfo, error) {
 func eingabeMitglied(info *typInfo, out *model.EntityEingabe, genannt map[string]int, praefix, name string, k *knoten) error {
 	if n, ok := info.props[name]; ok {
 		p := info.typ.Properties[n]
-		if !eingabeUnterstuetzt(p) {
+		if !propertyUnterstuetzt(p) {
 			return eingabeFehlerAn(model.EingabePropertyTyp, praefix, name)
 		}
 		return eingabeProperty(info, out, genannt, praefix, p, k)
@@ -148,10 +144,10 @@ func eingabeProperty(info *typInfo, out *model.EntityEingabe, genannt map[string
 }
 
 // eingabeErforderlichFehlt liefert die erste erforderliche Property in der Reihenfolge des Modells, die der Body nicht nennt
-// (SPEC-181 Nr. 7 a): jede Schlüssel-Property und jede nicht nullbare, jeweils eines der sieben Typen von V2.
+// (SPEC-181 Nr. 7 a): jede Schlüssel-Property und jede nicht nullbare, jeweils mit einem unterstützten Typ.
 func eingabeErforderlichFehlt(info *typInfo, genannt map[string]int) (string, bool) {
 	for _, p := range info.typ.Properties {
-		if !eingabeUnterstuetzt(p) {
+		if !propertyUnterstuetzt(p) {
 			continue
 		}
 		if _, istSchluessel := info.schluessel[p.Name]; !istSchluessel && p.Nullable {
