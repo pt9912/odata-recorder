@@ -266,6 +266,9 @@ func (i *Importer) verarbeite(ctx context.Context, a inbound.ImportAnfrage, exs 
 			return ergebnis{}, err
 		}
 		for _, ent := range an.seite.Entities {
+			if err := pruefeZeitversatz(doc.modell, ent); err != nil {
+				return ergebnis{}, sonst(err)
+			}
 			if err := z.beobachte(e.ID, u.set, ent); err != nil {
 				return ergebnis{}, sonst(err)
 			}

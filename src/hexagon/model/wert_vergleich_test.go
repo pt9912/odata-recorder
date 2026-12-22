@@ -382,6 +382,31 @@ func TestZeitpunktOrdnung(t *testing.T) {
 	}
 }
 
+// TestZeitpunktOrdnungMitVersatz prüft alle geordneten Paare der Versatzklassen und Zeitlagen
+// in den sechs Filtern und im Ordnungsvergleich (SPEC-166 Nr. 2, 3 und 4).
+func TestZeitpunktOrdnungMitVersatz(t *testing.T) {
+	var ws []model.Wert
+	for _, utc := range []string{"2024-01-02T03:04:05.123456789121Z", "2024-01-02T03:04:05.123456789122Z", "2024-01-02T03:04:05.123456789123Z"} {
+		for _, zone := range []string{"", "+00:00", "+02:00", "+05:30", "-02:00", "-05:30"} {
+			ws = append(ws, model.Wert{Art: model.ArtDateTimeOffset, Text: utc, Versatz: zone})
+		}
+	}
+	orakel := orakelZeit(t)
+	for _, a := range ws {
+		for _, b := range ws {
+			want := vorzeichen(orakel(a.Text, b.Text))
+			if got, err := model.OrdneWerte(a, b); err != nil || got != want {
+				t.Errorf("Ordnung von %+v, %+v: %d %v, erwartet %d", a, b, got, err, want)
+			}
+			for _, op := range alleOps() {
+				if got, err := model.Vergleiche(op, a, b); err != nil || got != erwartet(op, want) {
+					t.Errorf("%+v %s %+v: %d %v, erwartet %d", a, op, b, got, err, erwartet(op, want))
+				}
+			}
+		}
+	}
+}
+
 // TestKlassenUnvergleichbar (Zeile 9): jede Art gegen jede Art; verschiedene Klassen sind ErrUngueltig, dieselbe Klasse
 // vergleicht, ArtNull vergleicht mit jeder Art.
 func TestKlassenUnvergleichbar(t *testing.T) {

@@ -25,8 +25,8 @@ type ImportErgebnis struct {
 }
 
 // ImportUseCase überführt die Exchanges einer beendeten Session in eine Baseline (SPEC-127).
-// Jeder Fehler mit Code ist ein *Fehler; model.ErrUngueltig und die Kontextfehler kehren ohne
-// Code zurück.
+// Jeder Fehler mit Code ist ein *Fehler. Programmfehler der Konfiguration und Anfrage
+// sowie Kontextfehler kehren ohne Code zurück (SPEC-127 Nr. 1 bis 3, 17).
 type ImportUseCase interface {
 	// Import liest, führt zusammen, belegt die Coverage und veröffentlicht atomar; eine
 	// Wiederholung mit gleicher import_id und gleichem Inhalt liefert den gespeicherten Import.

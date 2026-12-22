@@ -71,11 +71,6 @@ func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
 			ent.maskiert[p.Name] = true
 			continue
 		}
-		if p.Wert.Versatz != "" {
-			if _, ok := p.Wert.OrtszeitMitVersatz(); !ok {
-				return ungueltig("Zeitwert des Codecs hat keine kanonische Darstellung")
-			}
-		}
 		if alt, ok := ent.props[p.Name]; ok {
 			if alt.wert != p.Wert {
 				return &model.KonfliktFehler{Ursache: model.KonfliktWert, EntitySet: set, Property: p.Name, Erste: alt.erste, Zweite: exchangeID}
@@ -87,6 +82,30 @@ func (z *zusammen) beobachte(exchangeID, set string, e model.Entity) error {
 	}
 	for _, u := range e.Uebersprungen {
 		ent.uebersprungen[u] = true
+	}
+	return nil
+}
+
+// pruefeZeitversatz prüft den Versatzvertrag des Codec-Erfolgswerts vor dem Zusammenführen (SPEC-127 Nr. 9).
+func pruefeZeitversatz(m model.ServiceModel, e model.Entity) error {
+	typ, _ := m.EntityType(e.Typ)
+	erhalten := map[string]bool{}
+	for _, p := range typ.Properties {
+		if p.VersatzErhalten {
+			erhalten[p.Name] = true
+		}
+	}
+	for _, p := range e.Properties {
+		w := p.Wert
+		if !erhalten[p.Name] || w.Art == model.ArtNull || w.Art == model.ArtRedigiert {
+			if w.Versatz != "" {
+				return ungueltig("Versatz am Codec-Wert nicht zulässig")
+			}
+			continue
+		}
+		if _, ok := w.OrtszeitMitVersatz(); !ok {
+			return ungueltig("Zeitwert des Codecs hat keine kanonische Darstellung")
+		}
 	}
 	return nil
 }

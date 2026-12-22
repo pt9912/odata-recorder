@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -46,16 +47,50 @@ func zeitZuruecklesen(m model.ServiceModel, roh string, collection bool) (model.
 
 // TestZeitSchreibformen vergleicht die genauen Ausgabe-Bytes und liest jede Form wieder ein (SPEC-172 Nr. 9 d).
 func TestZeitSchreibformen(t *testing.T) {
-	faelle := []struct {
+	type zeitfall struct {
 		w        model.Wert
 		sap, iso string
-	}{
+	}
+	faelle := []zeitfall{
 		{zeitkonkret("1969-12-31T23:59:59.999", "-05:30"), `"\/Date(-1-0530)\/"`, `"1969-12-31T18:29:59.999-05:30"`},
 		{zeitkonkret("1970-01-01T00:00:00", "+00:00"), `"\/Date(0+0000)\/"`, `"1970-01-01T00:00:00+00:00"`},
 		{zeitkonkret("1970-01-01T00:00:00.001", "+05:30"), `"\/Date(1+0530)\/"`, `"1970-01-01T05:30:00.001+05:30"`},
 		{zeitkonkret("2000-01-02T03:04:05.123456789123", "-05:30"), `"2000-01-01T21:34:05.123456789123-05:30"`, `"2000-01-01T21:34:05.123456789123-05:30"`},
 		{zeitkonkret("2000-01-02T03:04:05.0001", "+05:30"), `"2000-01-02T08:34:05.0001+05:30"`, `"2000-01-02T08:34:05.0001+05:30"`},
 		{model.Wert{Art: model.ArtNull}, "null", "null"},
+	}
+	// Um den Ursprung: ganze und gebrochene Millisekunden je Bruchlänge und Vorzeichen des Versatzes.
+	for _, zeit := range []struct {
+		utc, zone, lokal, sapZone string
+		ms                        int
+	}{
+		{"1969-12-31T23:59:59", "-05:30", "1969-12-31T18:29:59", "-0530", -1000},
+		{"1969-12-31T23:59:59", "+00:00", "1969-12-31T23:59:59", "+0000", -1000},
+		{"1969-12-31T23:59:59", "+05:30", "1970-01-01T05:29:59", "+0530", -1000},
+		{"1970-01-01T00:00:00", "-05:30", "1969-12-31T18:30:00", "-0530", 0},
+		{"1970-01-01T00:00:00", "+00:00", "1970-01-01T00:00:00", "+0000", 0},
+		{"1970-01-01T00:00:00", "+05:30", "1970-01-01T05:30:00", "+0530", 0},
+	} {
+		bruchteile := []string{""}
+		for n := 1; n <= 12; n++ {
+			bruchteile = append(bruchteile, strings.Repeat("0", n-1)+"1", strings.Repeat("9", n))
+		}
+		for _, ziffern := range bruchteile {
+			bruch := ""
+			if ziffern != "" {
+				bruch = "." + ziffern
+			}
+			iso := strconv.Quote(zeit.lokal + bruch + zeit.zone)
+			sap := iso
+			if len(ziffern) <= 3 {
+				ms, err := strconv.Atoi((ziffern + "000")[:3])
+				if err != nil {
+					t.Fatal(err)
+				}
+				sap = `"\/Date(` + strconv.Itoa(zeit.ms+ms) + zeit.sapZone + `)\/"`
+			}
+			faelle = append(faelle, zeitfall{zeitkonkret(zeit.utc+bruch, zeit.zone), sap, iso})
+		}
 	}
 	m := zeitModell(true)
 	var nullwert jsoncodecv2.Schreiber

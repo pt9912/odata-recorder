@@ -184,29 +184,49 @@ func TestDateTimeFormatFeld(t *testing.T) {
 func TestDateTimeFormatRang(t *testing.T) {
 	formatSchluessel := "SERVICES_FILE[0].datetime_format"
 	versionSchluessel := "SERVICES_FILE[0].odata_version"
-	for _, v := range versionT() {
-		for _, f := range datetimeFelder() {
-			env := plusDateiUmgebung(t, `,"odata_version":`+v+`,"datetime_format":`+f.roh)
-			want := []string{zeile(versionSchluessel, grundNurZeichenkette)}
-			if f.deutung.grund != "" {
-				want = append(want, zeile(formatSchluessel, f.deutung.grund))
-			}
-			pruefeDateTimeLaden(t, "Dateityp "+v+" und "+f.roh, env, want, 0, "")
-		}
+	// Die Datei behält ihre eigene Format- und Versionsprüfung auch bei einem Einzelschlüssel.
+	type dateiVersion struct {
+		feld, wirksam, grund string
 	}
-	for _, f := range datetimeFormen() {
-		for _, d := range datetimeFelder() {
-			env := plusDateiUmgebung(t, `,"odata_version":"2.0","datetime_format":`+d.roh)
-			env = append(env, "SERVICE_DATETIME_FORMAT="+f.roh)
-			var want []string
-			if strings.Trim(f.roh, " \t\r\n") != "" {
-				want = append(want, zeile("SERVICE_DATETIME_FORMAT", "zugleich mit SERVICES_FILE gesetzt"))
+	versionen := []dateiVersion{
+		{`,"odata_version":null`, "4.0", ""},
+		{`,"odata_version":""`, "4.0", ""},
+		{`,"odata_version":" \t\n\r"`, "4.0", ""},
+	}
+	for _, v := range plusVersionen() {
+		feld, grund := "", ""
+		if !v.fehlt {
+			feld = `,"odata_version":` + versionJSON(t, v.roh)
+		}
+		if v.wirksam == versionUngueltig {
+			grund = grundVersionAufzaehlung
+		}
+		versionen = append(versionen, dateiVersion{feld, v.wirksam, grund})
+	}
+	for _, v := range versionT() {
+		versionen = append(versionen, dateiVersion{`,"odata_version":` + v, versionUngueltig, grundNurZeichenkette})
+	}
+	for _, v := range versionen {
+		for _, f := range datetimeFormen() {
+			for _, d := range append([]datetimeFeld{{}}, datetimeFelder()...) {
+				felder := v.feld
+				if d.roh != "" {
+					felder += `,"datetime_format":` + d.roh
+				}
+				env := append(plusDateiUmgebung(t, felder), "SERVICE_DATETIME_FORMAT="+f.roh)
+				var want []string
+				if strings.Trim(f.roh, " \t\r\n") != "" {
+					want = append(want, zeile("SERVICE_DATETIME_FORMAT", "zugleich mit SERVICES_FILE gesetzt"))
+				}
+				if v.grund != "" {
+					want = append(want, zeile(versionSchluessel, v.grund))
+				}
+				format, grund := datetimeErwartet(d.deutung, v.wirksam)
+				if grund != "" {
+					want = append(want, zeile(formatSchluessel, grund))
+				}
+				pruefeDateTimeLaden(t, "Datei und Einzelschlüssel "+strconv.Quote(f.roh)+" und "+felder, env, want, 0, format)
 			}
-			if d.deutung.grund != "" {
-				want = append(want, zeile(formatSchluessel, d.deutung.grund))
-			}
-			format, _ := datetimeErwartet(d.deutung, "2.0")
-			pruefeDateTimeLaden(t, "Datei und Einzelschlüssel "+strconv.Quote(f.roh)+" und "+d.roh, env, want, 0, format)
 		}
 	}
 }

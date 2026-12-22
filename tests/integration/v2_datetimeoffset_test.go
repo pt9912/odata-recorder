@@ -164,14 +164,49 @@ func TestV2ZeitpayloadSchluessel(t *testing.T) {
 	}
 }
 
+// TestV2ZeitpayloadGleichstand prüft die sechs Vergleiche beidseitig bei UTC-Gleichheit und Ordnung,
+// beide Sortierrichtungen und den unveränderten Versatz in den gelesenen Entities.
 func TestV2ZeitpayloadGleichstand(t *testing.T) {
-	w := v2ZeitStart(t, v2ZeitZweiter, v2ZeitErster)
-	r := w.mock()("GET", "/odata/Products?$orderby=Versetzt")
-	if r.status != 200 {
-		t.Fatalf("Sortierung: %d %s", r.status, r.body)
-	}
-	items, _ := v2Elemente(t, r.body)
-	if ids := v2Ids(t, items); ids != "3,1,2" {
-		t.Errorf("Sortierung mit vertauschten Versätzen: %s, erwartet 3,1,2", ids)
+	for _, zeiten := range [][2]string{{v2ZeitErster, v2ZeitZweiter}, {v2ZeitZweiter, v2ZeitErster}} {
+		w := v2ZeitStart(t, zeiten[0], zeiten[1])
+		frage := w.mock()
+		werte := map[string]string{"1": zeiten[0], "2": zeiten[1], "3": v2ZeitDritter}
+		pruefe := func(query, want string) {
+			t.Helper()
+			r := frage("GET", "/odata/Products?"+query)
+			if r.status != 200 {
+				t.Fatalf("%s: %d %s", query, r.status, r.body)
+			}
+			items, _ := v2Elemente(t, r.body)
+			if ids := v2Ids(t, items); ids != want {
+				t.Errorf("%s: Ids %q, erwartet %q", query, ids, want)
+			}
+			for _, item := range items {
+				p := v2Mitglieder(t, item)
+				if got := string(p["Versetzt"]); got != strconv.Quote(werte[string(p["Id"])]) {
+					t.Errorf("%s, Id %s: Versetzt %s", query, p["Id"], got)
+				}
+			}
+		}
+		for _, f := range []struct {
+			op, invers, gleichErste, gleichDritte string
+		}{
+			{"eq", "eq", "1,2", "3"},
+			{"ne", "ne", "3", "1,2"},
+			{"lt", "gt", "3", ""},
+			{"le", "ge", "1,2,3", "3"},
+			{"gt", "lt", "", "1,2"},
+			{"ge", "le", "1,2", "1,2,3"},
+		} {
+			for _, grenze := range []struct{ literal, ids string }{
+				{"2024-01-02T01:04:05.123456789123Z", f.gleichErste},
+				{"2024-01-02T01:04:04.123456789123Z", f.gleichDritte},
+			} {
+				pruefe("$filter="+url.PathEscape("Versetzt "+f.op+" "+grenze.literal), grenze.ids)
+				pruefe("$filter="+url.PathEscape(grenze.literal+" "+f.invers+" Versetzt"), grenze.ids)
+			}
+		}
+		pruefe("$orderby=Versetzt%20asc", "3,1,2")
+		pruefe("$orderby=Versetzt%20desc", "1,2,3")
 	}
 }
