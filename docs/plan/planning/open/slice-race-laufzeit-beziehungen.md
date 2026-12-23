@@ -1,0 +1,175 @@
+# Slice slice-race-laufzeit-beziehungen: Abstand zur Race-Zeitgrenze des Modellpakets durch Paketschnitt
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle. Die DoD dieses Slice beobachtet die Abhilfe vollständig; die CI-Lesung nach `SPEC-122` Nr. 5 bleibt Teil der Integration (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht).
+
+**Bezug:** `LH-QA-06`, `LH-RB-03`, `LH-FA-16` (Fangweite der Beziehungen), [ADR-0007](../../adr/0007-race-detektor-im-gate.md), `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze`.
+
+**Berührte Spec-Stellen:** `SPEC-122` Nr. 5 und 11 (Aufteilung nach bestehendem Vertrag) · `SPEC-217` Nr. 5 c (Messform) · `SPEC-264` Nr. 2–4 (unveränderte Zusagen des Beziehungsresolvers). Die Spec nennt diesen Slice nie.
+
+**Verantwortlich:** —
+
+**Autor:** pt9912 (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `src/hexagon/model` und die Pakete seiner aufgeteilten Beziehungs-Fänger besitzen unter dem Detektor Abstand zur Planermarke von 450 s, bei unveränderter Fangweite.
+
+**Übernimmt von** [`slice-expand-bausteine`](../done/slice-expand-bausteine.md) (§1, §6): Abhilfe des tatsächlichen Laufzeitbefunds nach `SPEC-122` Nr. 5. Der frische Race-Schritt in `make -k -j1 gates` auf `05cd022534b0a01cf113bcdaa0c34195d6eba7fe` (2026-12-23) meldete `ok` für `src/hexagon/model` in 520,778 s, 70,778 s über der Planermarke und 79,222 s unter der harten 600-s-Grenze. Die Stufe `race` brauchte 1062,6 s und war grün. Log `/tmp/expand-bausteine-gates-05cd0225.log`, Zeile 284; Gesamtlauf mit separatem `test-image`-Umgebungsbefund, SHA256 `c448e336de9a537ff1a4d658b45fe2d51b2985da8620342fbe892fdb452743bc`, Ausgangslast 16,72/15,84/14,94, Endlast 8,30/10,36/12,52. Messender: Implementer, vom Planner im Log gelesen. Der Vorgängerstand `c2dcaddc` meldete 364,060 s und die gezielte Race-Nullprobe des Fixstands 219,998 s (§3 des Gebers). Das sind einzelne Läufe unterschiedlicher Messform bzw. Last, keine Aussage über die Laufzeitänderung durch Code. Der Befund hängt allein an der gemessenen Paketzeile. Die 19 Testfunktionen in `src/hexagon/model/beziehung_test.go` (1460 Zeilen auf `05cd0225`) sind der erste Schnittkandidat, weil sie eine eigene Test-Fixture ohne Produktnaht bilden.
+
+Die Fänger der Verifikations-Fixrunde V-1/V-2 von `slice-expand-bausteine` (`TestBeziehungenVerschiedenePaarlisten`, `TestBeziehungenWiederholteNichtschluessel`) gehören zur selben übernommenen Fangweite; §3 des Gebers führt die Positions- und Längenraster und die kausalen Rotbelege. Der Kandidat für die Aufteilung umfasst auf `7bef7d38` alle 21 Testfunktionen (1600 Zeilen) in derselben Datei. Der Implementer inventarisiert sie beim Start auf der tatsächlichen Basis.
+
+**Zweite Messung des Gebers, angenommen:** exaktes Vollgate auf `7bef7d386833392a7ea948635fb0727423e2c7ce`, Exit 0 am 23.12.2026 05:33:06 MEZ. `src/hexagon/model` meldet in Zeile 283 549,626 s (99,626 s über 450 s, 50,374 s unter 600 s), die Race-Stufe ist grün; Log `/tmp/expand-verifikationsfix/gates-7bef7d38.log`, SHA256 `6a0b03c03c20c14b6a96027772ba28c994e8a0da772450c6ccfc40e1a36ed5e2`, Hostlast vor 26,38/28,15/24,61 und nach 7,29/10,88/14,85. Einzelmessung, keine vergleichende Laufzeitaussage. Beide Paketbefunde und die erweiterte Fangweite des Gebers sind Gegenstand der DoD.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Anhebung von `-timeout`, Ausschluss eines Pakets, Änderungen an `GATE_CHECKS`, Runner-Größe, Test-/Fall-/Wiederholungszahl oder Orakel — `SPEC-122` Nr. 5 und Nr. 11 c, g, h tragen die Grenzen. Eine Lockerung wäre eine andere Entscheidung nach `AGENTS.md` §3.6.
+- Produktcode, neue Datenbasis (`SPEC-264` Nr. 5), Metadaten-/Serializer- oder Ausführungsarbeit — die Beziehungs-Fänger bleiben vollständig, die fachlichen Geber/Nehmer der Expand-Welle behalten ihren Gegenstand.
+- Laufende Snapshot-Lieferung [`slice-v2-paging-modi`](../in-progress/slice-v2-paging-modi.md) und ihr Review — ihr Zweig trägt weiter die eigene Lieferung. Die Kollisionsprüfung beim Start und die Rechner-Sperre gelten auch für diesen Slice.
+- Andere Pakete ohne neuen Befund in `make test-race` sowie die Nullproben-Grenze des Mutationswerkzeugs (dafür [`slice-mutationslauf-modulwurzel`](slice-mutationslauf-modulwurzel.md)) — der Gegenstand ist der konkrete Abstand des Modellpakets.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] **Abstand:** in drei frischen Läufen der Form `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, alle Pakete, ohne Netz und ohne schreibbaren Mount) liegt `src/hexagon/model` samt seinen Test-Unterpaketen unter 450 s. §3 nennt je Lauf alle Paketzeiten, Last vor und nach, Messenden und Stand. Der Baseline-Beleg nennt je Test die Zeit und die Ausgangslage. Der Integrationsschritt liest die CI-Paketzeilen nach dem Push nach `SPEC-122` Nr. 5, sobald ein Push autorisiert ist; die Vorprobe allein belegt den Runner-Abstand nicht.
+- [ ] **Fangweite:** alle bisherigen Tests/Untertests mit Ergebnis, Fälle, Wiederholungen, Orakel und Goroutinen sind unverändert (`SPEC-122` Nr. 11 c, h und ggf. j); je umgezogenem oder geändertem Fänger eine kausale Rotmutation aus den A-Zusagen, auch die Wirkungs- und Datenrennen-Fänger. Bei Datenrennen je Prozess, sonst je zugesagter Wirkung nach `AGENTS.md` §3.10, einschließlich protokollierter Rotrate. Die Namen und Ergebnisse sind als Mengen vor/nach belegt, ohne übergangenen Test und ohne neues `SKIP`.
+- [ ] **Lastfestigkeit:** Zeit messende Tests im Ursprungspaket (darunter `TestLiesRueckgabeZeit`) und die vorhandenen Speicher-/Wirkungs-Fänger bleiben grün. Der Beleg nennt die wiederholten Läufe unter gleichzeitiger Last der abgeteilten Mengen, Ergebnisraten und beobachtete Auswirkungen. `SPEC-122` Nr. 5 und 11 j tragen die zulässigen Grenzen.
+- [ ] `make gates` grün; `test` und `test-race` frisch, Cache-Zustand übriger Stufen benannt.
+- [ ] Review und Verifikation durchgeführt, Reports unter `docs/reviews/` liegen vor (`AGENTS.md` §6, kein Self-Review).
+- [ ] Doku-Update, falls ein Pfad oder eine Zusage eines Tests durch den Umzug nachgezogen werden muss.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Belegdateien erzeugen den Zähler.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — bei der nächsten Welle-Closure.
+
+## 3. Plan (vor Code)
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `src/hexagon/model/beziehung_test.go` → `src/hexagon/model/beziehungvertrag/beziehung_test.go` | Kandidat für reinen Move, anschließend Paketklausel `beziehungvertrag_test` | A1–A12/G1/G2 soweit die Beziehungs-Fänger betroffen sind; die 21 vollständigen Testfunktionen des Lieferstands samt Hilfen bleiben zusammen, `SPEC-122` Nr. 11 a–c, f, h. `go test ./...` führt das Testpaket. |
+| `src/hexagon/model/` übrige Testdateien | Bestand; gegebenenfalls weitere vorab geplante Testgruppen | nur falls die Baseline/der erste Schnitt keinen Abstand liefert; vor Änderung Kandidaten, Zeit und Pfade im Plan festlegen. |
+| Testaufrufe und relative Pfade | Bestand geprüft, beim Start neu suchen | `SPEC-122` Nr. 11 e, g; eine tatsächlich berührte Quelle in den Plan aufnehmen und aus den gelesenen Mengen eine Mutation rot sehen. |
+| Produktdateien, `Dockerfile`, `harness/mk/`, `.a-check.yml`, `.golangci.yml` | unverändert | `SPEC-122` Nr. 11 a–b, die Prüfverdrahtung gilt unverändert. Kein neuer Helper im Produktquellbaum vorgesehen. |
+
+**Messung vor Code:** im gepinnten Race-Image auf regulär aufgenommener Basis, Ressourcen/Sperre nach `harness/README.md` und den [Übergangsregeln](../README.md#parallelbetrieb-in-worktrees-übergangsregeln). Die Baseline führt `go test -race -count=1 -trimpath -buildvcs=false -json` im Modellpaket zur Zeit je Test und in der Form `SPEC-217` Nr. 5 c alle Pakete; `go test -count=1 -json ./src/hexagon/model/...` liefert die Namens-/Ergebnismenge nach `SPEC-122` Nr. 11 h. Wird eine Differenz als Laufzeitgewinn oder -verlust berichtet, liegen mehrere Läufe je Seite, Last vor/nach jedem Lauf und ein Unterschied über der Streuung vor (`AGENTS.md` §3.10). Der 520,778-s-Befund bleibt unabhängig von der Baseline bestehen.
+
+**Schnittkandidat, am 23.12. auf `05cd0225` gelesen:** Die Datei hat `package model_test`, importiert allein `model` und Standardbibliothek, enthält die `bez`-Hilfen und 19 `TestBeziehungen`-Funktionen. Die Quelltextsuche der anderen Dateien fand weder Nutzung der `bez`-Hilfen noch einen Namensaufruf der `TestBeziehungen`-Funktionen aus einem Treiber, und die Datei nutzt keine sichtbaren relativen Dateipfade. Das ist eine Leseprobe, der Implementer prüft die tatsächliche Basis vor dem Move. Der ganze Dateiumzug ist ein eigener reiner Move-Commit (`AGENTS.md` §3.3), geänderte Paketklausel und etwaige nach `SPEC-122` Nr. 11 e/g nötige Änderungen folgen im nächsten Commit. Beide Commits gelangen gemeinsam in die Aufnahme. Kein Fänger wird aus dem Lieferumfang des Gebers herausgerechnet.
+
+**Fänger-Übernahme:** Inventar der 21 Funktionen des Lieferstands und der tatsächlich gelaufenen Untertests gegen die Angaben/Matrizen in §3/§6 des Gebers auflösen. Je Funktion mindestens eine kausale Mutation der getragenen Zusage reproduzieren (Grund und Rotdiagnose wie in A; bei nebenläufigen Zusagen Raten je Prozess bzw. Wirkung). Modelleigentums-, Fehlerwert-, Rang-, Positions-, Nullform-, Ordnungs- und Parallelfälle bleiben einschließlich der Fixklassen F-2 bis F-7 vollständig. Die übrigen A-Fänger im CSDL, Modellkopien und V2-Marker sowie deren Pfade bleiben erhalten. Bei einem tatsächlich geteilten Test gilt zusätzlich Nr. 11 j mit Mengen-/Namensbeleg und je Menge Mutation.
+
+**Falls der ganze Move nicht reicht:** je Paket/Test messen, vor weiterem Eingriff den kleinsten zusätzlichen Paketschnitt bestimmen und vorab in §3/§4 planbar machen. Ein Test darf erst an seinen voneinander unabhängigen Mengen nach `SPEC-122` Nr. 11 j geteilt werden; gemeinsames Orakel bleibt einmal. Erfordert dies ein Hilfspaket, benennt die Architect-Entscheidung vor Code dessen Eintrag im Importverbot und Fänger nach Nr. 11 d. Bei unentschiedener Testform oder erforderlicher Vertragsänderung folgt die Rückgabe (§6). Tests, die Zeit messen, bleiben an ihren vorhandenen Grenzen und sind unter der Nachbarlast erneut nachzuweisen. Das Gate bleibt auf den heutigen Stufen, Grenzen und Paketauswahlregeln.
+
+**Übernahme-Nachweis:** Vor Code vervollständigt der Planner anhand der Basis die Tabelle *Zusage · Fänger* für die tatsächlich berührten Fängerklassen und Randformen. Die Zeilen für die Abstands-Messung, Namens-/Ergebnisgleichheit, kausale Mutationen der umgezogenen Fänger, gegebenenfalls relative Pfade/Treiber und Zeit-Fänger tragen die Fänger aus DoD und Messvorschrift. Die Startsichtung entscheidet anhand dieser Tabelle über die Geltungsgrenze und Größenmarke nach `SPEC-128` Nr. 1/2.
+
+## 4. Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [`slice-expand-bausteine`](../done/slice-expand-bausteine.md) liegt in `done/` und ist auf `main` aufgenommen. Die spätere reguläre Priorisierung weist nach der vom User bestimmten Pause einen freien Worktree-Platz zu. Die Closure der beiden aktiven Slices löst keinen Start aus. Der Planner prüft den tatsächlichen Stand der laufenden Snapshot-Lieferung und jedes Modell-Slice mit möglicher Kollision (`SPEC-128` Nr. 11), insbesondere die W9-Datenbasis [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), dessen Erweiterung den Beziehungsresolver und vorhandene Fänger berührt. Der Paketschnitt kommt vor einer kollidierenden weiteren Beziehungs-Fänger-Arbeit; die bereits laufende Snapshot-Linie fährt weiter, Bedarf B2/B3 behält bei konkurrierender Arbeit seinen Vorrang. Die Messform und Fänger-Inventare werden auf der tatsächlichen Basis festgestellt; die Größenmarke setzt der Planner vor Code nach `SPEC-128` Nr. 1/2 oder nennt die Geltungsgrenze mit Grund. Noch keine Marke und kein Block am offenen Plan.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` wenn die gemessenen Testzeiten einen anderen, eigenständig lieferbaren Paketschnitt nötig machen oder ein nach `SPEC-128` Nr. 1 nötiger Schnitt vor Code die Gruppe verändert. Der Planner schreibt vor Code den konkret betroffenen Teil mit Pfaden; kein nachträglicher Schnitt der A-Lieferung.
+- `in-progress` → `open` wenn die vorhandenen Regeln aus `SPEC-122` Nr. 11 für eine benötigte Aufteilung oder einen Zeit-Fänger keine Entscheidung tragen, oder eine Kollision im geplanten Pfadbereich die Arbeit blockiert. Adresse bei Vertragsfragen Architect, bei Reihenfolge/Schnitt Planner (§6).
+
+## 5. Closure-Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, `make gates` grün, unabhängiger Review und Verifikation ohne offenes HIGH oder MEDIUM, Closure-Notiz mit Lerneintrag in §7.
+
+## 6. Risiken und offene Punkte
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der gemessene Abstand ist auf wechselnden Hosts und unter Last verschieden — **Ausgang:** offen; die Messform und drei frische Vorproben stehen in §3, die CI-Zeile bleibt entscheidend für den Runner. Adresse Planner, bei erneut mehr als 450 s; Rot an der Zeitgrenze ist eigener Befund nach `SPEC-122` Nr. 5.
+- Hilfen könnten beim Paketwechsel andere Fälle ausführen oder der Umzug könnte relative Pfade/Treiber verlieren — **Ausgang:** offen; vollständige vor/nach Mengen, je umgezogenem oder geändertem Fänger Mutation und die Vorkehrungen nach `SPEC-122` Nr. 11 e/g stehen in §3. Adresse Implementer.
+- Neue Parallelität zwischen zwei Testprozessen könnte eine Zeitmessung des Ursprungspakets rot machen; der bekannte Fänger dort ist `TestLiesRueckgabeZeit` — **Ausgang:** offen; Nachweis unter Last, die Grenzen tragen `SPEC-122` Nr. 11 j. Adresse Architect, falls die vorhandenen Formen nicht genügen.
+- Der erste Schnitt könnte zu wenig Paketzeit abtragen oder mit einer anderen Modell-Lieferung kollidieren — **Ausgang:** offen; Baseline, Start-/Schnitt-Trigger und erneuter Pfad-/Diff-Abgleich in §3/§4. Adresse Planner; keine überlappende Arbeit an der laufenden Snapshot-Lieferung.
+- `SPEC-122` Nr. 11 i führt das akzeptierte Negativ über die fehlende Beobachtung eines Rennens zwischen Prozessen. Die bereits zugesagten gemeinsamen Argumente und alle ihre Zugriffe bleiben im selben Testprozess. — **Ausgang:** offen bis zur Prüfung der tatsächlichen Teilung; der Beleg nennt die ausgeführte Gruppe und die Zusagen.
+
+## 7. Closure-Notiz
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Wird bei Closure ausgefüllt.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein der Default `*` aus `harness/conventions.md`; eine feinere Sub-Area ist nicht deklariert.
+
+**Vorgelagert — offene Beobachtungen sichten:** am 23.12. auf `05cd0225` gesichtet; `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (8 Belegdateien zur Ausgangssichtung) ist der Anlass; der A-Closure-Beleg ist `evidence/slice-expand-bausteine.md` (beide Paketmeldungen, Zähler aus den Dateien). `BEO-REPO/anpassung-eines-bestehenden-tests-lockert-seinen-faenger` (6×), `BEO-REPO/gate-lauf-stufen-aus-dem-schicht-cache` (23×), `BEO-REPO/rate-ohne-detektor-schwankt-mit-der-last` (15×) tragen die unveränderten Fänger, frischen Läufe und Last-/Rotratenbelege. Der Planner sichtet erneut beim Start.
+
+Alle berührten Sub-Areas GF.

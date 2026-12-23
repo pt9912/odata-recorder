@@ -342,7 +342,7 @@ Produktcode unter `src/` ändert der Slice nicht. Hingenommen und benannt: Nr. 1
 - [slice-handbuch-abnahme](../open/slice-handbuch-abnahme.md): nach der Reihenfolge der Welle (§5) erst nach `slice-handbuch-telemetrie`, auch wenn sein eigener Trigger nur `slice-handbuch-record-replay` nennt.
 - [slice-batch-changesets](../open/slice-batch-changesets.md): die Bedingung *Binary und Handbuch* ist erfüllt; kein Kettenslice.
 - [slice-v2-rundlauf](../done/slice-v2-rundlauf.md): war nicht an diesen Slice gebunden; die Bedingung für das gebundene Beispiel zu V2 (dort Sendung 5) ist jetzt erfüllt, der Planner trägt es beim Start ein.
-- [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) ist nicht startbar: [slice-expand-bausteine](../in-progress/slice-expand-bausteine.md) liegt nicht in `done/`.
+- [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) ist nicht startbar: [slice-expand-bausteine](../done/slice-expand-bausteine.md) liegt nicht in `done/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

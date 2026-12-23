@@ -32,6 +32,14 @@ type NavigationProperty struct {
 	Target                      string
 	Collection                  bool
 	ReferenzbedingungDeklariert bool
+	Partner                     string
+	Bedingungen                 []Referenzbedingung
+}
+
+// Referenzbedingung bezeichnet die zwei unveränderten Property-Angaben (SPEC-264 Nr. 2).
+type Referenzbedingung struct {
+	Property           string
+	ReferencedProperty string
 }
 
 // EntityType ist ein Entity-Typ mit seinen wirksamen Schlüsseln und Members, die geerbten
@@ -78,6 +86,9 @@ func kopieTyp(t EntityType) EntityType {
 	t.Keys = kopie(t.Keys)
 	t.Properties = kopie(t.Properties)
 	t.NavigationProperties = kopie(t.NavigationProperties)
+	for i := range t.NavigationProperties {
+		t.NavigationProperties[i].Bedingungen = slices.Clone(t.NavigationProperties[i].Bedingungen)
+	}
 	return t
 }
 

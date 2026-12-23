@@ -291,7 +291,7 @@ func modellTyp(t *rawType) model.EntityType {
 		}
 		for _, m := range c.members {
 			if m.nav {
-				et.NavigationProperties = append(et.NavigationProperties, model.NavigationProperty{Name: m.name, Target: m.edm, Collection: m.collection})
+				et.NavigationProperties = append(et.NavigationProperties, model.NavigationProperty{Name: m.name, Target: m.edm, Collection: m.collection, Partner: m.partner, Bedingungen: m.bedingungen})
 			} else {
 				et.Properties = append(et.Properties, model.Property{Name: m.name, EdmType: m.edm, Nullable: m.nullable})
 			}

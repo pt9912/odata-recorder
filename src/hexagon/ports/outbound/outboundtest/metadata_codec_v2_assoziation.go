@@ -3,6 +3,7 @@ package outboundtest
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -112,7 +113,7 @@ func zeileV2N2(t *testing.T, neu CodecNeu) {
 			m, _ := pruefeFall(t, neu, faelle[i*4+j])
 			a, _ := m.EntityType("Ns.A")
 			soll := []model.NavigationProperty{{Name: "N", Target: "Ns.B", Collection: mult == "*"}}
-			if !slices.Equal(a.NavigationProperties, soll) {
+			if !reflect.DeepEqual(a.NavigationProperties, soll) {
 				t.Errorf("%s: %+v, erwartet %+v", faelle[i*4+j].name, a.NavigationProperties, soll)
 			}
 		}
