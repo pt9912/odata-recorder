@@ -51,7 +51,8 @@ Ein frischer vollständiger lokaler Gate-Lauf und ein abgeschlossener CI-Lauf au
 - [ ] Auflösungs-Trigger am CI-Log gelesen (Stand, Lauf, Paketzeiten).
 - [ ] `make gates` grün ohne Ausnahme.
 - [ ] `harness/README.md` §Sensors nennt den Carveout nach Auflösung nicht mehr.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).- [ ] Folge-Slice liegt in `done/`.
+- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [ ] Folge-Slice liegt in `done/`.
 
 ## Geschichte
 
