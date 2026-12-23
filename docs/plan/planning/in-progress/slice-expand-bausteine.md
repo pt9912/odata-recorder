@@ -224,6 +224,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+Die unabhängige [Review vom 2026-12-23](../../../reviews/2026-12-23-slice-expand-bausteine-review.md) auf `c2dcaddc` ergibt sieben MEDIUM-Findings zur Fangweite. Die Adresse sämtlicher Befunde ist der Implementer dieses Slice, je die vollständige Klasse der Zusage nach AGENTS.md §3.15/3.17.
+
+- Review F-1, A1–A3, Collection-Kreuzachse (R02/R05/R07) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-2, A6/A7, jeweils ungelesene Partner-/Bedingungsangaben (R16/R19/R20) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-3, A9, schlüsselloser abstrakter Typ (R24/S14) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-4, A11, Zielset/Kardinalität je Ergebniselement (R34/S08/S09) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-5, A11, dynamischer Fehlerwert (R35) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-6, A12, Eigentum bei gleichen Paarwerten im selben und wiederholten Ergebnis (R38/E28) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+- Review F-7, A12, gleichzeitige Aufrufe mit gemeinsamen Argumenten (R41/R42) — **Ausgang:** offen; Adresse Implementer, Fix und kausale Klassenbelege in §3.
+
 - Randform ohne Ort: `model.Beziehungen` bei einem nicht auflösbaren Element und, an späterer Stelle, einem Namen ohne Navigation von *T* — **Ausgang:** entfallen: entschieden (Architect, 2026-11-28, vor dem Start): der Programmfehler wird für den ganzen Knoten zuerst festgestellt und geht jedem nicht auflösbaren Element vor (`SPEC-264` Nr. 4); Zeile `A11` führt den Fall.
 - Der unterstützte Umfang ist eng (Datenbasis `SPEC-264` Nr. 1), und dieser Slice baut ihn — **Ausgang:** entfallen: beantwortet am 2026-11-28 vom fachlichen Owner: der Umfang reicht für `LH-FA-16` (Frage und Antwort in [`slice-expand-ausfuehrung`](../open/slice-expand-ausfuehrung.md) §6).
 - Lint-Sensor auf `b22e469a` — **Ausgang:** entfallen (Implementer); drei Befunde durch `4f2e3968` behoben (§3). Auf diesem Stand Lint Exit 0 und vier Unit- sowie zwei Race-Nullprozesse grün, die kausalen Fänger A1–A4, A6–A9 und A12 jeweils rot bei gezielt gebrochener Zusage. Unabhängige Prüfung folgt.
