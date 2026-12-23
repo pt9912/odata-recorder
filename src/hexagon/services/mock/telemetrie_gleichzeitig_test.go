@@ -20,15 +20,16 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/supporttest"
 )
 
-// TestTelemetrieImQuelltext hält Q2 und Q12 (SPEC-290 Nr. 1, 6): im Quelltext des Pakets ohne _test.go ruft der Dienst von Telemetrie und
-// Span allein StartSpan (zweimal: T1 und T5), Set (zweimal: T2 und T3) und End (zweimal: T4 und T6); nie Log, CountError oder
-// Snapshot (SPEC-290 Nr. 6).
+// TestTelemetrieImQuelltext hält Q2 und Q12 (SPEC-290 Nr. 1, 6): die zwei StartSpan-Stellen sowie je drei Set- und End-Stellen
+// tragen die logischen T1–T6. Snapshot verwendet den gemeinsamen Query-Start und hat die eigenen Stellen für gehaltene
+// Coverage und das Query-Ende; Log, CountError und Snapshot werden im Produktpaket nie gerufen.
 func TestTelemetrieImQuelltext(t *testing.T) {
 	dateien, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	zaehler := map[string]int{}
+	stellen := map[string]int{}
 	for _, d := range dateien {
 		if strings.HasSuffix(d, "_test.go") {
 			continue
@@ -37,21 +38,47 @@ func TestTelemetrieImQuelltext(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ast.Inspect(f, func(n ast.Node) bool {
-			if ce, ok := n.(*ast.CallExpr); ok {
-				if sel, ok := ce.Fun.(*ast.SelectorExpr); ok {
-					zaehler[sel.Sel.Name]++
+		for name, n := range telemetrieAufrufe(f) {
+			zaehler[name] += n
+		}
+		for _, decl := range f.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok {
+				for name, n := range telemetrieAufrufe(fn) {
+					stellen[d+"/"+fn.Name.Name+"/"+name] += n
 				}
 			}
-			return true
-		})
+		}
 	}
-	soll := map[string]int{"StartSpan": 2, "Set": 2, "End": 2, "Log": 0, "CountError": 0, "Snapshot": 0}
+	soll := map[string]int{"StartSpan": 2, "Set": 3, "End": 3, "Log": 0, "CountError": 0, "Snapshot": 0}
 	for name, n := range soll {
 		if zaehler[name] != n {
 			t.Errorf("%s im Quelltext %d-mal, erwartet %d", name, zaehler[name], n)
 		}
 	}
+	sollStellen := []string{
+		"lesen.go/querySpan/StartSpan", "schreiben.go/schreibe/StartSpan",
+		"lesen.go/leseLauf/Set", "lesen.go/coverage/Set", "paging_snapshot.go/snapshotUnterOrdnung/Set",
+		"lesen.go/frage/End", "schreiben.go/schreibe/End", "paging_snapshot.go/snapshotCollection/End",
+	}
+	for _, stelle := range sollStellen {
+		if stellen[stelle] != 1 {
+			t.Errorf("%s: %d Aufrufstellen, erwartet 1", stelle, stellen[stelle])
+		}
+	}
+}
+
+// telemetrieAufrufe zählt die Selektor-Aufrufe eines Quelltextknotens einschließlich seiner lokalen Callbacks.
+func telemetrieAufrufe(knoten ast.Node) map[string]int {
+	zaehler := map[string]int{}
+	ast.Inspect(knoten, func(n ast.Node) bool {
+		if ce, ok := n.(*ast.CallExpr); ok {
+			if sel, ok := ce.Fun.(*ast.SelectorExpr); ok {
+				zaehler[sel.Sel.Name]++
+			}
+		}
+		return true
+	})
+	return zaehler
 }
 
 // Die Stellen mit Request-Wert der Query (SPEC-290 Nr. 8): Set, Schlüssel, Literal in $filter, Name in $filter, Name in $orderby, Name
