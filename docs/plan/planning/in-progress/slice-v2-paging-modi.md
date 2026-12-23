@@ -616,6 +616,17 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 - F-13, Pflichtports bei aktiven Diensten an jeder Dienstposition — **Ausgang:** entfallen (isolierte Reviewer- und Fixvarianten kausal rot, §3).
 - F-14, jede nicht angenommene Folgeform gegen strikte Coverage — **Ausgang:** entfallen (isolierte Reviewer- und Fixvarianten kausal rot, §3).
 
+**Verifikation vom 2026-12-23**, `2026-12-23-slice-v2-paging-modi-verifikation.md` (8 MEDIUM, 0 HIGH, SHA-256 `a4610aed339501a8d4be7d3d529329b54c6af9ea8f8b6eb704f952aba976bc8f`).
+
+- V-1, Snapshot-Nullgröße und Seitengrößengrenzen an jeder Dienstposition — **Ausgang:** offen, Adresse Implementer.
+- V-2, Position außerhalb W gegen vorgelagerte Portfehler und strikte Coverage — **Ausgang:** offen, Adresse Implementer.
+- V-3, Set-/Funktionsimportentscheidung gegen kanonische Tokenformen — **Ausgang:** offen, Adresse Implementer.
+- V-4, vollständige W- und Coverage-Werte eigener Workspace-/Set-Folgen — **Ausgang:** offen, Adresse Implementer.
+- V-5, Eigenständigkeit leerer struktureller Listen mit beschreibbarer Kapazität — **Ausgang:** offen, Adresse Implementer.
+- V-6, sämtliche Prüfsummenbytes und Bitpositionen des öffentlichen Tokens — **Ausgang:** offen, Adresse Implementer.
+- V-7, vollständige S29-Portfehlerklasse — **Ausgang:** offen, Adresse Implementer.
+- V-8, Kontextvorrang jedes Kontext-/Tabellensentinel-Paars an S21/S29 — **Ausgang:** offen, Adresse Implementer.
+
 ## 7. Closure-Notiz
 
 *Wird bei der Closure gefüllt.*
