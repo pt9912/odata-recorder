@@ -1851,9 +1851,19 @@ func TestSnapshotFolgeseiteFehlerParallel(t *testing.T) {
 			u.p.setzeFehler("Schreiber.SchreibeCollection", fe)
 			u.p.leeren()
 			start := make(chan struct{})
+			angekommen := make(chan struct{}, 16)
+			fertig := make(chan struct{}, 16)
+			weiter := make(chan struct{})
+			u.p.haken = func(op string) {
+				if op == "Schreiber.SchreibeCollection" {
+					angekommen <- struct{}{}
+					<-weiter
+				}
+			}
 			var wg sync.WaitGroup
 			for i := range 16 {
 				wg.Go(func() {
+					defer func() { fertig <- struct{}{} }()
 					<-start
 					roh := q
 					if i%2 == 1 {
@@ -1875,7 +1885,16 @@ func TestSnapshotFolgeseiteFehlerParallel(t *testing.T) {
 				})
 			}
 			close(start)
+			for range 16 {
+				select {
+				case <-angekommen:
+				case <-fertig:
+					t.Error("Paralleler Aufruf vor Schreiber-Haltepunkt beendet")
+				}
+			}
+			close(weiter)
 			wg.Wait()
+			u.p.haken = nil
 			if u.p.anzahl("Schreiber.SchreibeCollection") != 16 || u.p.anzahl("Paging.Mit") != 16 || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("PagingIDs.PagingID") != 0 {
 				t.Errorf("Parallele Fehlerports %v", u.p.ops())
 			}
