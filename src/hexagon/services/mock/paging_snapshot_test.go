@@ -458,17 +458,28 @@ func TestSnapshotNew(t *testing.T) {
 	}
 }
 
-// TestSnapshotNewDienstposition führt sämtliche Fähigkeitsmasken bis sechs Dienste und alle Pflichtportkombinationen.
+// TestSnapshotNewDienstposition führt alle Fähigkeitsmasken bis sechs Dienste und jede Einzelposition bis 64 Dienste.
 func TestSnapshotNewDienstposition(t *testing.T) {
-	for n := 1; n <= 6; n++ {
-		for maske := range 1 << n {
+	for n := 1; n <= 64; n++ {
+		var masken []uint64
+		if n <= 6 {
+			for maske := range 1 << n {
+				masken = append(masken, uint64(maske))
+			}
+		} else {
+			masken = []uint64{0, ^uint64(0) >> (64 - n)}
+			for i := range n {
+				masken = append(masken, uint64(1)<<i)
+			}
+		}
+		for _, maske := range masken {
 			for ports := range 4 {
 				u := snapshotUmg(t, 1)
 				d := u.k.Dienste[0]
 				u.k.Dienste = make([]mock.Dienst, n)
 				for i := range n {
 					d.ID, d.Root = fmt.Sprintf("dienst-%d", i), fmt.Sprintf("/r%d", i)
-					d.SnapshotBlaettern = maske&(1<<i) != 0
+					d.SnapshotBlaettern = maske&(uint64(1)<<i) != 0
 					u.k.Dienste[i] = d
 				}
 				if ports&1 == 0 {

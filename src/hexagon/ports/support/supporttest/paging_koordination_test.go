@@ -167,23 +167,30 @@ func TestPagingFakeJournalParallel(t *testing.T) {
 func TestPagingFakeJournalReferenzen(t *testing.T) {
 	p := supporttest.NewPagingKoordination()
 	type schluessel struct{}
-	for n := 1; n <= 128; n++ {
-		for i := range n {
-			ctx := context.WithValue(context.Background(), schluessel{}, i)
-			if err := p.Mit(ctx, func(*model.PagingFolgen) error { return nil }); err != nil {
-				t.Fatal(err)
+	for _, fehler := range []error{nil, errors.New("Erwerbsfehler")} {
+		p.Vor = func(context.Context) error { return fehler }
+		for n := 1; n <= 128; n++ {
+			aufrufe := n
+			if fehler != nil {
+				aufrufe *= 4
 			}
-		}
-		journal := reflect.ValueOf(p).Elem().FieldByName("ereignisse")
-		if journal.Len() != n*4 {
-			t.Fatalf("Journalabschnitt %d Länge %d", n, journal.Len())
-		}
-		p.LeereEreignisse()
-		for i := range journal.Cap() {
-			e := journal.Slice(0, journal.Cap()).Index(i)
-			for _, feld := range []string{"ctx", "callback"} {
-				if !e.FieldByName(feld).IsNil() {
-					t.Fatalf("Journalabschnitt %d hält %s an Platz %d", n, feld, i)
+			for i := range aufrufe {
+				ctx := context.WithValue(context.Background(), schluessel{}, i)
+				if err := p.Mit(ctx, func(*model.PagingFolgen) error { return nil }); err != fehler {
+					t.Fatal(err)
+				}
+			}
+			journal := reflect.ValueOf(p).Elem().FieldByName("ereignisse")
+			if journal.Len() != n*4 {
+				t.Fatalf("Journalabschnitt %d Länge %d", n, journal.Len())
+			}
+			p.LeereEreignisse()
+			for i := range journal.Cap() {
+				e := journal.Slice(0, journal.Cap()).Index(i)
+				for _, feld := range []string{"ctx", "callback"} {
+					if !e.FieldByName(feld).IsNil() {
+						t.Fatalf("Journalabschnitt %d hält %s an Platz %d", n, feld, i)
+					}
 				}
 			}
 		}
