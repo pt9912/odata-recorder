@@ -1,0 +1,2 @@
+**Vorgang:** slice-expand-bausteine
+**Fund:** Verifikation V-1 nach dem F-4-Fix: die neuen Fänger variierten Ziel-Set und Kardinalität, ließen die davon unabhängige Paaranzahl je Element jedoch konstant. V8 blieb grün; der Zeuge verlor ein Paar der Collection. Fix `3a03c3f0` führt alle 2976 geordneten gültigen ungleichen Zweier-Kombinationen und weitere Positions-/Rangfälle, vier Varianten jeweils 1/1 kausal rot. Belege: `2026-12-23-slice-expand-bausteine-review`, `2026-12-23-slice-expand-bausteine-verifikation`, Plan §3/§6.

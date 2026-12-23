@@ -1,0 +1,2 @@
+**Vorgang:** slice-expand-bausteine
+**Fund:** Vorab-Marke 1900 über zwölf Blockpfade, Basis `aa6800c7`, Fixrunde F-1 bis F-7 2135, Verifikations-Fix V-1/V-2 2275 Zeilen auf `7bef7d38` (2266 Einfügungen, 9 Löschungen, Tests eingeschlossen; 119,74 % der Marke). Zusätzliche Pflichtfänger teilen die bestehende A-Fixture und Ergebnisprüfung; der Block führt die begründeten Einträge 2200 und 2350. Keine abtrennbare Lieferung und keine Rückführung nach Code, `SPEC-128` Nr. 5 d und 12; die Meldung gemäß Nr. 9 geht an den Architect. Beleg: Plan §3/§4, Block und Messung.
