@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -44,7 +45,7 @@ func pgAnnahme(t *testing.T, p *model.PagingFolgen, f model.PagingFolge, pos, g 
 	return s
 }
 
-// TestPagingFolgenKopie führt sämtliche strukturellen Entity-Felder, beide Listenformen und alle Positionen einschließlich letzter Seite.
+// TestPagingFolgenKopie führt die drei Listenformen und die Positionen der kurzen Folge einschließlich letzter Seite.
 func TestPagingFolgenKopie(t *testing.T) {
 	var p model.PagingFolgen
 	b := pgBindung("d", "w", "S")
@@ -419,10 +420,12 @@ func TestPagingFolgenBindung(t *testing.T) {
 			}
 			pgAnnahme(t, &p, fremd, 0, 1, false)
 		}
-		for pos := range 32 {
-			fremd := f
-			fremd.Bindung.Fingerabdruck[pos] ^= 1
-			pgAnnahme(t, &p, fremd, 0, 1, false)
+		for pos := range f.Bindung.Fingerabdruck {
+			for bit := range 8 {
+				fremd := f
+				fremd.Bindung.Fingerabdruck[pos] ^= 1 << bit
+				pgAnnahme(t, &p, fremd, 0, 1, false)
+			}
 		}
 	}
 }
@@ -459,6 +462,132 @@ func TestPagingKennungsalphabet(t *testing.T) {
 			}
 			pgVeroeffentliche(t, &p, f, 1)
 			pgAnnahme(t, &p, f, 0, 1, true)
+		}
+	}
+}
+
+// TestPagingKennungsbytes führt alle Bytewerte an jeder Stelle der Kennungsform.
+func TestPagingKennungsbytes(t *testing.T) {
+	b := pgBindung("d", "w", "S")
+	basis := pgID(17)
+	for pos := range len(basis) {
+		for c := range 256 {
+			id := []byte(basis)
+			id[pos] = byte(c)
+			gut := pos < 4 && id[pos] == basis[pos] || pos >= 4 && strings.ContainsRune("0123456789abcdef", rune(c))
+			f := pgFolge(b, 17)
+			f.Kennung = string(id)
+			for _, voll := range []bool{false, true} {
+				p := &model.PagingFolgen{}
+				var alt []model.PagingFolge
+				if voll {
+					p, alt = pgVoll(t)
+				}
+				belegt := slices.ContainsFunc(alt, func(a model.PagingFolge) bool { return a.Kennung == f.Kennung })
+				want := gut && !belegt
+				for range 2 {
+					err := p.PruefeKennung(b.DienstID, f.Kennung)
+					if want && err != nil || !want && !errors.Is(err, model.ErrUngueltig) {
+						t.Fatalf("Kennungsbyte Stelle %d Byte %02x: %v", pos, c, err)
+					}
+				}
+				if want {
+					pgVeroeffentliche(t, p, f, 1)
+					pgAnnahme(t, p, f, 1, 1, true)
+					for i, a := range alt {
+						pgAnnahme(t, p, a, 0, 1, i != 0)
+					}
+				} else {
+					if err := p.Veroeffentliche(f, 1); !errors.Is(err, model.ErrUngueltig) {
+						t.Fatalf("Publikationsbyte Stelle %d Byte %02x: %v", pos, c, err)
+					}
+					pgAnnahme(t, p, f, 1, 1, belegt)
+					pgAlleAlt(t, p, alt)
+					if voll {
+						pgNaechste(t, p, alt)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestPagingCoverageRohform prüft alle einzelnen Byte-Edits jedes gültigen Status.
+func TestPagingCoverageRohform(t *testing.T) {
+	f := pgFolge(pgBindung("d", "w", "S"), 9)
+	pruefe := func(wert string) {
+		t.Helper()
+		p, alt := pgVoll(t)
+		f.Coverage = model.CoverageStatus(wert)
+		if err := p.Veroeffentliche(f, 1); !errors.Is(err, model.ErrUngueltig) {
+			t.Fatalf("Coverage-Rohwert %q: %v", wert, err)
+		}
+		pgAlleAlt(t, p, alt)
+		pgNaechste(t, p, alt)
+	}
+	for _, status := range []string{"complete", "partial", "unknown"} {
+		for pos := range len(status) + 1 {
+			for c := range 256 {
+				zeichen := string([]byte{byte(c)})
+				pruefe(status[:pos] + zeichen + status[pos:])
+				if pos < len(status) && byte(c) != status[pos] {
+					pruefe(status[:pos] + zeichen + status[pos+1:])
+				}
+			}
+			if pos < len(status) {
+				pruefe(status[:pos] + status[pos+1:])
+			}
+		}
+	}
+}
+
+func pgKopieFixture(pos, n, form int) []model.Entity {
+	es := make([]model.Entity, n)
+	for i := range es {
+		e := model.Entity{Typ: "N.T", Schluessel: strconv.Itoa(pos + i), Etag: `W/"17"`}
+		switch form {
+		case 0:
+			e.Properties = []model.PropertyWert{abS("Name", "a"), {Name: "Zeit", Wert: model.Wert{Art: model.ArtDateTimeOffset, Text: "2020-01-01T00:00:00Z", Versatz: "+01:00"}}}
+			e.Uebersprungen = []model.Uebersprungen{{Name: "Fremd", Grund: model.UebersprungTyp}, {Name: "Navigation", Grund: model.UebersprungNavigation}}
+		case 1:
+			e.Properties = []model.PropertyWert{}
+			e.Uebersprungen = []model.Uebersprungen{}
+		}
+		es[i] = e
+	}
+	return es
+}
+
+func pgAendereKopie(es []model.Entity) {
+	for i := range es {
+		e := &es[i]
+		e.Typ, e.Schluessel, e.Etag = "fremd.T", "neu", "neu"
+		for j := range e.Properties {
+			e.Properties[j] = model.PropertyWert{Name: "neu", Wert: model.Wert{Art: model.ArtGUID, Text: "neu", Versatz: "-02:00"}}
+		}
+		for j := range e.Uebersprungen {
+			e.Uebersprungen[j] = model.Uebersprungen{Name: "neu", Grund: model.UebersprungOffen}
+		}
+	}
+}
+
+// TestPagingFolgenKopierpositionen führt alle W- und Seitenpositionen der maximalen Folge.
+func TestPagingFolgenKopierpositionen(t *testing.T) {
+	for form := range 3 {
+		var p model.PagingFolgen
+		f := pgFolge(pgBindung("d", "w", "S"), 1)
+		f.Entities = pgKopieFixture(0, model.MaxPagingEntities, form)
+		pgVeroeffentliche(t, &p, f, 1000)
+		pgAendereKopie(f.Entities)
+		for pos := 0; pos < model.MaxPagingEntities; pos += 1000 {
+			want := pgKopieFixture(pos, 1000, form)
+			for range 2 {
+				s := pgAnnahme(t, &p, f, pos, 1000, true)
+				if !reflect.DeepEqual(s.Entities, want) || s.Anzahl != model.MaxPagingEntities || s.Coverage != f.Coverage {
+					t.Fatalf("Kopiergrenze W ab %d Form %d", pos, form)
+				}
+				pgAendereKopie(s.Entities)
+			}
 		}
 	}
 }

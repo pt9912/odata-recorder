@@ -200,8 +200,15 @@ func TestPagingBestaetigteDienstkennung(t *testing.T) {
 }
 
 func TestPagingVerwaltungsport(t *testing.T) {
+	var fehler []error
+	for _, fe := range tabellenFehlerListe() {
+		fehler = append(fehler, fe.err, fmt.Errorf("Port: %w", fe.err))
+	}
+	for _, fe := range kontextFehler() {
+		fehler = append(fehler, fe, fmt.Errorf("Port: %w", fe))
+	}
 	for _, op := range []string{"Reset", "Restore", "Delete"} {
-		for _, e := range []error{context.Canceled, context.DeadlineExceeded, model.ErrUngueltig, outbound.ErrNichtGefunden, errPlatte} {
+		for _, e := range fehler {
 			w, p := pagingWelt(t, op, true)
 			folgen := pagingFolgenFixture(t, p)
 			w.p.leeren()
@@ -210,8 +217,15 @@ func TestPagingVerwaltungsport(t *testing.T) {
 			err := pagingVerwaltung(ctx, w, op)
 			if errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
 				pruefeOhneCode(t, err, e)
+				if err != e {
+					t.Errorf("S21 Kontextfehler %v, erwartet identisch %v", err, e)
+				}
 			} else {
-				pruefeCode(t, err, model.CodeE9001, e)
+				code, ok := outbound.Abbilden(e, outbound.GegenstandSonstiges)
+				if !ok {
+					t.Fatal(e)
+				}
+				pruefeCode(t, err, code, e)
 			}
 			if !slices.Equal(w.p.ops(), []string{"Paging.Mit"}) || w.p.von("Paging.Mit")[0].ctx != ctx {
 				t.Errorf("S21 nach %v: %v", e, w.p.ops())
