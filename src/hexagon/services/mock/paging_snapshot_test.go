@@ -13,6 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
@@ -850,12 +851,15 @@ func TestSnapshotKennungUndPublikation(t *testing.T) {
 }
 
 type snapshotEndkontext struct {
-	context.Context
+	basis     func() context.Context
 	endfehler error
 }
 
-func (c snapshotEndkontext) Err() error {
-	if c.Context.Err() != nil {
+func (c *snapshotEndkontext) Deadline() (time.Time, bool) { return c.basis().Deadline() }
+func (c *snapshotEndkontext) Done() <-chan struct{}       { return c.basis().Done() }
+func (c *snapshotEndkontext) Value(key any) any           { return c.basis().Value(key) }
+func (c *snapshotEndkontext) Err() error {
+	if c.basis().Err() != nil {
 		return c.endfehler
 	}
 	return nil
@@ -874,7 +878,7 @@ func TestSnapshotNachPublikation(t *testing.T) {
 					qs = append(qs, snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{}))
 				}
 				basisctx, cancel := context.WithCancel(u.ctx)
-				ctx := snapshotEndkontext{Context: basisctx, endfehler: endfehler}
+				ctx := &snapshotEndkontext{basis: func() context.Context { return basisctx }, endfehler: endfehler}
 				u.ctx = ctx
 				publiziert := false
 				u.paging.Nach = func(c context.Context, p *model.PagingFolgen) {
@@ -1864,7 +1868,9 @@ func TestSnapshotFolgeseiteFehlerParallel(t *testing.T) {
 							t.Errorf("Paralleler Kontextfehler %v, erwartet %v", e, fe)
 						}
 					} else {
-						erwarteFehler(t, "Paralleler Schreiberfehler", e, model.CodeE9001)
+						if f := erwarteFehler(t, "Paralleler Schreiberfehler", e, model.CodeE9001); f != nil && fe != nil && !errors.Is(e, fe) {
+							t.Errorf("Parallele Fehlerursache %v, erwartet %v", e, fe)
+						}
 					}
 				})
 			}
