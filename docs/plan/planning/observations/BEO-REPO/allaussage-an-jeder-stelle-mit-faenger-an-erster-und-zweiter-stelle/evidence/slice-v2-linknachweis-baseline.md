@@ -1,0 +1,2 @@
+**Vorgang:** slice-v2-linknachweis-baseline
+**Fund:** F-1 I3: doppelte dekodierte Namen hinter erster Position waren nicht verglichen. Generator 5456 Positionspaare bei 2–32 Namen ×27 Schreibweisen = 147312, 1488 tatsächliche öffentliche Importfälle. Die unabhängige Fixprüfung erfasst auch andere Positionen/Abstände, §6 nennt die quantifizierte übrige Kombinationsgrenze. Belege: `2026-12-22-slice-v2-linknachweis-baseline-review`, `2026-12-22-slice-v2-linknachweis-baseline-verifikation`, `2026-12-22-slice-v2-linknachweis-baseline-verifikation-nachpruefung`, Plan §3/§4/§6/§7.

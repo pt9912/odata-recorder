@@ -35,8 +35,9 @@ func satzVersion2(d Dienst) outbound.CodecSatz {
 	if d.DateTimeFormat == formatISO8601 {
 		optionen = append(optionen, jsoncodecv2.WithISO8601())
 	}
+	leser := jsoncodecv2.New()
 	return outbound.CodecSatz{
-		Version: version2, Metadaten: csdlv2.New(), Daten: jsoncodecv2.New(),
+		Version: version2, Metadaten: csdlv2.New(), Daten: leser, Linkseiten: leser,
 		URL: urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
 			urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich), urlparserv2.WithBlaettern()),
 		Schreiber: jsoncodecv2.NewSchreiber(optionen...), NurLesend: true,

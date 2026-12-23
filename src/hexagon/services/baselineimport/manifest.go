@@ -33,6 +33,7 @@ type ergebnis struct {
 	entities   []fertig
 	coverage   []model.Coverage
 	quellen    []quelle
+	links      []model.Linknachweis
 	// Report
 	gelesen        int
 	gesamt         int
@@ -57,7 +58,7 @@ func (r ergebnis) quellenListe() []any {
 
 // manifest ist die Kanonform des Manifests des Snapshots (SPEC-127 Nr. 14 a).
 func (r ergebnis) manifest() []byte {
-	return kanon(objekt{
+	o := objekt{
 		"baseline_snapshot_id": r.snapshotID,
 		"coverage":             r.coverageListe(),
 		"created_at":           r.zeit.UTC().Format(zeitFormat),
@@ -70,7 +71,23 @@ func (r ergebnis) manifest() []byte {
 		"service_id":           r.serviceID,
 		"snapshot_kind":        snapshotKindName,
 		"source_session_ids":   []any{r.sessionID},
-	})
+	}
+	if len(r.links) != 0 {
+		o["link_evidence"] = liste(r.links, linkObjekt)
+	}
+	return kanon(o)
+}
+
+// linkObjekt bildet den kanonischen Eintrag nach SPEC-127 Nr. 19 h.
+func linkObjekt(b model.Linknachweis) any {
+	return objekt{
+		"navigation": b.Navigation, "source_entity_set": b.QuellSet, "source_typed_key": b.Quellschluessel,
+		"status": string(b.Status), "target_entity_set": b.ZielSet,
+		"target_typed_keys": liste(b.Zielschluessel, func(s string) any { return s }),
+		"provenance": liste(b.Provenienz, func(s model.Linkbelegseite) any {
+			return objekt{"exchange_id": s.ExchangeID, "sequence_no": s.SequenceNo, "session_id": s.SessionID}
+		}),
+	}
 }
 
 // antwortObjekt ist die Kanonform des Antwortobjekts, der ReportJSON des Imports (Nr. 14 b).

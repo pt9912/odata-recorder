@@ -244,11 +244,21 @@ type strom struct {
 	zu  int
 }
 
+func (s *strom) Read(b []byte) (int, error) {
+	n, err := s.p.betrete("Read", nil, s.ref, len(b))
+	defer s.p.nach("Read", n)
+	if err != nil {
+		return 0, err
+	}
+	return s.Reader.Read(b)
+}
+
 func (s *strom) Close() error {
 	s.mu.Lock()
 	s.zu++
 	s.mu.Unlock()
-	_, err := s.p.betrete("Close", nil, s.ref)
+	n, err := s.p.betrete("Close", nil, s.ref)
+	defer s.p.nach("Close", n)
 	return err
 }
 
@@ -607,9 +617,10 @@ func (c *fakeMetaCodec) ParseMetadata(ctx context.Context, src io.Reader, grenze
 }
 
 type datenVorgabe struct {
-	seite  model.EntitySeite
-	entity model.Entity
-	err    error
+	seite     model.EntitySeite
+	linkseite model.Linkseite
+	entity    model.Entity
+	err       error
 }
 
 type datenAufruf struct {
@@ -679,6 +690,25 @@ func (c *fakeDatenCodec) ParseEntity(ctx context.Context, src io.Reader, m model
 		return v.entity, v.err
 	}
 	return v.entity, nil
+}
+
+func (c *fakeDatenCodec) ParseLinkseite(ctx context.Context, src io.Reader, m model.ServiceModel, quellSet string, navs []model.Linknavigation, grenze int64) (model.Linkseite, error) {
+	n, err := c.p.betrete("ParseLinkseite", ctx, src, m, quellSet, slices.Clone(navs), grenze)
+	defer c.p.nach("ParseLinkseite", n)
+	v, herr := c.hole("ParseLinkseite", src, m, quellSet, grenze)
+	switch {
+	case err != nil:
+		return model.Linkseite{}, err
+	case herr != nil:
+		return model.Linkseite{}, herr
+	}
+	if _, err := io.ReadAll(src); err != nil {
+		return model.Linkseite{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return model.Linkseite{}, err
+	}
+	return v.linkseite, v.err
 }
 
 // --- Uhr und Kennungen mit Zählung -----------------------------------------------------------

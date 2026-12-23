@@ -1,8 +1,10 @@
 package baselineimport
 
 import (
+	"context"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
 // CodeVon ist codeVon (SPEC-234 Nr. 4 d): der Code des Fehlers, auch verpackt, sonst ODR-E9001.
@@ -40,3 +42,11 @@ func OptionenPaare(raw string) [][2]string {
 	}
 	return out
 }
+
+// LiesLinkseite ruft den Seitenleser mit dem gegebenen Cache auf (SPEC-127 Nr. 19 j).
+func (i *Importer) LiesLinkseite(ctx context.Context, cache map[string]*model.Linkseite, e model.Exchange, m model.ServiceModel, set string, navs []model.Linknavigation, codec outbound.LinkseitenCodec) (*model.Linkseite, error) {
+	return i.liesLinkseite(ctx, cache, e, m, set, navs, codec)
+}
+
+// LinkQuery ist die Query-Prüfung der Linkspur (SPEC-127 Nr. 19 b).
+func LinkQuery(raw string) ([]string, bool) { return linkquery(raw) }

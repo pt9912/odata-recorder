@@ -388,6 +388,8 @@ Lauf vom 2026-12-22, Messender der Planner im Integrationsschritt auf `812ebc73`
 
 Lauf vom 2026-12-22, Messender der Planner im Integrationsschritt auf `2567d7f0`, **ohne** Export des Images. Alle 240 Fälle sind grün. Last (1 Minute) 11,59 vorher und 41,48 nachher bei 20 Host-Kernen. Die Zeitmessung ist nach Nr. 3 ungültig. Der Stempel `9f7ad085` gilt nach Nr. 5 d. Der Builder lief mit acht CPUs und 8 GiB ohne Swap. `MemAvailable` vorher 15715064 KiB, Minimum 12523524 KiB. `SwapFree` vorher 7139768 KiB und nachher 7006528 KiB.
 
+Lauf vom 2026-12-22, Messender der Planner im Integrationsschritt auf `173a6557`, **ohne** Export des Images. Alle 240 Fälle sind grün. Last (1 Minute) 14,17 vorher und 42,09 nachher bei 20 Host-Kernen. Die Zeitmessung ist nach Nr. 3 ungültig. Der Stempel `1266209a` gilt nach Nr. 5 d. Der Builder lief mit acht CPUs und 8 GiB ohne Swap. `MemAvailable` vorher 17525124 KiB, Minimum 12538148 KiB. `SwapFree` vorher 5845932 KiB und nachher 5847468 KiB.
+
 *Eichung* (Nr. 7). Die Messung vom 2026-11-29, 08:48:18, ist der erste gültige Lauf und steht als Eichung. Zur Ruhe des Hosts: der Lauf lag unter der Sperre der schweren Läufe, Fremdlast lag an (9,43 vor dem Lauf), und ob Läufe von `make` ohne Sperre daneben liefen, belegt das Protokoll nicht. Ausgang nach Nr. 5:
 - **b), das Soll hält nicht:** grün und mit 215 s über 120 s. Der Befund geht an den Planner; der Lauf bleibt grün und hat den Stempel geschrieben. Nicht a), und nicht c): kein Fall trägt `Zeit überschritten`.
 - **Re-Evaluierungs-Trigger** von [ADR-0013](../../docs/plan/adr/README.md): erster von drei gültigen Läufen über 120 s, nicht ausgelöst. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
