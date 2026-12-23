@@ -1,0 +1,2 @@
+**Vorgang:** slice-expand-bausteine
+**Fund:** Verifikation V-1: das damalige akzeptierte Negativ F-4 zählte allein Folgen der sechs Ziel-Set-/Sammlungsformen und nicht die unabhängige Paarlängenachse. V-2: G1 nannte Ordnungs- und Modellformgrenzen, die zulässigen Nichtschlüsselwiederholungen an weiteren Positionspaaren standen ohne Prüfgrenzenangabe. §6 auf `7bef7d38` führt die Restklassen der beiden neuen Raster mit Maß, Grund und Betriebsfolge. Belege: `2026-12-23-slice-expand-bausteine-review`, `2026-12-23-slice-expand-bausteine-verifikation`, Plan §3/§6.

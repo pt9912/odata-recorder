@@ -124,6 +124,9 @@ func ortKind(p rahmen, se xml.StartElement) string {
 }
 
 func (l *lauf) konstrukt(p rahmen, se xml.StartElement) error {
+	if p.art == kNavProp && se.Name.Space == nsEdm && se.Name.Local == "ReferentialConstraint" {
+		p.mem.referenzbedingung(se)
+	}
 	ort := ortKind(p, se)
 	l.fund(model.FundKonstrukt, ort, se.Name.Local)
 	l.attributFunde(se, ort, nil)
@@ -137,6 +140,19 @@ func (l *lauf) konstrukt(p rahmen, se xml.StartElement) error {
 	}
 	l.push(rahmen{art: kOpak})
 	return nil
+}
+
+// referenzbedingung übernimmt höchstens 32 direkte Angaben. Der Fund und
+// der opake Inhalt folgen auch hier konstrukt (SPEC-264 Nr. 2 b–d).
+func (m *member) referenzbedingung(se xml.StartElement) {
+	m.anzahlBedingungen++
+	if m.anzahlBedingungen > 32 {
+		m.bedingungen = nil
+		return
+	}
+	property, _ := attr(se, "Property")
+	referenced, _ := attr(se, "ReferencedProperty")
+	m.bedingungen = append(m.bedingungen, model.Referenzbedingung{Property: property, ReferencedProperty: referenced})
 }
 
 func (l *lauf) annotation(p rahmen, se xml.StartElement) error {
@@ -292,6 +308,7 @@ func (l *lauf) member(p rahmen, se xml.StartElement, nav bool) error {
 	a, konstrukt := kProperty, []string(nil)
 	if nav {
 		a, konstrukt = kNavProp, []string{"ContainsTarget"}
+		m.partner, _ = attr(se, "Partner")
 		_, _, err = boolAttr(se, ort, "ContainsTarget")
 	} else {
 		var v, gesetzt bool
@@ -310,7 +327,7 @@ func (l *lauf) member(p rahmen, se xml.StartElement, nav bool) error {
 		l.slots = append(l.slots, slot{fund: model.Fund{Art: model.FundPropertyTyp, Ort: ort}, mem: m})
 	}
 	l.attributFunde(se, ort, konstrukt)
-	l.push(rahmen{art: a, ort: ort, typ: t})
+	l.push(rahmen{art: a, ort: ort, typ: t, mem: m})
 	return nil
 }
 

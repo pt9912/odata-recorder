@@ -87,6 +87,9 @@ func MetadataCodecVertrag(t *testing.T, neu CodecNeu) {
 		{"G4 Reihenfolge der Funde", zeileG4}, {"G5 nie als unterstützt", zeileG5},
 		{"H1 Fehlerform", zeileH1},
 		{"I1 Wiederholung", zeileI1}, {"I2 gleichzeitig, geordnet", zeileI2}, {"I3 gleichzeitig, unabhängig", zeileI3},
+		{"NavigationPartner", testNavigationPartner}, {"NavigationBedingungen", testNavigationBedingungen},
+		{"NavigationBedingungenGrenze", testNavigationBedingungenGrenze}, {"NavigationBedingungenBericht", testNavigationBedingungenBericht},
+		{"NavigationGleichzeitig", testNavigationGleichzeitig},
 	} {
 		zeile(z.name)
 		t.Run(z.name, func(t *testing.T) { z.lauf(t, neu) })
