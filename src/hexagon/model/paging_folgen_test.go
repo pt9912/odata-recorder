@@ -405,6 +405,11 @@ func TestPagingFolgenMengengrenzen(t *testing.T) {
 func TestPagingFolgenBindung(t *testing.T) {
 	var p model.PagingFolgen
 	for i, b := range []model.PagingBindung{{DienstID: " d ", WorkspaceID: "W", Set: "S"}, {DienstID: "d", WorkspaceID: " w ", Set: "S"}, {DienstID: "d", WorkspaceID: "w", Set: " s ", Fingerabdruck: [32]byte{}}} {
+		if i == 0 {
+			for j := range b.Fingerabdruck {
+				b.Fingerabdruck[j] = 255
+			}
+		}
 		f := pgFolge(b, i+1)
 		pgVeroeffentliche(t, &p, f, 1)
 		pgAnnahme(t, &p, f, 0, 1, true)
@@ -424,7 +429,10 @@ func TestPagingFolgenBindung(t *testing.T) {
 			for bit := range 8 {
 				fremd := f
 				fremd.Bindung.Fingerabdruck[pos] ^= 1 << bit
-				pgAnnahme(t, &p, fremd, 0, 1, false)
+				s, ok, err := p.NehmeAn(fremd.Bindung, f.Kennung, 0, 1)
+				if err != nil || ok || !reflect.DeepEqual(s, model.PagingSeite{}) {
+					t.Fatalf("Digestfixture %d Byte %d Bit %d: %+v %t %v", i, pos, bit, s, ok, err)
+				}
 			}
 		}
 	}
