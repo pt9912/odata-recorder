@@ -637,14 +637,28 @@ func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
 	pgVeroeffentliche(t, &p, f, g)
 	// Die gespeicherte Liste braucht schon vor dem ersten Seitenabruf eigene beschreibbare Elemente.
 	gehalten := reflect.ValueOf(&p).Elem().FieldByName("jeDienst").MapIndex(reflect.ValueOf(f.Bindung.DienstID)).Index(0).FieldByName("Entities")
-	for i, e := range f.Entities {
-		for _, feld := range []struct {
-			name  string
-			input reflect.Value
-		}{{"Properties", reflect.ValueOf(e.Properties)}, {"Uebersprungen", reflect.ValueOf(e.Uebersprungen)}} {
-			v := gehalten.Index(i).FieldByName(feld.name)
-			if v.Cap() > 0 && feld.input.Cap() > 0 && v.Pointer() == feld.input.Pointer() {
-				t.Fatalf("Publikationsalias W=%d, G=%d, Position=%d, Kapazitaeten %d/%d, %s", n, g, i, propKap, skipKap, feld.name)
+	var besitz map[uintptr]struct{}
+	eingabeReferenzen := func() {
+		if besitz != nil {
+			return
+		}
+		besitz = map[uintptr]struct{}{}
+		for _, e := range f.Entities {
+			for _, v := range []reflect.Value{reflect.ValueOf(e.Properties), reflect.ValueOf(e.Uebersprungen)} {
+				if pgSchreibalias(v, nil, besitz) {
+					t.Fatal("Eingabefixtures teilen Kapazität")
+				}
+			}
+		}
+	}
+	for i := range f.Entities {
+		for _, feld := range []string{"Properties", "Uebersprungen"} {
+			v := gehalten.Index(i).FieldByName(feld)
+			if v.Cap() > 0 {
+				eingabeReferenzen()
+				if pgSchreibalias(v, nil, besitz) {
+					t.Fatalf("Publikationsalias W=%d, G=%d, Position=%d, Kapazitaeten %d/%d, %s", n, g, i, propKap, skipKap, feld)
+				}
 			}
 		}
 	}
@@ -654,10 +668,21 @@ func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
 		if len(a.Entities) != min(g, n-pos) || len(b.Entities) != len(a.Entities) || a.Anzahl != n || b.Anzahl != n || a.Coverage != f.Coverage || b.Coverage != f.Coverage {
 			t.Fatalf("Seitenumfang W=%d G=%d Position=%d", n, g, pos)
 		}
+		seitenBesitz := map[uintptr]struct{}{}
 		for i := range a.Entities {
 			x, y, input := &a.Entities[i], &b.Entities[i], f.Entities[pos+i]
 			if !reflect.DeepEqual(*x, input) || !reflect.DeepEqual(*y, input) {
 				t.Fatalf("Leere Listenform an Position %d, Kapazitaeten %d/%d", pos+i, propKap, skipKap)
+			}
+			for _, e := range []*model.Entity{x, y} {
+				for _, v := range []reflect.Value{reflect.ValueOf(e.Properties), reflect.ValueOf(e.Uebersprungen)} {
+					if v.Cap() > 0 {
+						eingabeReferenzen()
+						if pgSchreibalias(v, besitz, seitenBesitz) {
+							t.Fatalf("Ausgabereferenz W=%d, G=%d, Position=%d, Kapazitaeten %d/%d", n, g, pos+i, propKap, skipKap)
+						}
+					}
+				}
 			}
 			x.Properties = append(x.Properties, model.PropertyWert{Name: "AusgabeA"})
 			x.Uebersprungen = append(x.Uebersprungen, model.Uebersprungen{Name: "AusgabeA"})
@@ -668,4 +693,24 @@ func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
 			}
 		}
 	}
+}
+
+// pgSchreibalias betrachtet alle schreibbaren Elementadressen, auch eines verschobenen Teilslices.
+// Die Slices bleiben während des Vergleichs erreichbar; die Adressen werden nur verglichen, nie dereferenziert.
+func pgSchreibalias(v reflect.Value, gehalten, neu map[uintptr]struct{}) bool {
+	if v.Cap() == 0 {
+		return false
+	}
+	start, schritt := v.Pointer(), v.Type().Elem().Size()
+	for i := range v.Cap() {
+		adresse := start + uintptr(i)*schritt
+		if _, da := gehalten[adresse]; da {
+			return true
+		}
+		if _, da := neu[adresse]; da {
+			return true
+		}
+		neu[adresse] = struct{}{}
+	}
+	return false
 }

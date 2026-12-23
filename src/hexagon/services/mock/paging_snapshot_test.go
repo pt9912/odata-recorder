@@ -1545,26 +1545,32 @@ func TestSnapshotParallel(t *testing.T) {
 	}
 }
 
-// snapshotBestand bildet Eigentuemer, W-Position und beide Typ-/Boolean-Achsen in den Payloads und den erwarteten Entity-Werten ab.
+// snapshotBestand bildet Eigentuemer, W-Position und Typ-, Boolean-, Null- und Versatzachsen in den Payloads und den erwarteten Entity-Werten ab.
 func snapshotBestand(ws, set string, gruppe, achse int) ([]model.EntityState, []model.Entity) {
 	var states []model.EntityState
 	var want []model.Entity
 	for pos := range 3 {
 		n := 3*gruppe + pos + 1
 		id := pos + 1
-		if achse == 0 {
+		if achse%2 == 0 {
 			id += 10 * gruppe
 		}
 		name := fmt.Sprintf("%s/%s/%d", ws, set, pos)
-		flag := (gruppe/(1+achse)+pos)%2 == 0
+		flag := (gruppe/(1+achse%2)+pos)%2 == 0
 		typ := typProduct
-		if flag {
+		if flag || achse >= 2 {
 			typ = typSpecial
 		}
 		big, price := strconv.Itoa(100+n), fmt.Sprintf("%d.5", n)
 		ref := fmt.Sprintf("00000000-0000-0000-0000-%012x", n)
 		day, ts := fmt.Sprintf("2025-01-%02d", n), fmt.Sprintf("2025-01-%02dT12:00:00Z", n)
-		data := fmt.Sprintf(`{"@odata.type":%q,"Id":%d,"Name":%q,"Flag":%t,"Count":%d,"Big":%q,"Price":%q,"Ref":%q,"Day":%q,"Ts":%q`, "#"+typ, id, name, flag, n, big, price, ref, day, ts)
+		tsRaw, versatz := ts, ""
+		if achse >= 2 {
+			versatz = fmt.Sprintf("+%02d:00", n)
+			ts = day + "T08:00:00Z"
+			tsRaw = fmt.Sprintf("%sT%02d:00:00%s", day, 8+n, versatz)
+		}
+		data := fmt.Sprintf(`{"@odata.type":%q,"Id":%d,"Name":%q,"Flag":%t,"Count":%d,"Big":%q,"Price":%q,"Ref":%q,"Day":%q,"Ts":%q`, "#"+typ, id, name, flag, n, big, price, ref, day, tsRaw)
 		props := []model.PropertyWert{
 			{Name: "Id", Wert: model.Wert{Art: model.ArtInt32, Text: strconv.Itoa(id)}},
 			{Name: "Name", Wert: model.Wert{Art: model.ArtString, Text: name}},
@@ -1574,13 +1580,20 @@ func snapshotBestand(ws, set string, gruppe, achse int) ([]model.EntityState, []
 			{Name: "Price", Wert: model.Wert{Art: model.ArtDecimal, Text: price}},
 			{Name: "Ref", Wert: model.Wert{Art: model.ArtGUID, Text: ref}},
 			{Name: "Day", Wert: model.Wert{Art: model.ArtDate, Text: day}},
-			{Name: "Ts", Wert: model.Wert{Art: model.ArtDateTimeOffset, Text: ts}},
+			{Name: "Ts", Wert: model.Wert{Art: model.ArtDateTimeOffset, Text: ts, Versatz: versatz}},
 		}
 		known := alleNamen()
 		if typ == typSpecial {
 			data += fmt.Sprintf(`,"Extra":%q`, name)
 			known = append(known, "Extra")
 			props = append(props, model.PropertyWert{Name: "Extra", Wert: model.Wert{Art: model.ArtString, Text: name}})
+		}
+		if achse >= 2 && flag {
+			data = fmt.Sprintf(`{"@odata.type":%q,"Id":%d`, "#"+typ, id)
+			for j := 1; j < len(props); j++ {
+				data += fmt.Sprintf(",%q:null", props[j].Name)
+				props[j].Wert = model.Wert{Art: model.ArtNull}
+			}
 		}
 		states = append(states, model.EntityState{WorkspaceID: ws, EntitySet: set, EntityKey: strconv.Itoa(id), Payload: data + "}", Completeness: model.EntityComplete, KnownProperties: known, Version: int64(n)})
 		want = append(want, model.Entity{Typ: typ, Schluessel: strconv.Itoa(id), Properties: props, Etag: etagLit(int64(n))})
@@ -1590,7 +1603,7 @@ func snapshotBestand(ws, set string, gruppe, achse int) ([]model.EntityState, []
 
 func TestSnapshotPublikationenParallel(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
-		for achse := range 2 {
+		for achse := range 4 {
 			snapshotPublikationen(t, methode, achse)
 		}
 	}
@@ -1599,6 +1612,18 @@ func TestSnapshotPublikationenParallel(t *testing.T) {
 func snapshotPublikationen(t *testing.T, methode string, achse int) {
 	u := snapshotUmg(t, 1)
 	u.k.Dienste[0].Etag = true
+	if achse >= 2 {
+		modell := u.c.mc.modell
+		typen := modell.EntityTypes()
+		for i := range typen {
+			for j := range typen[i].Properties {
+				if typen[i].Properties[j].Name == "Ts" {
+					typen[i].Properties[j].VersatzErhalten = true
+				}
+			}
+		}
+		u.c.mc.modell = model.NeuesServiceModel(modell.Version(), modell.Namespaces(), typen, modell.EntitySets(), modell.NavigationBindings())
+	}
 	m := u.mocker()
 	baselines := []string{baselineID, "b2"}
 	u.ws.setze(model.Workspace{ID: "ws2", ServiceID: dienstID, BaselineSnapshotID: baselines[1]})
@@ -1613,7 +1638,7 @@ func snapshotPublikationen(t *testing.T, methode string, achse int) {
 			gruppe := 2*si + wi
 			states, entities := snapshotBestand(ws, set, gruppe, achse)
 			want[gruppe] = entities
-			coverage[gruppe] = status[(wi+(1+achse)*si)%len(status)]
+			coverage[gruppe] = status[(wi+(1+achse%2)*si)%len(status)]
 			u.en.setze(u.en.schl(ws, set), states...)
 			u.co.setze(baselines[wi], set, coverage[gruppe])
 		}
