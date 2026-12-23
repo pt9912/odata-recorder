@@ -741,6 +741,32 @@ func TestBeziehungenUntauglich(t *testing.T) {
 	}
 }
 
+// A9: Die Nichtschlüsselseite darf denselben Wert an zwei beliebigen
+// Paarpositionen verwenden; die maßgeblichen Schlüssel bleiben verschieden.
+func TestBeziehungenWiederholteNichtschluessel(t *testing.T) {
+	edm := bezEDMTypen()
+	for _, sammlung := range []bool{false, true} {
+		for n := 2; n <= 32; n++ {
+			keys, ordnung := bezNamen(n), bezNamen(n)
+			slices.Reverse(ordnung)
+			for i := range n {
+				for j := i + 1; j < n; j++ {
+					f := bezWelt(sammlung, bezForm{}, keys, ordnung)
+					(*f.bedingungen())[j].Property = (*f.bedingungen())[i].Property
+					if sammlung {
+						f.typen[0].Properties[2*ordnung[j]].EdmType = edm[ordnung[i]%len(edm)]
+						f.paare[j].Ziel = f.paare[i].Ziel
+					} else {
+						f.typen[1].Properties[2*ordnung[j]].EdmType = edm[ordnung[i]%len(edm)]
+						f.paare[j].Quelle = f.paare[i].Quelle
+					}
+					bezPruefe(t, f, true)
+				}
+			}
+		}
+	}
+}
+
 // A10/G2: der Partner muss singulär und typverträglich sein. Jedes
 // einschlägige Rück-Binding muss passen, eine Rück-Partnerangabe ist unerheblich.
 func TestBeziehungenPartnerUntauglich(t *testing.T) {
@@ -1085,6 +1111,120 @@ func TestBeziehungenGemischteErgebnisfelder(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// bezPaarlistenForm erzeugt einen eigenen Zieltyp und eine eigene Paarliste
+// pro Form. Die Schlüssel- und Bedingungsreihenfolgen sind unabhängig.
+func bezPaarlistenForm(q *model.EntityType, gruppe, laenge int, sammlung bool) (model.EntityType, model.NavigationProperty, model.Beziehung) {
+	praefix := fmt.Sprint("Z", gruppe)
+	z := bezRollenTyp(bezTyp("Ns."+praefix, bezNamen(laenge)), praefix)
+	nav := model.NavigationProperty{Target: z.Name, Collection: sammlung}
+	want := model.Beziehung{ZielSet: praefix, Sammlung: sammlung}
+	ordnung := bezNamen(laenge)
+	slices.Reverse(ordnung)
+	if gruppe == 0 {
+		ordnung = append(ordnung[1:], ordnung[0])
+	}
+	var bedingungen []model.Referenzbedingung
+	edm := bezEDMTypen()
+	for _, i := range ordnung {
+		quelle, ziel := fmt.Sprint("Q", gruppe, "F", i), fmt.Sprint(praefix, "K", i)
+		if sammlung {
+			quelle, ziel = fmt.Sprint("QK", i), fmt.Sprint(praefix, "F", i)
+			bedingungen = append(bedingungen, model.Referenzbedingung{Property: ziel, ReferencedProperty: quelle})
+		} else {
+			q.Properties = append(q.Properties, model.Property{Name: quelle, EdmType: edm[i%len(edm)]})
+			bedingungen = append(bedingungen, model.Referenzbedingung{Property: quelle, ReferencedProperty: ziel})
+		}
+		want.Paare = append(want.Paare, model.BeziehungsPaar{Quelle: quelle, Ziel: ziel})
+	}
+	if sammlung {
+		z.Keys = z.Keys[:1]
+		nav.Partner = "Rueck"
+		z.NavigationProperties = []model.NavigationProperty{{Name: nav.Partner, Target: q.Name, Bedingungen: bedingungen}}
+	} else {
+		nav.Bedingungen = bedingungen
+	}
+	return z, nav, want
+}
+
+func bezVerschiedenePaarlisten(sammlungen [2]bool, laengen [2]int, n, pos int) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+	schluessel := 1
+	for i, sammlung := range sammlungen {
+		if sammlung {
+			schluessel = laengen[i]
+		}
+	}
+	q := bezRollenTyp(bezTyp("Ns.Q", bezNamen(schluessel)), "Q")
+	var z [2]model.EntityType
+	var navs [2]model.NavigationProperty
+	var erwartet [2]model.Beziehung
+	for i := range sammlungen {
+		z[i], navs[i], erwartet[i] = bezPaarlistenForm(&q, i, laengen[i], sammlungen[i])
+	}
+	sets := []model.EntitySet{{Name: "Quellen", EntityType: q.Name}, {Name: "Z0", EntityType: z[0].Name}, {Name: "Z1", EntityType: z[1].Name}}
+	var bindings []model.NavigationBinding
+	var namen []string
+	var want []model.Beziehung
+	for i := range n {
+		gruppe := 0
+		if i == pos {
+			gruppe = 1
+		}
+		nav, b := navs[gruppe], erwartet[gruppe]
+		nav.Name = fmt.Sprint("N", i)
+		b.Name = nav.Name
+		q.NavigationProperties = append(q.NavigationProperties, nav)
+		bindings = append(bindings, model.NavigationBinding{Set: "Quellen", Path: nav.Name, Target: b.ZielSet})
+		namen = append(namen, nav.Name)
+		want = append(want, b)
+	}
+	q.NavigationProperties = append(q.NavigationProperties, model.NavigationProperty{Name: "Untauglich", Target: z[0].Name})
+	return model.NeuesServiceModel("4.0", nil, []model.EntityType{q, z[0], z[1]}, sets, bindings), bezKnoten(namen...), want
+}
+
+func bezPruefePaarlisten(t *testing.T, sammlungen [2]bool, laengen [2]int, n, pos int) {
+	t.Helper()
+	m, o, want := bezVerschiedenePaarlisten(sammlungen, laengen, n, pos)
+	got, err := model.Beziehungen(m, "Quellen", o)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("Kardinalität %v, Paarlängen %v, n=%d pos=%d: %v / %v, erwartet %v", sammlungen, laengen, n, pos, got, err, want)
+	}
+}
+
+// A11: Jede Paarliste hat ihre eigene Länge. Zwei Collections desselben
+// Knotens benötigen beide die Schlüssel von T und damit dieselbe Länge.
+func TestBeziehungenVerschiedenePaarlisten(t *testing.T) {
+	for _, sammlungen := range [][2]bool{{false, false}, {false, true}, {true, false}} {
+		for erste := 1; erste <= 32; erste++ {
+			for zweite := 1; zweite <= 32; zweite++ {
+				if erste != zweite {
+					bezPruefePaarlisten(t, sammlungen, [2]int{erste, zweite}, 2, 1)
+				}
+			}
+		}
+		for _, laengen := range [][2]int{{2, 3}, {3, 2}} {
+			for n := 3; n <= 33; n++ {
+				for pos := range n {
+					bezPruefePaarlisten(t, sammlungen, laengen, n, pos)
+				}
+			}
+			bezPaarlistenFehler(t, sammlungen, laengen)
+		}
+	}
+}
+
+func bezPaarlistenFehler(t *testing.T, sammlungen [2]bool, laengen [2]int) {
+	t.Helper()
+	m, _, _ := bezVerschiedenePaarlisten(sammlungen, laengen, 2, 1)
+	for pos := range 3 {
+		namen := slices.Insert([]string{"N0", "N1"}, pos, "Untauglich")
+		got, err := model.Beziehungen(m, "Quellen", bezKnoten(namen...))
+		bezFehler(t, got, err)
+		for programm := range 4 {
+			bezProgrammfehler(t, m, "Quellen", bezKnoten(slices.Insert(slices.Clone(namen), programm, "Fremd")...))
 		}
 	}
 }
