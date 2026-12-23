@@ -203,15 +203,34 @@ func TestPagingVerwaltungsport(t *testing.T) {
 	var fehler []error
 	for _, fe := range tabellenFehlerListe() {
 		fehler = append(fehler, fe.err, fmt.Errorf("Port: %w", fe.err))
+		for _, ctxfe := range []error{context.Canceled, context.DeadlineExceeded} {
+			for _, paar := range [][2]error{{ctxfe, fe.err}, {fe.err, ctxfe}} {
+				for maske := range 8 {
+					a, b := paar[0], paar[1]
+					if maske&1 != 0 {
+						a = fmt.Errorf("Links: %w", a)
+					}
+					if maske&2 != 0 {
+						b = fmt.Errorf("Rechts: %w", b)
+					}
+					e := errors.Join(a, b)
+					if maske&4 != 0 {
+						e = fmt.Errorf("Port: %w", e)
+					}
+					fehler = append(fehler, e)
+				}
+			}
+		}
 	}
 	for _, fe := range kontextFehler() {
 		fehler = append(fehler, fe, fmt.Errorf("Port: %w", fe))
 	}
 	for _, op := range []string{"Reset", "Restore", "Delete"} {
+		w, p := pagingWelt(t, op, true)
+		folgen := pagingFolgenFixture(t, p)
 		for _, e := range fehler {
-			w, p := pagingWelt(t, op, true)
-			folgen := pagingFolgenFixture(t, p)
 			w.p.leeren()
+			p.LeereEreignisse()
 			w.p.setzeFehler("Paging.Mit", e)
 			ctx := neuerKontext(context.Background())
 			err := pagingVerwaltung(ctx, w, op)
@@ -237,7 +256,7 @@ func TestPagingVerwaltungsport(t *testing.T) {
 			w.p.setzeFehler("Paging.Mit", nil)
 			pruefePagingFolgen(t, p, folgen, func(model.PagingFolge) bool { return true })
 		}
-		w, _ := pagingWelt(t, op, true)
+		w, _ = pagingWelt(t, op, true)
 		w.p.leeren()
 		var kein context.Context
 		err := pagingVerwaltung(kein, w, op)

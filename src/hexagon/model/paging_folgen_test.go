@@ -599,3 +599,73 @@ func TestPagingFolgenKopierpositionen(t *testing.T) {
 		}
 	}
 }
+
+// TestPagingLeereKapazitaeten führt nil, leere Listen und alle positiven Kapazitäten bis 17 kreuzweise;
+// die maximale Folge trägt an jeder W-Position beide Listen mit einem beschreibbaren Element hinter Länge null.
+func TestPagingLeereKapazitaeten(t *testing.T) {
+	for propKap := -1; propKap <= 17; propKap++ {
+		for skipKap := -1; skipKap <= 17; skipKap++ {
+			for _, g := range []int{1, 2, 1000} {
+				pgLeereKapazitaeten(t, g+2, g, propKap, skipKap)
+			}
+		}
+	}
+	pgLeereKapazitaeten(t, model.MaxPagingEntities, 1000, 1, 1)
+}
+
+func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
+	t.Helper()
+	var p model.PagingFolgen
+	f := pgFolge(pgBindung("d", "w", "S"), 1)
+	f.Entities = make([]model.Entity, n)
+	for i := range f.Entities {
+		e := &f.Entities[i]
+		e.Schluessel = strconv.Itoa(i)
+		if propKap >= 0 {
+			e.Properties = make([]model.PropertyWert, 0, propKap)
+		}
+		if skipKap >= 0 {
+			e.Uebersprungen = make([]model.Uebersprungen, 0, skipKap)
+		}
+		if propKap > 0 {
+			e.Properties[:1][0].Name = "EingabeProp"
+		}
+		if skipKap > 0 {
+			e.Uebersprungen[:1][0].Name = "EingabeSkip"
+		}
+	}
+	pgVeroeffentliche(t, &p, f, g)
+	// Die gespeicherte Liste braucht schon vor dem ersten Seitenabruf eigene beschreibbare Elemente.
+	gehalten := reflect.ValueOf(&p).Elem().FieldByName("jeDienst").MapIndex(reflect.ValueOf(f.Bindung.DienstID)).Index(0).FieldByName("Entities")
+	for i, e := range f.Entities {
+		for _, feld := range []struct {
+			name  string
+			input reflect.Value
+		}{{"Properties", reflect.ValueOf(e.Properties)}, {"Uebersprungen", reflect.ValueOf(e.Uebersprungen)}} {
+			v := gehalten.Index(i).FieldByName(feld.name)
+			if v.Cap() > 0 && feld.input.Cap() > 0 && v.Pointer() == feld.input.Pointer() {
+				t.Fatalf("Publikationsalias W=%d, G=%d, Position=%d, Kapazitaeten %d/%d, %s", n, g, i, propKap, skipKap, feld.name)
+			}
+		}
+	}
+	for pos := 0; pos < n; pos += g {
+		a := pgAnnahme(t, &p, f, pos, g, true)
+		b := pgAnnahme(t, &p, f, pos, g, true)
+		if len(a.Entities) != min(g, n-pos) || len(b.Entities) != len(a.Entities) || a.Anzahl != n || b.Anzahl != n || a.Coverage != f.Coverage || b.Coverage != f.Coverage {
+			t.Fatalf("Seitenumfang W=%d G=%d Position=%d", n, g, pos)
+		}
+		for i := range a.Entities {
+			x, y, input := &a.Entities[i], &b.Entities[i], f.Entities[pos+i]
+			if !reflect.DeepEqual(*x, input) || !reflect.DeepEqual(*y, input) {
+				t.Fatalf("Leere Listenform an Position %d, Kapazitaeten %d/%d", pos+i, propKap, skipKap)
+			}
+			x.Properties = append(x.Properties, model.PropertyWert{Name: "AusgabeA"})
+			x.Uebersprungen = append(x.Uebersprungen, model.Uebersprungen{Name: "AusgabeA"})
+			y.Properties = append(y.Properties, model.PropertyWert{Name: "AusgabeB"})
+			y.Uebersprungen = append(y.Uebersprungen, model.Uebersprungen{Name: "AusgabeB"})
+			if x.Properties[0].Name != "AusgabeA" || x.Uebersprungen[0].Name != "AusgabeA" || y.Properties[0].Name != "AusgabeB" || y.Uebersprungen[0].Name != "AusgabeB" || propKap > 0 && input.Properties[:1][0].Name != "EingabeProp" || skipKap > 0 && input.Uebersprungen[:1][0].Name != "EingabeSkip" {
+				t.Fatalf("Ausgabealias W=%d, G=%d, Position=%d, Kapazitaeten %d/%d", n, g, pos+i, propKap, skipKap)
+			}
+		}
+	}
+}

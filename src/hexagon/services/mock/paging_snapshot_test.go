@@ -59,13 +59,16 @@ func snapshotRufe(u *umg, m *mock.Mocker, methode, root, ws, set, roh string, o 
 	u.c.url.f = func(string, string) (model.ODataURL, error) { return ast, nil }
 	return m.Mock(u.ctx, snapshotAnfrage(methode, root, ws, set, roh))
 }
-func snapshotSeite(u *umg, m *mock.Mocker, methode, root, ws, set, roh string, o model.Optionen, erst bool) model.CollectionAntwort {
+func snapshotSeite(u *umg, m *mock.Mocker, methode, root, ws, set, roh string, o model.Optionen, erst bool, coverage ...model.CoverageStatus) model.CollectionAntwort {
 	u.t.Helper()
 	a, e := snapshotRufe(u, m, methode, root, ws, set, roh, o)
 	if e != nil || a.Status != 200 {
 		u.t.Fatalf("Snapshot %s %s %s: %v", methode, roh, ws, e)
 	}
 	pagingModusKopf(u.t, a, "snapshot")
+	if len(coverage) > 0 && !slices.Equal(a.Header["X-Recorder-Coverage"], []string{string(coverage[0])}) {
+		u.t.Errorf("Coverage %v, erwartet %s", a.Header["X-Recorder-Coverage"], coverage[0])
+	}
 	if b := lies(u.t, a); methode == "HEAD" && len(b) != 0 {
 		u.t.Fatalf("HEAD-Body %q", b)
 	}
@@ -257,6 +260,51 @@ func TestSnapshotBase64Form(t *testing.T) {
 				t.Fatalf("Base64-Rest %d: alternative Formen %d", len(raw)%3, gleich)
 			}
 			snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, basis+"&$skiptoken="+token, model.Optionen{}, false)
+		}
+	}
+}
+
+// TestSnapshotChecksumBits führt jedes Prüfsummenbit in beiden Änderungspolaritäten an jeder gültigen Position der Folge.
+func TestSnapshotChecksumBits(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := snapshotUmg(t, 1)
+		m := u.mocker()
+		var gesehen [3][sha256.Size][8][2]bool
+		anzahl := 0
+		const gesamt = 3 * sha256.Size * 8 * 2
+		for n := 1; n <= 32 && anzahl < gesamt; n++ {
+			basis := fmt.Sprintf("paging=snapshot&sap-x=%d", n)
+			snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+			for pos := range 3 {
+				token := snapshotTokenOrakel(dienstID, basis, snapshotKennung(n), strconv.Itoa(pos))
+				raw, err := base64.RawURLEncoding.DecodeString(token)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for i := range sha256.Size {
+					for bit := range 8 {
+						index := len(raw) - sha256.Size + i
+						polaritaet := (raw[index] >> bit) & 1
+						if gesehen[pos][i][bit][polaritaet] {
+							continue
+						}
+						gesehen[pos][i][bit][polaritaet] = true
+						anzahl++
+						falsch := slices.Clone(raw)
+						falsch[index] ^= 1 << bit
+						a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, basis+"&$skiptoken="+base64.RawURLEncoding.EncodeToString(falsch), model.Optionen{})
+						pagingFehler(t, u, a, e, model.CodeE6005, "query/3")
+						if anzahl%128 == 0 {
+							u.journalAbschnitt()
+						}
+					}
+				}
+				snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, basis+"&$skiptoken="+token, model.Optionen{}, false)
+			}
+		}
+		u.journalAbschnitt()
+		if anzahl != gesamt {
+			t.Fatalf("Prüfsummen-Bitformen %d von %d", anzahl, gesamt)
 		}
 	}
 }
@@ -462,6 +510,8 @@ func TestSnapshotNew(t *testing.T) {
 // TestSnapshotNewDienstposition führt alle Fähigkeitsmasken bis sechs Dienste und jede Einzelposition bis 64 Dienste.
 func TestSnapshotNewDienstposition(t *testing.T) {
 	for n := 1; n <= 64; n++ {
+		u := snapshotUmg(t, 1)
+		konfig, d := u.k, u.k.Dienste[0]
 		var masken []uint64
 		if n <= 6 {
 			for maske := range 1 << n {
@@ -475,25 +525,65 @@ func TestSnapshotNewDienstposition(t *testing.T) {
 		}
 		for _, maske := range masken {
 			for ports := range 4 {
-				u := snapshotUmg(t, 1)
-				d := u.k.Dienste[0]
-				u.k.Dienste = make([]mock.Dienst, n)
+				k := konfig
+				k.Dienste = make([]mock.Dienst, n)
 				for i := range n {
 					d.ID, d.Root = fmt.Sprintf("dienst-%d", i), fmt.Sprintf("/r%d", i)
 					d.SnapshotBlaettern = maske&(uint64(1)<<i) != 0
-					u.k.Dienste[i] = d
+					k.Dienste[i] = d
 				}
 				if ports&1 == 0 {
-					u.k.Paging = nil
+					k.Paging = nil
 				}
 				if ports&2 == 0 {
-					u.k.PagingIDs = nil
+					k.PagingIDs = nil
 				}
-				m, e := mock.New(u.k)
+				m, e := mock.New(k)
 				want := maske == 0 || ports == 3
 				if (m != nil) != want || (e == nil) != want || !want && !errors.Is(e, model.ErrUngueltig) || len(u.p.ops()) != 0 {
 					t.Fatalf("Dienstzahl %d Maske %b Ports %b: %v", n, maske, ports, e)
 				}
+			}
+		}
+	}
+}
+
+// TestSnapshotNewDienstGroessen kreuzt jede Dienstposition mit beiden Fähigkeitszuständen, den Seitengrößengrenzen und allen Pflichtportformen.
+func TestSnapshotNewDienstGroessen(t *testing.T) {
+	for n := 1; n <= 64; n++ {
+		u := snapshotUmg(t, 1)
+		konfig, d := u.k, u.k.Dienste[0]
+		konfig.Dienste = make([]mock.Dienst, n)
+		for _, andereAktiv := range []bool{false, true} {
+			for i := range n {
+				d.ID, d.Root = fmt.Sprintf("dienst-%d", i), fmt.Sprintf("/r%d", i)
+				d.SnapshotBlaettern = andereAktiv
+				konfig.Dienste[i] = d
+			}
+			for pos := range n {
+				vorher := konfig.Dienste[pos]
+				for _, g := range []int{-1, 0, 1, 1000, 1001} {
+					for _, aktiv := range []bool{false, true} {
+						konfig.Dienste[pos].PageSize = g
+						konfig.Dienste[pos].SnapshotBlaettern = aktiv
+						for ports := range 4 {
+							k := konfig
+							if ports&1 == 0 {
+								k.Paging = nil
+							}
+							if ports&2 == 0 {
+								k.PagingIDs = nil
+							}
+							m, e := mock.New(k)
+							pflicht := aktiv || andereAktiv && n > 1
+							want := g >= 0 && g <= 1000 && (!aktiv || g > 0) && (!pflicht || ports == 3)
+							if (m != nil) != want || (e == nil) != want || !want && !errors.Is(e, model.ErrUngueltig) || len(u.p.ops()) != 0 {
+								t.Fatalf("Dienstzahl %d Position %d G %d aktiv %t andere %t Ports %b: %v", n, pos, g, aktiv, andereAktiv, ports, e)
+							}
+						}
+					}
+				}
+				konfig.Dienste[pos] = vorher
 			}
 		}
 	}
@@ -619,6 +709,104 @@ func TestSnapshotPortstellen(t *testing.T) {
 	}
 }
 
+// snapshotErwerbsfehler führt alle benannten Tabellensentinel sowie einen Fremdfehler, einfache Kontextfehler und deren Paare.
+func snapshotErwerbsfehler(t *testing.T) []error {
+	t.Helper()
+	tabelle := map[string]error{
+		"ErrBlobFehlt": outbound.ErrBlobFehlt, "ErrBlobBeschaedigt": outbound.ErrBlobBeschaedigt, "ErrBeschaedigt": outbound.ErrBeschaedigt,
+		"ErrPfad": outbound.ErrPfad, "ErrZuGross": outbound.ErrZuGross, "ErrUpstreamNichtErreichbar": outbound.ErrUpstreamNichtErreichbar,
+		"ErrUpstreamZeit": outbound.ErrUpstreamZeit, "ErrFremderService": outbound.ErrFremderService, "ErrDienstUnbekannt": outbound.ErrDienstUnbekannt,
+		"ErrFalscheArt": outbound.ErrFalscheArt, "ErrReferenziert": outbound.ErrReferenziert, "ErrSessionGeschlossen": outbound.ErrSessionGeschlossen,
+		"ErrUngueltigerUebergang": outbound.ErrUngueltigerUebergang, "ErrNichtGefunden": outbound.ErrNichtGefunden, "ErrBereitsVorhanden": outbound.ErrBereitsVorhanden,
+		"ErrUngueltig": model.ErrUngueltig, "ErrMetadatenUngueltig": model.ErrMetadatenUngueltig, "ErrDatenUngueltig": model.ErrDatenUngueltig,
+		"ErrURLUngueltig": model.ErrURLUngueltig, "ErrURLNichtUnterstuetzt": model.ErrURLNichtUnterstuetzt, "ErrFilterNichtBeobachtet": model.ErrFilterNichtBeobachtet,
+		"ErrKompatibilitaet": model.ErrKompatibilitaet, "ErrEingabeUngueltig": model.ErrEingabeUngueltig, "ErrEingabeNichtUnterstuetzt": model.ErrEingabeNichtUnterstuetzt,
+		"ErrBatchUngueltig": model.ErrBatchUngueltig, "ErrBatchNichtUnterstuetzt": model.ErrBatchNichtUnterstuetzt, "ErrUngueltigeSequenz": outbound.ErrUngueltigeSequenz,
+		"ErrAbgeschlossen": outbound.ErrAbgeschlossen, "ErrRevisionVeraltet": outbound.ErrRevisionVeraltet,
+	}
+	namen := outbound.EintraegeAbbildung()
+	if len(namen) != len(tabelle) {
+		t.Fatalf("Tabellenmenge %d gegen %d", len(namen), len(tabelle))
+	}
+	var sentinel []error
+	for _, name := range namen {
+		fe, ok := tabelle[name]
+		if !ok {
+			t.Fatalf("Tabellenfehler %s fehlt", name)
+		}
+		sentinel = append(sentinel, fe)
+	}
+	sentinel = append(sentinel, errors.New("roh "+kanarienwert))
+	kontexte := []error{context.Canceled, context.DeadlineExceeded}
+	var fehler []error
+	for _, fe := range append(slices.Clone(sentinel), kontexte...) {
+		fehler = append(fehler, fe, fmt.Errorf("Port: %w", fe))
+	}
+	for _, fe := range sentinel {
+		for _, ctxfe := range kontexte {
+			for _, paar := range [][2]error{{ctxfe, fe}, {fe, ctxfe}} {
+				for maske := range 8 {
+					a, b := paar[0], paar[1]
+					if maske&1 != 0 {
+						a = fmt.Errorf("Links: %w", a)
+					}
+					if maske&2 != 0 {
+						b = fmt.Errorf("Rechts: %w", b)
+					}
+					e := errors.Join(a, b)
+					if maske&4 != 0 {
+						e = fmt.Errorf("Port: %w", e)
+					}
+					fehler = append(fehler, e)
+				}
+			}
+		}
+	}
+	return fehler
+}
+
+// TestSnapshotS29Fehlerklasse führt die volle Einzel- und Kontextpaar-Klasse am tatsächlichen Erwerb je Erst-/Folgeseite.
+func TestSnapshotS29Fehlerklasse(t *testing.T) {
+	fehler := snapshotErwerbsfehler(t)
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, folge := range []bool{false, true} {
+			u := snapshotUmg(t, 1)
+			m := u.mocker()
+			roh := "paging=snapshot"
+			if folge {
+				roh = snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, roh, model.Optionen{})
+			}
+			for i, fe := range fehler {
+				u.paging.LeereEreignisse()
+				u.p.setzeFehler("Paging.Mit", fe)
+				a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, setProducts, roh, model.Optionen{})
+				if errors.Is(fe, context.Canceled) || errors.Is(fe, context.DeadlineExceeded) {
+					if e != fe {
+						t.Errorf("S29 %s Folge %t Fall %d: %v erwartet identisch %v", methode, folge, i, e, fe)
+					}
+				} else {
+					code, ok := outbound.Abbilden(fe, outbound.GegenstandSonstiges)
+					if !ok {
+						t.Fatal(fe)
+					}
+					if f := erwarteFehler(t, fmt.Sprintf("S29 %s Folge %t Fall %d", methode, folge, i), e, code); f != nil && !errors.Is(f, fe) {
+						t.Errorf("S29 Ursache %v, erwartet %v", e, fe)
+					}
+				}
+				if !reflect.DeepEqual(a, inbound.Antwort{}) || !slices.Equal(u.p.ops(), []string{"URL.ParseURL", "Paging.Mit"}) || u.p.von("Paging.Mit")[0].ctx != u.ctx {
+					t.Errorf("S29 Fall %d Rückweg %+v, Ports %v", i, a, u.p.ops())
+				}
+				journal := u.paging.Ereignisse()
+				if len(journal) != 1 || journal[0].Phase != supporttest.PagingAufruf || journal[0].Ctx() != u.ctx || journal[0].Callback() == nil {
+					t.Errorf("S29 Fall %d Callback-/Erwerbsgrenze %v", i, journal)
+				}
+			}
+			u.p.setzeFehler("Paging.Mit", nil)
+			snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, roh, model.Optionen{}, !folge)
+		}
+	}
+}
+
 func TestSnapshotPortArgumente(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		u := snapshotUmg(t, 1)
@@ -701,7 +889,25 @@ func TestSnapshotRang(t *testing.T) {
 	}
 }
 
-// TestSnapshotRangFolge führt die vier nicht angenommenen Folgeformen gegen vorgelagerte Portfehler und strikte Coverage.
+func snapshotPositionsfehler(n int) []string {
+	maxInt := uint64(^uint(0) >> 1)
+	fehler := []string{"", "-0", "-1", strconv.FormatInt(-int64(maxInt)-1, 10), "+1", "01", "1.0", "1e1", "1 ",
+		strconv.Itoa(n), strconv.Itoa(n + 1), strconv.FormatUint(maxInt-1, 10), strconv.FormatUint(maxInt, 10), strconv.FormatUint(maxInt+1, 10), strings.Repeat("9", 32)}
+	// Das ganze Bytealphabet der einstelligen Position, getrennt von den Grenzen der Dezimallängen.
+	for b := range 256 {
+		if b >= '0' && b < '0'+n {
+			continue
+		}
+		fehler = append(fehler, string([]byte{byte(b)}))
+	}
+	for stelle := 2; stelle <= len(strconv.FormatUint(maxInt, 10))+1; stelle++ {
+		fehler = append(fehler, "1"+strings.Repeat("0", stelle-1), strings.Repeat("9", stelle))
+	}
+	slices.Sort(fehler)
+	return slices.Compact(fehler)
+}
+
+// TestSnapshotRangFolge führt Bindungs- und Positionsfehler gegen vorgelagerte Portfehler und strikte Coverage.
 func TestSnapshotRangFolge(t *testing.T) {
 	const basis = "paging=snapshot"
 	for _, methode := range []string{"GET", "HEAD"} {
@@ -716,10 +922,15 @@ func TestSnapshotRangFolge(t *testing.T) {
 		for range 8 {
 			gehalten = snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
 		}
-		for _, fall := range []struct{ ws, set, roh string }{
+		type rangfall struct{ ws, set, roh string }
+		faelle := []rangfall{
 			{wsID, setProducts, basis + "&$skiptoken=" + snapshotTokenOrakel(dienstID, basis, snapshotKennung(999), "1")},
 			{wsID, setProducts, alt}, {"ws2", setProducts, gehalten}, {wsID, "Kunden", gehalten},
-		} {
+		}
+		for _, position := range snapshotPositionsfehler(3) {
+			faelle = append(faelle, rangfall{wsID, setProducts, basis + "&$skiptoken=" + snapshotTokenOrakel(dienstID, basis, snapshotKennung(9), position)})
+		}
+		for _, fall := range faelle {
 			for _, station := range []struct {
 				op     string
 				fehler error
@@ -733,6 +944,10 @@ func TestSnapshotRangFolge(t *testing.T) {
 				u.p.setzeFehler(station.op, station.fehler)
 				a, e := snapshotRufe(u, m, methode, dienstRoot, fall.ws, fall.set, fall.roh, model.Optionen{})
 				pagingFehler(t, u, a, e, station.code, "")
+				ops := u.p.ops()
+				if !errors.Is(e, station.fehler) || len(ops) == 0 || ops[len(ops)-1] != station.op {
+					t.Errorf("Vorgelagerter Port %s: Ursache %v, Ports %v", station.op, e, ops)
+				}
 				u.p.setzeFehler(station.op, nil)
 			}
 			for _, coverage := range []model.CoverageStatus{model.CoveragePartial, model.CoverageUnknown} {
@@ -744,8 +959,52 @@ func TestSnapshotRangFolge(t *testing.T) {
 		}
 		for _, coverage := range []model.CoverageStatus{model.CoveragePartial, model.CoverageUnknown} {
 			u.co.setze(baselineID, setProducts, coverage)
-			snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, gehalten, model.Optionen{}, false)
+			for pos := range 3 {
+				roh := basis + "&$skiptoken=" + snapshotTokenOrakel(dienstID, basis, snapshotKennung(9), strconv.Itoa(pos))
+				c := snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, roh, model.Optionen{}, false)
+				if ids(c.Entities) != strconv.Itoa(pos+1) {
+					t.Fatalf("Passende gehaltene Position %d: %+v", pos, c)
+				}
+			}
 		}
+	}
+}
+
+// TestSnapshotSetRang prüft die Setentscheidung bei gehaltenen und allen semantisch abgewiesenen Tokenklassen.
+func TestSnapshotSetRang(t *testing.T) {
+	const basis = "paging=snapshot"
+	for _, methode := range []string{"GET", "HEAD"} {
+		u := snapshotUmg(t, 1)
+		u.c.mc.bericht.Funktionsimporte = []string{"NurImport"}
+		m := u.mocker()
+		alt := snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+		var gehalten string
+		for range 8 {
+			gehalten = snapshotRoh(u, m, methode, dienstRoot, wsID, setProducts, basis, model.Optionen{})
+		}
+		tokens := []string{"A", "Abc", snapshotTokenOrakel(dienstID, basis, snapshotKennung(999), "1"), snapshotTokenOrakel("fremd", basis, snapshotKennung(9), "1"), snapshotTokenOrakel(dienstID, "paging=snapshot&sap-x=fremd", snapshotKennung(9), "1"), cursorTokenOrakel(dienstID, basis, cursorIntPosition(1)), snapshotTokenOrakel(dienstID, basis, "fremd", "1")}
+		_, altToken, _ := strings.Cut(alt, "$skiptoken=")
+		tokens = append(tokens, altToken)
+		for _, position := range append([]string{"0", "1", "2"}, snapshotPositionsfehler(3)...) {
+			tokens = append(tokens, snapshotTokenOrakel(dienstID, basis, snapshotKennung(9), position))
+		}
+		_, token, _ := strings.Cut(gehalten, "$skiptoken=")
+		daten, err := base64.RawURLEncoding.DecodeString(token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		daten[len(daten)-1] ^= 1
+		tokens = append(tokens, base64.RawURLEncoding.EncodeToString(daten))
+		for _, token := range tokens {
+			for _, fall := range []struct {
+				set  string
+				code model.Code
+			}{{"Fehlt", model.CodeE6008}, {"products", model.CodeE6008}, {"NurImport", model.CodeE6001}, {"nurimport", model.CodeE6008}, {"Waise", model.CodeE9001}} {
+				a, e := snapshotRufe(u, m, methode, dienstRoot, wsID, fall.set, basis+"&$skiptoken="+token, model.Optionen{})
+				pagingFehler(t, u, a, e, fall.code, "")
+			}
+		}
+		snapshotSeite(u, m, methode, dienstRoot, wsID, setProducts, gehalten, model.Optionen{}, false)
 	}
 }
 
@@ -1286,83 +1545,155 @@ func TestSnapshotParallel(t *testing.T) {
 	}
 }
 
+// snapshotBestand bildet Eigentuemer, W-Position und beide Typ-/Boolean-Achsen in den Payloads und den erwarteten Entity-Werten ab.
+func snapshotBestand(ws, set string, gruppe, achse int) ([]model.EntityState, []model.Entity) {
+	var states []model.EntityState
+	var want []model.Entity
+	for pos := range 3 {
+		n := 3*gruppe + pos + 1
+		id := pos + 1
+		if achse == 0 {
+			id += 10 * gruppe
+		}
+		name := fmt.Sprintf("%s/%s/%d", ws, set, pos)
+		flag := (gruppe/(1+achse)+pos)%2 == 0
+		typ := typProduct
+		if flag {
+			typ = typSpecial
+		}
+		big, price := strconv.Itoa(100+n), fmt.Sprintf("%d.5", n)
+		ref := fmt.Sprintf("00000000-0000-0000-0000-%012x", n)
+		day, ts := fmt.Sprintf("2025-01-%02d", n), fmt.Sprintf("2025-01-%02dT12:00:00Z", n)
+		data := fmt.Sprintf(`{"@odata.type":%q,"Id":%d,"Name":%q,"Flag":%t,"Count":%d,"Big":%q,"Price":%q,"Ref":%q,"Day":%q,"Ts":%q`, "#"+typ, id, name, flag, n, big, price, ref, day, ts)
+		props := []model.PropertyWert{
+			{Name: "Id", Wert: model.Wert{Art: model.ArtInt32, Text: strconv.Itoa(id)}},
+			{Name: "Name", Wert: model.Wert{Art: model.ArtString, Text: name}},
+			{Name: "Flag", Wert: model.Wert{Art: model.ArtBoolean, Text: strconv.FormatBool(flag)}},
+			{Name: "Count", Wert: model.Wert{Art: model.ArtInt32, Text: strconv.Itoa(n)}},
+			{Name: "Big", Wert: model.Wert{Art: model.ArtInt64, Text: big}},
+			{Name: "Price", Wert: model.Wert{Art: model.ArtDecimal, Text: price}},
+			{Name: "Ref", Wert: model.Wert{Art: model.ArtGUID, Text: ref}},
+			{Name: "Day", Wert: model.Wert{Art: model.ArtDate, Text: day}},
+			{Name: "Ts", Wert: model.Wert{Art: model.ArtDateTimeOffset, Text: ts}},
+		}
+		known := alleNamen()
+		if typ == typSpecial {
+			data += fmt.Sprintf(`,"Extra":%q`, name)
+			known = append(known, "Extra")
+			props = append(props, model.PropertyWert{Name: "Extra", Wert: model.Wert{Art: model.ArtString, Text: name}})
+		}
+		states = append(states, model.EntityState{WorkspaceID: ws, EntitySet: set, EntityKey: strconv.Itoa(id), Payload: data + "}", Completeness: model.EntityComplete, KnownProperties: known, Version: int64(n)})
+		want = append(want, model.Entity{Typ: typ, Schluessel: strconv.Itoa(id), Properties: props, Etag: etagLit(int64(n))})
+	}
+	return states, want
+}
+
 func TestSnapshotPublikationenParallel(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
-		u := snapshotUmg(t, 1)
-		m := u.mocker()
-		u.ws.setze(model.Workspace{ID: "ws2", ServiceID: dienstID, BaselineSnapshotID: baselineID})
-		sets := []string{setProducts, "Kunden"}
-		workspaces := []string{wsID, "ws2"}
-		u.en.jeWs = true
-		for wi, ws := range workspaces {
-			for si, set := range sets {
-				id := 10*wi + 3*si + 1
-				u.en.setze(u.en.schl(ws, set), produkt(id, ws), produkt(id+1, ws))
-			}
+		for achse := range 2 {
+			snapshotPublikationen(t, methode, achse)
 		}
-		wantID := func(i int) string { return strconv.Itoa(10*(i%2) + 3*((i/2)%2) + 2) }
-		basis := "paging=snapshot"
-		asts := map[string]model.ODataURL{}
-		for _, s := range sets {
-			asts["/"+s] = pagingURL(t, model.RessourceMenge, s, basis, model.Optionen{})
+	}
+}
+
+func snapshotPublikationen(t *testing.T, methode string, achse int) {
+	u := snapshotUmg(t, 1)
+	u.k.Dienste[0].Etag = true
+	m := u.mocker()
+	baselines := []string{baselineID, "b2"}
+	u.ws.setze(model.Workspace{ID: "ws2", ServiceID: dienstID, BaselineSnapshotID: baselines[1]})
+	sets := []string{setProducts, "Kunden"}
+	workspaces := []string{wsID, "ws2"}
+	u.en.jeWs = true
+	var want [4][]model.Entity
+	var coverage [4]model.CoverageStatus
+	status := []model.CoverageStatus{model.CoverageComplete, model.CoveragePartial, model.CoverageUnknown}
+	for wi, ws := range workspaces {
+		for si, set := range sets {
+			gruppe := 2*si + wi
+			states, entities := snapshotBestand(ws, set, gruppe, achse)
+			want[gruppe] = entities
+			coverage[gruppe] = status[(wi+(1+achse)*si)%len(status)]
+			u.en.setze(u.en.schl(ws, set), states...)
+			u.co.setze(baselines[wi], set, coverage[gruppe])
 		}
-		u.c.url.f = func(pfad, _ string) (model.ODataURL, error) { return asts[pfad], nil }
-		var publiziert []int
-		u.paging.Nach = func(ctx context.Context, b *model.PagingFolgen) {
-			i := ctx.Value(snapshotKontext{}).(int)
-			publiziert = append(publiziert, i)
-			for pos, ix := range publiziert {
-				set, ws := sets[(ix/2)%2], workspaces[ix%2]
-				bindung := model.PagingBindung{DienstID: dienstID, WorkspaceID: ws, Set: set, Fingerabdruck: sha256.Sum256([]byte(basis + "&"))}
-				s, ok, e := b.NehmeAn(bindung, snapshotKennung(pos+1), 1, 1)
-				want := pos >= len(publiziert)-8
-				if e != nil || ok != want || ok && (len(s.Entities) != 1 || s.Entities[0].Schluessel != wantID(ix)) {
-					t.Errorf("Publikationsstand %d Position %d: %+v %t %v, erwartet %t", len(publiziert), pos, s, ok, e, want)
+	}
+	basis := "paging=snapshot&$inlinecount=allpages"
+	o := model.Optionen{Count: model.WahrOption{Gesetzt: true, Wert: true}}
+	asts := map[string]model.ODataURL{}
+	for _, s := range sets {
+		asts["/"+s] = pagingURL(t, model.RessourceMenge, s, basis, o)
+	}
+	u.c.url.f = func(pfad, _ string) (model.ODataURL, error) { return asts[pfad], nil }
+	var publiziert []int
+	u.paging.Nach = func(ctx context.Context, b *model.PagingFolgen) {
+		i := ctx.Value(snapshotKontext{}).(int)
+		publiziert = append(publiziert, i)
+		for pos, ix := range publiziert {
+			set, ws := sets[(ix/2)%2], workspaces[ix%2]
+			bindung := model.PagingBindung{DienstID: dienstID, WorkspaceID: ws, Set: set, Fingerabdruck: sha256.Sum256([]byte(basis + "&"))}
+			for seite := range 3 {
+				s, ok, e := b.NehmeAn(bindung, snapshotKennung(pos+1), seite, 1)
+				gehalten := pos >= len(publiziert)-8
+				if e != nil || ok != gehalten || ok && (!reflect.DeepEqual(s.Entities, want[ix%4][seite:seite+1]) || s.Anzahl != 3 || s.Coverage != coverage[ix%4]) {
+					t.Errorf("Eigene Publikation %d Position %d Seite %d: %+v %t %v, erwartet %t", len(publiziert), pos, seite, s, ok, e, gehalten)
 				}
 			}
 		}
-		start := make(chan struct{})
-		var wg sync.WaitGroup
-		for i := range 12 {
-			wg.Go(func() {
-				<-start
-				ctx := context.WithValue(context.Background(), snapshotKontext{}, i)
-				a, e := m.Mock(ctx, snapshotAnfrage(methode, dienstRoot, workspaces[i%2], sets[(i/2)%2], basis))
-				if e != nil || a.Status != 200 {
-					t.Errorf("Parallele Publikation %d: %v", i, e)
-					return
-				}
-				lies(t, a)
-			})
-		}
-		close(start)
-		wg.Wait()
-		u.paging.Nach = nil
-		var ordnung []int
-		for _, e := range u.paging.Ereignisse() {
-			if e.Phase == supporttest.PagingRueckkehr {
-				ordnung = append(ordnung, e.Ctx().Value(snapshotKontext{}).(int))
+	}
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range 12 {
+		wg.Go(func() {
+			<-start
+			ctx := context.WithValue(context.Background(), snapshotKontext{}, i)
+			a, e := m.Mock(ctx, snapshotAnfrage(methode, dienstRoot, workspaces[i%2], sets[(i/2)%2], basis))
+			if e != nil || a.Status != 200 {
+				t.Errorf("Parallele Publikation %d: %v", i, e)
+				return
 			}
-		}
-		if len(ordnung) != 12 || u.p.anzahl("PagingIDs.PagingID") != 12 {
-			t.Fatalf("Publikationsordnung %v, Ports %v", ordnung, u.p.ops())
-		}
-		links := map[int]string{}
-		for _, e := range u.p.von("Schreiber.SchreibeCollection") {
-			i := e.ctx.Value(snapshotKontext{}).(int)
-			links[i] = e.args[2].(model.CollectionAntwort).FolgeLink
-		}
-		for pos, i := range ordnung {
-			set, ws := sets[(i/2)%2], workspaces[i%2]
-			q := cursorQuery(t, set, links[i])
-			if pos < 4 {
-				a, e := snapshotRufe(u, m, methode, dienstRoot, ws, set, q, model.Optionen{})
-				pagingFehler(t, u, a, e, model.CodeE6005, "query/2")
-				continue
+			if !slices.Equal(a.Header["X-Recorder-Coverage"], []string{string(coverage[i%4])}) {
+				t.Errorf("Eigene Coverage %d: %v", i, a.Header)
 			}
-			c := snapshotSeite(u, m, methode, dienstRoot, ws, set, q, model.Optionen{}, false)
-			if ids(c.Entities) != wantID(i) {
-				t.Errorf("Parallele Veröffentlichung %d: %+v", i, c)
+			lies(t, a)
+		})
+	}
+	close(start)
+	wg.Wait()
+	u.paging.Nach = nil
+	var ordnung []int
+	for _, e := range u.paging.Ereignisse() {
+		if e.Phase == supporttest.PagingRueckkehr {
+			ordnung = append(ordnung, e.Ctx().Value(snapshotKontext{}).(int))
+		}
+	}
+	if len(ordnung) != 12 || u.p.anzahl("PagingIDs.PagingID") != 12 {
+		t.Fatalf("Publikationsordnung %v, Ports %v", ordnung, u.p.ops())
+	}
+	links := map[int]string{}
+	for _, e := range u.p.von("Schreiber.SchreibeCollection") {
+		i := e.ctx.Value(snapshotKontext{}).(int)
+		c := e.args[2].(model.CollectionAntwort)
+		if !reflect.DeepEqual(c.Entities, want[i%4][:1]) || c.Anzahl != (model.Anzahl{Vorhanden: true, Wert: 3}) {
+			t.Errorf("Eigene Erstseite %d: %+v", i, c)
+		}
+		links[i] = c.FolgeLink
+	}
+	for pos, i := range ordnung {
+		set, ws := sets[(i/2)%2], workspaces[i%2]
+		q := cursorQuery(t, set, links[i])
+		if pos < 4 {
+			a, e := snapshotRufe(u, m, methode, dienstRoot, ws, set, q, o)
+			pagingFehler(t, u, a, e, model.CodeE6005, "query/3")
+			continue
+		}
+		for seite := 1; seite < 3; seite++ {
+			c := snapshotSeite(u, m, methode, dienstRoot, ws, set, q, o, false, coverage[i%4])
+			if !reflect.DeepEqual(c.Entities, want[i%4][seite:seite+1]) || c.Anzahl != (model.Anzahl{Vorhanden: true, Wert: 3}) || (c.FolgeLink == "") != (seite == 2) {
+				t.Errorf("Eigene Folgeseite %d Position %d: %+v", i, seite, c)
+			}
+			if seite == 1 {
+				q = cursorQuery(t, set, c.FolgeLink)
 			}
 		}
 	}
