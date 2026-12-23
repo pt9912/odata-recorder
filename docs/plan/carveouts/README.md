@@ -8,7 +8,7 @@ Carveout-Dateien.
 
 | ID | Titel | Gate | Auflösungs-Trigger | Letzte Prüfung | Folge-Slice |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| [CO-041](CO-041-race-gate-rot-in-der-ci.md) | Modellpaket erreicht lokale und CI-Race-Zeitgrenze | `make test-race` | Frisches lokales Vollgate und CI grün nach Folge-Slice-Aufnahme, Modell-Pakete höchstens 450 s | 2026-12-23 | [slice-race-laufzeit-beziehungen](../planning/open/slice-race-laufzeit-beziehungen.md) |
 
 ## Aufgelöste Carveouts
 
