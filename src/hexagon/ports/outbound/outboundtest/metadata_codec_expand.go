@@ -25,17 +25,24 @@ func navErweiterung(name string) model.Fund {
 const navOrt = "Ns.T/N"
 const navNachbarOrt = "Ns.T/M"
 
-func navDokument(attrs, kinder string) []byte {
-	return eins(typ("T", `<NavigationProperty Name="N" Type="Ns.T" xmlns:x="urn:x"`+attrs+`>`+kinder+`</NavigationProperty>`+
-		`<NavigationProperty Name="M" Type="Collection(Ns.T)" Partner="Nachbar"><ReferentialConstraint Property="Qm" ReferencedProperty="Zm"/></NavigationProperty>`) +
+func navTyp(sammlung bool) string {
+	if sammlung {
+		return "Collection(Ns.T)"
+	}
+	return "Ns.T"
+}
+
+func navDokument(sammlung bool, attrs, kinder string) []byte {
+	return eins(typ("T", `<NavigationProperty Name="N" Type="`+navTyp(sammlung)+`" xmlns:x="urn:x"`+attrs+`>`+kinder+`</NavigationProperty>`+
+		`<NavigationProperty Name="M" Type="`+navTyp(!sammlung)+`" Partner="Nachbar"><ReferentialConstraint Property="Qm" ReferencedProperty="Zm"/></NavigationProperty>`) +
 		ableitung("D", "Ns.T", "") + ableitung("E", "Ns.D", ""))
 }
 
-func navModellPruefen(t *testing.T, m model.ServiceModel, partner string, bedingungen []model.Referenzbedingung) {
+func navModellPruefen(t *testing.T, m model.ServiceModel, sammlung bool, partner string, bedingungen []model.Referenzbedingung) {
 	t.Helper()
 	want := []model.NavigationProperty{
-		{Name: "N", Target: "Ns.T", Partner: partner, Bedingungen: bedingungen},
-		{Name: "M", Target: "Ns.T", Collection: true, Partner: "Nachbar", Bedingungen: []model.Referenzbedingung{{Property: "Qm", ReferencedProperty: "Zm"}}},
+		{Name: "N", Target: "Ns.T", Collection: sammlung, Partner: partner, Bedingungen: bedingungen},
+		{Name: "M", Target: "Ns.T", Collection: !sammlung, Partner: "Nachbar", Bedingungen: []model.Referenzbedingung{{Property: "Qm", ReferencedProperty: "Zm"}}},
 	}
 	if len(m.EntityTypes()) != 3 {
 		t.Fatalf("Typen: %v", m.EntityTypes())
@@ -49,6 +56,20 @@ func navModellPruefen(t *testing.T, m model.ServiceModel, partner string, beding
 	for _, typ := range m.EntityTypes() {
 		if !reflect.DeepEqual(typ.NavigationProperties, want) {
 			t.Fatalf("EntityTypes %s: %v, erwartet %v", typ.Name, typ.NavigationProperties, want)
+		}
+	}
+}
+
+// Jedes Attribut-, Listen- und Inhaltsraster führt beide Navigationsarten.
+// Der jeweilige Nachbar trägt die Gegenart und einen eigenen Wert/Fund.
+func navFallPruefen(t *testing.T, neu CodecNeu, attrs, kinder, partner string, bedingungen []model.Referenzbedingung, funde []model.Fund) {
+	t.Helper()
+	want := append(slices.Clone(funde), navFund(navNachbarOrt))
+	for _, sammlung := range []bool{false, true} {
+		m, b := pruefeFall(t, neu, gut(attrs+kinder, navDokument(sammlung, attrs, kinder)))
+		navModellPruefen(t, m, sammlung, partner, bedingungen)
+		if !reflect.DeepEqual(b.Funde, want) {
+			t.Fatalf("Sammlung=%t %s %s: Funde %v, erwartet %v", sammlung, attrs, kinder, b.Funde, want)
 		}
 	}
 }
@@ -73,16 +94,11 @@ func navAttribute(name, wert string) []navAttribut {
 // erwartetem Bericht einschließlich einer fremden Attributangabe.
 func testNavigationPartner(t *testing.T, neu CodecNeu) {
 	for _, a := range navAttribute("Partner", "N") {
-		m, b := pruefeFall(t, neu, gut(a.roh, navDokument(a.roh, "")))
-		navModellPruefen(t, m, a.wert, nil)
 		var want []model.Fund
 		if a.fund != "" {
 			want = append(want, navErweiterung(a.fund))
 		}
-		want = append(want, navFund(navNachbarOrt))
-		if !reflect.DeepEqual(b.Funde, want) {
-			t.Errorf("Partner %q: Funde %v, erwartet %v", a.roh, b.Funde, want)
-		}
+		navFallPruefen(t, neu, a.roh, "", a.wert, nil, want)
 	}
 }
 
@@ -114,11 +130,7 @@ func testNavigationBedingungen(t *testing.T, neu CodecNeu) {
 			}
 		}
 	}
-	m, b := pruefeFall(t, neu, gut("kein Constraint", navDokument("", "")))
-	navModellPruefen(t, m, "", nil)
-	if !reflect.DeepEqual(b.Funde, []model.Fund{navFund(navNachbarOrt)}) {
-		t.Errorf("Funde: %v", b.Funde)
-	}
+	navFallPruefen(t, neu, "", "", "", nil, nil)
 	testNavigationBedingungenStellen(t, neu)
 }
 
@@ -137,12 +149,7 @@ func pruefeNavigationBedingungsform(t *testing.T, neu CodecNeu, standardQ, stand
 		want = append(want, p)
 		funde = append(funde, fs...)
 	}
-	m, b := pruefeFall(t, neu, gut(kinder.String(), navDokument(` Partner="R"`, kinder.String())))
-	navModellPruefen(t, m, "R", want)
-	funde = append(funde, navFund(navNachbarOrt))
-	if !reflect.DeepEqual(b.Funde, funde) {
-		t.Fatalf("Bedingungen %s: Funde %v, erwartet %v", kinder.String(), b.Funde, funde)
-	}
+	navFallPruefen(t, neu, ` Partner="R"`, kinder.String(), "R", want, funde)
 }
 
 // Die bestehenden zwölf Strukturpositionen und Namensraumklassen erfassen
@@ -150,13 +157,15 @@ func pruefeNavigationBedingungsform(t *testing.T, neu CodecNeu, standardQ, stand
 func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
 	for _, pos := range positionen() {
 		for _, ns := range []string{edmNs, edmxNs, "urn:fremd", ""} {
-			pruefeNavigationBedingungsstelle(t, neu, pos, ns)
+			pruefeNavigationBedingungsstelle(t, neu, pos, ns, false)
+			if pos.name == "NavigationProperty" {
+				pruefeNavigationBedingungsstelle(t, neu, pos, ns, true)
+			}
 		}
 	}
 	const inner = `<ReferentialConstraint Property="Fremd" ReferencedProperty="Fremd"/><Annotation Term="Innen"/><x:Anderes/>`
 	for _, wrapper := range []string{"ReferentialConstraint", "Documentation", "Annotation"} {
 		kinder := `<` + wrapper + ` Property="Q" ReferencedProperty="Z" Term="A">` + inner + `</` + wrapper + `>`
-		m, b := pruefeFall(t, neu, gut(wrapper, navDokument("", kinder)))
 		var want []model.Referenzbedingung
 		fund := model.Fund{Art: model.FundKonstrukt, Ort: navOrt, Name: wrapper}
 		if wrapper == "ReferentialConstraint" {
@@ -165,17 +174,24 @@ func testNavigationBedingungenStellen(t *testing.T, neu CodecNeu) {
 		if wrapper == "Annotation" {
 			fund = model.Fund{Art: model.FundAnnotation, Ort: navOrt, Name: "A"}
 		}
-		navModellPruefen(t, m, "", want)
-		if !reflect.DeepEqual(b.Funde, []model.Fund{fund, navFund(navNachbarOrt)}) {
-			t.Errorf("%s: Funde %v", wrapper, b.Funde)
-		}
+		navFallPruefen(t, neu, "", kinder, "", want, []model.Fund{fund})
 	}
 }
 
-func pruefeNavigationBedingungsstelle(t *testing.T, neu CodecNeu, pos position, ns string) {
+func pruefeNavigationBedingungsstelle(t *testing.T, neu CodecNeu, pos position, ns string, sammlung bool) {
 	t.Helper()
 	kind := `<ReferentialConstraint xmlns="` + ns + `" Property="Q" ReferencedProperty="Z"/>`
-	m, b := pruefeFall(t, neu, gut(pos.name+ns, pos.doc(kind)))
+	doc := pos.doc(kind)
+	if sammlung {
+		doc = bytes.Replace(doc, []byte(`NavigationProperty Name="N" Type="Ns.T"`), []byte(`NavigationProperty Name="N" Type="Collection(Ns.T)"`), 1)
+	}
+	m, b := pruefeFall(t, neu, gut(pos.name+ns, doc))
+	if pos.name == "NavigationProperty" {
+		typ, ok := m.EntityType("Ns.T")
+		if !ok || len(typ.NavigationProperties) != 1 || typ.NavigationProperties[0].Collection != sammlung {
+			t.Fatalf("Navigation an der Strukturposition Sammlung=%t: %v", sammlung, typ.NavigationProperties)
+		}
+	}
 	var want []model.Referenzbedingung
 	if pos.name == "NavigationProperty" && ns == edmNs {
 		want = []model.Referenzbedingung{{Property: "Q", ReferencedProperty: "Z"}}
@@ -240,12 +256,7 @@ func pruefeNavigationBedingungslaenge(t *testing.T, neu CodecNeu, n int) {
 
 func navGrenzfall(t *testing.T, neu CodecNeu, kinder []string, want []model.Referenzbedingung, funde []model.Fund) {
 	t.Helper()
-	m, b := pruefeFall(t, neu, gut(fmt.Sprint(len(kinder)), navDokument(` Partner="R"`, strings.Join(kinder, ""))))
-	navModellPruefen(t, m, "R", want)
-	funde = append(slices.Clone(funde), navFund(navNachbarOrt))
-	if !reflect.DeepEqual(b.Funde, funde) {
-		t.Fatalf("%d: Funde %v, erwartet %v", len(kinder), b.Funde, funde)
-	}
+	navFallPruefen(t, neu, ` Partner="R"`, strings.Join(kinder, ""), "R", want, funde)
 }
 
 // A4: zusätzliche Angaben ändern den Rang eines vorhandenen echten
@@ -255,9 +266,11 @@ func testNavigationBedingungenBericht(t *testing.T, neu CodecNeu) {
 		for _, q := range navAttribute("Property", "Q") {
 			for _, z := range navAttribute("ReferencedProperty", "Z") {
 				kind, _, _ := navBedingung(q, z)
-				doc := navDokument(partner.roh, kind)
-				doc = bytes.Replace(doc, []byte(`<NavigationProperty Name="N"`), []byte(`<Property Name="Fehler" Type="Ns.Fremd"/><NavigationProperty Name="N"`), 1)
-				pruefeFall(t, neu, schlecht("echter Metadatenfehler", doc, model.UrsacheNichtAufloesbar, "Ns.T/Fehler@Type"))
+				for _, sammlung := range []bool{false, true} {
+					doc := navDokument(sammlung, partner.roh, kind)
+					doc = bytes.Replace(doc, []byte(`<NavigationProperty Name="N"`), []byte(`<Property Name="Fehler" Type="Ns.Fremd"/><NavigationProperty Name="N"`), 1)
+					pruefeFall(t, neu, schlecht("echter Metadatenfehler", doc, model.UrsacheNichtAufloesbar, "Ns.T/Fehler@Type"))
+				}
 			}
 		}
 	}

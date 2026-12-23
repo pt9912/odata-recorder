@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,19 @@ func bezEDMTypen() []string {
 
 type bezForm struct {
 	selbst, abgeleitet, partnerBasis bool
+}
+
+func bezFormen(sammlung bool) []bezForm {
+	var formen []bezForm
+	for _, selbst := range []bool{false, true} {
+		for _, abgeleitet := range []bool{false, true} {
+			formen = append(formen, bezForm{selbst: selbst, abgeleitet: abgeleitet})
+			if sammlung {
+				formen = append(formen, bezForm{selbst: selbst, abgeleitet: abgeleitet, partnerBasis: true})
+			}
+		}
+	}
+	return formen
 }
 
 type bezFall struct {
@@ -161,8 +175,11 @@ func bezEinfach(sammlung bool) bezFall { return bezWelt(sammlung, bezForm{}, []i
 func (f bezFall) modell() model.ServiceModel {
 	return model.NeuesServiceModel(f.version, nil, f.typen, f.sets, f.bindings)
 }
-func (f *bezFall) n() *model.NavigationProperty       { return &f.typen[0].NavigationProperties[0] }
-func (f *bezFall) partner() *model.NavigationProperty { return &f.typen[1].NavigationProperties[0] }
+func (f *bezFall) n() *model.NavigationProperty { return &f.typen[0].NavigationProperties[0] }
+func (f *bezFall) partner() *model.NavigationProperty {
+	navs := f.typen[f.zieltyp].NavigationProperties
+	return &navs[len(navs)-1]
+}
 func (f *bezFall) bedingungen() *[]model.Referenzbedingung {
 	if f.sammlung {
 		return &f.partner().Bedingungen
@@ -193,12 +210,16 @@ func bezPruefe(t *testing.T, f bezFall, gueltig bool) {
 	}
 }
 
+func bezFehlerPasst(got []model.Beziehung, err error) bool {
+	e, ok := err.(*model.ExpandFehler)
+	return got == nil && ok && e != nil && e.Ursache == model.ExpandNavigationNichtUnterstuetzt && e.Code() == model.CodeE6001 &&
+		errors.Is(err, model.ErrURLNichtUnterstuetzt) && !errors.Is(err, model.ErrUngueltig) && !errors.Is(err, model.ErrURLUngueltig) &&
+		err.Error() == "ODR-E6001: Expand nicht unterstützt: navigation_nicht_unterstuetzt"
+}
+
 func bezFehler(t *testing.T, got []model.Beziehung, err error) {
 	t.Helper()
-	var e *model.ExpandFehler
-	if got != nil || !errors.As(err, &e) || e.Ursache != model.ExpandNavigationNichtUnterstuetzt || e.Code() != model.CodeE6001 ||
-		!errors.Is(err, model.ErrURLNichtUnterstuetzt) || errors.Is(err, model.ErrUngueltig) || errors.Is(err, model.ErrURLUngueltig) ||
-		err.Error() != "ODR-E6001: Expand nicht unterstützt: navigation_nicht_unterstuetzt" {
+	if !bezFehlerPasst(got, err) {
 		t.Fatalf("Beziehung %v, Fehler %v (%T)", got, err, err)
 	}
 }
@@ -216,20 +237,11 @@ func bezOrdnungsRaster(t *testing.T, sammlung bool) {
 		if len(ordnungen) != erwartet {
 			t.Fatalf("n=%d, Ordnungen %d", n, len(ordnungen))
 		}
-		for _, selbst := range []bool{false, true} {
-			for _, abgeleitet := range []bool{false, true} {
-				basen := []bool{false}
-				if sammlung {
-					basen = append(basen, true)
-				}
-				for _, basis := range basen {
-					form := bezForm{selbst, abgeleitet, basis}
-					for i, folge := range ordnungen {
-						bezPruefe(t, bezWelt(sammlung, form, folge, id), true)
-						if i > 0 {
-							bezPruefe(t, bezWelt(sammlung, form, id, folge), true)
-						}
-					}
+		for _, form := range bezFormen(sammlung) {
+			for i, folge := range ordnungen {
+				bezPruefe(t, bezWelt(sammlung, form, folge, id), true)
+				if i > 0 {
+					bezPruefe(t, bezWelt(sammlung, form, id, folge), true)
 				}
 			}
 		}
@@ -244,6 +256,223 @@ func TestBeziehungenCollection(t *testing.T) { bezOrdnungsRaster(t, true) }
 func bezNamensformen(name string) []string {
 	leerraum := string(rune(0x00a0))
 	return []string{strings.ToLower(name), " " + name, name + " ", leerraum + name, name + leerraum}
+}
+
+// A6: Singular liest nur eigene Bedingungen. Jede Partnerform und auch
+// eine tatsächlich untaugliche Navigation dieses Namens bleiben ohne Wirkung.
+func TestBeziehungenSingularPartnerIgnoriert(t *testing.T) {
+	for n := 1; n <= 32; n++ {
+		id := bezNamen(n)
+		for _, form := range bezFormen(false) {
+			f := bezWelt(false, form, id, id)
+			partner := f.partner().Name
+			for _, name := range append([]string{"", partner, "Fremd", "/", "Ns.Z/" + partner}, bezNamensformen(partner)...) {
+				f.n().Partner = name
+				bezPruefe(t, f, true)
+			}
+			for _, a := range []func(*bezFall){
+				func(f *bezFall) { f.partner().Bedingungen = bezEigeneSammlungsbedingungen(*f, n) },
+				func(f *bezFall) { f.partner().Collection = true },
+				func(f *bezFall) { f.partner().Target = "Fremd" },
+				func(f *bezFall) { f.partner().Bedingungen = nil },
+				func(f *bezFall) { f.partner().Bedingungen = []model.Referenzbedingung{} },
+				func(f *bezFall) {
+					f.partner().Bedingungen = []model.Referenzbedingung{{Property: "Fremd", ReferencedProperty: "Fremd"}}
+				},
+				func(f *bezFall) {
+					f.bindings = append(f.bindings, model.NavigationBinding{Set: f.zielset, Path: f.partner().Name, Target: "Fremd"})
+				},
+			} {
+				f := bezWelt(false, form, id, id)
+				f.n().Partner = f.partner().Name
+				a(&f)
+				bezPruefe(t, f, true)
+			}
+		}
+	}
+}
+
+// Eigene tauglich aussehende Bedingungen der Collection nennen bewusst
+// Schlüssel- statt Fremdschlüssel-Properties des Ziels.
+func bezEigeneSammlungsbedingungen(f bezFall, n int) []model.Referenzbedingung {
+	praefix := "Z"
+	if f.zieltyp == 0 {
+		praefix = "Q"
+	}
+	out := make([]model.Referenzbedingung, n)
+	for i := range out {
+		key := i % len(f.paare)
+		out[i] = model.Referenzbedingung{Property: fmt.Sprint(praefix, "K", key), ReferencedProperty: fmt.Sprint("QK", key)}
+	}
+	return out
+}
+
+// A7: jedes eigene Feld der Collection ist ungelesen, auch bei tauglicher
+// eigener Liste und untauglichem wirksamem Partner.
+func TestBeziehungenCollectionEigeneIgnoriert(t *testing.T) {
+	for n := 1; n <= 32; n++ {
+		id := bezNamen(n)
+		for _, form := range bezFormen(true) {
+			f := bezWelt(true, form, id, id)
+			f.n().Bedingungen = nil
+			bezPruefe(t, f, true)
+			for laenge := 0; laenge <= 33; laenge++ {
+				f.n().Bedingungen = bezEigeneSammlungsbedingungen(f, laenge)
+				bezPruefe(t, f, true)
+			}
+			f.n().Bedingungen = slices.Clone(f.partner().Bedingungen)
+			bezPruefe(t, f, true)
+			gut := bezEigeneSammlungsbedingungen(f, n)
+			f.n().Bedingungen = slices.Clone(gut)
+			slices.Reverse(f.n().Bedingungen)
+			bezPruefe(t, f, true)
+			bezIgnoriertePaarformen(t, f, gut)
+			for _, a := range []func(*bezFall){
+				func(f *bezFall) { f.n().Partner = "" },
+				func(f *bezFall) { f.n().Partner = "Fremd" },
+				func(f *bezFall) { f.n().Partner = "Ns.Z/Rueck" },
+				func(f *bezFall) { f.partner().Bedingungen = nil },
+				func(f *bezFall) { f.partner().Bedingungen = []model.Referenzbedingung{} },
+				func(f *bezFall) { f.partner().Bedingungen[0].Property = "Fremd" },
+				func(f *bezFall) { f.partner().Bedingungen[0].ReferencedProperty = "Fremd" },
+				func(f *bezFall) { f.partner().Bedingungen[0].ReferencedProperty = "QF0" },
+				func(f *bezFall) { f.partner().Collection = true },
+				func(f *bezFall) { f.partner().Target = "Fremd" },
+				func(f *bezFall) {
+					f.bindings = append(f.bindings, model.NavigationBinding{Set: f.zielset, Path: f.partner().Name, Target: "Fremd"})
+				},
+			} {
+				f := bezWelt(true, form, id, id)
+				f.n().Bedingungen = bezEigeneSammlungsbedingungen(f, n)
+				a(&f)
+				bezPruefe(t, f, false)
+			}
+			bezEigeneBeiUngueltigenPaaren(t, form, id)
+		}
+	}
+}
+
+func bezIgnoriertePaarformen(t *testing.T, f bezFall, gut []model.Referenzbedingung) {
+	t.Helper()
+	for i := range f.typen {
+		f.typen[i].Properties = append(slices.Clone(f.typen[i].Properties),
+			model.Property{Name: "EigeneBinary", EdmType: "Edm.Binary"},
+			model.Property{Name: "EigeneString", EdmType: "Edm.String"},
+			model.Property{Name: "EigeneBoolean", EdmType: "Edm.Boolean"})
+	}
+	for i, b := range gut {
+		for _, ref := range []bool{false, true} {
+			name := b.Property
+			if ref {
+				name = b.ReferencedProperty
+			}
+			werte := append([]string{"", "Fremd", strings.Replace(name, "K", "F", 1), "EigeneBinary", "EigeneString", "EigeneBoolean"}, bezNamensformen(name)...)
+			for _, wert := range werte {
+				f.n().Bedingungen = slices.Clone(gut)
+				if ref {
+					f.n().Bedingungen[i].ReferencedProperty = wert
+				} else {
+					f.n().Bedingungen[i].Property = wert
+				}
+				bezPruefe(t, f, true)
+			}
+		}
+		for j := i + 1; j < len(gut); j++ {
+			f.n().Bedingungen = slices.Clone(gut)
+			f.n().Bedingungen[j].ReferencedProperty = b.ReferencedProperty
+			bezPruefe(t, f, true)
+			f.n().Bedingungen = slices.Clone(gut)
+			f.n().Bedingungen[j].Property = b.Property
+			bezPruefe(t, f, true)
+		}
+	}
+}
+
+// Eine taugliche eigene Liste heilt kein fehlerhaftes Paar des Partners.
+func bezEigeneBeiUngueltigenPaaren(t *testing.T, form bezForm, id []int) {
+	t.Helper()
+	for i := range id {
+		for _, a := range []func(*bezFall){
+			func(f *bezFall) { f.partner().Bedingungen[i].Property = "" },
+			func(f *bezFall) { f.partner().Bedingungen[i].ReferencedProperty = "" },
+			func(f *bezFall) { f.partner().Bedingungen[i].ReferencedProperty = fmt.Sprint("QF", i) },
+			func(f *bezFall) { f.typen[f.zieltyp].Properties[bezFeld(true, 1, i)].EdmType = "Edm.Binary" },
+			func(f *bezFall) {
+				p := &f.typen[f.zieltyp].Properties[bezFeld(true, 1, i)]
+				if p.EdmType == "Edm.String" {
+					p.EdmType = "Edm.Boolean"
+				} else {
+					p.EdmType = "Edm.String"
+				}
+			},
+		} {
+			f := bezWelt(true, form, id, id)
+			f.n().Bedingungen = bezEigeneSammlungsbedingungen(f, len(id))
+			a(&f)
+			bezPruefe(t, f, false)
+		}
+	}
+	for _, a := range []func(*bezFall){
+		func(f *bezFall) { f.partner().Bedingungen = f.partner().Bedingungen[:len(id)-1] },
+		func(f *bezFall) {
+			f.partner().Bedingungen = append(f.partner().Bedingungen, f.partner().Bedingungen[0])
+		},
+	} {
+		f := bezWelt(true, form, id, id)
+		f.n().Bedingungen = bezEigeneSammlungsbedingungen(f, len(id))
+		a(&f)
+		bezPruefe(t, f, false)
+	}
+	for i := range id {
+		for j := i + 1; j < len(id); j++ {
+			f := bezWelt(true, form, id, id)
+			f.n().Bedingungen = bezEigeneSammlungsbedingungen(f, len(id))
+			f.partner().Bedingungen[j].ReferencedProperty = f.partner().Bedingungen[i].ReferencedProperty
+			f.typen[f.zieltyp].Properties[bezFeld(true, 1, j)].EdmType = f.typen[0].Properties[bezFeld(true, 0, i)].EdmType
+			bezPruefe(t, f, false)
+		}
+	}
+}
+
+// A9: abstrakte Typen können ohne Schlüssel im ServiceModel vorkommen.
+// Die Bedingung muss auch bei der Gleichheit beider Anzahlen nichtleer sein.
+func TestBeziehungenAbstrakteNullschluessel(t *testing.T) {
+	for _, sammlung := range []bool{false, true} {
+		for _, form := range bezFormen(sammlung) {
+			for _, keys := range [][]string{nil, {}} {
+				for n := 0; n <= 32; n++ {
+					id := bezNamen(max(1, n))
+					f := bezWelt(sammlung, form, id, id)
+					keytyp := f.zieltyp
+					if sammlung {
+						keytyp = 0
+					}
+					f.typen[keytyp].Abstract, f.typen[keytyp].Keys = true, keys
+					if form.partnerBasis {
+						for i := range f.typen {
+							if f.typen[i].Name == f.typen[0].BaseType {
+								f.typen[i].Abstract, f.typen[i].Keys = true, keys
+							}
+						}
+					}
+					if n == 0 {
+						for _, leer := range [][]model.Referenzbedingung{nil, {}} {
+							*f.bedingungen() = leer
+							bezPruefe(t, f, false)
+						}
+					} else {
+						bezPruefe(t, f, false)
+						if !form.selbst {
+							f := bezWelt(sammlung, form, id, id)
+							andereSeite := 1 - keytyp
+							f.typen[andereSeite].Keys, f.typen[andereSeite].Abstract = keys, true
+							bezPruefe(t, f, true)
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 // A8: jedes Binding-Kriterium und der endliche Typweg, in beiden Richtungen.
@@ -795,6 +1024,222 @@ func TestBeziehungenFehler(t *testing.T) {
 	bezProgrammfehler(t, f.modell(), "Quellen", bezKnoten("NurKind"))
 }
 
+// A11: unabhängig vom vorherigen Ergebnis können Zielset und Kardinalität
+// je Navigation wechseln. Quellen und zwei getrennte Zielsets unterscheiden
+// auch einen Selbstbezug von zwei Bindings auf denselben Zieltyp.
+type bezErgebnisform struct {
+	ziel     int
+	sammlung bool
+}
+
+func bezGemischterKnoten(n, pos int, grund, abweichung bezErgebnisform) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+	f := bezEinfach(false)
+	f.sets = append(f.sets, model.EntitySet{Name: "Weitere", EntityType: "Ns.Z"})
+	f.typen[0].NavigationProperties = []model.NavigationProperty{{Name: "RueckSelbst", Target: "Ns.Q", Bedingungen: []model.Referenzbedingung{{Property: "QF0", ReferencedProperty: "QK0"}}}}
+	f.typen[1].NavigationProperties[0].Bedingungen = []model.Referenzbedingung{{Property: "ZF0", ReferencedProperty: "QK0"}}
+	f.bindings = nil
+	var namen []string
+	var want []model.Beziehung
+	for i := range n {
+		form := grund
+		if i == pos {
+			form = abweichung
+		}
+		name := fmt.Sprint("N", i)
+		set := f.sets[form.ziel]
+		key, fremd, partner := "ZK0", "ZF0", "Rueck"
+		if form.ziel == 0 {
+			key, fremd, partner = "QK0", "QF0", "RueckSelbst"
+		}
+		obj := model.NavigationProperty{Name: name, Target: set.EntityType, Collection: form.sammlung}
+		paar := model.BeziehungsPaar{Quelle: "QF0", Ziel: key}
+		if form.sammlung {
+			obj.Partner = partner
+			paar = model.BeziehungsPaar{Quelle: "QK0", Ziel: fremd}
+		} else {
+			obj.Bedingungen = []model.Referenzbedingung{{Property: "QF0", ReferencedProperty: key}}
+		}
+		f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, obj)
+		f.bindings = append(f.bindings, model.NavigationBinding{Set: "Quellen", Path: name, Target: set.Name})
+		namen = append(namen, name)
+		want = append(want, model.Beziehung{Name: name, ZielSet: set.Name, Sammlung: form.sammlung, Paare: []model.BeziehungsPaar{paar}})
+	}
+	return f.modell(), bezKnoten(namen...), want
+}
+
+func TestBeziehungenGemischteErgebnisfelder(t *testing.T) {
+	var formen []bezErgebnisform
+	for ziel := range 3 {
+		for _, sammlung := range []bool{false, true} {
+			formen = append(formen, bezErgebnisform{ziel, sammlung})
+		}
+	}
+	for n := 1; n <= 33; n++ {
+		for pos := range n {
+			for _, grund := range formen {
+				for _, abweichung := range formen {
+					m, o, want := bezGemischterKnoten(n, pos, grund, abweichung)
+					got, err := model.Beziehungen(m, "Quellen", o)
+					if err != nil || !reflect.DeepEqual(got, want) {
+						t.Fatalf("n=%d pos=%d %v/%v: %v / %v, erwartet %v", n, pos, grund, abweichung, got, err, want)
+					}
+				}
+			}
+		}
+	}
+}
+
+// bezGleicheNavigationen macht alle Paarwerte gleich, hält aber die
+// einzelnen Ergebnisnamen und Bindings unterscheidbar.
+func bezGleicheNavigationen(f bezFall, anzahl int) (bezFall, *model.ExpandOption, []model.Beziehung) {
+	original := *f.n()
+	var namen []string
+	var want []model.Beziehung
+	for i := range anzahl {
+		name := fmt.Sprint("N", i)
+		if i == 0 {
+			f.n().Name = name
+			f.bindings[0].Path = name
+		} else {
+			obj := original
+			obj.Name = name
+			f.typen[0].NavigationProperties = append(f.typen[0].NavigationProperties, obj)
+			b := f.bindings[0]
+			b.Path = name
+			f.bindings = append(f.bindings, b)
+		}
+		namen = append(namen, name)
+		want = append(want, model.Beziehung{Name: name, ZielSet: f.zielset, Sammlung: f.sammlung, Paare: slices.Clone(f.paare)})
+	}
+	return f, bezKnoten(namen...), want
+}
+
+// Markiert jede Ergebnis- und Paarstelle mit ihrem eigenen Wert. Dadurch
+// ist auch eine teilüberlappende Paarliste unmittelbar unterscheidbar.
+func bezMarkiereErgebnis(out []model.Beziehung, aufruf int) {
+	for i := range out {
+		kennung := strconv.Itoa(aufruf) + "_" + strconv.Itoa(i)
+		out[i].Name = "N" + kennung
+		out[i].ZielSet = "S" + kennung
+		out[i].Sammlung = !out[i].Sammlung
+		for j := range out[i].Paare {
+			stelle := kennung + "_" + strconv.Itoa(j)
+			out[i].Paare[j] = model.BeziehungsPaar{Quelle: "Q" + stelle, Ziel: "Z" + stelle}
+		}
+	}
+}
+
+// A12: alle Paarstellen in jedem Ergebnis gehören dem Aufrufer, auch wenn
+// die Paarwerte zuvor gleich waren und Aufrufe dieselben Argumente teilen.
+func TestBeziehungenEigentumGleicherPaare(t *testing.T) {
+	for _, sammlung := range []bool{false, true} {
+		for paare := 1; paare <= 32; paare++ {
+			for anzahl := 1; anzahl <= 33; anzahl++ {
+				bezPruefeEigentum(t, sammlung, bezForm{}, paare, anzahl)
+			}
+		}
+		for _, form := range bezFormen(sammlung)[1:] {
+			for _, paare := range []int{1, 32} {
+				for _, anzahl := range []int{1, 33} {
+					bezPruefeEigentum(t, sammlung, form, paare, anzahl)
+				}
+			}
+		}
+	}
+}
+
+func bezPruefeEigentum(t *testing.T, sammlung bool, form bezForm, paare, anzahl int) {
+	t.Helper()
+	id := bezNamen(paare)
+	f, o, want := bezGleicheNavigationen(bezWelt(sammlung, form, id, id), anzahl)
+	bezEigentum(t, f, o, want)
+}
+
+func bezEigentum(t *testing.T, f bezFall, o *model.ExpandOption, want []model.Beziehung) {
+	t.Helper()
+	m := f.modell()
+	andereO := &model.ExpandOption{Elemente: slices.Clone(o.Elemente)}
+	andereM := f.modell()
+	var ergebnisse, erwartet [][]model.Beziehung
+	for _, arg := range []struct {
+		m model.ServiceModel
+		o *model.ExpandOption
+	}{{m, o}, {m, o}, {m, andereO}, {andereM, o}, {andereM, andereO}} {
+		got, err := model.Beziehungen(arg.m, "Quellen", arg.o)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Gleiche Ausgangspaare %v / %v, erwartet %v", got, err, want)
+		}
+		ergebnisse = append(ergebnisse, got)
+		kopie := slices.Clone(want)
+		for i := range kopie {
+			kopie[i].Paare = slices.Clone(want[i].Paare)
+		}
+		erwartet = append(erwartet, kopie)
+	}
+	for i, got := range ergebnisse {
+		bezMarkiereErgebnis(got, i)
+		bezMarkiereErgebnis(erwartet[i], i)
+		if !reflect.DeepEqual(ergebnisse, erwartet) {
+			t.Fatalf("Eigentum bei %d Paaren, %d Beziehungen, Aufruf %d: %v, erwartet %v", len(f.paare), len(want), i, ergebnisse, erwartet)
+		}
+	}
+}
+
+// Gleiche Paarwerte sind auch bei verschiedenen Setnamen und Kardinalitäten
+// möglich. Die wirksamen Schlüssel des Selbstbezugs liefern beide Richtungen.
+func TestBeziehungenEigentumGemischterPaare(t *testing.T) {
+	formen := []bezErgebnisform{{0, false}, {0, true}, {1, false}, {1, true}}
+	for paare := 1; paare <= 32; paare++ {
+		maxAnzahl := 2
+		if paare == 1 {
+			maxAnzahl = 33
+		}
+		for anzahl := 2; anzahl <= maxAnzahl; anzahl++ {
+			for pos := range anzahl {
+				for _, grund := range formen {
+					for _, abweichung := range formen {
+						bezEigentumGemischt(t, paare, anzahl, pos, grund, abweichung)
+					}
+				}
+			}
+		}
+	}
+}
+
+func bezEigentumGemischt(t *testing.T, paare, anzahl, pos int, grund, abweichung bezErgebnisform) {
+	t.Helper()
+	id := bezNamen(paare)
+	f := bezWelt(false, bezForm{selbst: true}, id, id)
+	var bedingungen []model.Referenzbedingung
+	for i := range paare {
+		key := fmt.Sprint("QK", i)
+		bedingungen = append(bedingungen, model.Referenzbedingung{Property: key, ReferencedProperty: key})
+		f.paare[i] = model.BeziehungsPaar{Quelle: key, Ziel: key}
+	}
+	f.n().Bedingungen, f.partner().Bedingungen = bedingungen, bedingungen
+	f.sets = append(f.sets, model.EntitySet{Name: "Weitere", EntityType: "Ns.Q"})
+	f, o, want := bezGleicheNavigationen(f, anzahl)
+	for i := range want {
+		form := grund
+		if i == pos {
+			form = abweichung
+		}
+		stelle := i
+		if i > 0 {
+			stelle++
+		} // Rück-Partner bleibt zwischen erster und weiterer Navigation.
+		obj := &f.typen[0].NavigationProperties[stelle]
+		obj.Collection = form.sammlung
+		if form.sammlung {
+			obj.Partner = "Rueck"
+		}
+		set := f.sets[form.ziel].Name
+		f.bindings[i].Target = set
+		want[i].ZielSet, want[i].Sammlung = set, form.sammlung
+	}
+	bezEigentum(t, f, o, want)
+}
+
 // A12: spätere Aufrufe und Änderungen am Ergebnis lassen frühere Paarlisten
 // und die Modell-/Knotenwerte unverändert.
 func TestBeziehungenEigenstaendig(t *testing.T) {
@@ -819,46 +1264,175 @@ func TestBeziehungenEigenstaendig(t *testing.T) {
 	}
 }
 
+type bezArgumentfall struct {
+	name, set string
+	namen     []string
+	nilKnoten bool
+	anpassen  func(*bezFall)
+	fehler    error
+}
+
+func bezArgumentformen() []bezArgumentfall {
+	return []bezArgumentfall{
+		{"Erfolg", "Quellen", []string{"N"}, false, nil, nil},
+		{"fachlich", "Quellen", []string{"N"}, false, func(f *bezFall) { (*f.bedingungen())[0].Property = "Fremd" }, model.ErrURLNichtUnterstuetzt},
+		{"Set", "Fremd", []string{"N"}, false, nil, model.ErrUngueltig},
+		{"Typ", "Quellen", []string{"N"}, false, func(f *bezFall) { f.sets[0].EntityType = "Fremd" }, model.ErrUngueltig},
+		{"nil", "Quellen", nil, true, nil, model.ErrUngueltig},
+		{"leer", "Quellen", nil, false, nil, model.ErrUngueltig},
+		{"leerer Name", "Quellen", []string{"N", ""}, false, nil, model.ErrUngueltig},
+		{"Stern", "Quellen", []string{"N", "*"}, false, nil, model.ErrUngueltig},
+		{"fremder Name", "Quellen", []string{"N", "Fremd"}, false, nil, model.ErrUngueltig},
+		{"strukturell", "Quellen", []string{"N", "QK0"}, false, nil, model.ErrUngueltig},
+		{"doppelt", "Quellen", []string{"N", "N"}, false, nil, model.ErrUngueltig},
+	}
+}
+
+func (fall bezArgumentfall) argumente(sammlung bool) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+	f := bezEinfach(sammlung)
+	if fall.anpassen != nil {
+		fall.anpassen(&f)
+	}
+	m := model.NeuesServiceModel(f.version, []string{"Ns", "Andere"}, f.typen, f.sets, f.bindings)
+	var o *model.ExpandOption
+	if !fall.nilKnoten {
+		o = bezKnoten(fall.namen...)
+	}
+	return m, o, f.want()
+}
+
+func bezErgebnisPasst(got, want []model.Beziehung, err, wantErr error) bool {
+	switch wantErr {
+	case nil:
+		return err == nil && reflect.DeepEqual(got, want)
+	case model.ErrURLNichtUnterstuetzt:
+		return bezFehlerPasst(got, err)
+	default:
+		var e *model.ExpandFehler
+		return got == nil && errors.Is(err, wantErr) && !errors.As(err, &e)
+	}
+}
+
 // Alle Ergebniswege lassen die vom Aufrufer gehaltenen Argumente unverändert.
 func TestBeziehungenArgumenteUnveraendert(t *testing.T) {
 	for _, sammlung := range []bool{false, true} {
-		for _, fall := range []struct {
-			name, set string
-			namen     []string
-			nilKnoten bool
-			anpassen  func(*bezFall)
-			fehler    error
-		}{
-			{"Erfolg", "Quellen", []string{"N"}, false, nil, nil},
-			{"fachlich", "Quellen", []string{"N"}, false, func(f *bezFall) { (*f.bedingungen())[0].Property = "Fremd" }, model.ErrURLNichtUnterstuetzt},
-			{"Set", "Fremd", []string{"N"}, false, nil, model.ErrUngueltig},
-			{"Typ", "Quellen", []string{"N"}, false, func(f *bezFall) { f.sets[0].EntityType = "Fremd" }, model.ErrUngueltig},
-			{"nil", "Quellen", nil, true, nil, model.ErrUngueltig},
-			{"leer", "Quellen", nil, false, nil, model.ErrUngueltig},
-			{"leerer Name", "Quellen", []string{"N", ""}, false, nil, model.ErrUngueltig},
-			{"Stern", "Quellen", []string{"N", "*"}, false, nil, model.ErrUngueltig},
-			{"fremder Name", "Quellen", []string{"N", "Fremd"}, false, nil, model.ErrUngueltig},
-			{"strukturell", "Quellen", []string{"N", "QK0"}, false, nil, model.ErrUngueltig},
-			{"doppelt", "Quellen", []string{"N", "N"}, false, nil, model.ErrUngueltig},
-		} {
-			f := bezEinfach(sammlung)
-			if fall.anpassen != nil {
-				fall.anpassen(&f)
-			}
-			m := model.NeuesServiceModel(f.version, []string{"Ns", "Andere"}, f.typen, f.sets, f.bindings)
-			wantM := model.NeuesServiceModel(f.version, []string{"Ns", "Andere"}, f.typen, f.sets, f.bindings)
-			var o, wantO *model.ExpandOption
-			if !fall.nilKnoten {
-				o, wantO = bezKnoten(fall.namen...), bezKnoten(fall.namen...)
-			}
+		for _, fall := range bezArgumentformen() {
+			m, o, want := fall.argumente(sammlung)
+			wantM, wantO, _ := fall.argumente(sammlung)
 			got, err := model.Beziehungen(m, fall.set, o)
-			if !errors.Is(err, fall.fehler) || fall.fehler == nil && !reflect.DeepEqual(got, f.want()) || fall.fehler != nil && got != nil {
+			if !bezErgebnisPasst(got, want, err, fall.fehler) {
 				t.Fatalf("%t/%s: %v / %v", sammlung, fall.name, got, err)
 			}
 			if !reflect.DeepEqual(o, wantO) || !reflect.DeepEqual(m, wantM) {
 				t.Fatalf("%t/%s: Knoten oder Modell verändert", sammlung, fall.name)
 			}
 		}
+	}
+}
+
+// A12: getrennte und gemeinsame Modell-/Knotenargumente bilden eigene
+// Aufrufwege. Die Fälle enthalten Erfolg und jeden Fehlerausgang.
+func TestBeziehungenGemeinsameArgumente(t *testing.T) {
+	for _, sammlung := range []bool{false, true} {
+		for _, fall := range bezArgumentformen() {
+			t.Run(fmt.Sprint(sammlung, "/", fall.name), func(t *testing.T) {
+				bezGemeinsamPruefen(t, fall.set, fall.fehler, func() (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+					return fall.argumente(sammlung)
+				})
+			})
+		}
+		for n := 1; n <= 33; n++ {
+			bezGemeinsamLaengenfall(t, sammlung, 1, n)
+		}
+		for n := 2; n <= 32; n++ {
+			bezGemeinsamLaengenfall(t, sammlung, n, 1)
+		}
+		bezGemeinsamLaengenfall(t, sammlung, 32, 33)
+	}
+}
+
+func bezGemeinsamLaengenfall(t *testing.T, sammlung bool, paare, anzahl int) {
+	t.Helper()
+	t.Run(fmt.Sprint(sammlung, "/Laengen/", paare, "/", anzahl), func(t *testing.T) {
+		bezGemeinsamPruefen(t, "Quellen", nil, func() (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+			id := bezNamen(paare)
+			f, o, want := bezGleicheNavigationen(bezWelt(sammlung, bezForm{}, id, id), anzahl)
+			return f.modell(), o, want
+		})
+	})
+}
+
+type bezGemeinschaft struct {
+	name           string
+	modell, knoten bool
+}
+
+func bezGemeinsamPruefen(t *testing.T, set string, wantErr error, neu func() (model.ServiceModel, *model.ExpandOption, []model.Beziehung)) {
+	t.Helper()
+	for _, gemeinschaft := range []bezGemeinschaft{{"Modell", true, false}, {"Knoten", false, true}, {"Beide", true, true}} {
+		t.Run(gemeinschaft.name, func(t *testing.T) {
+			bezGemeinsamerLauf(t, set, wantErr, gemeinschaft, func(int) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) { return neu() })
+		})
+	}
+}
+
+// A12: ein gemeinsames Modell mit unterschiedlichen Knoten sowie ein
+// gemeinsamer Knoten mit unterschiedlichen Modellen halten eigene Ergebnisse.
+func TestBeziehungenGemeinsameVerschiedeneWerte(t *testing.T) {
+	for n := 1; n <= 33; n++ {
+		t.Run(fmt.Sprint("Knoten/", n), func(t *testing.T) {
+			bezGemeinsamerLauf(t, "Quellen", nil, bezGemeinschaft{knoten: true}, func(i int) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+				return bezGemischterKnoten(n, i%n, bezErgebnisform{i % 3, i%2 == 0}, bezErgebnisform{(i + 1) % 3, i%2 != 0})
+			})
+		})
+		if n == 1 {
+			continue
+		}
+		for _, sammlung := range []bool{false, true} {
+			t.Run(fmt.Sprint("Modell/", sammlung, "/", n), func(t *testing.T) {
+				bezGemeinsamerLauf(t, "Quellen", nil, bezGemeinschaft{modell: true}, func(i int) (model.ServiceModel, *model.ExpandOption, []model.Beziehung) {
+					f, o, want := bezGleicheNavigationen(bezEinfach(sammlung), n)
+					if i%2 != 0 {
+						slices.Reverse(o.Elemente)
+						slices.Reverse(want)
+					}
+					return f.modell(), o, want
+				})
+			})
+		}
+	}
+}
+
+func bezGemeinsamerLauf(t *testing.T, set string, wantErr error, gemeinschaft bezGemeinschaft, neu func(int) (model.ServiceModel, *model.ExpandOption, []model.Beziehung)) {
+	t.Helper()
+	m, o, _ := neu(0)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range 8 {
+		modell, knoten, want := neu(i)
+		if gemeinschaft.modell {
+			modell = m
+		}
+		if gemeinschaft.knoten {
+			knoten = o
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for range 16 {
+				got, err := model.Beziehungen(modell, set, knoten)
+				if !bezErgebnisPasst(got, want, err, wantErr) {
+					t.Errorf("Gemeinsame Argumente: %v / %v, erwartet %v / %v", got, err, want, wantErr)
+				}
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	wantM, wantO, _ := neu(0)
+	if !reflect.DeepEqual(m, wantM) || !reflect.DeepEqual(o, wantO) {
+		t.Fatal("Gemeinsame Argumente verändert")
 	}
 }
 
