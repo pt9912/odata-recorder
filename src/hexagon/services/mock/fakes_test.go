@@ -3,6 +3,7 @@ package mock_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support/supporttest"
 	"github.com/pt9912/odata-recorder/src/hexagon/services/mock"
 )
 
@@ -135,12 +137,23 @@ func (p *prot) von(op string) []ereignis {
 	return r
 }
 
-func (p *prot) anzahl(op string) int { return len(p.von(op)) }
+func (p *prot) anzahl(op string) int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	n := 0
+	for _, e := range p.ev {
+		if e.op == op {
+			n++
+		}
+	}
+	return n
+}
 
 func (p *prot) leeren() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.ev = nil
+	clear(p.ev)
+	p.ev = p.ev[:0]
 }
 
 // workspaces ist der Fake von WorkspaceRepository: Get liest die Tabelle (oder ersatz), jede andere Operation zählt.
@@ -647,20 +660,42 @@ const (
 )
 
 // umg ist ein Aufbau: die acht Fakes auf einem Protokoll und die Konfig, die sie verdrahtet.
+type pagingIDsFake struct {
+	mu    sync.Mutex
+	p     *prot
+	folge []string
+	n     int
+}
+
+func (f *pagingIDsFake) PagingID() string {
+	if err := f.p.beginn(keinKontext(), "PagingIDs.PagingID"); err != nil {
+		panic(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.n++
+	if f.n <= len(f.folge) {
+		return f.folge[f.n-1]
+	}
+	return fmt.Sprintf("pgf-%032x", f.n)
+}
+
 type umg struct {
-	t   *testing.T
-	p   *prot
-	ws  *workspaces
-	md  *metadaten
-	bl  *blobs
-	en  *entities
-	co  *coverage
-	c   *codecs
-	tx  *transaktion
-	ei  *eingabeFake
-	tel *telemetrieFake
-	k   mock.Konfig
-	ctx ctxMethoden
+	paging    *supporttest.PagingKoordination
+	pagingIDs *pagingIDsFake
+	t         *testing.T
+	p         *prot
+	ws        *workspaces
+	md        *metadaten
+	bl        *blobs
+	en        *entities
+	co        *coverage
+	c         *codecs
+	tx        *transaktion
+	ei        *eingabeFake
+	tel       *telemetrieFake
+	k         mock.Konfig
+	ctx       ctxMethoden
 	// fehlerobjektErlaubt nimmt den Test von der Prüfung aus, die den Aufruf von SchreibeFehler verbietet (der Test der
 	// Fakes ruft jede Operation selbst).
 	fehlerobjektErlaubt bool
@@ -696,13 +731,7 @@ func neueUmg(t *testing.T) *umg {
 		}
 	})
 	// Jeder Span, den ein Test des Pakets öffnet, endet genau einmal und trägt einen der zwei Namen des Dienstes (SPEC-290 Nr. 3 b, Nr. 2).
-	t.Cleanup(func() {
-		for _, b := range buecher(u.tel.FakeTelemetry) {
-			if b.enden != 1 || b.name != support.SpanMockQuery && b.name != support.SpanWorkspaceMutation {
-				t.Errorf("Span %q: %d End, erwartet 1 und einen der zwei Namen des Dienstes", b.name, b.enden)
-			}
-		}
-	})
+	t.Cleanup(u.pruefeSpans)
 	u.ws.setze(model.Workspace{ID: wsID, ServiceID: dienstID, BaselineSnapshotID: "b1"})
 	u.md.setze(model.Service{ID: dienstID, ServiceRoot: "http://up.test", ODataVersion: "4.0", MetadataBlob: metaRef})
 	u.bl.inhalt[metaRef] = metaInhalt()
@@ -723,6 +752,46 @@ func neueUmg(t *testing.T) *umg {
 		Telemetrie:     u.tel,
 	}
 	return u
+}
+
+// pruefeSpans prüft alle aufgezeichneten Spans des aktuellen Journals.
+func (u *umg) pruefeSpans() {
+	u.t.Helper()
+	for _, b := range buecher(u.tel.FakeTelemetry) {
+		if b.enden != 1 || b.name != support.SpanMockQuery && b.name != support.SpanWorkspaceMutation {
+			u.t.Errorf("Span %q: %d End, erwartet 1 und einen der zwei Namen des Dienstes", b.name, b.enden)
+		}
+	}
+}
+
+// journalAbschnitt schließt einen geprüften Journalabschnitt zwischen synchronen Aufrufen großer Fängerraster ab.
+func (u *umg) journalAbschnitt() {
+	u.t.Helper()
+	u.pruefeSpans()
+	for _, s := range u.bl.strome() {
+		if n := s.geschlossen(); n != 1 {
+			u.t.Errorf("Metadatenstrom: %d Close, erwartet 1", n)
+		}
+	}
+	u.bl.mu.Lock()
+	clear(u.bl.stroeme)
+	u.bl.stroeme = u.bl.stroeme[:0]
+	u.bl.mu.Unlock()
+	if u.paging != nil {
+		ereignisse := u.paging.Ereignisse()
+		phasen := []string{supporttest.PagingAufruf, supporttest.PagingEintritt, supporttest.PagingRueckkehr, supporttest.PagingFreigabe}
+		if len(ereignisse)%len(phasen) != 0 {
+			u.t.Errorf("Unvollständige Paging-Phasen: %d", len(ereignisse))
+		}
+		for i, e := range ereignisse {
+			phase := phasen[i%len(phasen)]
+			if e.Phase != phase || e.Ctx() != u.ctx || (e.Callback() != nil) != (phase == supporttest.PagingAufruf) {
+				u.t.Errorf("Paging-Phase %d: %s, erwartet %s mit Aufrufkontext und Callback am Aufruf", i, e.Phase, phase)
+			}
+		}
+		u.paging.LeereEreignisse()
+	}
+	u.tel.FakeTelemetry = supporttest.NewFakeTelemetry()
 }
 
 func (u *umg) mocker() *mock.Mocker {

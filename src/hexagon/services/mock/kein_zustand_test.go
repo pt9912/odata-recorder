@@ -96,7 +96,7 @@ func TestKeinZustand(t *testing.T) {
 }
 
 // TestMockerFelder hält, dass der Dienst nur seine Konfig trägt (SPEC-195 Nr. 12): Mocker hat das eine Feld k, und die Felder
-// von Konfig sind die fünfzehn des Vertrags (SPEC-195 Nr. 1, SPEC-192 Nr. 1, SPEC-290 Nr. 1) in Arten ohne Zustand (Schnittstelle, Liste der Dienste, Text, Wahrheitswert, Zahl).
+// von Konfig sind die siebzehn des Vertrags (SPEC-195 Nr. 1, SPEC-192 Nr. 1, SPEC-290 Nr. 1) in Arten ohne Zustand (Schnittstelle, Liste der Dienste, Text, Wahrheitswert, Zahl).
 func TestMockerFelder(t *testing.T) {
 	typ := reflect.TypeFor[mock.Mocker]()
 	if typ.NumField() != 1 || typ.Field(0).Name != "k" || typ.Field(0).Type != reflect.TypeFor[mock.Konfig]() {
@@ -105,7 +105,7 @@ func TestMockerFelder(t *testing.T) {
 	soll := map[string]reflect.Kind{"Dienste": reflect.Slice, "Metadaten": reflect.Interface, "Workspaces": reflect.Interface,
 		"Entities": reflect.Interface, "Coverage": reflect.Interface, "Blobs": reflect.Interface, "MetadatenCodec": reflect.Interface,
 		"URLCodec": reflect.Interface, "Schreiber": reflect.Interface, "PublicBaseURL": reflect.String, "StrictCoverage": reflect.Bool,
-		"MaxBytes": reflect.Int64, "Transaktion": reflect.Interface, "Eingabe": reflect.Interface, "Telemetrie": reflect.Interface}
+		"MaxBytes": reflect.Int64, "Transaktion": reflect.Interface, "Eingabe": reflect.Interface, "Telemetrie": reflect.Interface, "Paging": reflect.Interface, "PagingIDs": reflect.Interface}
 	k := reflect.TypeFor[mock.Konfig]()
 	if k.NumField() != len(soll) {
 		t.Fatalf("Konfig hat %d Felder, erwartet %d", k.NumField(), len(soll))
@@ -117,9 +117,9 @@ func TestMockerFelder(t *testing.T) {
 	}
 	d := reflect.TypeFor[mock.Dienst]()
 	dienstFelder := map[string]reflect.Type{"ID": reflect.TypeFor[string](), "Root": reflect.TypeFor[string](),
-		"Codecs": reflect.TypeFor[*outbound.CodecSatz](), "Etag": reflect.TypeFor[bool](), "PageSize": reflect.TypeFor[int]()}
+		"Codecs": reflect.TypeFor[*outbound.CodecSatz](), "Etag": reflect.TypeFor[bool](), "PageSize": reflect.TypeFor[int](), "SnapshotBlaettern": reflect.TypeFor[bool]()}
 	if d.NumField() != len(dienstFelder) {
-		t.Errorf("Dienst trägt %d Felder, erwartet die fünf aus SPEC-195 Nr. 1 und SPEC-280 Nr. 2", d.NumField())
+		t.Errorf("Dienst trägt %d Felder, erwartet die sechs aus SPEC-195 Nr. 1 und SPEC-280 Nr. 2", d.NumField())
 	}
 	for i := 0; i < d.NumField(); i++ {
 		f := d.Field(i)

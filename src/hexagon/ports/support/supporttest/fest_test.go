@@ -33,6 +33,7 @@ func TestFestVertrag(t *testing.T) {
 		supporttest.UhrVertrag(t, supporttest.NewFestUhr(time.Date(2026, 10, 20, 10, 0, 0, 5, plus2())))
 	})
 	t.Run("FestIDs", func(t *testing.T) { supporttest.IDVertrag(t, supporttest.NewFestIDs()) })
+	t.Run("FestPagingIDs", func(t *testing.T) { supporttest.PagingIDVertrag(t, supporttest.NewFestIDs()) })
 }
 
 func TestFestUhrStart(t *testing.T) {
@@ -106,7 +107,7 @@ func TestFestIDsFolge(t *testing.T) {
 	g := supporttest.NewFestIDs()
 	ops := map[string]func() string{
 		"ses": g.SessionID, "exc": g.ExchangeID, "cor": g.KorrelationsID,
-		"wsp": g.WorkspaceID, "snp": g.SnapshotID,
+		"wsp": g.WorkspaceID, "snp": g.SnapshotID, "pgf": g.PagingID,
 	}
 	for praefix, op := range ops {
 		for i, ende := range []string{"01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"} {
@@ -131,20 +132,23 @@ func TestFestIDsNebenlaeufig(t *testing.T) {
 	for range 64 {
 		wg.Go(func() {
 			for range 500 {
-				id := g.ExchangeID()
+				id, paging := g.ExchangeID(), g.PagingID()
 				mu.Lock()
 				gesehen[id] = true
+				gesehen[paging] = true
 				mu.Unlock()
 			}
 		})
 	}
 	wg.Wait()
 	for i := 1; i <= 32000; i++ {
-		if !gesehen[fmt.Sprintf("exc-%032d", i)] {
-			t.Fatalf("Nummer %d fehlt", i)
+		for _, praefix := range []string{"exc", "pgf"} {
+			if !gesehen[fmt.Sprintf("%s-%032d", praefix, i)] {
+				t.Fatalf("%s: Nummer %d fehlt", praefix, i)
+			}
 		}
 	}
-	if len(gesehen) != 32000 {
-		t.Errorf("%d verschiedene Kennungen, erwartet 32000", len(gesehen))
+	if len(gesehen) != 64000 {
+		t.Errorf("%d verschiedene Kennungen, erwartet 64000", len(gesehen))
 	}
 }

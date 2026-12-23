@@ -140,12 +140,16 @@ func standardBauteile() bauteile {
 // Handle trägt die Use Cases und den Lebenszyklus eines Prozesses (SPEC-139 Nr. 1). Er trägt keine
 // Entscheidung zum Ablauf, die liegen in Hochfahren und Herunterfahren.
 type Handle struct {
-	k        Konfiguration
-	log      *slog.Logger
-	senke    io.Writer
-	tel      *telemetry.Adapter
-	uhr      support.Clock
-	ids      support.IDGenerator
+	k     Konfiguration
+	log   *slog.Logger
+	senke io.Writer
+	tel   *telemetry.Adapter
+	uhr   support.Clock
+	ids   interface {
+		support.IDGenerator
+		support.PagingIDGenerator
+	}
+	paging   support.PagingKoordination
 	audit    support.AuditLog
 	ablage   io.Closer
 	b        bauteile
@@ -279,7 +283,7 @@ func build(ctx context.Context, k Konfiguration, log *slog.Logger, senke io.Writ
 	}
 	h := &Handle{
 		k: k, log: log, senke: senke, uhr: uhr, ids: clock.NewZufallsIDs(), ablage: b.Schliesser(db), b: b,
-		tls: v.tls, transport: v.transport, wahl: v.wahl,
+		tls: v.tls, transport: v.transport, wahl: v.wahl, paging: pagingFuer(k),
 	}
 	h.dienste = b.Dienste(db.Metadata())
 	if err := h.verdrahte(db, v); err != nil {
@@ -334,7 +338,7 @@ func (h *Handle) verdrahte(db *sqlite.DB, v vorlaeufig) error {
 	r := ablageRepos{workspaces: db.Workspaces(), entities: db.Entities(), snapshots: db.Snapshots()}
 	h.workspaces, err = b.NeueWorkspaces(workspace.Konfig{
 		Workspaces: r.workspaces, Transaktion: db, Snapshots: r.snapshots, Blobs: waechter, Dienste: h.dienste,
-		Wartung: h.wartung, Uhr: h.uhr, IDs: h.ids, Log: slog.New(h.tel.Handler()), Audit: h.audit,
+		Wartung: h.wartung, Uhr: h.uhr, IDs: h.ids, Log: slog.New(h.tel.Handler()), Audit: h.audit, Paging: h.paging,
 	})
 	if err != nil {
 		return err
@@ -427,13 +431,17 @@ func (h *Handle) baueMock(db *sqlite.DB, r ablageRepos, waechter *maintenance.Bl
 	dienste := make([]mock.Dienst, len(k.Dienste))
 	for i, d := range k.Dienste {
 		satz := h.wahl.Dienste[i]
-		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled), PageSize: d.PageSize}
+		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled), PageSize: d.PageSize, SnapshotBlaettern: snapshotBlaettern(k.Modus, d)}
 	}
 	rueckfall := h.wahl.Rueckfall
+	var pagingIDs support.PagingIDGenerator
+	if h.paging != nil {
+		pagingIDs = h.ids
+	}
 	return h.b.NeuerMock(mock.Konfig{
 		Dienste: dienste, Metadaten: h.dienste, Workspaces: r.workspaces, Entities: r.entities, Coverage: db.Coverage(),
 		Blobs: waechter, MetadatenCodec: rueckfall.Metadaten, URLCodec: rueckfall.URL, Schreiber: rueckfall.Schreiber,
-		PublicBaseURL: k.PublicBaseURL, StrictCoverage: k.StrictCoverage, MaxBytes: k.MaxCaptureBody, Transaktion: db, Telemetrie: h.tel,
+		PublicBaseURL: k.PublicBaseURL, StrictCoverage: k.StrictCoverage, MaxBytes: k.MaxCaptureBody, Transaktion: db, Telemetrie: h.tel, Paging: h.paging, PagingIDs: pagingIDs,
 	})
 }
 

@@ -14,6 +14,22 @@ func (v *Verwaltung) Reset(ctx context.Context, id string) (model.Workspace, err
 	if ctx == nil {
 		return model.Workspace{}, ctxNil()
 	}
+	var ergebnis model.Workspace
+	err := v.mitPaging(ctx, func(p *model.PagingFolgen) error {
+		var err error
+		ergebnis, err = v.reset(ctx, id)
+		if err == nil && p != nil {
+			p.VerwirfDienst(ergebnis.ServiceID)
+		}
+		return err
+	})
+	if err != nil {
+		return model.Workspace{}, err
+	}
+	return ergebnis, nil
+}
+
+func (v *Verwaltung) reset(ctx context.Context, id string) (model.Workspace, error) {
 	w, err := v.k.Workspaces.Get(ctx, id)
 	if err != nil {
 		return model.Workspace{}, mitCode(err, outbound.GegenstandWorkspace)

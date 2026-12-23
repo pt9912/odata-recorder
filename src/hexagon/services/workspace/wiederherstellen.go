@@ -19,6 +19,22 @@ func (v *Verwaltung) Restore(ctx context.Context, workspaceID, snapshotID string
 	if ctx == nil {
 		return model.Workspace{}, ctxNil()
 	}
+	var ergebnis model.Workspace
+	err := v.mitPaging(ctx, func(p *model.PagingFolgen) error {
+		var err error
+		ergebnis, err = v.restore(ctx, workspaceID, snapshotID)
+		if err == nil && p != nil {
+			p.VerwirfDienst(ergebnis.ServiceID)
+		}
+		return err
+	})
+	if err != nil {
+		return model.Workspace{}, err
+	}
+	return ergebnis, nil
+}
+
+func (v *Verwaltung) restore(ctx context.Context, workspaceID, snapshotID string) (model.Workspace, error) {
 	w, err := v.k.Workspaces.Get(ctx, workspaceID)
 	if err != nil {
 		return model.Workspace{}, mitCode(err, outbound.GegenstandWorkspace)

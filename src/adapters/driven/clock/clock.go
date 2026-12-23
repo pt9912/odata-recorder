@@ -12,8 +12,9 @@ import (
 )
 
 var (
-	_ support.Clock       = (*Systemuhr)(nil)
-	_ support.IDGenerator = (*ZufallsIDs)(nil)
+	_ support.Clock             = (*Systemuhr)(nil)
+	_ support.IDGenerator       = (*ZufallsIDs)(nil)
+	_ support.PagingIDGenerator = (*ZufallsIDs)(nil)
 )
 
 // Systemuhr liest die Zeit aus einer Quelle und liefert sie in UTC, nicht fallend (SPEC-114 Nr. 1 bis 3).
@@ -63,6 +64,9 @@ func (*ZufallsIDs) WorkspaceID() string { return zufall("wsp") }
 
 // SnapshotID liefert eine Kennung mit dem Präfix snp.
 func (*ZufallsIDs) SnapshotID() string { return zufall("snp") }
+
+// PagingID liefert eine flüchtige Folgenkennung mit dem Präfix pgf.
+func (*ZufallsIDs) PagingID() string { return zufall("pgf") }
 
 // zufall hängt 16 Zufallsbyte als Hex an; rand.Read gibt keinen Fehler zurück, der Ausfall der Quelle ist in SPEC-114 als ungeprüft benannt.
 func zufall(praefix string) string {

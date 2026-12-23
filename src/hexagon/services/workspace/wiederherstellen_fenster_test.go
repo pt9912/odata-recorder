@@ -240,12 +240,17 @@ func TestZweigeRestore(t *testing.T) {
 	if len(zs) != 17 {
 		t.Fatalf("Zählprüfung: %d Zweige", len(zs))
 	}
-	// Z-Liste gegen die Quelle: wiederherstellen.go hat 16 Rückgaben mit Fehlerwert: Restore 9 (ctx nil, S10, S19, S20 über
-	// die Hilfe, Manifest, f mit S11, S9, S13, Transaktion), baselineStattSnapshot 3 (S20, ODR-E5004, ODR-E7008) und
-	// snapshotManifest 4 (Hash, S4, S5, Manifest). Z16 bis Z32 verteilen sich darauf; Z25 (Close) und Z31 (Panik) haben keine
-	// Rückgabe, Z32 ist der Kontextfehler einer Stelle.
-	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 16 {
-		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 16", n)
+	// Z-Liste gegen die Quelle: die innere restore-Funktion (8), baselineStattSnapshot (3), snapshotManifest (4)
+	// und die öffentliche Restore-Hülle (3: ctx nil, Fehlerrückgabe aus dem Mit-Callback und nach Mit).
+	// Z16 bis Z32 führen die bisherigen Zweige; Z25 (Close) und Z31 (Panik) haben keine Fehlerrückgabe.
+	// Die aktive Hülle mit S21-Port-/Callbackfehlern führen TestPagingVerwaltungsport und TestPagingVerwaltungCallbackfehler.
+	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 18 {
+		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 18", n)
+	}
+	for name, n := range map[string]int{"Restore": 3, "restore": 8, "baselineStattSnapshot": 3, "snapshotManifest": 4} {
+		if ist := fehlerRueckgaben(t, "wiederherstellen.go", name); ist != n {
+			t.Errorf("%s: %d Fehlerrückgaben, erwartet %d", name, ist, n)
+		}
 	}
 	// Z26 (Verstoß des Manifests) gegen die Quelle: manifest_snapshot.go ruft verstoss an 11 Stellen und hat 16 Rückgaben mit
 	// Fehlerwert; eine weitere Stelle ist eine weitere Regel von SPEC-129 Nr. 20 und braucht einen Fall in M6.
@@ -300,8 +305,8 @@ func rufe(t *testing.T, datei, name string) int {
 }
 
 // fehlerRueckgaben zählt in der Datei die return-Anweisungen, deren letztes Ergebnis ein Aufruf, ein Verweis auf err oder
-// ein Adresswert ist (jede Rückgabe mit Fehlerwert).
-func fehlerRueckgaben(t *testing.T, datei string) int {
+// ein Adresswert ist (jede Rückgabe mit Fehlerwert), ggf. innerhalb der benannten Funktionen.
+func fehlerRueckgaben(t *testing.T, datei string, funktionen ...string) int {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), datei, nil, 0)
 	if err != nil {
@@ -309,6 +314,9 @@ func fehlerRueckgaben(t *testing.T, datei string) int {
 	}
 	n := 0
 	ast.Inspect(f, func(x ast.Node) bool {
+		if fd, ok := x.(*ast.FuncDecl); ok && len(funktionen) != 0 && !slices.Contains(funktionen, fd.Name.Name) {
+			return false
+		}
 		if r, ok := x.(*ast.ReturnStmt); ok && len(r.Results) > 0 {
 			switch l := r.Results[len(r.Results)-1].(type) {
 			case *ast.CallExpr, *ast.UnaryExpr:
@@ -362,16 +370,17 @@ func aufrufstellen(t *testing.T, datei string) map[string]int {
 }
 
 // TestStellenRestore (T74): jede Aufrufstelle eines Ports in wiederherstellen.go steht mit Zahl in der Liste von
-// SPEC-129 Nr. 15 (S4, S5, S6, S7, S9, S10, S11, S13, S19, S20); es gibt weder eine Stelle von Cursors noch ein
+// SPEC-129 Nr. 15 (S4, S5, S6, S7, S9, S10, S11, S13, S19, S20, S21); es gibt weder eine Stelle von Cursors noch ein
 // Entities.Put, Snapshots.CreateWorkspace oder Delete.
 func TestStellenRestore(t *testing.T) {
-	// S10, S19, S20, S4, S5, S6, S7, S11, S9, S13 und die beiden Hilfen, die keinen Port rufen.
+	// Die bisherigen Portstellen und Hilfen der inneren Restore-Arbeit sowie die geordnete Hülle von Restore (S21).
 	soll := map[string]int{
 		"Workspaces.Get": 1, "Snapshots.GetWorkspace": 1, "Snapshots.Get": 1,
 		"Blobs.Open": 1, "io.ReadAll": 1, "rc.Close": 1,
 		"v.transaktion":     1,
 		"tx Workspaces.Get": 1, "tx Entities.ReplaceAll": 1, "tx Workspaces.Advance": 1,
 		"v.baselineStattSnapshot": 1, "v.snapshotManifest": 1,
+		"v.mitPaging": 1, "v.restore": 1, "p.VerwirfDienst": 1,
 	}
 	for _, datei := range []string{"wiederherstellen.go"} {
 		got := aufrufstellen(t, datei)

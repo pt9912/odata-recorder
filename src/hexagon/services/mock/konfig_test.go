@@ -33,13 +33,13 @@ func TestNewKonfig(t *testing.T) {
 		}
 		felder++
 		name := f.Name
-		if name == "Eingabe" {
+		if name == "Eingabe" || name == "Paging" || name == "PagingIDs" {
 			continue // nil ist erlaubt (SPEC-192 Nr. 1, W05)
 		}
 		faelle = append(faelle, fall{"nil in " + name, func(k *mock.Konfig) { reflect.ValueOf(k).Elem().FieldByName(name).SetZero() }})
 	}
-	if felder != 11 {
-		t.Fatalf("Konfig hat %d Felder mit einer Schnittstelle, die Menge M1 nennt 11 (zehn Ports, davon Telemetrie, und Eingabe); Z01 ist nachzuziehen", felder)
+	if felder != 13 {
+		t.Fatalf("Konfig hat %d Felder mit einer Schnittstelle, erwartet 13 einschließlich der optionalen Paging-Ports", felder)
 	}
 	satzOhne := func(name string, aendere func(s *outbound.CodecSatz)) fall {
 		return fall{"Satz mit nil in " + name, func(k *mock.Konfig) {

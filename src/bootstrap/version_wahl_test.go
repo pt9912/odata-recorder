@@ -828,11 +828,18 @@ func TestWahlPaging(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = h.Herunterfahren(ctx) })
 			dienste := v.mock[0].Dienste
+			aktiv := mitV2(b)
+			if (v.mock[0].Paging != nil) != aktiv || (v.workspace.Paging != nil) != aktiv || (v.mock[0].PagingIDs != nil) != aktiv || v.mock[0].Paging != v.workspace.Paging || aktiv && any(v.mock[0].PagingIDs) != any(bootstrap.IDsVon(h)) {
+				t.Errorf("Paging-Bindung %v: Mock %+v Workspace %+v", b, v.mock[0].Paging, v.workspace.Paging)
+			}
 			zaehle(t, "Dienste mit Blätter-Fähigkeit", len(dienste), len(b))
 			for i, d := range dienste {
 				g := k.Dienste[i].PageSize
 				if b[i] == "2.0" && g == 0 {
 					g = 1000
+				}
+				if d.SnapshotBlaettern != (b[i] == "2.0" && g > 0) {
+					t.Errorf("Snapshot-Fähigkeit Dienst %d/%v: %t", i, b, d.SnapshotBlaettern)
 				}
 				if d.PageSize != g {
 					t.Errorf("Dienst %d/%v: Größe %d, erwartet %d", i, b, d.PageSize, g)

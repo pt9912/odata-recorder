@@ -24,6 +24,8 @@ type Dienst struct {
 	Etag   bool
 	// PageSize ist die wirksame Seitengröße eines blätternden Dienstes (SPEC-177 Nr. 10); 0 bedeutet ohne Blättern.
 	PageSize int
+	// SnapshotBlaettern bindet die Snapshot-Ausführung an die wirksame Seitengröße (SPEC-177 Nr. 6 e).
+	SnapshotBlaettern bool
 }
 
 // Konfig ist die Konfiguration des Dienstes (SPEC-195 Nr. 1).
@@ -46,6 +48,8 @@ type Konfig struct {
 	Eingabe outbound.ODataEingabe
 	// Telemetrie nimmt die Spans der Query und der Mutation auf; nil ist ungültig. Der Dienst ruft von ihr allein StartSpan und am Span Set und End (SPEC-290 Nr. 1).
 	Telemetrie support.Telemetry
+	Paging     support.PagingKoordination
+	PagingIDs  support.PagingIDGenerator
 }
 
 // Mocker setzt MockUseCase um. Er hält nach New nur seine Konfig, die er nicht ändert, keine Sperre und keine
@@ -79,6 +83,11 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("Dienst ohne Kennung oder Root")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.PageSize < 0 || d.PageSize > 1000 }):
 		return ungueltig("Seitengröße außerhalb der Grenze")
+	}
+	if err := pruefeSnapshotKonfig(k); err != nil {
+		return err
+	}
+	switch {
 	case portFehlt(k):
 		return ungueltig("Port fehlt")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool {
@@ -89,6 +98,17 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("PublicBaseURL ist leer")
 	case k.MaxBytes < 1:
 		return ungueltig("MaxBytes ist kleiner als 1")
+	}
+	return nil
+}
+
+// pruefeSnapshotKonfig prüft nach der Seitengröße die bedingten Snapshot-Ports (SPEC-177 Nr. 6 e).
+func pruefeSnapshotKonfig(k Konfig) error {
+	switch {
+	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern && d.PageSize == 0 }):
+		return ungueltig("Snapshot-Blättern ohne Seitengröße")
+	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.SnapshotBlaettern }) && (k.Paging == nil || k.PagingIDs == nil):
+		return ungueltig("Paging-Port fehlt")
 	}
 	return nil
 }
@@ -126,6 +146,9 @@ func (m *Mocker) Mock(ctx context.Context, a inbound.Anfrage) (inbound.Antwort, 
 	}
 	if a.Methode != "GET" && a.Methode != "HEAD" {
 		return inbound.Antwort{}, nichtGelesen(d)
+	}
+	if d.SnapshotBlaettern && u.Ressource.Art == model.RessourceMenge && u.Blaettern.Modus == model.BlaetternSnapshot {
+		return m.snapshotCollection(ctx, a, d, ws, u)
 	}
 	w, err := m.holeWorkspace(ctx, d, ws)
 	if err != nil {

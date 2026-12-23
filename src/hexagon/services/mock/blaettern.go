@@ -22,6 +22,7 @@ type blaetterSeite struct {
 	modus    model.BlaetternModus
 	position int
 	cursor   *model.CursorPosition
+	snapshot string
 	groesse  int
 	segmente []string
 }
@@ -56,11 +57,15 @@ func ohneToken(roh string) []string {
 
 // tokenPraefix trägt Modus, Service und Fingerabdruck; ein abschließendes & je Segment unterscheidet null Segmente von einem leeren Segment.
 func tokenPraefix(modus model.BlaetternModus, dienst string, segmente []string) []byte {
-	fingerabdruck := ""
+	return fmt.Appendf(nil, "%s:%q:%x:", modus, dienst, queryFingerabdruck(segmente))
+}
+
+func queryFingerabdruck(segmente []string) [32]byte {
+	raw := ""
 	if len(segmente) > 0 {
-		fingerabdruck = strings.Join(segmente, "&") + "&"
+		raw = strings.Join(segmente, "&") + "&"
 	}
-	return fmt.Appendf(nil, "%s:%q:%x:", modus, dienst, sha256.Sum256([]byte(fingerabdruck)))
+	return sha256.Sum256([]byte(raw))
 }
 
 // kodiereToken ergänzt die Prüfsumme über die vollständigen Bindungsdaten (SPEC-177 Nr. 7 c).
@@ -123,7 +128,7 @@ func leseBlaetterSeite(l lauf) (blaetterSeite, error) {
 	if b.Modus == "" {
 		b.Modus = model.BlaetternOffset
 	}
-	if b.Modus != model.BlaetternOffset && b.Modus != model.BlaetternCursor {
+	if b.Modus != model.BlaetternOffset && b.Modus != model.BlaetternCursor && (b.Modus != model.BlaetternSnapshot || !l.d.SnapshotBlaettern) {
 		return blaetterSeite{}, optionBlaettern(blaetterOrt(l.rohQuery, "paging"))
 	}
 	seite := blaetterSeite{modus: b.Modus, groesse: l.d.PageSize, segmente: ohneToken(l.rohQuery)}
@@ -132,16 +137,23 @@ func leseBlaetterSeite(l lauf) (blaetterSeite, error) {
 	}
 	if b.Token != "" {
 		var ok bool
-		if seite.modus == model.BlaetternCursor {
+		switch seite.modus {
+		case model.BlaetternCursor:
 			seite.cursor, ok = cursorTokenPosition(b.Token, l.d.ID, seite.segmente, l.typ)
-		} else {
+		case model.BlaetternSnapshot:
+			seite.snapshot, seite.position, ok = snapshotTokenPosition(b.Token, l.d.ID, seite.segmente)
+		default:
 			seite.position, ok = tokenPosition(b.Token, l.d.ID, seite.segmente)
 		}
 		if !ok {
-			return blaetterSeite{}, mitCode(model.CodeE6005, &model.URLFehler{Ursache: model.URLWert, Ort: blaetterOrt(l.rohQuery, "$skiptoken")})
+			return blaetterSeite{}, ungueltigesToken(l)
 		}
 	}
 	return seite, nil
+}
+
+func ungueltigesToken(l lauf) error {
+	return mitCode(model.CodeE6005, &model.URLFehler{Ursache: model.URLWert, Ort: blaetterOrt(l.rohQuery, "$skiptoken")})
 }
 
 // schneideSeite schneidet aus dem bereits gefilterten, geordneten und begrenzten Offset-Fenster. Anzahl bleibt vor dem Fenster.

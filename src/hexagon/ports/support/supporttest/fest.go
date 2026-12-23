@@ -13,8 +13,9 @@ import (
 )
 
 var (
-	_ support.Clock       = (*FestUhr)(nil)
-	_ support.IDGenerator = (*FestIDs)(nil)
+	_ support.Clock             = (*FestUhr)(nil)
+	_ support.IDGenerator       = (*FestIDs)(nil)
+	_ support.PagingIDGenerator = (*FestIDs)(nil)
 )
 
 // FestUhr ist eine Uhr, die nur Advance vorrückt (SPEC-114 Nr. 5).
@@ -90,3 +91,6 @@ func (g *FestIDs) WorkspaceID() string { return g.naechste("wsp") }
 
 // SnapshotID liefert die nächste Kennung mit dem Präfix snp.
 func (g *FestIDs) SnapshotID() string { return g.naechste("snp") }
+
+// PagingID liefert die nächste flüchtige Folgenkennung mit eigenem Zähler.
+func (g *FestIDs) PagingID() string { return g.naechste("pgf") }

@@ -93,7 +93,11 @@ func pagingCollectionSet(u *umg, m *mock.Mocker, methode, set, roh string, o mod
 		modus = "offset"
 	}
 	pagingModusKopf(u.t, a, modus)
-	if u.p.anzahl("Entities.ListSet") != 1 || u.p.anzahl("Coverage.Get") != 1 {
+	anzahlLesen := 1
+	if modus == "snapshot" && ast.Blaettern.Token != "" {
+		anzahlLesen = 0
+	}
+	if u.p.anzahl("Entities.ListSet") != anzahlLesen || u.p.anzahl("Coverage.Get") != anzahlLesen {
 		u.t.Errorf("Collection las Bestand/Coverage nicht genau einmal: %v", u.p.ops())
 	}
 	return u.letzteCollection(), lies(u.t, a)
@@ -289,9 +293,14 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 		}
 		gesehen[name] = true
 	}
+	parallel := make(chan struct{}, 2)
 	for i := 0; i <= len(segmente); i++ {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			t.Parallel()
+			parallel <- struct{}{}
+			t.Cleanup(func() { <-parallel })
 			u := pagingUmg(t, 1)
+			t.Cleanup(u.journalAbschnitt)
 			u.en.setze(setProducts, produkt(4, "D"), produkt(3, "C"), produkt(2, "B"), produkt(1, "A"))
 			m := u.mocker()
 			c, _ := pagingCollection(u, m, "GET", basis, o)
@@ -305,11 +314,14 @@ func TestOffsetFolgeSegmente(t *testing.T) {
 			if ids(zweite.Entities) != "2" || !strings.HasPrefix(pagingQuery(t, zweite.FolgeLink), prefix) {
 				t.Fatalf("Zweite Seite: %+v", zweite)
 			}
-			for _, name := range namen {
+			for j, name := range namen {
 				roh := strings.Join(slices.Insert(slices.Clone(segmente), i, name+"="+token), "&")
 				seite, _ := pagingCollection(u, m, "GET", roh, o)
 				if !reflect.DeepEqual(seite, zweite) || strings.Count(seite.FolgeLink, "$skiptoken=") != 1 {
 					t.Fatalf("Token %s an %d: Seite %s, Link %q", name, i, ids(seite.Entities), seite.FolgeLink)
+				}
+				if (j+1)%128 == 0 {
+					u.journalAbschnitt()
 				}
 			}
 		})
@@ -322,8 +334,10 @@ func pagingFehler(t *testing.T, u *umg, a inbound.Antwort, err error, code model
 	if f == nil {
 		return
 	}
-	if !reflect.DeepEqual(a, inbound.Antwort{}) || u.p.anzahl("Coverage.Get") != 0 || u.p.anzahl("Entities.ListSet") != 0 || u.p.anzahl("Entities.Get") != 0 || u.p.anzahl("Schreiber.SchreibeCollection") != 0 || u.p.anzahl("Schreiber.SchreibeEntity") != 0 || u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 {
-		t.Errorf("Abweisung: Antwort %v, Portaufrufe %v", a, u.p.ops())
+	ops := u.p.ops()
+	verboten := []string{"Coverage.Get", "Entities.ListSet", "Entities.Get", "Schreiber.SchreibeCollection", "Schreiber.SchreibeEntity", "Schreiber.SchreibeAnzahl"}
+	if !reflect.DeepEqual(a, inbound.Antwort{}) || slices.ContainsFunc(ops, func(op string) bool { return slices.Contains(verboten, op) }) {
+		t.Errorf("Abweisung: Antwort %v, Portaufrufe %v", a, ops)
 	}
 	if ort == "" {
 		return
@@ -418,6 +432,7 @@ func TestOffsetTokenOrte(t *testing.T) {
 	for _, methode := range []string{"GET", "HEAD"} {
 		for n := 1; n <= 65; n++ {
 			t.Run(fmt.Sprintf("%s_%d", methode, n), func(t *testing.T) {
+				t.Parallel()
 				u := pagingUmg(t, 1)
 				m := u.mocker()
 				for pos := range n {
