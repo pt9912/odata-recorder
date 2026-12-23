@@ -524,6 +524,23 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 - **Direkte W-Veröffentlichung am ersten gemeinsamen B-/Snapshot-Stand** — **Ausgang:** offen bis Übergabe an [`slice-expand-schreiber`](../open/slice-expand-schreiber.md) (angenommen in §1/DoD, B-Paging). Snapshot startet zuerst und liefert die strukturellen Kopien S15. Der spätere additive Wert nimmt nil/leere Erweiterungen unabhängig an, weist jede nichtleere Form vor Publikation/Verdrängung zurück und kopiert beide Richtungen (`SPEC-177` Nr. 6 i). [`slice-v2-expand`](../open/slice-v2-expand.md) nimmt die Erweiterung auf genau eine gültige Ebene mit eigenständigen Kopien, Tiefenabweisung und eigenem Fänger/Rangvertrag an.
 
+**Review vom 2026-12-23**, `2026-12-23-slice-v2-paging-modi-review.md` (14 MEDIUM, 0 HIGH, SHA-256 `92de56ca76ac4dbade8c7787fc80cec47808d6690e3f620f5b61acbea5bfa72f`).
+
+- F-1, Journalreferenzen nach Leerung — **Ausgang:** offen, Adresse Implementer.
+- F-2, Kennungsbytealphabet — **Ausgang:** offen, Adresse Implementer.
+- F-3, jedes Fingerabdruckbit — **Ausgang:** offen, Adresse Implementer.
+- F-4, Coverage-Rohform — **Ausgang:** offen, Adresse Implementer.
+- F-5, tiefe Kopie an jeder W- und Seitenposition — **Ausgang:** offen, Adresse Implementer.
+- F-6, kanonische Base64url-Textform — **Ausgang:** offen, Adresse Implementer.
+- F-7, unterschiedliche Workspace-Daten bei gleicher Setbindung — **Ausgang:** offen, Adresse Implementer.
+- F-8, S21-Erwerbsfehlerklasse — **Ausgang:** offen, Adresse Implementer.
+- F-9, Rang syntaktisch lesbarer nicht gehaltener Token gegen Metadatenfehler — **Ausgang:** offen, Adresse Implementer.
+- F-10, explizites inlinecount=none auf Folgeseite — **Ausgang:** offen, Adresse Implementer.
+- F-11, parallele Schreiberfehler mittlerer und letzter Seite — **Ausgang:** offen, Adresse Implementer.
+- F-12, Erhalt bestätigter Folge nach Kontextende nach Freigabe — **Ausgang:** offen, Adresse Implementer.
+- F-13, Pflichtports bei aktiven Diensten an jeder Dienstposition — **Ausgang:** offen, Adresse Implementer.
+- F-14, jede nicht angenommene Folgeform gegen strikte Coverage — **Ausgang:** offen, Adresse Implementer.
+
 ## 7. Closure-Notiz
 
 *Wird bei der Closure gefüllt.*
