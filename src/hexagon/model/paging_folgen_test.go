@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -662,27 +663,42 @@ func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
 			}
 		}
 	}
-	for pos := 0; pos < n; pos += g {
+	// Alle Seitenausgaben besitzen eigene schreibbare Elemente, auch bei verschiedenen Startpositionen.
+	seitenBesitz := map[uintptr]struct{}{}
+	var ausgabeReferenzen []reflect.Value
+	pruefeReferenz := func(v reflect.Value, pos, leseg int) {
+		ausgabeReferenzen = append(ausgabeReferenzen, v)
+		eingabeReferenzen()
+		if pgSchreibalias(v, besitz, seitenBesitz) {
+			t.Fatalf("Ausgabereferenz W=%d, G=%d, Position=%d, Kapazitaeten %d/%d", n, leseg, pos, propKap, skipKap)
+		}
+	}
+	pruefeSeitenBesitz := func(s model.PagingSeite, pos, leseg int) {
+		for i, e := range s.Entities {
+			if cap(e.Properties) > 0 {
+				pruefeReferenz(reflect.ValueOf(e.Properties), pos+i, leseg)
+			}
+			if cap(e.Uebersprungen) > 0 {
+				pruefeReferenz(reflect.ValueOf(e.Uebersprungen), pos+i, leseg)
+			}
+		}
+	}
+	schritt := g
+	if g == 2 {
+		schritt = 1
+	}
+	for pos := 0; pos < n; pos += schritt {
 		a := pgAnnahme(t, &p, f, pos, g, true)
 		b := pgAnnahme(t, &p, f, pos, g, true)
 		if len(a.Entities) != min(g, n-pos) || len(b.Entities) != len(a.Entities) || a.Anzahl != n || b.Anzahl != n || a.Coverage != f.Coverage || b.Coverage != f.Coverage {
 			t.Fatalf("Seitenumfang W=%d G=%d Position=%d", n, g, pos)
 		}
-		seitenBesitz := map[uintptr]struct{}{}
+		pruefeSeitenBesitz(a, pos, g)
+		pruefeSeitenBesitz(b, pos, g)
 		for i := range a.Entities {
 			x, y, input := &a.Entities[i], &b.Entities[i], f.Entities[pos+i]
 			if !reflect.DeepEqual(*x, input) || !reflect.DeepEqual(*y, input) {
 				t.Fatalf("Leere Listenform an Position %d, Kapazitaeten %d/%d", pos+i, propKap, skipKap)
-			}
-			for _, e := range []*model.Entity{x, y} {
-				for _, v := range []reflect.Value{reflect.ValueOf(e.Properties), reflect.ValueOf(e.Uebersprungen)} {
-					if v.Cap() > 0 {
-						eingabeReferenzen()
-						if pgSchreibalias(v, besitz, seitenBesitz) {
-							t.Fatalf("Ausgabereferenz W=%d, G=%d, Position=%d, Kapazitaeten %d/%d", n, g, pos+i, propKap, skipKap)
-						}
-					}
-				}
 			}
 			x.Properties = append(x.Properties, model.PropertyWert{Name: "AusgabeA"})
 			x.Uebersprungen = append(x.Uebersprungen, model.Uebersprungen{Name: "AusgabeA"})
@@ -693,6 +709,41 @@ func pgLeereKapazitaeten(t *testing.T, n, g, propKap, skipKap int) {
 			}
 		}
 	}
+	// Beide Abrufrichtungen und überlappende Fenster nutzen dasselbe Besitzinventar.
+	// Die vollständige Wert- und Append-Probe oben umfasst schon jedes Element der W-Liste.
+	pruefeStart := func(pos, leseg int) {
+		s := pgAnnahme(t, &p, f, pos, leseg, true)
+		if len(s.Entities) != min(leseg, n-pos) || s.Anzahl != n || s.Coverage != f.Coverage {
+			t.Fatalf("Seitenumfang W=%d G=%d Position=%d", n, leseg, pos)
+		}
+		pruefeSeitenBesitz(s, pos, leseg)
+	}
+	for pos := ((n - 1) / schritt) * schritt; pos >= 0; pos -= schritt {
+		pruefeStart(pos, g)
+	}
+	leseg := 0
+	if n == model.MaxPagingEntities {
+		leseg = 1
+	}
+	if g == 1000 && n == g+2 && propKap == 1 && skipKap == 1 {
+		leseg = g
+	}
+	if leseg > 0 {
+		for pos := 0; pos < n; pos++ {
+			pruefeStart(pos, leseg)
+		}
+		for pos := n - 1; pos >= 0; pos-- {
+			pruefeStart(pos, leseg)
+		}
+		if leseg != g {
+			for pos := 0; pos < n; pos += schritt {
+				pruefeStart(pos, g)
+			}
+		}
+	}
+
+	// Nur die Ausgaben mit tatsächlich beschreibbarer Kapazität bleiben bis zum letzten Fenster erreichbar.
+	runtime.KeepAlive(ausgabeReferenzen)
 }
 
 // pgSchreibalias betrachtet alle schreibbaren Elementadressen, auch eines verschobenen Teilslices.
