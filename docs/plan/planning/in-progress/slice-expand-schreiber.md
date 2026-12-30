@@ -69,17 +69,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Schreiber und Serializer-Contract-Test für `$expand` (`SPEC-266`, `LH-FA-16.a`): `model.Erweiterung` mit Prüfung, Ausgabe und Rundlauf mit dem Leser, die Version 2.0 lehnt nichtleere Erweiterungen vor W8 ab (Zeilen B1 bis B9), strukturelle Paging-Kopie im gemeinsamen B-/Snapshot-Stand gemäß B-Paging am ersten gemeinsamen Stand.
-- [ ] `make gates` grün.
+- [x] Schreiber und Serializer-Contract-Test für `$expand` (`SPEC-266`, `LH-FA-16.a`): `model.Erweiterung` mit Prüfung, Ausgabe und Rundlauf mit dem Leser, die Version 2.0 lehnt nichtleere Erweiterungen vor W8 ab (Zeilen B1 bis B9), strukturelle Paging-Kopie im gemeinsamen B-/Snapshot-Stand gemäß B-Paging am ersten gemeinsamen Stand.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, [2026-12-30-slice-expand-schreiber-review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md) liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Unabhängige Verifikation nach dem Review, Report unter `docs/reviews/`, kein offenes HIGH oder MEDIUM.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Ein Handbuch-Kapitel entsteht nicht (das Binary antwortet unverändert, kein neuer Code, Schlüssel oder Befehl); §7 nennt das, und das Kataloge-Gate ist grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Ein Handbuch-Kapitel entsteht nicht (das Binary antwortet unverändert, kein neuer Code, Schlüssel oder Befehl); §7 nennt das, und das Kataloge-Gate ist grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -190,7 +190,7 @@ Die erste Tiefenmutation war 0/1 rot im neuen B5-Raster. Die Kindnavigation fehl
 | B5, Ziel | Fehlende Ableitung als gültig behandeln | `TestSchreiberErweiterungUngueltig` erhält nil | 1/1 |
 | B-Paging, Bestand | Den Dienst beim Formfehler verwerfen | `TestPagingErweiterungenAtomar` findet Folge eins nicht mehr | 1/1 |
 
-Der vorab gemessene Umfang über die neun Planpfade beträgt 613 Zeilen aus 598 Einfügungen und 15 Löschungen einschließlich Tests. Die Marke beträgt 1400. Die Messung auf dem Übergabe-Commit folgt über dieselben Pfade.
+Der vorab gemessene Umfang über die neun Planpfade beträgt 613 Zeilen aus 598 Einfügungen und 15 Löschungen einschließlich Tests. Die Marke beträgt 1400. Die Verifikation bestätigt 613 Zeilen auf denselben Pfaden.
 
 **Gate-Befunde am 30.12.2026 auf der Startbasis mit Arbeitskopie.** Der Implementer fuhr `make -k -j1 gates` in einem begrenzten systemd-Scope mit Docker-Wrapper und Rechnersperre von 16:47:11 bis 17:23:17, Last 20,41/19,84/21,82 bis 16,00/18,79/20,72. Unit und Race meldeten I2 in `src/hexagon/ports/outbound/outboundtest/odata_codec_allaussagen.go` Zeile 284. Die allgemeine Ausgabe trug das neue Feld mit null. Die Markierung am Modellwert beschränkt die Ausgabe auf den direkten OData-Schreiber (§1, §6). Die Größenprüfung zählte den I2-Nachweis als zusätzliche Zeile. Der Nachweis steht mit dem Leerfall in der bestehenden Zeile B6, Schätzung und Marke sind unverändert. Die Lint-Probe meldete im Entity-Schreiber 17 Entscheidungswege und den kognitiven Wert 23 sowie die Übergabe des Testkontexts. Der Leertest steht am Eintritt der Navigationsausgabe. Der Fehlerhelfer beendet den vom Testziel übergebenen Kontext für die Abbruchfälle direkt vor dem Schreiben.
 
@@ -236,7 +236,7 @@ dasteht.
 
 - G3, Datenabgleich im direkten Schreiber — **Ausgang:** entschieden durch `SPEC-266` Nr. 1/2 und *Ungeprüft*. 0 von unbeschränkt vielen Abweichungen zwischen gegebenen gültigen Entities und gespeichertem Zustand werden dort verglichen, da der Schreiber keinen State-Port hat. Die direkte Ausgabe beruht auf ihren Argumenten; den tatsächlichen Paarabgleich nimmt der Ausführungsplan nach `SPEC-265` an.
 - B-Paging, Form und Besitz von W beim ersten gemeinsamen Stand — **Ausgang:** entschieden (`SPEC-177` Nr. 6 i), angenommen vom zuerst gestarteten [Snapshot-Slice](../done/slice-v2-paging-modi.md). Beide Seiten der Kopie prüfen, vollständige Abweisung vor Publikation/Verdrängung, kein neuer Zustand. Die spätere genau eine Erweiterungsebene ist erst bei verbundener W8-Ausführung zu kopieren ([`slice-v2-expand`](../open/slice-v2-expand.md) §1 dort). `TestPagingStrukturelleErweiterungen` prüft je Position das nichtleere Argument in den drei Formen und den Speicherbesitz bei Länge null mit freier Kapazität. `TestPagingErweiterungenAtomar` prüft den vollständigen Bestand nach dem Fehler und die spätere FIFO-Verdrängung.
-- Der Ausgabe-Wert ist bis zu seinen Nehmern direkt prüfbar und im Binary ohne Expand-Ausführung nicht aktiv — **Ausgang:** offen; die Aufruferpflichten bei [`slice-expand-ausfuehrung`](../open/slice-expand-ausfuehrung.md) und [`slice-v2-expand-bausteine`](../open/slice-v2-expand-bausteine.md) sind in deren §1 angenommen.
+- Der Ausgabe-Wert ist bis zu seinen Nehmern direkt prüfbar und im Binary ohne Expand-Ausführung nicht aktiv — **Ausgang:** weiter offen bis zur Einbindung. Die Aufruferpflichten bei [`slice-expand-ausfuehrung`](../open/slice-expand-ausfuehrung.md) und [`slice-v2-expand-bausteine`](../open/slice-v2-expand-bausteine.md) sind in deren §1 angenommen.
 - Pflichten des Aufrufers gehen bei der Übergabe verloren (`BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags`): sie stehen mit den Nummern des Vertrags in §1 des Nehmers — **Ausgang:** geprüft durch `2026-12-30-slice-expand-schreiber-review` gegen die drei Empfänger in §1.
 - Randformen (`AGENTS.md` §3.12, §3.16): Raster und Zusatztabelle unten; eine Zelle ohne Ort geht an den Architect — **Ausgang:** geprüft durch die Raster B1 bis B9 und B-Paging. Der Tiefenfall B5 hat ein eigenes Modell mit wirksamer Navigation, damit das Argument allein an der zweiten Ebene scheitert.
 - Allgemeine JSON-Ausgabe der Entity — **Ausgang:** entschieden durch `SPEC-126` Nr. 12, `SPEC-266` Nr. 1/6 und I2. Bei der strukturellen Ausgabe gilt die vorhandene Form. Der V4-Schreiber setzt Navigationen selbst. Der V2-Schreiber prüft jede Entity vor der Ausgabe. Im Paging gelten die direkte Abweisung und die eigenständige Kopie nach `SPEC-177` Nr. 6 i. Der Manifestpfad verwendet den eigenen `EntityState` nach `SPEC-129` Nr. 20. Der Dienst kodiert seine Paging-Position mit einer eigenen Struktur. Die Admin- und Fehlerausgaben haben eigene Antwortformen.
@@ -274,7 +274,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Lieferung.** Das Vollgate auf 400a8925 einschließlich Katalogprüfung ist grün. [Review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md) und [Verifikation](../../../reviews/2026-12-30-slice-expand-schreiber-verifikation.md) auf dem Lieferstand bis ce02cbcf schließen ohne offene Befunde. Das Binary hat denselben Befehlsumfang und dieselben Antworten. Damit entfällt ein Handbuchkapitel.
+
+**Lerneintrag.** Eine ungültige Navigation auf der ersten Ebene kann die fehlende Tiefenprüfung verdecken. B5 verwendet deshalb eine gültige Navigation und lässt allein die zweite Ebene scheitern. Bei der Prüfung verschachtelter Eingaben jede äußere Ebene zuerst als gültigen Fall belegen.
+
+**Architektur und Folge.** Der direkte Schreiber erhält die Ziele als Argumente. Der Abgleich mit dem gespeicherten Zustand gehört zu [slice-expand-ausfuehrung](../open/slice-expand-ausfuehrung.md) gemäß §6 G3. Der V2-Schreiber und die Paging-Kopie weisen bis zur Einbindung in W8 nichtleere Erweiterungen ab.
+
+**Register.** Keine neue Beobachtung. Der Review hat die Übernahme der Pflichten gemäß `BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags` bei allen drei Empfängern geprüft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
