@@ -139,6 +139,119 @@ Die tatsächlichen Laufzeiten, die Inventare vor/nach, die Rotbelege und die Abs
 
 **Ausgangsmessung am 30.12.2026 durch den Planner.** Die Eingaben von 943ecd54 und c47309f1 sind in src, tests, docs/user, go.mod, go.sum, Dockerfile und Makefile identisch (git diff --exit-code). Der vollständige Gate-Lauf auf 943ecd54 brach im Modell nach 600,102 s ab. Der isolierte Modelllauf im Race-Image mit vier CPUs und 4 GiB auf diesem Quellstand bestand in 469,604 s. Die 21 Beziehungstests summieren sich auf 244,54 s. Last vor und nach dem Lauf 16,90/14,26/20,67 und 27,24/20,52/20,72. Damit ist der erste Schnitt auf die Beziehungsdatei begrenzt. Der Namensabgleich folgt aus dem gesicherten Quellarchiv. Messdaten unter /tmp/odata-race-modell.L0SgRK auf dem Messrechner.
 
+**Abgleich nach der Teilung auf `9ffd46de`.** Der Implementer hat die Datei ab dem ersten LF bytegleich gegen die Vorlage geprüft. Damit bleiben alle 1600 Zeilen mit Ausnahme der Paketklausel, die 21 Funktionen, sieben Aufrufe von `t.Run`, beide Startstellen und je acht Goroutinen mit 16 Aufrufen erhalten. Die Ausgangsmessung und der erneute Lauf am 30.12.2026 mit `go test -count=1 -json ./src/hexagon/model/...` haben dieselben 1217 Testnamen mit Urteil und Häufigkeit, beide Male ohne ausgelassenen Test. Allein das Hilfspaket rueckgabetest ohne Testdatei hat in beiden Protokollen das Paketereignis skip. Der Vergleich der beiden sortierten Listen stimmt bytegenau samt obigem SHA-256. Nur die 784 Namen der Beziehungen wechselten das Paket. Das Quellpaket bestand in 73,239 s, `beziehungvertrag` in 57,216 s, `rueckgabezeichen` in 6,086 s und `rueckgabesymbole` in 6,960 s. Hostlast 19,08/23,98/22,85 vor und 23,91/24,72/23,25 nach der Messung. Die 14 Namen aus `paging_folgen_test.go` und TestPaging aus `abfrage_test.go` bleiben im Quellpaket grün.
+
+**Zeit und Speicher am gleichen Quellstand.** Die 1214 Erfolge des isolierten Race-Laufs entsprechen dem Wurzelinventar des Ausgangslaufs ohne Detektor. Nach dem Move stimmen die Paketpfade aller 433 Namen außerhalb der Beziehungsgruppe. Modell und neues Paket haben im Namensabgleich beide um 15:53:13 angefangen, die Ereigniszeiten stammen aus Go JSON und stehen hier in MEZ. Die folgende Tabelle nennt Sekunden je Einzeltest. Auf eine Leistungsaussage wird verzichtet.
+
+| Funktion | Ursprung Race | Vorher ohne Detektor | Nachher ohne Detektor |
+|---|---:|---:|---:|
+| `TestBodySpeicher` | 18,18 | 0,75 | 0,91 |
+| `TestLiesRueckgabeZeit` | 0,05 | 0,01 | 0,01 |
+| `TestQuerySegmenteLinear` | 0 | 0 | 0 |
+| `TestRedigiereBodyURLSpeicher` | 17,41 | 4,74 | 4,76 |
+| `TestTextSpeicher` | 23,54 | 1,47 | 1,1 |
+
+**Kausale Rotproben R1 bis R8.** Gemessen durch den Implementer am 30.12.2026 auf `9ffd46de` im isolierten Race-Image mit vier CPUs und 4 GiB. Die Last der Nullprobe ohne Detektor ist nur als Rahmen des ersten Slots mit 21,40/23,88/23,03 bis 24,57/24,00/23,11 bekannt. Analog gilt 17,36/21,87/22,46 bis 18,02/19,67/21,31 im Detektorslot. Nur im Container wechselt für den adressierten Test je eine Fassung von `beziehung.go`. Vor jeder Baureihe bestand das ganze Zielpaket unverändert. Ohne Detektor 45,517 s, mit Detektor 247,232 s. Nach jeder Probe kehrt die Originaldatei zurück. Die letzte Kopie stimmt laut cmp. Die Prozessaufzeichnung nennt bei den Detektorproben sowohl die vollständige Ausgabe als auch eine wiederholte Diagnosezeile. Die Rate zählt je Prozess ein einziges Urteil. Die Last nennt das Mittel des Hosts über eine, fünf und 15 Minuten jeweils vor und nach der Probe. Die ersten 16 Zeilen zeigen einzeln je einen Prozess ohne Detektor. Die Wirkungsproben 17, 18 und 20 fahren je einen Prozess mit `-count=20`. Die Zeilen 19 und 21 verwenden je 20 getrennte Prozesse mit `-test.count=1` aus dem Race-Binary. Jeder Prozess meldet einen Konflikt in der mutierten Produktdatei und endet mit dem adressierten Testfehler. Eine Rate gilt je Variante am Messpunkt.
+
+| Nr. | Name nach `TestBeziehungen` | Mutation | Befund | Rate | Last vor und nach |
+|---|---|---|---|---|---|
+| 1 | `Entity` | Paarfolge der Entity umkehren | QF1 vor QF0 | 1/1 | 23,34/23,75/23,02 bis 23,34/23,75/23,02 |
+| 2 | `Collection` | Paarfolge der Collection umkehren | QK1 vor QK0 | 1/1 | 23,34/23,75/23,02 bis 23,34/23,75/23,02 |
+| 3 | `SingularPartnerIgnoriert` | Singular mit Partnerpfad ablehnen | fachlicher Fehler statt eigener Paare | 1/1 | 23,34/23,75/23,02 bis 23,34/23,75/23,02 |
+| 4 | `CollectionEigeneIgnoriert` | Eigene nil-Liste der Collection ablehnen | fachlicher Fehler trotz Partner | 1/1 | 23,34/23,75/23,02 bis 22,60/23,59/22,97 |
+| 5 | `AbstrakteNullschluessel` | Leere Bedingungen bei null Schlüsseln zulassen | leere Paarliste als Erfolg | 1/1 | 22,60/23,59/22,97 bis 22,60/23,59/22,97 |
+| 6 | `Binding` | Quellset als Ziel liefern | Quellen statt Ziele im Kettenfall | 1/1 | 22,60/23,59/22,97 bis 22,60/23,59/22,97 |
+| 7 | `BindingPositionen` | Mehrere Bindings zulassen | zweites Binding ergibt Erfolg | 1/1 | 22,60/23,59/22,97 bis 22,60/23,59/22,97 |
+| 8 | `Untauglich` | EDM-Typgleichheit auslassen | verschiedene Typen angenommen | 1/1 | 22,60/23,59/22,97 bis 22,60/23,59/22,97 |
+| 9 | `WiederholteNichtschluessel` | Doppelte Property der Gegenseite ablehnen | berechtigte Wiederholung abgelehnt | 1/1 | 22,60/23,59/22,97 bis 24,79/24,03/23,12 |
+| 10 | `PartnerUntauglich` | Rückpartner verlangen | Partner ohne eigene Partnerangabe abgelehnt | 1/1 | 24,79/24,03/23,12 bis 24,79/24,03/23,12 |
+| 11 | `PartnerBindingPositionen` | Widersprechende Rückbindung ignorieren | ungültige Rückbindung als Erfolg | 1/1 | 24,79/24,03/23,12 bis 24,79/24,03/23,12 |
+| 12 | `Fehler` | Teilergebnis beim Fachfehler liefern | leere Liste statt nil | 1/1 | 24,79/24,03/23,12 bis 24,79/24,03/23,12 |
+| 13 | `GemischteErgebnisfelder` | Sammlung der zweiten Beziehung von der ersten nehmen | N1 mit falscher Kardinalität | 1/1 | 24,79/24,03/23,12 bis 24,79/24,03/23,12 |
+| 14 | `VerschiedenePaarlisten` | vorherige Paarliste verwenden | zwei erwartete Paare durch eines ersetzt | 1/1 | 24,79/24,03/23,12 bis 24,57/24,00/23,11 |
+| 15 | `EigentumGleicherPaare` | gleiche Paare auf erste Liste verweisen | fremde Schreibmarke der zweiten Beziehung | 1/1 | 24,57/24,00/23,11 bis 24,57/24,00/23,11 |
+| 16 | `EigentumGemischterPaare` | gemischte Navigationen bei identischen Paaren auf erste Liste verweisen | Schreibmarke in geteiltem Puffer | 1/1 | 24,57/24,00/23,11 bis 24,57/24,00/23,11 |
+| 17 | `Eigenstaendig` | Paarpuffer zwischen Aufrufen teilen | zweiter Aufruf überschreibt QF0 | 20/20 | 24,57/24,00/23,11 bis 24,57/24,00/23,11 |
+| 18 | `ArgumenteUnveraendert` | ersten Knotennamen nach Erfolg ersetzen | Knoten nach Aufruf verändert | 20/20 | 24,57/24,00/23,11 bis 24,57/24,00/23,11 |
+| 19 | `GemeinsameArgumente/false/Erfolg/Knoten` | geteilten ersten Knotennamen mit N überschreiben | Schreibkonflikt im gemeinsamen Knoten | 20/20 Detektor, 20/20 Test-FAIL | 18,72/19,84/21,38 bis 18,72/19,84/21,38 |
+| 20 | `GemeinsameVerschiedeneWerte/Knoten/2` | Set und Kardinalität des Vorgängers liefern | N1 trägt fremdes Ziel und falsche Kardinalität | 20/20 | 24,57/24,00/23,11 bis 24,57/24,00/23,11 |
+| 21 | `Parallel` | globalen Paarpuffer in allen Aufrufen beschreiben | Schreibkonflikt im Paarpuffer | 20/20 Detektor, 20/20 Test-FAIL | 18,72/19,84/21,38 bis 18,02/19,67/21,31 |
+
+
+**Vorproben nach dem Schnitt.** Messender ist der Implementer. Jede Vorprobe verwendet ein frisches Archiv der Eingaben aus der Dockerfile-Stufe source (`src`, `tests`, Handbuch, `go.mod` und `go.sum`) auf `9ffd46de`. Die im Image enthaltenen Quellen und Tests werden vor dem Entpacken entfernt. Unter der Rechnersperre und im begrenzten systemd-Scope baut das Race-Image mit lokalem `go1.27.1`, unverändertem Modulstand und leerem GOCACHE. Für alle Pakete gilt `CGO_ENABLED=1 go test -race -count=1 -trimpath -buildvcs=false ./...` ohne Netzwerk und Mount. Der Container meldet vier Kerne als CPU-Quote, 4294967296 Bytes RAM und null Swap im Kontrollsystem. Die Last vor und nach dem Lauf stammt vom Host. Die Tabelle gibt die Zeiten je Paket in Sekunden wieder.
+
+Archiv SHA-256 `33245dd4a1e59d8f39019fd8bc1e4c1997d647f50622fbc3e29a6dbb27bf7abc`. Die fünf Pakete ohne Testdatei liefern in jeder Messung die Meldung `no test files`.
+
+| Lauf | Beginn MEZ | Ende MEZ | Last vorher | Last nachher | Paketurteil |
+|---|---|---|---|---|---|
+| 1 | 16:02:36 | 16:23:04 | 18,02/19,67/21,31 | 13,83/18,62/19,77 | 48/48 |
+| 2 | 16:24:53 | 16:47:11 | 24,59/20,07/20,10 | 20,41/19,84/21,82 | 48/48 |
+| 3 | 17:24:47 | 17:43:26 | 13,68/17,46/20,08 | 10,63/11,34/15,00 | 48/48 |
+
+| Paket | Vorprobe 1 | Vorprobe 2 | Vorprobe 3 |
+|---|---:|---:|---:|
+| `src/adapters/driven/audit` | 13,578s | 11,767s | 10,083s |
+| `src/adapters/driven/blobs` | 1,715s | 1,686s | 1,596s |
+| `src/adapters/driven/clock` | 1,750s | 1,865s | 1,823s |
+| `src/adapters/driven/httpupstream` | 1,623s | 1,773s | 1,749s |
+| `src/adapters/driven/odata` | 1,025s | 1,020s | 1,027s |
+| `src/adapters/driven/odata/batchcodec` | 20,189s | 22,343s | 23,298s |
+| `src/adapters/driven/odata/csdl` | 286,432s | 285,948s | 284,467s |
+| `src/adapters/driven/odata/csdlv2` | 190,073s | 190,495s | 182,574s |
+| `src/adapters/driven/odata/jsoncodec` | 35,482s | 38,068s | 36,650s |
+| `src/adapters/driven/odata/jsoncodecv2` | 101,896s | 105,710s | 97,219s |
+| `src/adapters/driven/odata/urlparser` | 51,040s | 54,573s | 53,650s |
+| `src/adapters/driven/odata/urlparserv2` | 11,276s | 10,862s | 10,473s |
+| `src/adapters/driven/sqlite` | 115,548s | 141,787s | 107,098s |
+| `src/adapters/driven/telemetry` | 107,376s | 99,559s | 98,944s |
+| `src/adapters/driving/admin` | 140,965s | 148,603s | 152,467s |
+| `src/adapters/driving/admin/tokenentropie` | 13,683s | 19,751s | 13,664s |
+| `src/adapters/driving/cli` | 2,107s | 2,118s | 2,103s |
+| `src/adapters/driving/httpodata` | 32,600s | 41,991s | 38,127s |
+| `src/bootstrap` | 471,464s | 490,322s | 447,034s |
+| `src/bootstrap/ablage` | 77,728s | 75,898s | 76,929s |
+| `src/bootstrap/abnahme` | 168,782s | 171,719s | 165,437s |
+| `src/bootstrap/bootstraptest` | ohne Tests | ohne Tests | ohne Tests |
+| `src/bootstrap/codecvertrag` | 50,874s | 61,814s | 61,426s |
+| `src/bootstrap/main` | ohne Tests | ohne Tests | ohne Tests |
+| `src/hexagon/model` | 257,175s | 270,315s | 267,853s |
+| `src/hexagon/model/beziehungvertrag` | 334,190s | 373,503s | 323,007s |
+| `src/hexagon/model/rueckgabesymbole` | 109,569s | 162,408s | 106,385s |
+| `src/hexagon/model/rueckgabetest` | ohne Tests | ohne Tests | ohne Tests |
+| `src/hexagon/model/rueckgabezeichen` | 87,184s | 124,295s | 78,774s |
+| `src/hexagon/ports/inbound` | 1,014s | 1,017s | 1,009s |
+| `src/hexagon/ports/outbound` | 1,045s | 1,077s | 1,041s |
+| `src/hexagon/ports/outbound/outboundtest` | ohne Tests | ohne Tests | ohne Tests |
+| `src/hexagon/ports/support` | 1,307s | 1,252s | 1,159s |
+| `src/hexagon/ports/support/supporttest` | 6,733s | 5,856s | 4,394s |
+| `src/hexagon/ports/support/tlstest` | 1,011s | 1,021s | 1,010s |
+| `src/hexagon/services/baselineimport` | 91,176s | 111,571s | 75,994s |
+| `src/hexagon/services/hybrid` | 6,585s | 4,799s | 3,919s |
+| `src/hexagon/services/hybrid/policy` | 7,990s | 8,571s | 6,430s |
+| `src/hexagon/services/inspection` | 4,990s | 5,266s | 4,369s |
+| `src/hexagon/services/maintenance` | 1,809s | 1,833s | 1,793s |
+| `src/hexagon/services/mock` | 508,343s | 519,623s | 422,678s |
+| `src/hexagon/services/record` | 6,012s | 4,453s | 4,050s |
+| `src/hexagon/services/record/capture` | 20,657s | 24,192s | 18,556s |
+| `src/hexagon/services/replay` | 69,100s | 73,049s | 53,810s |
+| `src/hexagon/services/replay/begrenzt` | 1,011s | 1,012s | 1,012s |
+| `src/hexagon/services/session` | 13,129s | 15,132s | 10,423s |
+| `src/hexagon/services/snapshot` | 1,435s | 1,450s | 1,268s |
+| `src/hexagon/services/workspace` | 21,988s | 26,234s | 16,172s |
+| `tests/e2e` | 1,204s | 1,290s | 1,199s |
+| `tests/e2e/fixture` | ohne Tests | ohne Tests | ohne Tests |
+| `tests/e2e/uebergang` | 1,548s | 1,733s | 1,435s |
+| `tests/integration` | 120,409s | 125,566s | 122,113s |
+| `tests/lasttest` | 128,087s | 120,913s | 124,625s |
+
+**Entscheidung zur Runner-Größe.** Im ersten Lauf verursachen 471,464 s in `src/bootstrap` und 508,343 s in `src/hexagon/services/mock` zwei Meldungen an den Planner nach `SPEC-122` Nr. 5. Der User hält die bestehende Runner-Größe auf die Frage nach `SPEC-217` Nr. 5 c am 30.12.2026 bei. Die Integrationsrolle liest die Paketzeilen nach dem autorisierten Push in der CI.
+
+Die zweite Messung überschreitet die Planermarke im Bootstrap und im Mock erneut. In der dritten Messung ist der größte Wert außerhalb der Modellgruppe mit 447,034 s im Bootstrap. Die wiederholten Befunde lagen dem Planner vor. Die Grenzwerte und Runner-Größe gelten unverändert.
+
+**Abstand der Modellpakete.** Die vier Pakete mit Testdateien liegen in allen drei Durchgängen unter 450 s. Der kleinste gemessene Abstand zur Planermarke ist 76,497 s und zur Paketgrenze von 600 s 226,497 s. Der Zeit-Fänger und die vier Speicher-Fänger im Quellpaket bestehen einzeln je 3/3 parallele Vorproben anhand der Paketzeile. Der Integrationsschritt liest die CI-Zeile auf dem integrierten Stand nach. Das ursprüngliche Fehlersignal in der CI bleibt bis zu diesem Abgleich im Carveout.
+
+**Größenmessung und Pfadkontrolle.** Gegen die Basis aus dem Block in §4 misst der Implementer mit `git diff --numstat` über beide dort genannten Pfade 1 + 1 = 2 Zeilen bei aktiver Rename-Erkennung. Der erste Commit zeigt R100, über beide Commits ergibt sich R099. Alle weiteren Eingaben von `source` stimmen bytegleich mit der Schnittbasis überein. Das unveränderte Prüfset aus Paging und den beiden Rückgabepaketen bleibt am Ort. Eine zweite Teilung ist nach den Paketzeiten nicht erforderlich.
+
 ## 4. Trigger
 
 **Namensinventar vor dem Umzug.** Der Planner fuhr auf der Quelle `943ecd54` den Modellbaum mit `go test -count=1 -json ./src/hexagon/model/...`. Der Implementer hat die JSON-Ereignisse auf Anzahl, Namen und Urteil abgeglichen. In 146,688 s bestanden alle 1217 Test- und Untertestnamen, davon 443 Funktionen auf der ersten Ebene. Die 21 Beziehungstests tragen 784 Namen mit Untertests. Die vier Untertestgruppen Binding, PartnerUntauglich, GemeinsameArgumente und GemeinsameVerschiedeneWerte tragen 37, 23, 609 und 98 Namen samt Eltern. Jede weitere Funktion der Datei hat genau einen Namen. Alle 15 Paging-Namen und TestLiesRueckgabeZeit bestanden. SHA-256 der sortierten Zeilen aus Name, Leerzeichen, Urteil, Leerzeichen, Anzahl und LF ohne Paketspalte: `d5ae678ef5ec3b533c22fab8ff4f109df52e8d868a91a6c84b4f7563eba63a52`. Der gesonderte Detektorlauf im Ursprungspaket ist ein Zeitprofil, die Vergleichsbasis ist der gesamte Modellbaum ohne Detektor. Seine drei weiteren Namen TestLiesRueckgabeErschoepfendSymbole, TestLiesRueckgabeErschoepfendZeichen und TestLiesRueckgabeErschoepfendStruktur stammen aus den vorbestehenden Unterpaketen rueckgabesymbole und rueckgabezeichen. Der isolierte Detektorlauf erreicht nur das Ursprungspaket. Alle 1214 dort ermittelten Tests bestanden.
@@ -186,10 +299,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der gemessene Abstand ist auf wechselnden Hosts und unter Last verschieden — **Ausgang:** offen; die Messform und drei frische Vorproben stehen in §3, die CI-Zeile bleibt entscheidend für den Runner. Adresse Planner, bei erneut mehr als 450 s; Rot an der Zeitgrenze ist eigener Befund nach `SPEC-122` Nr. 5.
-- Hilfen könnten beim Paketwechsel andere Fälle ausführen oder der Umzug könnte relative Pfade/Treiber verlieren — **Ausgang:** offen; vollständige vor/nach Mengen, je umgezogenem oder geändertem Fänger Mutation und die Vorkehrungen nach `SPEC-122` Nr. 11 e/g stehen in §3. Adresse Implementer. Der reine Move `952cbcdf` hat den Blob erhalten, das Namensinventar vor dem Umzug liegt in §3.
-- Neue Parallelität zwischen zwei Testprozessen könnte eine Zeitmessung des Ursprungspakets rot machen; der bekannte Fänger dort ist `TestLiesRueckgabeZeit` — **Ausgang:** offen; Nachweis unter Last, die Grenzen tragen `SPEC-122` Nr. 11 j. Adresse Architect, falls die vorhandenen Formen nicht genügen.
-- Der erste Schnitt könnte zu wenig Paketzeit abtragen oder mit einer anderen Modell-Lieferung kollidieren — **Ausgang:** offen; Baseline, Start-/Schnitt-Trigger und erneuter Pfad-/Diff-Abgleich in §3/§4. Adresse Planner; keine überlappende Arbeit an weiteren Modell-Lieferungen.
+- Der gemessene Abstand ist auf wechselnden Hosts und unter Last verschieden — **Ausgang:** drei lokale Vorproben unter der Marke in der Modellgruppe, CI-Messung am integrierten Stand bleibt beim Planner.
+- Hilfen könnten beim Paketwechsel andere Fälle ausführen oder der Umzug könnte relative Pfade/Treiber verlieren — **Ausgang:** entfallen. Namens- und Urteilsabgleich, Dateiinventar und alle 21 Rotvarianten in §3 belegen die Zusagen.
+- Neue Parallelität zwischen zwei Testprozessen könnte eine Zeitmessung des Ursprungspakets rot machen; der bekannte Fänger dort ist `TestLiesRueckgabeZeit` — **Ausgang:** lokal entfallen. Alle drei gemeinsamen Paketläufe bestehen. Messform und Fängerquote stehen in §3.
+- Der erste Schnitt könnte zu wenig Paketzeit abtragen oder mit einer anderen Modell-Lieferung kollidieren — **Ausgang:** lokal entfallen. §3 belegt Abstand und den einzigen geänderten Testpfad. Weitere Modelländerungen brauchen die Integrationsprüfung.
 - Prozessgrenze nach `SPEC-122` Nr. 11 i — **Ausgang:** entfällt als offene Vertragsfrage, der Architect bestätigt das akzeptierte Negativ auf `c47309f1`. Ein nicht zugesagtes Rennen zwischen nachlaufender Goroutine im Ursprung und Zielprozess bleibt unsichtbar. Von zwei Startstellen mit zugesagten geteilten Argumenten bleiben beide einschließlich ihrer sämtlichen Zugriffe innerhalb des Zielprozesses. Die tatsächliche Übernahme belegen die Prozess- und Wirkungsproben in §3.
 
 ## 7. Closure-Notiz
