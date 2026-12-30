@@ -431,7 +431,7 @@ func (h *Handle) baueMock(db *sqlite.DB, r ablageRepos, waechter *maintenance.Bl
 	dienste := make([]mock.Dienst, len(k.Dienste))
 	for i, d := range k.Dienste {
 		satz := h.wahl.Dienste[i]
-		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled), PageSize: d.PageSize, SnapshotBlaettern: snapshotBlaettern(k.Modus, d)}
+		dienste[i] = mock.Dienst{ID: d.ID, Root: d.Root, Codecs: &satz, Etag: etagFuerSatz(satz, k.EtagEnabled), PageSize: d.PageSize, SnapshotBlaettern: snapshotBlaettern(k.Modus, d), Zeitfenster: zeitfensterFuerSatz(k.Modus, satz)}
 	}
 	rueckfall := h.wahl.Rueckfall
 	var pagingIDs support.PagingIDGenerator
@@ -439,6 +439,7 @@ func (h *Handle) baueMock(db *sqlite.DB, r ablageRepos, waechter *maintenance.Bl
 		pagingIDs = h.ids
 	}
 	return h.b.NeuerMock(mock.Konfig{
+		Uhr: h.uhr, Zeitzone: k.Zeitzone,
 		Dienste: dienste, Metadaten: h.dienste, Workspaces: r.workspaces, Entities: r.entities, Coverage: db.Coverage(),
 		Blobs: waechter, MetadatenCodec: rueckfall.Metadaten, URLCodec: rueckfall.URL, Schreiber: rueckfall.Schreiber,
 		PublicBaseURL: k.PublicBaseURL, StrictCoverage: k.StrictCoverage, MaxBytes: k.MaxCaptureBody, Transaktion: db, Telemetrie: h.tel, Paging: h.paging, PagingIDs: pagingIDs,

@@ -367,7 +367,8 @@ func TestWerteErreichenVerbraucher(t *testing.T) {
 	tlsCert, tlsKey, tlsBedientVon := tlsVerbraucher(t, dir)
 	adminCertPfad, adminKeyPfad, _ := tlsVerbraucher(t, filepath.Join(dir, "admin-paar"))
 	k := bootstrap.Konfiguration{
-		Modus: modusRecord, Listen: "127.0.0.1:7777", DataDir: filepath.Join(dir, "d"),
+		Zeitzone: time.FixedZone("TestOrt", 3*60*60),
+		Modus:    modusRecord, Listen: "127.0.0.1:7777", DataDir: filepath.Join(dir, "d"),
 		ListenTLSCert: tlsCert, ListenTLSKey: tlsKey,
 		AdminListen: "127.0.0.1:7778", AdminTokenFile: filepath.Join(dir, "eigen.token"),
 		AdminTLSCert: adminCertPfad, AdminTLSKey: adminKeyPfad, AdminAllowPlaintext: true,
@@ -445,6 +446,7 @@ func TestWerteErreichenVerbraucher(t *testing.T) {
 		"RetentionMaxAge":      r.wartung.MaxAge == k.RetentionMaxAge && p.wartung.MaxAge == k.RetentionMaxAge,
 		"SQLiteBusyTimeout":    r.sqliteOpt.BusyTimeout == k.SQLiteBusyTimeout && p.sqliteOpt.BusyTimeout == k.SQLiteBusyTimeout,
 		"StrictCoverage":       len(mh.mock) == 1 && mh.mock[0].StrictCoverage,
+		"Zeitzone":             len(mh.mock) == 1 && mh.mock[0].Zeitzone == k.Zeitzone,
 		"PublicBaseURL":        len(mh.mock) == 1 && mh.mock[0].PublicBaseURL == k.PublicBaseURL,
 		"EtagEnabled":          len(mh.mock) == 1 && len(mh.mock[0].Dienste) == 2 && mh.mock[0].Dienste[0].Etag && mh.mock[0].Dienste[1].Etag,
 	}

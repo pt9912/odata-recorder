@@ -1,13 +1,16 @@
 package mock_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"io"
+	"os"
 	"reflect"
 	"slices"
 	"strconv"
@@ -22,16 +25,17 @@ import (
 )
 
 // TestPaketOhneZustand hält Z22 in jedem Lauf (SPEC-195 Nr. 12): im Quelltext des Pakets steht keine Paketvariable außer
-// der Prüfung der Schnittstelle, keine Sperre, keine Goroutine, kein Kanal, keine Uhr, kein Zufall, kein Typ mit Methoden
+// der Prüfung der Schnittstelle, keine Sperre, keine Goroutine, kein Kanal, allein die Uhr an S31, kein Zufall, kein Typ mit Methoden
 // außer Mocker; der Dienst importiert keinen Adapter, keinen anderen Dienst und kein Paket außerhalb von Domain und Ports.
 func TestPaketOhneZustand(t *testing.T) {
-	verboten := []string{"sync", "sync/atomic", "time", "math/rand", "math/rand/v2", "crypto/rand", "os", "net", "net/http", "database/sql"}
+	verboten := []string{"sync", "sync/atomic", "math/rand", "math/rand/v2", "crypto/rand", "os", "net", "net/http", "database/sql"}
 	fset := token.NewFileSet()
 	for _, d := range quelltext(t) {
 		f, err := parser.ParseFile(fset, d, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
+		pruefeZeitstellen(t, d, f)
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
 			if i := strings.Index(p, "/src/"); i >= 0 {
@@ -80,6 +84,124 @@ func TestPaketOhneZustand(t *testing.T) {
 			}
 			return true
 		})
+	}
+}
+
+// Alle Zugriffe des Zeitpakets dienen dem Ort und dem Tagesformat. Die einzige Zeitablesung ist S31.
+func pruefeZeitstellen(t *testing.T, datei string, f *ast.File) {
+	t.Helper()
+	if err := zeitstellen(datei, f); err != nil {
+		t.Errorf("%s: %v", datei, err)
+	}
+}
+
+func zeitstellen(datei string, f *ast.File) error {
+	soll := map[string][]string{
+		"mock.go":        {"import", "Konfig: Zeitzone: *time.Location", "New: k.Zeitzone = time.UTC"},
+		"zeitfenster.go": {"import", "heutigerTag: jetzt := m.k.Uhr.Now().UTC()", "heutigerTag: return ort.Format(time.DateOnly), nil"},
+	}
+	var ist []string
+	for _, imp := range f.Imports {
+		if pfad, _ := strconv.Unquote(imp.Path.Value); pfad == "time" {
+			if imp.Name != nil {
+				return fmt.Errorf("Zeitimport als %q", imp.Name)
+			}
+			ist = append(ist, "import")
+		}
+	}
+	var fehler error
+	ast.PreorderStack(f, nil, func(n ast.Node, eltern []ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok || fehler != nil {
+			return fehler == nil
+		}
+		id, direkt := sel.X.(*ast.Ident)
+		if sel.Sel.Name != "Now" && (!direkt || id.Name != "time") {
+			return true
+		}
+		stelle, err := zeitstelle(eltern)
+		if err != nil {
+			fehler = err
+			return false
+		}
+		ist = append(ist, stelle)
+		return true
+	})
+	if fehler != nil {
+		return fehler
+	}
+	if !slices.Equal(ist, soll[datei]) {
+		return fmt.Errorf("Zeitstellen %v, erwartet %v", ist, soll[datei])
+	}
+	return nil
+}
+
+func zeitstelle(eltern []ast.Node) (string, error) {
+	var stelle ast.Node
+	var name string
+	for _, n := range eltern {
+		switch x := n.(type) {
+		case *ast.FuncDecl:
+			name = x.Name.Name
+		case *ast.TypeSpec:
+			name = x.Name.Name
+		case *ast.Field:
+			if len(x.Names) != 1 {
+				return "", fmt.Errorf("Uhrfeld ohne eindeutigen Namen")
+			}
+			name += ": " + x.Names[0].Name
+			stelle = x.Type
+		case *ast.AssignStmt, *ast.ReturnStmt:
+			stelle = x
+		}
+	}
+	if stelle == nil {
+		return "", fmt.Errorf("Zugriff ohne Feld, Zuweisung oder Rückgabe")
+	}
+	var text bytes.Buffer
+	if err := format.Node(&text, token.NewFileSet(), stelle); err != nil {
+		return "", err
+	}
+	return name + ": " + text.String(), nil
+}
+
+func TestZeitstellenRang(t *testing.T) {
+	faelle := []string{
+		`import uhr "time"; func f() { _ = uhr.Now() }`,
+		`import . "time"; func f() { _ = Now() }`,
+		`import _ "time"`,
+		`import "time"; func f() { _ = time.Now() }`,
+		`import "time"; func f() { jetzt := time.Now; _ = jetzt() }`,
+		`import "time"; func f() { _ = time.Local }`,
+		`import "time"; func f() { _ = time.LoadLocation }`,
+		`func f() { _ = m.k.Uhr.Now() }`,
+		`func f() { jetzt := m.k.Uhr.Now; _ = jetzt() }`,
+		`func f() { _ = uhr.Now() }`,
+	}
+	for _, datei := range []string{"mock.go", "zeitfenster.go", "weiterer.go"} {
+		quelle := "package mock"
+		if datei != "weiterer.go" {
+			daten, err := os.ReadFile(datei)
+			if err != nil {
+				t.Fatal(err)
+			}
+			quelle = string(daten)
+		}
+		for _, zusatz := range faelle {
+			bild := strings.Replace(quelle, "package mock", "package mock\n"+zusatz, 1)
+			if strings.HasPrefix(zusatz, "func") {
+				bild = quelle + "\n" + zusatz
+			} else if i := strings.Index(zusatz, ";"); i >= 0 {
+				bild = strings.Replace(quelle, "package mock", "package mock\n"+zusatz[:i], 1) + "\n" + zusatz[i+1:]
+			}
+			astDatei, err := parser.ParseFile(token.NewFileSet(), datei, bild, 0)
+			if err != nil {
+				t.Fatalf("%s %s: %v", datei, zusatz, err)
+			}
+			if err = zeitstellen(datei, astDatei); err == nil {
+				t.Errorf("%s akzeptiert %s", datei, zusatz)
+			}
+		}
 	}
 }
 

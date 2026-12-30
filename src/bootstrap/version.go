@@ -31,15 +31,23 @@ func satzVersion4() outbound.CodecSatz {
 // satzVersion2 baut den Satz für einen V2-Dienst mit dessen Query-Lesart und Schreibform (SPEC-175 Nr. 8).
 // Der Mock liest nur (SPEC-139 Nr. 11 b, SPEC-174 Nr. 3).
 func satzVersion2(d Dienst) outbound.CodecSatz {
+	return v2Satz(d, false)
+}
+
+func v2Satz(d Dienst, zeit bool) outbound.CodecSatz {
 	var optionen []jsoncodecv2.SchreiberOption
 	if d.DateTimeFormat == formatISO8601 {
 		optionen = append(optionen, jsoncodecv2.WithISO8601())
 	}
+	urlOptionen := []urlparserv2.Option{urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
+		urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich), urlparserv2.WithBlaettern()}
+	if zeit {
+		urlOptionen = append(urlOptionen, urlparserv2.WithZeit())
+	}
 	leser := jsoncodecv2.New()
 	return outbound.CodecSatz{
 		Version: version2, Metadaten: csdlv2.New(), Daten: leser, Linkseiten: leser,
-		URL: urlparserv2.New(urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
-			urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich), urlparserv2.WithBlaettern()),
+		URL:       urlparserv2.New(urlOptionen...),
 		Schreiber: jsoncodecv2.NewSchreiber(optionen...), NurLesend: true,
 	}
 }
@@ -65,6 +73,11 @@ func etagFuerSatz(satz outbound.CodecSatz, an bool) bool {
 // der Version 2.0 (SPEC-136 Nr. 8).
 func v2FormFuerSatz(satz outbound.CodecSatz) bool {
 	return satz.Version == version2
+}
+
+// zeitfensterFuerSatz bindet die Zeitauswahl an die V2-Dienste im Mock (SPEC-178 Nr. 4).
+func zeitfensterFuerSatz(modus string, satz outbound.CodecSatz) bool {
+	return modus == modusMock && satz.Version == version2
 }
 
 // wirksameDienste setzt die Standardwerte je Version in einer Kopie (SPEC-139 Nr. 2).
@@ -95,6 +108,9 @@ type wahl struct {
 // Optionen der einzelnen Dienste, bevor Build die Ablage öffnet (SPEC-139 Nr. 2).
 func waehle(k Konfiguration) (wahl, error) {
 	tabelle := satzTabelle()
+	if k.Modus == modusMock {
+		tabelle[version2] = func(d Dienst) outbound.CodecSatz { return v2Satz(d, true) }
+	}
 	w := wahl{Dienste: make([]outbound.CodecSatz, len(k.Dienste)), Rueckfall: tabelle[version4](Dienst{})}
 	for i, d := range k.Dienste {
 		bilde, ok := tabelle[d.Version]

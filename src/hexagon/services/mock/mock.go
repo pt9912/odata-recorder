@@ -5,6 +5,7 @@ package mock
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
@@ -26,10 +27,13 @@ type Dienst struct {
 	PageSize int
 	// SnapshotBlaettern bindet die Snapshot-Ausführung an die wirksame Seitengröße (SPEC-177 Nr. 6 e).
 	SnapshotBlaettern bool
+	Zeitfenster       bool
 }
 
 // Konfig ist die Konfiguration des Dienstes (SPEC-195 Nr. 1).
 type Konfig struct {
+	Uhr            support.Clock
+	Zeitzone       *time.Location
 	Dienste        []Dienst
 	Metadaten      outbound.MetadataRepository
 	Workspaces     outbound.WorkspaceRepository
@@ -64,6 +68,9 @@ func New(k Konfig) (*Mocker, error) {
 	if err := pruefeKonfig(k); err != nil {
 		return nil, err
 	}
+	if k.Zeitzone == nil {
+		k.Zeitzone = time.UTC
+	}
 	k.Dienste = slices.Clone(k.Dienste)
 	for i, d := range k.Dienste {
 		s := outbound.CodecSatz{Metadaten: k.MetadatenCodec, URL: k.URLCodec, Schreiber: k.Schreiber, Eingabe: k.Eingabe}
@@ -94,12 +101,18 @@ func pruefeKonfig(k Konfig) error {
 		return d.Codecs != nil && (d.Codecs.Metadaten == nil || d.Codecs.URL == nil || d.Codecs.Schreiber == nil)
 	}):
 		return ungueltig("Satz der Codecs unvollständig")
+	case zeitUhrFehlt(k):
+		return ungueltig("Uhr für das Zeitfenster fehlt")
 	case k.PublicBaseURL == "":
 		return ungueltig("PublicBaseURL ist leer")
 	case k.MaxBytes < 1:
 		return ungueltig("MaxBytes ist kleiner als 1")
 	}
 	return nil
+}
+
+func zeitUhrFehlt(k Konfig) bool {
+	return k.Uhr == nil && slices.ContainsFunc(k.Dienste, func(d Dienst) bool { return d.Zeitfenster })
 }
 
 // pruefeSnapshotKonfig prüft nach der Seitengröße die bedingten Snapshot-Ports (SPEC-177 Nr. 6 e).
