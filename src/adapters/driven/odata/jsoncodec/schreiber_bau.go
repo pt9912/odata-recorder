@@ -98,6 +98,24 @@ func kontext(wurzel, set string, auswahl []string) string {
 	return k
 }
 
+func (ts *typSicht) pruefeProperties(props []model.PropertyWert) (map[string]int, error) {
+	werte := make(map[string]int, len(props))
+	for i, pw := range props {
+		pi, ok := ts.idx[pw.Name]
+		if !ok || !ts.typ.Properties[pi].Unterstuetzt() {
+			return nil, ungueltig("Name der Property ist unbekannt oder nicht unterstützt")
+		}
+		if _, doppelt := werte[pw.Name]; doppelt {
+			return nil, ungueltig("Property kommt doppelt vor")
+		}
+		if err := pruefeWert(ts.typ.Properties[pi], pw.Wert); err != nil {
+			return nil, err
+		}
+		werte[pw.Name] = i
+	}
+	return werte, nil
+}
+
 // entity prüft die Entity (SPEC-168 Nr. 3, 4) und hängt sie als Objekt an; ein nichtleerer ktx ist der Wert von `@odata.context`.
 func (s *sicht) entity(a *ausgabe, e model.Entity, wurzel, set string, f form, ktx string) error {
 	ts, err := s.typ(e.Typ)
@@ -111,19 +129,9 @@ func (s *sicht) entity(a *ausgabe, e model.Entity, wurzel, set string, f form, k
 	if err := pruefeEtag(e.Etag); err != nil {
 		return err
 	}
-	werte := make(map[string]int, len(e.Properties))
-	for i, pw := range e.Properties {
-		pi, ok := ts.idx[pw.Name]
-		if !ok || !ts.typ.Properties[pi].Unterstuetzt() {
-			return ungueltig("Name der Property ist unbekannt oder nicht unterstützt")
-		}
-		if _, doppelt := werte[pw.Name]; doppelt {
-			return ungueltig("Property kommt doppelt vor")
-		}
-		if err := pruefeWert(ts.typ.Properties[pi], pw.Wert); err != nil {
-			return err
-		}
-		werte[pw.Name] = i
+	werte, err := ts.pruefeProperties(e.Properties)
+	if err != nil {
+		return err
 	}
 	a.roh("{")
 	erstes := true
@@ -150,6 +158,9 @@ func (s *sicht) entity(a *ausgabe, e model.Entity, wurzel, set string, f form, k
 		}
 		a.mitglied(&erstes, p.Name)
 		a.wert(e.Properties[i].Wert, f)
+	}
+	if err := s.erweiterungen(a, ts.typ, e.Erweiterungen, wurzel, f, &erstes); err != nil {
+		return err
 	}
 	a.roh("}")
 	return nil

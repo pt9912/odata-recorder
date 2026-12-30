@@ -53,6 +53,7 @@ type Uebersprungen struct {
 // sind nie nil, wenn der Leser die Entity geliefert hat. Etag ist der ETag, den der Schreiber als `@odata.etag` ausgibt
 // (SPEC-281 Nr. 3); leer heißt kein ETag, und der Leser setzt ihn nie.
 type Entity struct {
+	Erweiterungen []Erweiterung `json:"-"`
 	Typ           string
 	Schluessel    string
 	Properties    []PropertyWert
@@ -78,4 +79,12 @@ type EntitySeite struct {
 	Entities  []Entity
 	FolgeLink FolgeLink
 	Anzahl    Anzahl
+}
+
+// Erweiterung enthält die direkt verknüpften Entities einer Navigation (SPEC-266).
+type Erweiterung struct {
+	Name     string
+	Set      string
+	Sammlung bool
+	Entities []Entity
 }
