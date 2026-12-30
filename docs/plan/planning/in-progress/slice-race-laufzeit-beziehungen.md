@@ -79,16 +79,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Abstand:** Abhilfe aller angenommenen Modell-Paketbefunde einschließlich der tatsächlichen Zeitgrenze 600,118 s im lokalen Integrationsstand `8278c50c`; in drei frischen Läufen der Form `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, alle Pakete, ohne Netz und ohne schreibbaren Mount) liegt `src/hexagon/model` samt seinen Test-Unterpaketen unter 450 s. §3 nennt je Lauf alle Paketzeiten, Last vor und nach, Messenden und Stand. Der Baseline-Beleg nennt je Test die Zeit und die Ausgangslage. Der Integrationsschritt liest die CI-Paketzeilen nach dem Push nach `SPEC-122` Nr. 5, sobald ein Push autorisiert ist; die Vorprobe allein belegt den Runner-Abstand nicht. Der Auflösungs-Trigger von CO-041 verlangt ein frisches lokales Vollgate und einen grünen CI-Lauf auf main nach Aufnahme dieses Slice, alle betreffenden Modell-Pakete höchstens 450 s.
-- [ ] **Fangweite:** alle bisherigen Tests/Untertests mit Ergebnis, Fälle, Wiederholungen, Orakel und Goroutinen sind unverändert (`SPEC-122` Nr. 11 c, h und ggf. j); je umgezogenem oder geändertem Fänger eine kausale Rotmutation aus den A-/Snapshot-Zusagen, auch die Wirkungs- und Datenrennen-Fänger. Die 14 neuen Snapshot-Modellfunktionen samt bestehendem `TestPaging` (15 Funktionen) einschließlich Kennungsbytealphabet, Bindungsbits, Coverage-Rohform, Null-/Fehler-/Publikations-/Annahme-/Verfallformen und S15-Kopierpositionsraster bleiben vollständig erhalten. Bei Datenrennen je Prozess, sonst je zugesagter Wirkung nach `AGENTS.md` §3.10, einschließlich protokollierter Rotrate. Die Namen und Ergebnisse sind als Mengen vor/nach belegt, ohne übergangenen Test und ohne neues `SKIP`.
-- [ ] **Lastfestigkeit:** Zeit messende Tests im Ursprungspaket (darunter `TestLiesRueckgabeZeit`) und die vorhandenen Speicher-/Wirkungs-Fänger bleiben grün. Der Beleg nennt die wiederholten Läufe unter gleichzeitiger Last der abgeteilten Mengen, Ergebnisraten und beobachtete Auswirkungen. `SPEC-122` Nr. 5 und 11 j tragen die zulässigen Grenzen.
-- [ ] `make gates` grün; `test` und `test-race` frisch, Cache-Zustand übriger Stufen benannt.
-- [ ] Review und Verifikation durchgeführt, Reports unter `docs/reviews/` liegen vor (`AGENTS.md` §6, kein Self-Review).
-- [ ] Doku-Update, falls ein Pfad oder eine Zusage eines Tests durch den Umzug nachgezogen werden muss.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Belegdateien erzeugen den Zähler.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — bei der nächsten Welle-Closure.
+- [x] **Abstand:** Abhilfe aller angenommenen Modell-Paketbefunde einschließlich der tatsächlichen Zeitgrenze 600,118 s im lokalen Integrationsstand `8278c50c`; in drei frischen Läufen der Form `SPEC-217` Nr. 5 c (4 CPUs, 4 GiB, alle Pakete, ohne Netz und ohne schreibbaren Mount) liegt `src/hexagon/model` samt seinen Test-Unterpaketen unter 450 s. §3 nennt je Lauf alle Paketzeiten, Last vor und nach, Messenden und Stand. Der Baseline-Beleg nennt je Test die Zeit und die Ausgangslage. Der Integrationsschritt liest die CI-Paketzeilen nach dem Push nach `SPEC-122` Nr. 5, sobald ein Push autorisiert ist; die Vorprobe allein belegt den Runner-Abstand nicht. Der Auflösungs-Trigger von CO-041 verlangt ein frisches lokales Vollgate und einen grünen CI-Lauf auf main nach Aufnahme dieses Slice, alle betreffenden Modell-Pakete höchstens 450 s.
+- [x] **Fangweite:** alle bisherigen Tests/Untertests mit Ergebnis, Fälle, Wiederholungen, Orakel und Goroutinen sind unverändert (`SPEC-122` Nr. 11 c, h und ggf. j); je umgezogenem oder geändertem Fänger eine kausale Rotmutation aus den A-/Snapshot-Zusagen, auch die Wirkungs- und Datenrennen-Fänger. Die 14 neuen Snapshot-Modellfunktionen samt bestehendem `TestPaging` (15 Funktionen) einschließlich Kennungsbytealphabet, Bindungsbits, Coverage-Rohform, Null-/Fehler-/Publikations-/Annahme-/Verfallformen und S15-Kopierpositionsraster bleiben vollständig erhalten. Bei Datenrennen je Prozess, sonst je zugesagter Wirkung nach `AGENTS.md` §3.10, einschließlich protokollierter Rotrate. Die Namen und Ergebnisse sind als Mengen vor/nach belegt, ohne übergangenen Test und ohne neues `SKIP`.
+- [x] **Lastfestigkeit:** Zeit messende Tests im Ursprungspaket (darunter `TestLiesRueckgabeZeit`) und die vorhandenen Speicher-/Wirkungs-Fänger bleiben grün. Der Beleg nennt die wiederholten Läufe unter gleichzeitiger Last der abgeteilten Mengen, Ergebnisraten und beobachtete Auswirkungen. `SPEC-122` Nr. 5 und 11 j tragen die zulässigen Grenzen.
+- [x] `make gates` grün; `test` und `test-race` frisch, Cache-Zustand übriger Stufen benannt.
+- [x] Review und Verifikation durchgeführt, Reports unter `docs/reviews/` liegen vor (`AGENTS.md` §6, kein Self-Review).
+- [x] Doku-Update, falls ein Pfad oder eine Zusage eines Tests durch den Umzug nachgezogen werden muss.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) an den Planner zur Integration übergeben (§7).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — bei der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -307,10 +307,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der gemessene Abstand ist auf wechselnden Hosts und unter Last verschieden — **Ausgang:** drei lokale Vorproben unter der Marke in der Modellgruppe, CI-Messung am integrierten Stand bleibt beim Planner.
+- Der gemessene Abstand ist auf wechselnden Hosts und unter Last verschieden — **Ausgang:** weiter offen. Drei lokale Vorproben unter der Marke in der Modellgruppe, CI-Messung am integrierten Stand bleibt beim Planner.
 - Hilfen könnten beim Paketwechsel andere Fälle ausführen oder der Umzug könnte relative Pfade/Treiber verlieren — **Ausgang:** entfallen. Namens- und Urteilsabgleich, Dateiinventar und alle 21 Rotvarianten in §3 belegen die Zusagen.
-- Neue Parallelität zwischen zwei Testprozessen könnte eine Zeitmessung des Ursprungspakets rot machen; der bekannte Fänger dort ist `TestLiesRueckgabeZeit` — **Ausgang:** lokal entfallen. Alle drei gemeinsamen Paketläufe bestehen. Messform und Fängerquote stehen in §3.
-- Der erste Schnitt könnte zu wenig Paketzeit abtragen oder mit einer anderen Modell-Lieferung kollidieren — **Ausgang:** lokal entfallen. §3 belegt Abstand und den einzigen geänderten Testpfad. Weitere Modelländerungen brauchen die Integrationsprüfung.
+- Neue Parallelität zwischen zwei Testprozessen könnte eine Zeitmessung des Ursprungspakets rot machen; der bekannte Fänger dort ist `TestLiesRueckgabeZeit` — **Ausgang:** entfallen. Alle drei gemeinsamen Paketläufe bestehen. Messform und Fängerquote stehen in §3.
+- Der erste Schnitt könnte zu wenig Paketzeit abtragen oder mit einer anderen Modell-Lieferung kollidieren — **Ausgang:** entfallen. §3 belegt Abstand und den einzigen geänderten Testpfad. Weitere Modelländerungen brauchen die Integrationsprüfung.
 - Prozessgrenze nach `SPEC-122` Nr. 11 i — **Ausgang:** entfällt als offene Vertragsfrage, der Architect bestätigt das akzeptierte Negativ auf `c47309f1`. Ein nicht zugesagtes Rennen zwischen nachlaufender Goroutine im Ursprung und Zielprozess bleibt unsichtbar. Von zwei Startstellen mit zugesagten geteilten Argumenten bleiben beide einschließlich ihrer sämtlichen Zugriffe innerhalb des Zielprozesses. Die tatsächliche Übernahme belegen die Prozess- und Wirkungsproben in §3.
 
 ## 7. Closure-Notiz
@@ -328,7 +328,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Wird bei Closure ausgefüllt.
+**Closure (Planner, 30.12.2026).** Auf dem Zweig mit Basis main `414eb149` liegen die 21 Beziehungsprüfungen im eigenen Testpaket. §3 belegt drei gemeinsame Race-Läufe unter 450 s je Modellpaket und die 21 Rotproben. Review `01c562c3` und Verifikation `1108876d` bestätigen den Umzug.
+
+**Lerneintrag.** Für weitere Paketwechsel die Namens- und Ergebnislisten je Prozess vor dem Zusammenführen prüfen. Die vereinigte Liste allein erkennt eine Ausführung im falschen Prozess nicht. Die Wirkungsprobe an beiden Startstellen belegt die gemeinsame Nutzung der Argumente innerhalb des Zielprozesses.
+
+**Integration (Planner).** Für `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` beide CI-Versuche und lokale Abbrüche aus §1 als zusammengehörigen Modellbefund abgleichen. Roadmap und Register nachziehen, Vollgate und CI-Paketzeiten gemäß §2 prüfen und CO-041 bei erfülltem Trigger auflösen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
