@@ -367,7 +367,7 @@ dasteht.
 
 - **Fänger für das V4-Modell (D1) — Ausgang: entfallen.** Die V4-Wiederholungsprobe vergleicht Properties typisiert, einschließlich `Edm.DateTimeOffset` mit Versatzmerkmal im Nullwert.
 
-- **HTTP-Schreibnachweis (`LH-FA-17` f) — Ausgang: eingetreten.** [`slice-v2-mutationen`](../next/slice-v2-mutationen.md) nimmt die verbleibende Abnahme am Binary in §1 und DoD an (T6 in §3 und §6): Insert, PATCH, direktes und getunneltes MERGE, PUT, DELETE mit Zeit-Schlüssel, Rücklesen, Snapshot/Restore und unveränderter Zustand nach abgewiesenen Zeitwerten.
+- **HTTP-Schreibnachweis (`LH-FA-17` f) — Ausgang: eingetreten.** [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) nimmt die verbleibende Abnahme am Binary in §1 und DoD an (T6 in §3 und §6): Insert, PATCH, direktes und getunneltes MERGE, PUT, DELETE mit Zeit-Schlüssel, Rücklesen, Snapshot/Restore und unveränderter Zustand nach abgewiesenen Zeitwerten.
 
 ### Randformen des Vertrags
 
@@ -420,7 +420,7 @@ dasteht.
 
 **Abnahmefälle** (`LH-FA-17` f):
 
-Der Aufnahme- und Lesepfad läuft in `TestE2EAdmin/V2_DateTimeOffset` am Binary. Die beiden Formate führen jeweils denselben Upstream über Record, Import und Replay und unterscheiden sich bei der Ausgabe des Mock. Die Fälle mit schreibenden HTTP-Anfragen übernimmt [`slice-v2-mutationen`](../next/slice-v2-mutationen.md) in §1, DoD und T6. Dieser Slice belegt den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
+Der Aufnahme- und Lesepfad läuft in `TestE2EAdmin/V2_DateTimeOffset` am Binary. Die beiden Formate führen jeweils denselben Upstream über Record, Import und Replay und unterscheiden sich bei der Ausgabe des Mock. Die Fälle mit schreibenden HTTP-Anfragen übernimmt [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) in §1, DoD und T6. Dieser Slice belegt den Client-Body-Leser und den Workspace-Payload über ihre jeweiligen Einstiegspunkte. Die vollständige Abnahme am Binary folgt dem Kriterium M8 aus der [Roadmap](../in-progress/roadmap.md).
 
 - **Happy Path:** Der V2-Referenzdienst liefert einen Zeitpunkt mit `+02:00`. Aufnahme, Import und Mock-Lesen ergeben denselben Zeitpunkt und Versatz. Beim Schreiben im Mock wird ein zweiter Versatz eingetragen und über Lesen, Snapshot und Restore beibehalten.
 - **Boundary:** Zwei Entities tragen denselben UTC-Zeitpunkt mit unterschiedlichem Versatz, eine dritte einen anderen Zeitpunkt. Filter und Sortierung prüfen Gleichheit und Ordnung. Nach dem Filtern und Sortieren behält jede Entity ihren Versatz. Beide URL-Literalformen und der Aufruf über die vom Mock gelieferte Adresse führen zum erwarteten Ergebnis.

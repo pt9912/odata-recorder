@@ -37,8 +37,9 @@ type Dienst struct {
 // Konfiguration trägt die typisierten Werte der Startkonfiguration (SPEC-110); die Services
 // erhalten sie über ihre Konstruktoren, nie die Umgebung. Listen sind Mengen: sortiert, ohne Doppelte.
 type Konfiguration struct {
-	Modus  string
-	Listen string
+	Zeitzone *time.Location
+	Modus    string
+	Listen   string
 	// ListenTLSCert und ListenTLSKey sind die Pfade von LISTEN_TLS_CERT und LISTEN_TLS_KEY, leer heißt ungesetzt; die Konfiguration
 	// trägt nie den Inhalt der Dateien (SPEC-291 Nr. 7 a, 8).
 	ListenTLSCert string

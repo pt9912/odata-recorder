@@ -21,12 +21,25 @@ const (
 	optSkipToken
 	optPaging
 	optPageSize
+	optAsOfDate
+	optFromDate
+	optToDate
 	optAnzahl
 	optKeine = -1
 )
 
 // behandelt nennt die Stelle der Option; die Namen des Blätterns kennt nur ein Parser mit WithBlaettern.
 func (p *Parser) behandelt(name string) int {
+	if p.zeit {
+		switch name {
+		case "asOfDate":
+			return optAsOfDate
+		case "fromDate":
+			return optFromDate
+		case "toDate":
+			return optToDate
+		}
+	}
 	if p.blaettern {
 		switch name {
 		case "$skiptoken":
@@ -91,7 +104,7 @@ func sonstigerName(name string) bool {
 
 // leseQuery liest die Optionen von links nach rechts (SPEC-162 Nr. 2 und 3 mit SPEC-173 Nr. 4). Die Folge je Option: Kodierung
 // des Namens, Klasse, Wiederholung, Kodierung des Werts, Grammatik des Werts.
-func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen, b *model.Blaettern) error {
+func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen, b *model.Blaettern, z *model.ZeitOptionen) error {
 	var gesehen [optAnzahl]bool
 	for i, seg := range segs {
 		ort := ortNr("query", i+1)
@@ -115,6 +128,13 @@ func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen, b *model.
 		}
 		if idx == optKeine {
 			o.Sonstige = append(o.Sonstige, model.SonstigeOption{Name: name, Wert: wert})
+			continue
+		}
+		if zeitIndex(idx) {
+			if err := leseZeitoption(idx, wert, ort, z); err != nil {
+				return err
+			}
+			gesehen[idx] = true
 			continue
 		}
 		gesehen[idx] = true

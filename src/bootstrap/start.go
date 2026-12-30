@@ -7,6 +7,8 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
@@ -32,6 +34,7 @@ func start(ctx context.Context, environ []string, stderr io.Writer, b bauteile) 
 	if ctx.Err() != nil {
 		return exitOK
 	}
+	k.Zeitzone = prozessZeitzone(environ)
 	log := slog.New(slog.NewTextHandler(stderr, nil))
 	if (k.Modus == modusRecord || k.Modus == modusHybrid && k.Fallback.Upstream) && !k.UpstreamTLSVerify {
 		log.Warn("start: Zertifikatsprüfung zum Upstream abgeschaltet", "ereignis", "tls_pruefung_aus")
@@ -140,4 +143,16 @@ func meldung(err error) string {
 		code = model.CodeE9001
 	}
 	return code.String() + ": " + code.Message()
+}
+
+// prozessZeitzone bindet den Ort beim Start vor dem Bau des Dienstes (SPEC-139 Nr. 2).
+func prozessZeitzone(environ []string) *time.Location {
+	for _, eintrag := range environ {
+		if tz, ok := strings.CutPrefix(eintrag, "TZ="); ok && tz != "" {
+			ort := time.Local
+			_ = ort.String()
+			return ort
+		}
+	}
+	return time.UTC
 }

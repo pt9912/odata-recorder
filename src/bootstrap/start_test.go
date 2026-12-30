@@ -6,16 +6,19 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/pt9912/odata-recorder/src/bootstrap"
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/inbound"
+	"github.com/pt9912/odata-recorder/src/hexagon/services/mock"
 )
 
 // umgebungFuer liefert eine gültige Umgebung mit n Services (a, b, …) im Modus modus; DATA_DIR liegt
@@ -546,5 +549,55 @@ func TestPruefenUndWarnung(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// time.Local löst die Prozesszone einmal auf. Jede Variante erhält einen eigenen Prozess.
+func TestStartZeitzone(t *testing.T) {
+	const kind = "TEST_ODATA_START_TZ"
+	if os.Getenv(kind) != "1" {
+		for _, tz := range []string{"fehlt", "", "UTC", "Asia/Tokyo", "Ungueltig/Ort"} {
+			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestStartZeitzone$", "-test.count=1")
+			cmd.Env = []string{kind + "=1"}
+			if tz != "fehlt" {
+				cmd.Env = append(cmd.Env, "TZ="+tz)
+			}
+			if ausgabe, err := cmd.CombinedOutput(); err != nil {
+				t.Errorf("TZ=%q: %v, %s", tz, err, ausgabe)
+			}
+		}
+		return
+	}
+	env := umgebungFuer(t, "mock", 1, "PUBLIC_BASE_URL=http://mock.test")
+	tz, gesetzt := os.LookupEnv("TZ")
+	if gesetzt {
+		env = append(env, "TZ="+tz)
+	}
+	k, err := bootstrap.LadeKonfiguration(env)
+	if err != nil || k.Zeitzone != nil {
+		t.Fatalf("Konfiguration: Ort %v, Fehler %v", k.Zeitzone, err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	b := bootstrap.StandardBauteile()
+	neu := b.NeuerMock
+	var ort *time.Location
+	b.NeuerMock = func(k mock.Konfig) (inbound.MockUseCase, error) {
+		ort = k.Zeitzone
+		cancel()
+		return neu(k)
+	}
+	var protokoll strings.Builder
+	code := bootstrap.StartMit(ctx, env, &protokoll, b)
+	if code != 0 || ort == nil {
+		t.Fatalf("Start: Code %d, Ort %v, Protokoll %s", code, ort, protokoll.String())
+	}
+	if tz == "" && ort != time.UTC || tz != "" && ort != time.Local {
+		t.Errorf("TZ=%q, Ort %v", tz, ort)
+	}
+	t.Setenv("TZ", "UTC")
+	_, versatz := time.Date(2026, 3, 1, 23, 0, 0, 0, time.UTC).In(ort).Zone()
+	if tz == "Asia/Tokyo" && versatz != 9*60*60 || tz != "Asia/Tokyo" && versatz != 0 {
+		t.Errorf("TZ=%q: Versatz %d", tz, versatz)
 	}
 }

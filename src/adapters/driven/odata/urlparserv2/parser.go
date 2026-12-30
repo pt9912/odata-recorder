@@ -50,8 +50,14 @@ func WithBlaettern() Option {
 	return func(p *Parser) { p.blaettern = true }
 }
 
+// WithZeit aktiviert die drei V2-Zeitoptionen nach SPEC-178 Nr. 1.
+func WithZeit() Option {
+	return func(p *Parser) { p.zeit = true }
+}
+
 // Parser setzt outbound.URLCodec um. Nach New hat er keinen veränderlichen Zustand (SPEC-160 Nr. 7).
 type Parser struct {
+	zeit            bool
 	filter          FilterLeser
 	plusLeerzeichen bool
 	blaettern       bool
@@ -99,7 +105,7 @@ func (p *Parser) ParseURL(pfad, rawQuery string) (model.ODataURL, error) {
 	if err := l.lesePfad(pfad, &u.Ressource); err != nil {
 		return model.ODataURL{}, err
 	}
-	if err := l.leseQuery(segs, &u.Optionen, &u.Blaettern); err != nil {
+	if err := l.leseQuery(segs, &u.Optionen, &u.Blaettern, &u.Zeit); err != nil {
 		return model.ODataURL{}, err
 	}
 	if l.erstes != nil {

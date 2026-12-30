@@ -1,1 +1,1 @@
-**Stand:** offen; ein Vorgang (`review-2026-12-01-sap-handbuch-odata-v2-abgleich`, Evidenz); kein Zielort, Schwelle 3x nicht erreicht. Frage: Soll das ins Handbuch, oder bildet der Mock etwas davon nach? Adresse: der User.
+**Stand:** entschieden für den V2-Mock durch [slice-v2-zeitscheiben](../../../done/slice-v2-zeitscheiben.md) §7. Zwei Belege. Die Aufnahme hält den beobachteten Stand fest.

@@ -93,6 +93,9 @@ func (m *Mocker) leseLauf(ctx context.Context, a inbound.Anfrage, d Dienst, w mo
 	if !ok {
 		return lauf{}, mitCode(model.CodeE9001, nil)
 	}
+	if d.Zeitfenster && u.Zeit.Angegeben() && u.Ressource.Art != model.RessourceEntity && (!typ.Gestaffelt() || u.Optionen.Expand != nil) {
+		return lauf{}, zeitFehler(a.RawQuery)
+	}
 	return lauf{kopf: a.Methode == "HEAD", rohQuery: a.RawQuery, d: d, w: w, u: u, modell: modell, set: set.Name, typ: typ, accept: werteVon(a.Header, "accept"), span: span}, nil
 }
 
@@ -172,7 +175,14 @@ func (m *Mocker) vorErgebnis(ctx context.Context, l lauf) (model.CoverageStatus,
 	if err != nil {
 		return "", nil, nil, err
 	}
-	return status, entities, maske(liste, status), nil
+	beobachtet := maske(liste, status)
+	if l.d.Zeitfenster && l.typ.Gestaffelt() {
+		entities, err = m.zeitfenster(l, entities, beobachtet)
+		if err != nil {
+			return "", nil, nil, err
+		}
+	}
+	return status, entities, beobachtet, nil
 }
 
 // collection beantwortet die Collection (SPEC-196 Nr. 5).
@@ -258,6 +268,9 @@ func (m *Mocker) entity(ctx context.Context, l lauf) (inbound.Antwort, error) {
 	}
 	if l.u.Blaettern != (model.Blaettern{}) {
 		return inbound.Antwort{}, optionBlaettern(blaetterOrt(l.rohQuery, "$skiptoken", "paging", "customPageSize"))
+	}
+	if l.d.Zeitfenster && l.u.Zeit.Angegeben() {
+		return inbound.Antwort{}, zeitFehler(l.rohQuery)
 	}
 	es, err := m.k.Entities.Get(ctx, l.w.ID, l.set, schluessel)
 	switch {

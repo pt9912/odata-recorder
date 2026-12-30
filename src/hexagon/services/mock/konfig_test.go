@@ -33,13 +33,13 @@ func TestNewKonfig(t *testing.T) {
 		}
 		felder++
 		name := f.Name
-		if name == "Eingabe" || name == "Paging" || name == "PagingIDs" {
+		if name == "Uhr" || name == "Eingabe" || name == "Paging" || name == "PagingIDs" {
 			continue // nil ist erlaubt (SPEC-192 Nr. 1, W05)
 		}
 		faelle = append(faelle, fall{"nil in " + name, func(k *mock.Konfig) { reflect.ValueOf(k).Elem().FieldByName(name).SetZero() }})
 	}
-	if felder != 13 {
-		t.Fatalf("Konfig hat %d Felder mit einer Schnittstelle, erwartet 13 einschließlich der optionalen Paging-Ports", felder)
+	if felder != 14 {
+		t.Fatalf("Konfig hat %d Felder mit einer Schnittstelle, erwartet 14 einschließlich der bedingten Uhr und Paging-Ports", felder)
 	}
 	satzOhne := func(name string, aendere func(s *outbound.CodecSatz)) fall {
 		return fall{"Satz mit nil in " + name, func(k *mock.Konfig) {
@@ -303,5 +303,33 @@ func TestFakesZaehlenAlles(t *testing.T) {
 	}
 	if gesamt != 28 {
 		t.Errorf("%d Operationen, Z21 nennt 28", gesamt)
+	}
+}
+
+func TestZeitfensterFehlendeUhr(t *testing.T) {
+	for verteilung := range 8 {
+		for _, mitUhr := range []bool{false, true} {
+			u := neueUmg(t)
+			u.k.Dienste = append(u.k.Dienste, mock.Dienst{ID: "b", Root: "/b"}, mock.Dienst{ID: "c", Root: "/c"})
+			for i := range u.k.Dienste {
+				u.k.Dienste[i].Zeitfenster = verteilung&(1<<i) != 0
+			}
+			uhr := &fensterUhr{}
+			u.k.Uhr = nil
+			if mitUhr {
+				u.k.Uhr = uhr
+			}
+			m, err := mock.New(u.k)
+			if verteilung != 0 && !mitUhr {
+				if m != nil || !errors.Is(err, model.ErrUngueltig) {
+					t.Errorf("Verteilung %03b ohne Uhr: Dienst %v, Fehler %v", verteilung, m, err)
+				}
+			} else if err != nil || m == nil {
+				t.Errorf("Verteilung %03b mit Uhr %t: Dienst %v, Fehler %v", verteilung, mitUhr, m, err)
+			}
+			if len(u.p.ops()) != 0 || uhr.aufrufe != 0 {
+				t.Errorf("Verteilung %03b mit Uhr %t: Ports %v, Uhr %d", verteilung, mitUhr, u.p.ops(), uhr.aufrufe)
+			}
+		}
 	}
 }
