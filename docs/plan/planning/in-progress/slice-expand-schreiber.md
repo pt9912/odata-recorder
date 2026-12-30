@@ -74,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Review durchgeführt, [2026-12-30-slice-expand-schreiber-review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md) liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Unabhängige Verifikation nach dem Review, Report unter `docs/reviews/`, kein offenes HIGH oder MEDIUM.
+- [x] Unabhängige Verifikation nach dem Review, Report unter `docs/reviews/`, kein offenes HIGH oder MEDIUM.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Ein Handbuch-Kapitel entsteht nicht (das Binary antwortet unverändert, kein neuer Code, Schlüssel oder Befehl); §7 nennt das, und das Kataloge-Gate ist grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
@@ -203,6 +203,8 @@ Der Detektor meldete im ungeteilten Modellpaket den Abbruch nach 600,091 s bei `
 **Wiederholung nach der Auslagerung.** Der Implementer fuhr am 30.12.2026 `make -k -j1 lint groessenmarke` von 18:28:06 bis 18:29:38 unter derselben Scope-Grenze. Last 3,87/5,38/7,51 bis 5,87/5,85/7,49. Beide Targets waren grün, die Marke auf der Startbasis 1400 bei elf Zeilen und einer nebenläufigen Zeile. Der anschließende Lauf mit `-race -count=1 -trimpath -buildvcs=false` von 18:29:39 bis 18:29:49 unter derselben Sperre und denselben Grenzen prüfte I2, Erweiterungen, Parallelität, Entities, Properties, ETags, Collections, Rundlauf, Wiederholung, V2 und strukturelle Paging-Fälle. Last 5,87/5,85/7,49 bis 5,74/5,83/7,47. Die Pakete waren grün. Codecvertrag 1,045 s, V4 2,591 s, V2 3,825 s, Modell 1,234 s.
 
 **Unabhängiger Review** auf `bc52d996`: [2026-12-30-slice-expand-schreiber-review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md), neun kausal rote Varianten und grüne Kontrollen, ohne Befund.
+
+**Verifikation** auf dem Review-Stand mit frischem Test- und Race-Lauf, ohne Befund. [2026-12-30-slice-expand-schreiber-verifikation](../../../reviews/2026-12-30-slice-expand-schreiber-verifikation.md)
 
 ## 4. Trigger
 
