@@ -8,7 +8,7 @@
 
 **Berührte Spec-Stellen:** `SPEC-178` (Zeitscheiben: Leser, gestaffelt, Wirkung, heute) · `SPEC-173` Nr. 11 (Namen, Einhängestelle `WithZeit()`) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-114` Nr. 1 bis 5 (Clock) · `SPEC-139` Nr. 2 und 3 (Zeitzone, Root-Uhr) · `SPEC-195` Nr. 1, 3, 11 und 12, `SPEC-196` Nr. 2 bis 7 · `SPEC-191` Nr. 1 und 2 (Filterstufe) · `SPEC-177` Nr. 4 bis 6 (Seitenausführung) · `LH-FA-17.a`.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-zeitscheiben)
 
 **Autor:** pt9912 (Architect-Lauf, Bedarf von open-iam). **Datum:** 2026-12-03.
 
@@ -28,7 +28,7 @@
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `recordStatus`, `versionId`, `filterParentDate` — der Bedarf nennt sie nicht; bleiben Kompatibilitätsfehler ([`slice-v2-fremdoptionen`](../next/slice-v2-fremdoptionen.md)).
+- `recordStatus`, `versionId`, `filterParentDate` — der Bedarf nennt sie nicht; bleiben Kompatibilitätsfehler ([`slice-v2-fremdoptionen`](../open/slice-v2-fremdoptionen.md)).
 - Schreiben von Zeitscheiben (Nachbarscheiben, Enddaten berechnen) — Out-of-Scope von [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md) (S2).
 - `$expand` mit Zeitoptionen — Folge von `$expand` für V2.
 - Dienste der Version `4.0` — unverändert.
@@ -77,7 +77,7 @@
 
 ## 4. Trigger
 
-**Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](../next/slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
+**Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](../open/slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
 
 ~~~groessenmarke
 pfad: src/adapters/driven/odata/urlparserv2/parser.go
@@ -112,7 +112,7 @@ produktcode: 400
 fakes: 0
 ~~~
 
-Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: 21 Zeilen andere, 0 nebenläufig, 400 Produktcodezeilen (Parser/AST 100, Zeitfenster/Modell 130, Mock 100, Root 70), bestehende Clock-/Port-Fakes. Schätzung 2080, vorläufige Marke 2900. Die Typisierung, Zeitfenster-Ausführung und Uhrbindung bilden einen gemeinsamen Lieferwert. Startbasis nach B2, gemeinsame Parser- und Mock-Pfade seriell.
+Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: 21 Zeilen andere, 0 nebenläufig, 400 Produktcodezeilen (Parser/AST 100, Zeitfenster/Modell 130, Mock 100, Root 70), bestehende Clock-/Port-Fakes. Schätzung 2080, Marke 2900. Die Typisierung, Zeitfenster-Ausführung und Uhrbindung bilden einen gemeinsamen Lieferwert. Startbasis nach B2, gemeinsame Parser- und Mock-Pfade seriell.
 
 **Rückführungen:** `in-progress` → `next` bei einer Schnittfrage nach `SPEC-128` Nr. 1 auf der Startbasis; `in-progress` → `open` bei einer Randform ohne Vertragsort.
 

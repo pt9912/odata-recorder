@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-Nichts in Arbeit.
+Aktiv: [slice-v2-zeitscheiben](slice-v2-zeitscheiben.md) im Zweig `slice-v2-zeitscheiben`. Die Laufzeit-Slices sind bis zum Abschluss der OData-Wellen zurückgestellt.
 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
