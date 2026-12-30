@@ -124,7 +124,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Version `4.0` | unverändert | A2/A13 |
 | Portpaar × beide / keine / nur Projektion / nur Liste | V2 / Standardpfad / Konfigurationsfehler / Konfigurationsfehler | A12 je Form |
 | Projektion und Schlüsselliste × fehlender oder beendeter Kontext, ungültiger Name, geänderter Rückgabepuffer, Wiederholung | `SPEC-175` Nr. 3, eigener Speicher je Aufruf | A12/A14, Port-Proben mit schreibbarer Eingabe und Ausgabe |
-| Projektion × fehlender Strom / Grenze 0 oder negativ / leere Namensliste / unbekannter Name / Streamfehler | ungültiger Aufruf / ungültiger Aufruf / ungültiger Aufruf / nicht gefunden / S5 | A12 je Ursache, S4 vor S5 und erster Fehler vor S12 |
+| Projektion × fehlender Strom / Grenze 0 oder negativ / leere Namensliste / unbekannter oder mehrdeutiger Name / Streamfehler | ungültiger Aufruf / ungültiger Aufruf / ungültiger Aufruf / `outbound.ErrNichtGefunden` → `ODR-E6008` (404) / S5 | A12 je Ursache und je Namensfehler direkt, verpackt und mit Abbruch in beiden Join-Reihenfolgen (Kontext geht vor), gleichlautender Fremdfehler bleibt `ODR-E9001`, S4 vor S5 und erster Fehler vor S12 |
 | Typname × doppelt in verschiedenen Schemas / voll qualifiziert / realer Setname `Entity` | `404` / genau der Typ / regulärer Lookup | A4/A13 |
 | SAP-Pfad × fehlender Teil / fehlerhafte Dekodierung / ungültige Query / Methode außerhalb von GET und HEAD | URL-Fehlerfolge und Methodenvorrang nach `SPEC-173` Nr. 6 und `SPEC-195` Nr. 3, bestehende Mutation für echte Sets nach `SPEC-192` | A3/A11/A13, auch Pfad × Format × Methode |
 
