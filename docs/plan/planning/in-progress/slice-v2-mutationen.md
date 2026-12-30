@@ -138,13 +138,24 @@ pfad: src/hexagon/ports/outbound/codec_satz.go
 pfad: src/bootstrap/version.go
 pfad: src/bootstrap/version_wahl_test.go
 pfad: src/bootstrap/m3_wurzel_test.go
-pfad: src/hexagon/services/mock
+pfad: src/hexagon/services/mock/mock.go
+pfad: src/hexagon/services/mock/schreiben.go
+pfad: src/hexagon/services/mock/schreiben_antwort.go
+pfad: src/hexagon/services/mock/schreiben_v2.go
+pfad: src/hexagon/services/mock/schreiben_v2_test.go
+pfad: src/hexagon/services/mock/schreiben_ablauf_test.go
+pfad: src/hexagon/services/mock/schreiben_zweige_test.go
+pfad: src/hexagon/services/mock/schreiben_antwort_test.go
+pfad: src/hexagon/services/mock/fakes_test.go
+pfad: src/hexagon/services/mock/fakes_schreiben_test.go
+pfad: src/hexagon/services/mock/telemetrie_ablauf_test.go
+pfad: src/hexagon/services/mock/telemetrie_mutation_test.go
+pfad: src/hexagon/services/mock/zustand_schreiben.go
 pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
 pfad: src/hexagon/services/baselineimport/satz_test.go
 pfad: src/hexagon/services/hybrid/policy/entscheide_test.go
 pfad: tests/integration/v2_mutationen_test.go
 pfad: tests/integration/v2_mutationen_zeit_test.go
-teilt: src/hexagon/services/mock | slice-v2-sap-annotationen, slice-v2-zeitscheiben, slice-expand-ausfuehrung | Gemeinsame Dienstwahl und Fakes. Expand-Ausführung ist offen und teilt den gesamten Mock-Pfad. Getrennte Zweige vor der Integration messen und fremde Zeilen beim Handoff ausweisen.
 produktcode: 700
 fakes: 2
 schaetzung: 2705
@@ -154,7 +165,7 @@ schnitt-grund: Insert und DELETE teilen mit PATCH, MERGE und PUT die Aktivierung
 
 **Messpunkt:** Vor Übergabe und Abschluss die Messung samt Datum, Commit und Begründung hier eintragen. Kein abtrennbarer Teil für einen Schnitt beim Handoff.
 
-**Kollisionen:** Der offene Plan `slice-expand-ausfuehrung` misst den ganzen Mock und braucht beim eigenen Start eine frische Basis. SAP-Annotationen und Zeitscheiben teilen auch `codec_satz.go`, `version.go` und `version_wahl_test.go`. Fremdoptionen teilt die beiden Bootstrap-Dateien. Bei Integration die dienstbezogenen Optionen zusammenführen und M1 sowie M10 erneut prüfen. Neue Messpfade vor dem jeweiligen Commit ergänzen.
+**Kollisionen:** Der offene Plan `slice-expand-ausfuehrung` misst den ganzen Mock und Bootstrap. Der Block benennt die einzelnen Dateien. SAP-Annotationen und Zeitscheiben berühren `mock.go` und `fakes_test.go`. SAP-Annotationen und Zeitscheiben teilen auch `codec_satz.go`, `version.go` und `version_wahl_test.go`. Fremdoptionen teilt die beiden Bootstrap-Dateien. Bei Integration die dienstbezogenen Optionen zusammenführen und M1 sowie M10 erneut prüfen. Neue Messpfade vor dem jeweiligen Commit ergänzen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
