@@ -80,6 +80,7 @@
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](../next/slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
 
 ~~~groessenmarke
+basis: caeaa3f861a80dd9a439b235a015d3fafb18c6b7
 pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/query.go
 pfad: src/adapters/driven/odata/urlparserv2/zeitoptionen.go
@@ -110,6 +111,8 @@ pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/e2e/stufe_v2_zeitscheiben_test.go
 produktcode: 400
 fakes: 0
+schaetzung: 2080
+marke: 2900
 ~~~
 
 Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: 21 Zeilen andere, 0 nebenläufig, 400 Produktcodezeilen (Parser/AST 100, Zeitfenster/Modell 130, Mock 100, Root 70), bestehende Clock-/Port-Fakes. Schätzung 2080, Marke 2900. Die Typisierung, Zeitfenster-Ausführung und Uhrbindung bilden einen gemeinsamen Lieferwert. Startbasis nach B2, gemeinsame Parser- und Mock-Pfade seriell.

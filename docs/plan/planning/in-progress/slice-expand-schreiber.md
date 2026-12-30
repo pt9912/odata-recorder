@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-266` Nr. 1–6 (eingebettete Entities schreiben), `LH-FA-16.a` (Serializer-Contract-Test) · `SPEC-168` Nr. 1, 3, 4, 6, 9 · `SPEC-169`, `SPEC-126` Nr. 9 c, `SPEC-172` Nr. 6 · `SPEC-177` Nr. 6 i, `SPEC-129` Nr. 20 (Ausgabe-Wert und strukturelle Paging-Kopie) · `ARC-001`, `ARC-004`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-expand-schreiber)
 
 **Autor:** pt9912. **Datum:** 2026-12-22.
 
@@ -113,6 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größenmarke, Teil des Architect/Planner-Entwurfs:** Dateipfade des direkten Schreiber-Anteils und der späteren B-Paging-Kante. Produktcode ca. 135 Zeilen (Wertform 10, V4-Schreiber 95, V2-Abweisung 10, PagingFolgen 20). Vorhandene Writer-/Ziel-/Reader-Hilfen, keine neuen Port-Fakes/Testserver. Die tatsächlichen PagingFolgen-Pfade werden beim späteren Start bestätigt.
 
 ```groessenmarke
+basis: caeaa3f861a80dd9a439b235a015d3fafb18c6b7
 pfad: src/hexagon/model/entity.go
 pfad: src/adapters/driven/odata/jsoncodec/schreiber_bau.go
 pfad: src/adapters/driven/odata/jsoncodec/schreiber_expand.go
@@ -123,6 +124,8 @@ pfad: src/adapters/driven/odata/jsoncodecv2/schreiber_expand_test.go
 pfad: src/hexagon/model/paging_folgen.go
 pfad: src/hexagon/model/paging_folgen_test.go
 produktcode: 135
+schaetzung: 1020
+marke: 1400
 fakes: 0
 ```
 
@@ -142,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Die [Welle](../welle-expand-batch.md) ist gestartet, `welle-mock` liegt in `done/` (vorhandene Schreiber und Modell). `SPEC-266` Nr. 1–6, `SPEC-177` Nr. 6 i und `SPEC-129` Nr. 20 liegen auf main. Einplanung auf der Nebenlinie nach bestätigter Closure von [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) und Lieferung von [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) in `done/`: die gemeinsame direkte PagingFolgen-Formprüfung ist an B übertragen. Bedarf B2/B3 hat bei konkurrierender Arbeit Vorrang. Vor Code bestätigt der Planner die tatsächlichen Pfade und Marke. [`slice-expand-bausteine`](../done/slice-expand-bausteine.md) ist keine Code-Voraussetzung.
 
 - **Schnitt vor Code:** Der bisherige gemeinsame A/B-Umfang ergibt S2280/M3100 aus 24 Grundzeilen und p350/f0 vor B-Paging. A und B haben getrennte vollständige direkte Verträge. B braucht weder die neuen Modellangaben von A noch den Resolver. Der reine Ausgabe-Wert und seine Schreiberprüfung mit eingebetteter Darstellung werden gemeinsam geliefert. B übernimmt beim ersten gemeinsamen Snapshot-Stand die strukturelle Paging-Kopie und atomare Abweisung (B-Paging).
-- **Vorläufige Größenrechnung:** a1/b10/f0/p135, S1020/M1400 (11 Zeilen einschließlich B-Paging). Keine Schnittfrage. Metrik: Summe der Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Basis, schaetzung und marke stehen aus bis zum tatsächlichen Start.
+- **Größenrechnung auf der Startbasis:** a1/b10/f0/p135, S1020/M1400 (11 Zeilen einschließlich B-Paging). Keine Schnittfrage. Metrik: Summe der Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Paging-Modi und Linknachweis sind integriert. Der Pfadabgleich mit Zeitscheiben ergibt keine gemeinsamen Blockdateien.
 - **Kollisionen:** Die auf fb62a064 geprüften unmittelbaren Cursor-/W9-Baseline-Produktpfade sind disjunkt; A schreibt eigene Modell-/CSDL-Pfade. Das additive Entity-Feld koppelt bei bereits gelieferter Snapshot-Funktion an die strukturelle Paging-Kopie nach `SPEC-177` Nr. 6 i; falls Snapshot aktiv ist, muss der erste gemeinsame Stand vor Code und anhand tatsächlicher Pfade geordnet werden. Keine Root-/Mock-/Workspace-Transaktion oder öffentlich aktive Expand-Fähigkeit. Später W8 und V4-Ausführung übernehmen den neuen Schreibervertrag. Weitere tatsächliche Pfade beim Start abgleichen.
 
 **Rückführungen:** `in-progress` → `next` bei abtrennbarer Lieferung nach `SPEC-128`; eine gemessene Überschreitung erhält `ueberschreitung` mit Grund. `in-progress` → `open` bei einer Randform ohne Vertragsort.
