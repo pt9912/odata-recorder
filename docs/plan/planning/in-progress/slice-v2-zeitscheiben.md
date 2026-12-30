@@ -18,6 +18,8 @@
 
 **Ziel:** Eine Abfrage an eine zeitlich gestaffelte Entität eines V2-Dienstes im Modus `mock` liefert ohne Angabe allein den heute geltenden Stand, mit `fromDate` und `toDate` jede Zeitscheibe, die den Zeitraum schneidet, mit `asOfDate` den Stand des Tages (`LH-FA-17` Zusage e). Die wirksamen, auch geerbten Properties `startDate` und `endDate` sind `Edm.Date` oder `Edm.DateTimeOffset` mit `VersatzErhalten` falsch (`SPEC-178` Nr. 2). Der Kalendertag eines gespeicherten Zeitpunkts ist sein UTC-Tag. Die gemeinsame Root-Uhr und der einmal gebundene Prozessort bestimmen *heute* nur für eine frisch gebildete Collection oder Anzahl ohne Zeitoption. Offset und Cursor ermitteln das Fenster je Seite, eine gehaltene Snapshot-Folge behält ihr bereits gewähltes Fenster.
 
+**Feldbestand Z12.** Der Dienst führt die Fähigkeit `Zeitfenster`. Die Konfig bindet `Uhr` und `Zeitzone` mit den Vertragstypen. Der Mocker trägt allein die Konfig.
+
 **Nimmt an** von [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) (§6 dort): Die zulässig angenommene gehaltene Folgeseite bewahrt nach `SPEC-177` Nr. 6 und `SPEC-178` Nr. 4 ihr bereits gewähltes Zeitfenster; ihre Annahme und die vorhandene Portreihenfolge bleiben wirksam. Z13/Z20/Z21 prüfen die frischen Offset-/Cursor-Wege und die gehaltene Snapshot-Seite einschließlich der ausbleibenden S31-/Coverage-/Entity-Aufrufe auf der Folgeseite.
 
 **Nimmt an** von [`slice-v2-paging-cursor`](../done/slice-v2-paging-cursor.md) (§6 dort): Auf frischen Cursor-Seiten wird das Zeitfenster vor der Schlüsselposition gebildet. Z13/Z20/Z21 führen die gelieferte Position, Tokenbindung und den F1-Fehlerpfad weiter (`SPEC-177` Nr. 5/7, `SPEC-178` Nr. 3–5).
@@ -209,7 +211,19 @@ Die Tabelle umfasst zehn Wertungen. Die Vorrangformen von Z20 und die Typform au
 | Z12-Zeitwert | `k.Zeitzone = time.UTC` → `k.Zeitzone = time.FixedZone("West", -6*60*60)` | `TestZeitfensterOrtUndFaehigkeit` | 3.89 → 3.89 | 1/1 |
 | Z12-Zonenort | `k.Zeitzone = time.UTC` → `k.Zeitzone = time.FixedZone("Ost", 6*60*60)` | `TestZeitfensterOrtUndFaehigkeit` | 3.89 → 3.89 | 1/1 |
 
-**Werkstand zur Integration.** Der direkte Einsatz des UTC-Orts hat die 30 Gegenfälle und die typisierten Zeilen von B7 im fokussierten Paketlauf am 2026-12-30 erreicht (Bootstrap, Modell, Mock, Leser grün, Hostlast 5,54/5,89/7,21 → 5,57/5,86/7,16). Der Erstlauf von Lint fand drei zu hohe Komplexitätswerte an der Optionswahl, der Portpflicht für die Uhr und der Beobachtung der Zeitgrenzen. Die Wahl der drei Namen, die bedingte Uhrpflicht und die Umwandlung der beobachteten Paare sind eigenständig gefasst. Das Handbuch nennt Scheiben mit späterem Beginn samt offenem Ende. Die erste Wortwahl traf den Planungssensor. Abschluss und Review bleiben bis zum integrierten Gate offen.
+**Werkstand zur Integration.** Der direkte Einsatz des UTC-Orts hat die 30 Gegenfälle und die typisierten Zeilen von B7 im fokussierten Paketlauf am 2026-12-30 erreicht (Bootstrap, Modell, Mock, Leser grün, Hostlast 5,54/5,89/7,21 → 5,57/5,86/7,16). Der Erstlauf von Lint fand drei zu hohe Komplexitätswerte an der Optionswahl, der Portpflicht für die Uhr und der Beobachtung der Zeitgrenzen. Die Wahl der drei Namen, die bedingte Uhrpflicht und die Umwandlung der beobachteten Paare sind eigenständig gefasst. Das Handbuch zeigt die obere Grenze als konkretes Datum. Die erste Wortwahl traf den Planungssensor. Abschluss und Review bleiben bis zum integrierten Gate offen.
+
+**Handbuch Z10.** Der Tabellenfall für `toDate` allein nennt die inklusive obere Grenze für den Beginn der Scheiben.
+
+**Feldprüfung Z12.** Das erste integrierte Gate auf `46ff2f07` meldete bei `TestMockerFelder` 19 Felder statt der erwarteten 17. Der Test prüft Anzahl, Namen und Arten aller 19 Konfig-Felder sowie die exakten Typen von Uhr und Zeitzone. Beim Dienst prüft er alle sieben Namen und Typen einschließlich des Wahrheitswerts der Fähigkeit.
+
+**Feldbestand Z12, Ergänzung am 2026-12-30.** Im begrenzten Docker-Lauf der Klasse andere lief `TestMockerFelder` vor und nach den drei Eingriffen grün. Jeder Eingriff lief in einem eigenen Prozess mit `-count=1`. Messende ist der jeweilige Prozessausgang. Die Last nennt den Einminutenwert des Rechners.
+
+| Zusage | Mutation | Kausal roter Test | Last vorher → nachher | Rotrate |
+|---|---|---|---|---|
+| Z12 Uhrtyp | Strukturgleiche anonyme Schnittstelle statt support.Clock | `TestMockerFelder` | 13.52 → 13.24 | 1/1 |
+| Z12 Konfig-Felder | Ein Feld Extra in Konfig ergänzen | `TestMockerFelder` | 13.24 → 13.24 | 1/1 |
+| Z12 Dienst-Felder | Ein Feld Extra im Dienst ergänzen | `TestMockerFelder` | 13.24 → 12.90 | 1/1 |
 
 ## 4. Trigger
 
@@ -235,6 +249,7 @@ pfad: src/hexagon/services/mock/zeitfenster_test.go
 pfad: src/hexagon/services/mock/fakes_test.go
 pfad: src/hexagon/services/mock/konfig_test.go
 pfad: src/hexagon/services/mock/schreiben_weitere_test.go
+pfad: src/hexagon/services/mock/kein_zustand_test.go
 pfad: src/hexagon/services/mock/zustand_test.go
 pfad: src/hexagon/services/mock/lesen_pflichten_test.go
 pfad: src/bootstrap/konfig.go
@@ -262,16 +277,20 @@ Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Ba
 
 **Messpfad Z12/Z20.** Die bestehende Sperre für den Import einer Host-Uhr umfasst auch das Schreiben. Der Quelltextfänger `TestKeineVergabe` in `src/hexagon/services/mock/schreiben_weitere_test.go` bindet die vollständige Zugriffstabelle der Zeitzone zusammen mit `TestPaketOhneZustand` ein. Die weitere Testdatei zählt mit. Die Vertragsgrundlage sind `SPEC-195` Nr. 11 und 12, `SPEC-178` Nr. 4 und `SPEC-139` Nr. 2 und 3. Die Marke bleibt bei 2900.
 
+**Messpfad Z12.** Die Reflexionsprüfung in `src/hexagon/services/mock/kein_zustand_test.go` bindet die Felder aus `SPEC-178` Nr. 4 und prüft die Zustandsgrenze aus `SPEC-195` Nr. 12. Der bestehende Test zählt nach `SPEC-128` Nr. 4 zum Messblock. Die Marke bleibt bei 2900.
+
 ## 5. Closure-Trigger
 
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
 
+**Feldbestand Z12.** Ein zusätzliches Feld kann unzulässigen Zustand tragen. **Ausgang:** eingetreten für den Abgleich der Konfig mit den neuen Feldern. `TestMockerFelder` prüft die zulässige Feldmenge von Mocker, Konfig und Dienst und die Typen der zeitbezogenen Felder gemäß `SPEC-195` Nr. 1 und 12 und `SPEC-178` Nr. 4.
+
 **Nullprobe Z11/Z12/Z20.** Die Nullprobe der 27 Mutationseinträge meldete Bootstrap und Mock rot. Die zwei Quelltextfänger im Mock behandeln bisher auch die typisierte Zeitzone und Formatkonstanten wie einen Zugriff auf die Host-Uhr. Der Fänger über die Produktionsdateien prüft jede Importart und jede Stelle des Zeitpakets auf den genauen erlaubten Gebrauch. Die einzige Quelle der Uhr ist S31. Eine Mutation mit einer zusätzlichen Uhrstelle und eine indirekte Bindung an einen Funktionswert müssen rot werden. **Ausgang:** eingetreten. Die fokussierte Nullprobe mit den Strukturhängern trägt die Änderungen im Arbeitsbaum.
 
 
-**Betriebsfolge Z10/Z11.** Der [Abschnitt Zeitscheiben](../../../user/benutzerhandbuch.md#zeitscheiben) beschreibt den Prozessort, den UTC-Tag der Daten, den Stichtag auf Folgeseiten, die zwei Änderungen an einem Tag und die Beobachtung beider Grenzen. Handbuchprüfung und Katalogabgleich stehen aus.
+**Betriebsfolge Z10/Z11.** Der [Abschnitt Zeitscheiben](../../../user/benutzerhandbuch.md#zeitscheiben) beschreibt den Prozessort, den UTC-Tag der Daten, den Stichtag auf Folgeseiten, die zwei Änderungen an einem Tag und die Beobachtung beider Grenzen. Die Handbuchprüfung A7 meldete eine Planungsformulierung. Die Tabelle nennt die inklusive Obergrenze von `toDate` und schließt bereits beendete Scheiben ein.
 
 
 **Pfadprüfung Z12.** Der vorhandene Reflexionsfänger `TestNewKonfig` zählt alle Schnittstellenfelder. Der zusätzliche Uhr-Port erfordert seinen Nachzug in `src/hexagon/services/mock/konfig_test.go`. Der Pfad gehört zum Messblock, die Marke bleibt bei 2900. **Ausgang:** entfallen, der fokussierte Lauf bestätigt 14 Felder und die bedingte Uhrpflicht.

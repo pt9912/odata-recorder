@@ -658,7 +658,7 @@ Ohne Zeitangabe erhältst du aus einer Collection allein die heute gültigen Sä
 | `/Employment?asOfDate=2026-03-01` | Gültig am 1. März |
 | `/Employment?fromDate=2026-03-01` | Gültig am 1. März |
 | `/Employment?fromDate=2026-03-01&toDate=2026-03-31` | Mindestens einen Tag im März gültig |
-| `/Employment?toDate=9999-12-31` | Alle Zeitscheiben, auch bereits beendete und später beginnende |
+| `/Employment?toDate=9999-12-31` | Alle Zeitscheiben mit Beginn bis einschließlich 31. Dezember 9999, auch bereits beendete |
 
 Die Auswahl gilt vor `$filter`, Sortierung und Seitenschnitt. `/$count` und `$inlinecount=allpages` zählen das gefilterte Zeitfenster. Offset und Cursor ermitteln den Tag bei jeder Seite neu. Eine Snapshot-Folge behält den Stand der ersten Seite. Ein direkter Schlüsselzugriff ohne Zeitoption liefert auch eine vergangene Zeitscheibe.
 

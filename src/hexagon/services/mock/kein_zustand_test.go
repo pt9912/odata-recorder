@@ -5,9 +5,11 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
+	"github.com/pt9912/odata-recorder/src/hexagon/ports/support"
 	"github.com/pt9912/odata-recorder/src/hexagon/services/mock"
 )
 
@@ -95,8 +97,8 @@ func TestKeinZustand(t *testing.T) {
 	}
 }
 
-// TestMockerFelder hält, dass der Dienst nur seine Konfig trägt (SPEC-195 Nr. 12): Mocker hat das eine Feld k, und die Felder
-// von Konfig sind die siebzehn des Vertrags (SPEC-195 Nr. 1, SPEC-192 Nr. 1, SPEC-290 Nr. 1) in Arten ohne Zustand (Schnittstelle, Liste der Dienste, Text, Wahrheitswert, Zahl).
+// TestMockerFelder hält die einzige Konfig des Mockers und die Felder des Dienstes fest
+// (SPEC-195 Nr. 1 und 12, SPEC-192 Nr. 1, SPEC-290 Nr. 1, SPEC-280 Nr. 2, SPEC-178 Nr. 4).
 func TestMockerFelder(t *testing.T) {
 	typ := reflect.TypeFor[mock.Mocker]()
 	if typ.NumField() != 1 || typ.Field(0).Name != "k" || typ.Field(0).Type != reflect.TypeFor[mock.Konfig]() {
@@ -105,7 +107,8 @@ func TestMockerFelder(t *testing.T) {
 	soll := map[string]reflect.Kind{"Dienste": reflect.Slice, "Metadaten": reflect.Interface, "Workspaces": reflect.Interface,
 		"Entities": reflect.Interface, "Coverage": reflect.Interface, "Blobs": reflect.Interface, "MetadatenCodec": reflect.Interface,
 		"URLCodec": reflect.Interface, "Schreiber": reflect.Interface, "PublicBaseURL": reflect.String, "StrictCoverage": reflect.Bool,
-		"MaxBytes": reflect.Int64, "Transaktion": reflect.Interface, "Eingabe": reflect.Interface, "Telemetrie": reflect.Interface, "Paging": reflect.Interface, "PagingIDs": reflect.Interface}
+		"MaxBytes": reflect.Int64, "Transaktion": reflect.Interface, "Eingabe": reflect.Interface, "Telemetrie": reflect.Interface, "Paging": reflect.Interface, "PagingIDs": reflect.Interface,
+		"Uhr": reflect.Interface, "Zeitzone": reflect.Pointer}
 	k := reflect.TypeFor[mock.Konfig]()
 	if k.NumField() != len(soll) {
 		t.Fatalf("Konfig hat %d Felder, erwartet %d", k.NumField(), len(soll))
@@ -115,11 +118,18 @@ func TestMockerFelder(t *testing.T) {
 			t.Errorf("Feld %s der Konfig ist nicht vorgesehen oder von anderer Art", k.Field(i).Name)
 		}
 	}
+	zeitFelder := map[string]reflect.Type{"Uhr": reflect.TypeFor[support.Clock](), "Zeitzone": reflect.TypeFor[*time.Location]()}
+	for name, typ := range zeitFelder {
+		if f, da := k.FieldByName(name); !da || f.Type != typ {
+			t.Errorf("Konfig-Feld %s hat den Typ %v, erwartet %v", name, f.Type, typ)
+		}
+	}
 	d := reflect.TypeFor[mock.Dienst]()
 	dienstFelder := map[string]reflect.Type{"ID": reflect.TypeFor[string](), "Root": reflect.TypeFor[string](),
-		"Codecs": reflect.TypeFor[*outbound.CodecSatz](), "Etag": reflect.TypeFor[bool](), "PageSize": reflect.TypeFor[int](), "SnapshotBlaettern": reflect.TypeFor[bool]()}
+		"Codecs": reflect.TypeFor[*outbound.CodecSatz](), "Etag": reflect.TypeFor[bool](), "PageSize": reflect.TypeFor[int](), "SnapshotBlaettern": reflect.TypeFor[bool](),
+		"Zeitfenster": reflect.TypeFor[bool]()}
 	if d.NumField() != len(dienstFelder) {
-		t.Errorf("Dienst trägt %d Felder, erwartet die sechs aus SPEC-195 Nr. 1 und SPEC-280 Nr. 2", d.NumField())
+		t.Errorf("Dienst trägt %d Felder, erwartet %d aus SPEC-195 Nr. 1, SPEC-280 Nr. 2 und SPEC-178 Nr. 4", d.NumField(), len(dienstFelder))
 	}
 	for i := 0; i < d.NumField(); i++ {
 		f := d.Field(i)
