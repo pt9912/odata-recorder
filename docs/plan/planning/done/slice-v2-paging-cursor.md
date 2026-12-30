@@ -44,7 +44,7 @@ Die Fixrunde der Review-Befunde F-1 bis F-4 umfasst das vollständige typisierte
 
 - `paging=snapshot`, gehaltene Folgen, Zufallskennung, prozesslokale Koordination und Verfall übernimmt [slice-v2-paging-modi](../done/slice-v2-paging-modi.md) als vollständigen Lieferwert. Die Workspace-Verwaltung bleibt beim vorhandenen Vertrag.
 - Fehlende/doppelte/fremde Folgeseite und falscher Paging-Kopf gehören zu [slice-v2-fehlerinjektion](../open/slice-v2-fehlerinjektion.md).
-- Zeitfenster und unbekannte Namen ohne Dollarzeichen folgen in B3. [`slice-v2-zeitscheiben`](../open/slice-v2-zeitscheiben.md) nimmt die Cursor-Position, Tokenbindung und den F1-Fehlerpfad für das je frischer Seite neu gebildete Zeitfenster an (§6). Der Reader behält den vorläufigen Umfang.
+- Zeitfenster und unbekannte Namen ohne Dollarzeichen folgen in B3. [`slice-v2-zeitscheiben`](../next/slice-v2-zeitscheiben.md) nimmt die Cursor-Position, Tokenbindung und den F1-Fehlerpfad für das je frischer Seite neu gebildete Zeitfenster an (§6). Der Reader behält den vorläufigen Umfang.
 - Öffentliche V2-Schreibwege folgen in B4; Zustandsänderungen für den Cursor-Fänger erfolgen am vorhandenen Dienst-Fake. V4, Record, Replay und Import behalten den vorhandenen Vertrag.
 
 ## 2. Definition of Done
@@ -443,7 +443,7 @@ Die [Verifikation](../../../reviews/2026-12-22-slice-v2-paging-cursor-verifikati
 
 - Betriebsfolge im Handbuch — **Ausgang:** entfallen (Binary-Rundlauf und Vollgate am bestätigten Stand, §7). §3/DoD nennt die Fortsetzung strikt hinter dem Schlüssel, Neu-Lesen, notwendiges Tokenbudget und die formale Integritätszusage ohne Ausgabenachweis aus `SPEC-177` Nr. 5/7. Der Paging-Abschnitt nennt die Zustandslosigkeit der Tokenprüfung, die schlüssellose Prüfsumme und die fehlenden Ausgaben- und Authentizitätsnachweise.
 
-- **Frische Zeitscheiben je Cursor-Seite** — **Ausgang:** eingetreten → [`slice-v2-zeitscheiben`](../open/slice-v2-zeitscheiben.md) (§1 dort). Die gelieferte Position, Tokenbindung und der F1-Fehlerpfad bleiben nach `SPEC-177` Nr. 5/7 beim neu gewählten Zeitfenster vor der Schlüsselposition wirksam (`SPEC-178` Nr. 3–5). Z13/Z20/Z21 führen die Übergabe, die gehaltene Snapshot-Seite folgt dem bereits angenommenen Nachfolgervertrag.
+- **Frische Zeitscheiben je Cursor-Seite** — **Ausgang:** eingetreten → [`slice-v2-zeitscheiben`](../next/slice-v2-zeitscheiben.md) (§1 dort). Die gelieferte Position, Tokenbindung und der F1-Fehlerpfad bleiben nach `SPEC-177` Nr. 5/7 beim neu gewählten Zeitfenster vor der Schlüsselposition wirksam (`SPEC-178` Nr. 3–5). Z13/Z20/Z21 führen die Übergabe, die gehaltene Snapshot-Seite folgt dem bereits angenommenen Nachfolgervertrag.
 
 ## 7. Closure-Notiz
 
