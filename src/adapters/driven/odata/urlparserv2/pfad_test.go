@@ -225,3 +225,27 @@ func TestSAPTeilpfad(t *testing.T) {
 		{"/A,B/%2524metadata", "", ung(model.URLSegment, "pfad/1")},
 	})
 }
+
+func TestSAPFormatMerkmal(t *testing.T) {
+	p := urlparserv2.New()
+	for _, pfad := range []string{"/Entity('T')", "/%45ntity(%27T%27)", "/Entity('')", "/Entity('O''Neil')"} {
+		for _, query := range []string{"$format=JSON", "%24format=application%2Fjson", "$format=Application/Json;v=2", "x=y&$format=json&z=a", "", "x=json"} {
+			u, err := p.ParseURL(pfad, query)
+			soll := strings.Contains(query, "format=")
+			if err != nil || u.FormatJSON != soll {
+				t.Fatalf("%s?%s: %v, %v", pfad, query, u.FormatJSON, err)
+			}
+		}
+	}
+	for _, anders := range []string{"/entity('X')", "/Entity", "/Entity(42)", "/Entity(Kind='X')", "/Entity(X='T',Y='F')", "/Other('T')", "/Kunde/$metadata"} {
+		u, err := p.ParseURL(anders, "$format=json")
+		if err != nil || u.FormatJSON {
+			t.Fatalf("%s: zusätzliches Merkmal %v, %v", anders, u, err)
+		}
+	}
+	for _, query := range []string{"$format=", "$format=xml", "$format=json&$format=json", "$format=json&$top=x"} {
+		if u, err := p.ParseURL("/Entity('T')", query); err == nil || u.FormatJSON {
+			t.Fatalf("Query %s: %v, %v", query, u, err)
+		}
+	}
+}

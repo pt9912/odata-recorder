@@ -98,7 +98,8 @@ func pruefeKonfig(k Konfig) error {
 	case portFehlt(k):
 		return ungueltig("Port fehlt")
 	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool {
-		return d.Codecs != nil && (d.Codecs.Metadaten == nil || d.Codecs.URL == nil || d.Codecs.Schreiber == nil)
+		return d.Codecs != nil && (d.Codecs.Metadaten == nil || d.Codecs.URL == nil || d.Codecs.Schreiber == nil ||
+			(d.Codecs.SAPMetadaten == nil) != (d.Codecs.Geschaeftsschluessel == nil))
 	}):
 		return ungueltig("Satz der Codecs unvollständig")
 	case zeitUhrFehlt(k):
@@ -173,6 +174,9 @@ func (m *Mocker) Mock(ctx context.Context, a inbound.Anfrage) (inbound.Antwort, 
 	s, err := m.holeService(ctx, d)
 	if err != nil {
 		return inbound.Antwort{}, err
+	}
+	if d.Codecs.SAPMetadaten != nil && u.Ressource.EntitySet != "" {
+		return m.teilMetadaten(ctx, a.Methode == "HEAD", d, s, u.Ressource.EntitySet)
 	}
 	return m.metadaten(ctx, a.Methode == "HEAD", d, s)
 }

@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"strings"
@@ -17,6 +18,23 @@ func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Ser
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
 	return metadatenAntwort(ctx, head, d, strom)
+}
+
+// teilMetadaten leiht den Blob an den Leser. Vor der Kopfprobe gehört die Ausgabe dem Aufrufer.
+func (m *Mocker) teilMetadaten(ctx context.Context, head bool, d Dienst, s model.Service, liste string) (inbound.Antwort, error) {
+	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
+	if err != nil {
+		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
+	}
+	b, err := d.Codecs.SAPMetadaten.Teilmenge(ctx, strom, m.k.MaxBytes, strings.Split(liste, ","))
+	_ = strom.Close()
+	switch {
+	case nichtGefunden(err):
+		return inbound.Antwort{}, mitCode(model.CodeE6008, err)
+	case err != nil:
+		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
+	}
+	return metadatenAntwort(ctx, head, d, io.NopCloser(bytes.NewReader(b)))
 }
 
 func metadatenKennzeichen(ctx context.Context, d Dienst) (model.Kopfzeile, error) {

@@ -376,7 +376,7 @@ type v2Erwartet struct{ art, pfad, body, typ string }
 
 func v2Arten() []v2Erwartet {
 	return []v2Erwartet{
-		{"$metadata", "/odata/$metadata", v2Metadaten, "application/xml"},
+		{"$metadata", "/odata/$metadata", v2Metadaten, "application/atom+xml"},
 		{"Collection", "/odata/Products", v2Collection, v2KopfJSON},
 		{"Entity", "/odata/Products(1)", v2Entity, v2KopfJSON},
 		{"Anzahl", "/odata/Products/$count", "3", v2KopfText},

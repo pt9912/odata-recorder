@@ -319,6 +319,186 @@ func pruefeSAPDokument(t *testing.T, u *umg, a inbound.Antwort, typ string, soll
 	}
 }
 
+func sapDienst(t *testing.T, methode string, url model.ODataURL) (*umg, inbound.Anfrage) {
+	t.Helper()
+	u := neueUmg(t)
+	u.k.Dienste[0].Codecs = sapSatz(u)
+	u.c.url.f = func(string, string) (model.ODataURL, error) { return url, nil }
+	a := metadatenAnfrage()
+	a.Methode = methode
+	return u, a
+}
+
+func TestSAPTeilantwort(t *testing.T) {
+	for _, methode := range []string{"GET", "HEAD"} {
+		url := model.ODataURL{Ressource: model.Ressource{Art: model.RessourceMetadaten, EntitySet: "A.Kind,Partner,A.Kind"}}
+		u, a := sapDienst(t, methode, url)
+		r, err := u.rufe(a)
+		if err != nil {
+			t.Fatalf("%s: %v", methode, err)
+		}
+		soll := []byte("<Teil/>")
+		if methode == "HEAD" {
+			soll = nil
+		}
+		k := u.c.sch.kopf.Kennzeichen
+		kopf := map[string][]string{"Content-Type": {"application/atom+xml"}, k.Name: {k.Wert}}
+		if r.Status != 200 || !reflect.DeepEqual(r.Header, kopf) || !bytes.Equal(lies(t, r), soll) {
+			t.Fatalf("%s: %d, %v", methode, r.Status, r.Header)
+		}
+		str := u.bl.strome()
+		aufrufe := u.p.von("SAPMetadaten.Teilmenge")
+		if len(str) != 1 || str[0].geschlossen() != 1 || len(aufrufe) != 1 || aufrufe[0].ctx != u.ctx ||
+			!reflect.DeepEqual(aufrufe[0].args, []any{str[0], u.k.MaxBytes, []string{"A.Kind", "Partner", "A.Kind"}}) {
+			t.Fatalf("Stroeme oder Teilmengenaufruf: %v, %v", str, aufrufe)
+		}
+		sollOps := []string{"URL.ParseURL", "Workspaces.Get", "Metadaten.Get", "Blobs.Open", "SAPMetadaten.Teilmenge", "Schreiber.SchreibeAnzahl"}
+		if !reflect.DeepEqual(u.p.ops(), sollOps) {
+			t.Fatalf("Aufrufe: %v", u.p.ops())
+		}
+	}
+}
+
+func sapSchluesselURI(name string, format bool) model.ODataURL {
+	return model.ODataURL{FormatJSON: format, Ressource: model.Ressource{
+		Art:       model.RessourceEntity,
+		EntitySet: "Entity",
+		Schluessel: []model.SchluesselTeil{{Literal: model.Literal{
+			Art: model.LiteralZeichenkette, Text: "'" + name + "'",
+		}}},
+	}}
+}
+
+func TestSAPTyp(t *testing.T) {
+	typen := []model.EntityType{
+		{Name: "A.Kind", Keys: []string{"Z", "A"}},
+		{Name: "A.Kunde", Keys: []string{"K"}},
+		{Name: "B.Kunde", Keys: []string{"F"}},
+		{Name: "A.Abstrakt", Abstract: true},
+		{Name: "A.Basis", Keys: []string{"Z", "A"}},
+		{Name: "A.Abgeleitet", BaseType: "A.Basis", Keys: []string{"Z", "A"}},
+	}
+	modell := model.NeuesServiceModel("2.0", []string{"A", "B"}, typen, []model.EntitySet{{Name: "Firmen", EntityType: "A.Kind"}}, nil)
+	for _, f := range []struct {
+		name string
+		keys []string
+	}{
+		{"A.Kind", []string{"Z", "A"}}, {"Kind", []string{"Z", "A"}}, {"Abgeleitet", []string{"Z", "A"}},
+		{"A.Kunde", []string{"K"}}, {"B.Kunde", []string{"F"}}, {"A.Abstrakt", []string{}},
+		{"", nil}, {"a.Kind", nil}, {"kind", nil}, {"Kunde", nil}, {"Unbekannt", nil}, {"Firmen", nil},
+	} {
+		for _, methode := range []string{"GET", "HEAD"} {
+			for _, format := range []bool{false, true} {
+				u, a := sapDienst(t, methode, sapSchluesselURI(f.name, format))
+				u.c.mc.modell = modell
+				r, err := u.rufe(a)
+				if u.p.anzahl("MetadatenCodec.ParseMetadata") != 1 || u.p.anzahl("Blobs.Open") != 1 || u.bl.strome()[0].geschlossen() != 1 {
+					t.Fatalf("Modell %v", u.p.ops())
+				}
+				if !format {
+					erwarteFehler(t, f.name, err, model.CodeE6005)
+				} else if f.keys == nil {
+					erwarteFehler(t, f.name, err, model.CodeE6008)
+				} else {
+					pruefeSAPListe(t, u, r, err, methode, f.keys)
+					continue
+				}
+				if u.p.anzahl("Schreiber.SchreibeAnzahl") != 0 || u.p.anzahl("Geschaeftsschluessel.Geschaeftsschluessel") != 0 {
+					t.Fatalf("Zusatzaufruf bei Namensfehler: %v", u.p.ops())
+				}
+			}
+		}
+	}
+}
+
+func pruefeSAPListe(t *testing.T, u *umg, r inbound.Antwort, err error, methode string, keys []string) {
+	t.Helper()
+	want := `{"d":{"businessKeys":["Z","A"]}}`
+	if methode == "HEAD" {
+		want = ""
+	}
+	k := u.c.sch.kopf.Kennzeichen
+	kopf := map[string][]string{"Content-Type": {"application/json;charset=utf-8"}, k.Name: {k.Wert}}
+	if err != nil || r.Status != 200 || !reflect.DeepEqual(r.Header, kopf) || string(lies(t, r)) != want {
+		t.Fatalf("Antwort %d, %v: %v", r.Status, r.Header, err)
+	}
+	schreiber := u.p.von("Geschaeftsschluessel.Geschaeftsschluessel")
+	if len(schreiber) != 1 || schreiber[0].ctx != u.ctx || !reflect.DeepEqual(schreiber[0].args, []any{keys}) {
+		t.Errorf("Liste %v, erwartet %v", schreiber, keys)
+	}
+	if u.p.anzahl("Schreiber.SchreibeAnzahl") != 1 {
+		t.Errorf("Kopfprobe %v", u.p.ops())
+	}
+	for _, op := range []string{"Coverage.Get", "Entities.ListSet", "Entities.Get", "SAPMetadaten.Teilmenge"} {
+		if u.p.anzahl(op) != 0 {
+			t.Errorf("Aufruf bei Schlüsselliste: %s", op)
+		}
+	}
+}
+
+func TestSAPPorts(t *testing.T) {
+	fehlend := outbound.ErrNichtGefunden
+	meta := model.ErrMetadatenUngueltig
+	faelle := []struct {
+		stelle string
+		fehler error
+		code   model.Code
+	}{
+		{"Metadaten.Get", fehlend, model.CodeE5005},
+		{"Blobs.Open", outbound.ErrBlobFehlt, model.CodeE3001},
+		{"SAPMetadaten.Teilmenge", fehlend, model.CodeE6008},
+		{"SAPMetadaten.Teilmenge", errors.Join(fehlend, errors.New("Zusatz")), model.CodeE6008},
+		{"SAPMetadaten.Teilmenge", meta, model.CodeE6004},
+		{"SAPMetadaten.Teilmenge", errors.New(fehlend.Error()), model.CodeE9001},
+		{"Schreiber.SchreibeAnzahl", fehlend, model.CodeE9001},
+	}
+	ops := []string{"URL.ParseURL", "Workspaces.Get", "Metadaten.Get", "Blobs.Open", "SAPMetadaten.Teilmenge", "Schreiber.SchreibeAnzahl"}
+	for _, methode := range []string{"GET", "HEAD"} {
+		for _, f := range faelle {
+			for _, inj := range []error{f.fehler, errors.Join(f.fehler, context.DeadlineExceeded), errors.Join(context.Canceled, f.fehler)} {
+				u, a := sapDienst(t, methode, model.ODataURL{Ressource: model.Ressource{Art: model.RessourceMetadaten, EntitySet: "Kind"}})
+				u.p.setzeFehler(f.stelle, inj)
+				r, err := u.rufe(a)
+				if inj == f.fehler {
+					erwarteFehler(t, f.stelle, err, f.code)
+				} else if err != inj {
+					t.Fatalf("%s: Kontextfehler %v, erwartet %v", f.stelle, err, inj)
+				}
+				if r.Status != 0 || r.Header != nil || r.Body != nil {
+					t.Fatalf("%s: Teilergebnis %+v", f.stelle, r)
+				}
+				for i, op := range ops {
+					if op == f.stelle && !reflect.DeepEqual(u.p.ops(), ops[:i+1]) {
+						t.Fatalf("%s: %v", op, u.p.ops())
+					}
+				}
+				st := u.bl.strome()
+				if f.stelle == ops[2] || f.stelle == ops[3] {
+					if len(st) != 0 {
+						t.Fatal("Strom trotz Fehler vor dem Lesen")
+					}
+				} else if len(st) != 1 || st[0].geschlossen() != 1 {
+					t.Fatalf("Stromanzahl oder Schließung bei %s: %v", f.stelle, st)
+				}
+			}
+		}
+	}
+}
+
+func TestSAPGrenze(t *testing.T) {
+	typ := model.EntityType{Name: "Ref.Kunde", Keys: []string{"Id"}, Properties: []model.Property{{Name: "Id", EdmType: "Edm.String"}}}
+	sets := []model.EntitySet{{Name: "Entity", EntityType: typ.Name}}
+	for _, format := range []bool{false, true} {
+		u, a := sapDienst(t, "GET", sapSchluesselURI("Kunde", format))
+		u.c.mc.modell = model.NeuesServiceModel("2.0", []string{"Ref"}, []model.EntityType{typ}, sets, nil)
+		_, err := u.rufe(a)
+		if u.p.anzahl("Entities.Get") != 1 || u.p.anzahl("Geschaeftsschluessel.Geschaeftsschluessel") != 0 ||
+			u.p.anzahl("Blobs.Open") != 1 || u.p.anzahl("MetadatenCodec.ParseMetadata") != 1 {
+			t.Fatalf("Vorrang Entity, Format %t: %v, %v", format, u.p.ops(), err)
+		}
+	}
+}
+
 func TestSAPKopfParallel(t *testing.T) {
 	for _, aSAP := range []bool{false, true} {
 		a := neueUmg(t)

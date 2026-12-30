@@ -16,11 +16,11 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
-**Entscheidungen des Architect** (H3 entschieden, der Bedarf trägt es): Der Mock **setzt `sap:`-Annotationen nicht durch**: der Connector prüft `sap:updatable`, `sap:upsertable` und `sap:required` selbst vor dem ersten Schreiben (SPEC-507 Nr. 6, „Kein schreibender Aufruf“), der Mock nimmt Schreibzugriffe an, die der echte Dienst abwiese; das Handbuch nennt es (`LH-FA-17` Negative c: die Spezifikation führt die Annotationen als nicht durchgesetzt). Das gespeicherte Dokument bleibt byte-gleich (`SPEC-106` Nr. 5); die Antwort trägt `Content-Type: application/atom+xml` an Diensten der Version `2.0`, `application/xml` an Version `4.0` bleibt. Teilmenge: die Namen im Pfad vor `$metadata` wählen Entitätstypen samt ihrer Sets; das Dokument bleibt gültiges EDMX mit allein diesen und den von ihnen referenzierten Typen; unbekannter Name ist ein V2-Fehlerobjekt `404`. `Entity('<Name>')` liest die wirksamen EDMX-Schlüsselnamen des Entity-Typs in Deklarationsreihenfolge aus `EntityType.Keys` und schreibt sie als JSON-Array in `d.businessKeys` (§6).
+**Entscheidungen des Architect** (H3 entschieden, der Bedarf trägt es): Der Mock **setzt `sap:`-Annotationen nicht durch**: der Connector prüft `sap:updatable`, `sap:upsertable` und `sap:required` selbst vor dem ersten Schreiben (SPEC-507 Nr. 6, „Kein schreibender Aufruf“), der Satz der Version 2 bleibt nach `SPEC-195` Nr. 7 und `SPEC-192` Nr. 3 nur lesend; das Handbuch nennt es (`LH-FA-17` Negative c: die Spezifikation führt die Annotationen als nicht durchgesetzt). Das gespeicherte Dokument bleibt byte-gleich (`SPEC-106` Nr. 5); die Antwort trägt `Content-Type: application/atom+xml` an Diensten der Version `2.0`, `application/xml` an Version `4.0` bleibt. Teilmenge: die Namen im Pfad vor `$metadata` wählen Entitätstypen samt ihrer Sets; das Dokument bleibt gültiges EDMX mit allein diesen und den von ihnen referenzierten Typen; unbekannter Name ist ein V2-Fehlerobjekt `404`. `Entity('<Name>')` liest die wirksamen EDMX-Schlüsselnamen des Entity-Typs in Deklarationsreihenfolge aus `EntityType.Keys` und schreibt sie als JSON-Array in `d.businessKeys` (§6).
 
 Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.EntitySet`. Bei der Projektion umfasst die Auswahl die benötigten Deklarationen bis zum Referenzabschluss einschließlich ihrer originalen SAP-Attribute. Ein unbekannter oder mehrdeutiger Typ führt zum Fehler des Zusatzports (§6).
 
@@ -49,23 +49,24 @@ Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.Entit
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
 |---|---|---|---|---|
-| A1 | Vollständiges EDMX bytegleich, `sap:`-Attribute an allen Stellen (`SPEC-171` Nr. 11) | Original mit Typ, Property, Navigation, Set, Import, Erweiterung, XML-Escapes und zweitem Namensraum | Attribut an Navigation entfernt | andere |
+| A1 | Vollständiges EDMX bytegleich, `sap:`-Attribute an allen Stellen (`SPEC-171` Nr. 11) | `TestV2SAPAuswahl` vergleicht den vollständigen Body, `TestSAPAttribute` prüft Navigation, Erweiterung und zweiten Namensraum in der Projektion | Vollantwort gekürzt | andere |
 | A2 | Version 2 liefert `application/atom+xml`, Version 4 `application/xml`, jeweils mit Versionskopf (`SPEC-198` Nr. 4) | `TestSAPKopf`: aufgezeichneter Typ × Satz × GET/HEAD und zwei gleichzeitig aktive Versionen | gespeicherter Typ bestimmt den Antwortkopf | nebenläufig |
 | A3 | Namen im Pfad nach `SPEC-173` Nr. 13 | `TestSAPTeilpfad`: ein, zwei, doppelte, leere, qualifizierte und kodierte Namen, V4-Kontrolle | zweites Listenelement geht verloren | andere |
 | A4 | `Entity('<Name>')` ermittelt den Typ nach `SPEC-171` Nr. 11 a | `TestSAPTyp`: unbekannt, leer, abweichende Schreibweise, Set mit anderem Namen, einfacher und qualifizierter Name | Set statt Typ gesucht | andere |
-| A5 | Effektive `Key/PropertyRef` in Deklarationsfolge (`SPEC-171` Nr. 11 a) | `TestSAPKeys`: einfacher, geerbter und zusammengesetzter Schlüssel, Deklaration entgegen Property- und alphabetischer Reihenfolge | zwei Namen vertauscht | andere |
-| A6 | Fehlende Annotation bleibt fehlend (`LH-FA-17` c, Boundary) | `TestSAPOhneAnnotation`: Typ und je eine Property mit und ohne Nachbarannotation, Volldokument und Projektion | Attribut vom Nachbarn übernommen | andere |
-| A7 | Annotationen wirken als Metadaten (`SPEC-171` Nr. 11 c) | `TestSAPHinweise`: bisher erlaubte Schreibwege bei den vier benannten Annotationen | wegen der Anmerkung den Schreibzugriff abgewiesen | andere |
+| A5 | Effektive `Key/PropertyRef` in Deklarationsfolge (`SPEC-171` Nr. 11 a) | `TestSAPTyp` und `TestGeschaeftsschluessel`: einfacher, geerbter und zusammengesetzter Schlüssel, Deklaration entgegen Property- und alphabetischer Reihenfolge | zwei Namen vertauscht | andere |
+| A6 | Fehlende Annotation bleibt fehlend (`LH-FA-17` c, Boundary) | `TestSAPAttribute` vergleicht die Projektion einschließlich der Property Ohne, `TestV2SAPAuswahl` das vollständige EDMX | Attribut vom Nachbarn übernommen | andere |
+| A7 | Annotationen wirken als Metadaten (`SPEC-171` Nr. 11 c) | `TestV2SAPAuswahl`: Import, Auswahl und Geschäftsschlüssel mit required, updatable und upsertable, fünf Schreibmethoden mit ODR-E6006 | wegen required den Import abweisen | andere |
 | A8 | Teilmenge mit Referenzabschluss (`SPEC-171` Nr. 11 b) | `TestSAPReferenzen`: Basis, Assoziation, SCC, doppelte Zugänge, fremder Typ ohne Bezug, erneutes Lesen | zweite transitiv benötigte Deklaration fehlt | andere |
 | A9 | Originalattribute auf allen übernommenen Elementen (`SPEC-171` Nr. 11 c) | `TestSAPAttribute`: Namensraum, Präfix, Wert und Rohform je Ebene vor/nach Projektion | Escape im Attribut umkodiert | andere |
-| A10 | Geschäftsschlüssel-JSON und Header (`SPEC-198` Nr. 4 b) | `TestSAPAntwort`: unabhängig vorgegebene vollständige JSON-Bytes, Schreibweise von Feld und Hülle, leeres Array und HEAD | Namen als eine Zeichenkette geschrieben | andere |
-| A11 | Fehlerfolge und Form (`SPEC-195` Nr. 3, `SPEC-173` Nr. 13) | `TestSAPFormat`: §6-Formatklassen gegen fehlenden Typ, fremdes Workspace und falsch gebildeten Pfad | unbekannter Typ verdrängt Formatpflicht | andere |
+| A10 | Geschäftsschlüssel-JSON und Header (`SPEC-198` Nr. 4 b) | `TestGeschaeftsschluessel`, `TestSAPTyp` und `TestV2SAPAuswahl`: unabhängig vorgegebene vollständige JSON-Bytes, Schreibweise von Feld und Hülle, leeres Array und HEAD | Namen als eine Zeichenkette geschrieben | andere |
+| A11 | Fehlerfolge und Form (`SPEC-195` Nr. 3, `SPEC-173` Nr. 13) | `TestSAPFormatMerkmal`, `TestSAPTyp` und `TestV2SAPAuswahl`: §6-Formatklassen gegen fehlenden Typ, fremdes Workspace und falsch gebildeten Pfad | unbekannter Typ verdrängt Formatpflicht | andere |
 | A12 | Portfolge und Abbruch (`SPEC-195` Nr. 9/10, `SPEC-198` Nr. 4 a bis c) | `TestSAPPorts`: S3, S4, S5 und beide S12-Stellen je Weg und Fehlerklasse, Kontextidentität, initialer Abbruch, abgebrochener Strom, ungültige Portargumente und Satzpaare, einmaliges Schließen, alle Folgeports gezählt | zweites Öffnen, Coverage-Aufruf oder versäumtes Schließen | andere |
 | A13 | Reguläres Set `Entity` behält Vorrang, Record/Replay und V4 behalten ihren Weg | `TestSAPGrenze`: echtes Set, Modus und Version je Pfad, unverändert aufgezeichnete Bytes | Geschäftsschlüsselpfad verdrängt echten Lookup | andere |
 | A14 | Projektionen halten eigenen Zustand (`SPEC-175` Nr. 3) | `TestSAPParallel`: GET und HEAD, Typen und Schlüssel mit verschiedenen Namen und Reihenfolgen unter Race, Haltepunkt am Strom | Antwort übernimmt fremde Schlüsselnamen | nebenläufig |
 
 ~~~groessenmarke
 basis: 90a7c221559dd844931b573ddecb35401e426ad4
+pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/pfad.go
 pfad: src/adapters/driven/odata/urlparserv2/pfad_test.go
 pfad: src/adapters/driven/odata/urlparserv2/query.go
@@ -84,10 +85,13 @@ pfad: src/hexagon/services/mock/metadaten.go
 pfad: src/hexagon/services/mock/metadaten_test.go
 pfad: src/hexagon/services/mock/sap.go
 pfad: src/hexagon/services/mock/fakes_test.go
-pfad: src/hexagon/services/mock/sap_test.go
+pfad: src/hexagon/services/mock/konfig_test.go
+pfad: src/bootstrap/wurzel.go
 pfad: src/bootstrap/version.go
 pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
+pfad: tests/e2e/stufe_admin_test.go
 pfad: tests/e2e/stufe_v2_sap_annotationen_test.go
 produktcode: 850
 fakes: 1
@@ -97,11 +101,11 @@ marke: 3000
 
 Die Marke zählt alle Einfügungen und Löschungen der Blockpfade seit der Basis, Tests eingeschlossen. Zwei nebenläufige und zwölf andere Zeilen mit einem neuen gemeinsamen Port-Fake für das Paar der Zusatzfähigkeiten und bestehenden übrigen Fakes ergeben bei 850 Produktcodezeilen (URL und AST 110, XML-Auswahl 410, JSON und Port 110, Dienst und Verdrahtung 220) nach `SPEC-128` Nr. 1 die Schätzung 2180 und Marke 3000. Die Rechnung liegt unter der Schnittgrenze von 2223. Die Adapter verwenden nur die Modell- und Portverträge. XML-Strom, JSON-Ausgabe und der gemeinsame Port-Fake werden als unterschiedliche Blockpfade gemessen. Die Positions-, Namens-, Reihenfolge- und Fehlerklassen in §6 sind vor Übergabe je mit kausalem Mutationsbeleg fortzuschreiben. Die gemeinsamen Pfade mit den Zeitscheiben (`query.go`, `url_ast.go`, `mock.go`, `lesen.go`, `fakes_test.go`, `version.go`) werden seriell integriert; vor Implementierung prüft der Planner den tatsächlichen Integrationsstand und setzt die dann geltende Basis. Der Expand-Schreiber hat eigene Pfade.
 
-**Erster Implementierungsschnitt.** Das Portpaar, der Auswahladapter und der JSON-Schreiber bilden den eigenständig geprüften Teil. Pfad, HTTP-Antworten, Typauflösung und Verknüpfungen sind der anschließende Schnitt am gemeinsamen Mock. Die Absätze zu ihnen beschreiben bis zu dessen Integration den Prüfentwurf.
+**Erster Implementierungsschnitt.** Das Portpaar, der Auswahladapter und der JSON-Schreiber bilden den eigenständig geprüften Teil. Pfad, HTTP-Antworten, Typauflösung und Verdrahtung greifen im gemeinsamen Mock auf den Satz des jeweiligen Dienstes zu.
 
-**Typauflösung A4/A5/A10.** Der Dienst wertet das bereits gelesene Modell aus. Der einfache Name muss unter den Entity-Typen eindeutig sein. Ein Punkt wählt die exakte qualifizierte Suche. Die Keys des aufgelösten Modells gehen nach der Kennzeichenprobe in ihrer wirksamen Reihenfolge an den V2-Schreiber, auch bei HEAD. Der Aufrufer prüft vorab Set-Vorrang und Formatpflicht. Der Anschluss an diesen gemeinsamen Lesepfad folgt seriell nach den Zeitscheiben.
+**Typauflösung A4/A5/A10.** Der Dienst wertet das bereits gelesene Modell aus. Der einfache Name muss unter den Entity-Typen eindeutig sein. Ein Punkt wählt die exakte qualifizierte Suche. Die Keys des aufgelösten Modells gehen nach der Kennzeichenprobe in ihrer wirksamen Reihenfolge an den V2-Schreiber, auch bei HEAD. Der Aufrufer prüft vorab Set-Vorrang und Formatpflicht. Der gemeinsame Lesepfad prüft das echte Set vor dem Geschäftsschlüsselabruf.
 
-**Metadatenkopf A2/A12.** Der Zusatzport im Satz wählt die Atom-Darstellung pro Dienst. Die Kennzeichenprobe ist für das volle und das gefilterte Dokument dieselbe. Die Projektion schließt den geliehenen Strom im Dienst vor dem Schreiberaufruf. Der URL-Weg zur Teilmenge folgt nach der seriellen Integration der gemeinsamen Dateien.
+**Metadatenkopf A2/A12.** Der Zusatzport im Satz wählt die Atom-Darstellung pro Dienst. Die Kennzeichenprobe ist für das volle und das gefilterte Dokument dieselbe. Die Projektion schließt den geliehenen Strom im Dienst vor dem Schreiberaufruf. Der Mock übergibt die Namen aus dem URL-Leser in Pfadreihenfolge an den Auswahlport.
 
 **Eigenständiger Teilpfad A3.** Der V2-Leser unterscheidet den einmal dekodierten zweiten Bestandteil `$metadata` bei genau zwei Segmenten. Die Reihenfolge und die Mehrfachnennungen bleiben in `Ressource.EntitySet`. Die Tests prüfen je Trennzeichen die erste, mittlere und letzte Stelle gegen die Namensgrammatik, 128 und 129 Zeichen, die Dekodierung beider Segmente und die Pfadform mit weiterem Segment.
 
@@ -178,7 +182,7 @@ Der Implementer prüfte in `/tmp/sap-zeitprognose-5tzodu8g` mit vier CPUs, 4 GiB
 
 **Serieller Übergang auf den nachgezogenen Zeitstand.** SAP `0dbade9c30705849440a48f49f4c393b3d77a677` mit den zwei Mock-Dateien und der vorbereiteten Verdrahtung gegen Zeit `003e49e530d014c151b1f4c1a95ab9b3ee81c262`, gemeinsame Basis `943ecd54d408c9d911a80c94bd9bbe1aa2ef9518`. Beim erneuten Vergleich blieben sechs Konflikte im SAP-Plan, in `version.go`, zweimal in `version_wahl_test.go`, in `konfig_test.go` und in `stufe_admin_test.go`. Handbuch und SAP-Abschnitt blieben gemeinsam erhalten. Die einzige Änderung unter `src` gegenüber der vorherigen Prognose ist die übernommene Zeitprüfung `kein_zustand_test.go`. Der Übergabeentwurf `/tmp/sap-zeitprognose-v49nylt0.patch` mit SHA256 `379369566de138912dd9cd728a754cdafe10b87aa8defa6da10763303c2d85b9` ließ sich separat gegen den Zeitstand prüfen und einspielen. Der Vergleich der 26 wirksamen Pfade war bytegleich. Die ergänzte Portfehlerregel liegt schon im Zeitstand.
 
-Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre und denselben Ressourcenlimits. `TestMockerFelder`, die SAP-Fälle des URL-Lesers und Mock sowie die Auswahltests von Mock und Import liefen mit Detektor und je einem Aufruf mit `-count=1` grün. Auch der HTTP-Lauf ohne Detektor ist 1/1 grün. Hostlast 14,15/15,49/19,93 → 19,89/16,63/20,01. Protokoll `/tmp/sap-zeitprognose-v49nylt0/fokus.log`, SHA256 `d1f98068159cafd4dc60b528bc6395f25d852d6723ca03b7c616d3ac61142953`. Für die serielle Aufnahme ist gegen den tatsächlich gemergten Stand abzugleichen. Die Datei enthält auch die vorbereiteten Änderungen an Tests und Plan. Die Zeitscheiben belegen die gemeinsamen Codepfade bis zur Freigabe.
+Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre und denselben Ressourcenlimits. `TestMockerFelder`, die SAP-Fälle des URL-Lesers und Mock sowie die Auswahltests von Mock und Import liefen mit Detektor und je einem Aufruf mit `-count=1` grün. Auch der HTTP-Lauf ohne Detektor ist 1/1 grün. Hostlast 14,15/15,49/19,93 → 19,89/16,63/20,01. Protokoll `/tmp/sap-zeitprognose-v49nylt0/fokus.log`, SHA256 `d1f98068159cafd4dc60b528bc6395f25d852d6723ca03b7c616d3ac61142953`. Auf dem Merge `17e4c312` stimmen die 17 Arbeitsdateien unter `src` und `tests` beim Einspielen byteweise mit der Prüfkopie überein. Der HTTP-Fall prüft zusätzlich fünf Schreibmethoden am annotierten Dienst. Der Plan enthält die Randformen des SAP-Zweigs.
 
 ## 4. Trigger
 
@@ -189,6 +193,10 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **Schreibmethoden bei Annotationen** — **Ausgang:** `SPEC-171` Nr. 11 c lässt die Attribute ohne Wirkung. Der V2-Satz setzt `NurLesend` nach `SPEC-139` Nr. 11 b. Für POST, PUT, PATCH, MERGE und DELETE prüft `TestV2SAPAuswahl` die Methodengrenze nach `SPEC-195` Nr. 7 und `SPEC-192` Nr. 3 am annotierten Dienst.
+
+- **Überlappung mit den Zeitscheiben** — **Ausgang:** Die integrierten Aufrufstellen auf `17e4c312` enthalten die Zeitprüfung und das SAP-Portpaar. Die Wahltests prüfen die Verdrahtung von Import und Mock, `TestSAPGrenze` prüft den Vorrang eines echten Sets.
 
 - **Fehlerwert an der Projektion** — **Ausgang:** Architect am 30.12.2026, `SPEC-175` Nr. 3 ordnet unbekannten und mehrdeutigen Namen `outbound.ErrNichtGefunden` zu.
 

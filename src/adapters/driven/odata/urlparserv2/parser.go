@@ -74,6 +74,7 @@ func New(opts ...Option) *Parser {
 
 // lauf ist der Zustand eines Aufrufs: der erste Kompatibilitätsfehler, der das Lesen nicht beendet.
 type lauf struct {
+	formatJSON bool
 	p      *Parser
 	erstes *model.KompatFehler
 }
@@ -111,7 +112,13 @@ func (p *Parser) ParseURL(pfad, rawQuery string) (model.ODataURL, error) {
 	if l.erstes != nil {
 		return model.ODataURL{}, l.erstes
 	}
+	u.FormatJSON = l.formatJSON && istSchluesselpfad(u.Ressource)
 	return u, nil
+}
+
+func istSchluesselpfad(r model.Ressource) bool {
+	return r.Art == model.RessourceEntity && r.EntitySet == "Entity" && len(r.Schluessel) == 1 &&
+		r.Schluessel[0].Name == "" && r.Schluessel[0].Literal.Art == model.LiteralZeichenkette
 }
 
 // pruefeArgumente prüft die Form der Argumente (SPEC-160 Nr. 1); ein Verstoß ist ein Programmfehler des Aufrufers.
