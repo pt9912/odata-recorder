@@ -361,6 +361,8 @@ Der Fänger je Ressourcenweg führt GET/HEAD und die drei Optionen einzeln, die 
 
 ## 7. Closure-Notiz
 
+Code-Review `2026-12-30-slice-v2-zeitscheiben` zu `003e49e5`.
+
 *Wird bei der Closure gefüllt.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
