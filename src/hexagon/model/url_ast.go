@@ -132,8 +132,8 @@ type ZeitOptionen struct {
 type ODataURL struct {
 	// FormatJSON hält die explizite Formatwahl am Schlüsselpfad (SPEC-173 Nr. 13).
 	FormatJSON bool
-	Ressource Ressource
-	Optionen  Optionen
-	Blaettern Blaettern
-	Zeit      ZeitOptionen
+	Ressource  Ressource
+	Optionen   Optionen
+	Blaettern  Blaettern
+	Zeit       ZeitOptionen
 }

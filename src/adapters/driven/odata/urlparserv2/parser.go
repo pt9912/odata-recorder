@@ -75,8 +75,8 @@ func New(opts ...Option) *Parser {
 // lauf ist der Zustand eines Aufrufs: der erste Kompatibilitätsfehler, der das Lesen nicht beendet.
 type lauf struct {
 	formatJSON bool
-	p      *Parser
-	erstes *model.KompatFehler
+	p          *Parser
+	erstes     *model.KompatFehler
 }
 
 func fehler(u model.URLUrsache, ort string) *model.URLFehler {

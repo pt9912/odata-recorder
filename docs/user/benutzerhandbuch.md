@@ -622,7 +622,7 @@ Die folgenden Beispiele beginnen am Service-Root.
 
 Der V2-Mock liefert `GET /$metadata` als `application/atom+xml` mit dem aufgezeichneten Inhalt. Für eine Auswahl gibst du vor `/$metadata` die Typnamen durch Kommas getrennt an, zum Beispiel `GET /Kunde,Bestellung/$metadata`. Verwende bei mehreren gleichnamigen Typen den vollständigen Namen mit Namensraum wie `Vertrieb.Kunde`. Schreibweise und Großschreibung zählen. Unbekannte oder mehrdeutige Namen ergeben HTTP 404 mit `ODR-E6008`. Ein leeres Listenelement wie in `Kunde,,Bestellung` ergibt HTTP 400 mit `ODR-E6005`.
 
-Der Mock übernimmt benötigte Basistypen, Verweise und Sets in der Reihenfolge des Dokuments. Er bewahrt die Schreibweise und Werte der SAP-Attribute. Dein Client prüft selbst `sap:required`, `sap:updatable` und `sap:upsertable`. Der Mock erzwingt diese Vorgaben bei Schreibzugriffen nicht.
+Der Mock übernimmt benötigte Basistypen, Verweise und Sets in der Reihenfolge des Dokuments. Er bewahrt die Schreibweise und Werte der SAP-Attribute. Dein Client prüft selbst `sap:required`, `sap:updatable` und `sap:upsertable`. Der V2-Mock erlaubt nur GET und HEAD. Einen Schreibzugriff beantwortet er unabhängig von diesen Attributen mit HTTP 501 und `ODR-E6006`.
 
 Mit `GET /Entity('Kunde')?$format=json` fragst du die Namen der Schlüssel ab. Sind etwa `Gesellschaft` und `Nummer` in dieser Reihenfolge als Schlüssel deklariert, lautet die Antwort `{"d":{"businessKeys":["Gesellschaft","Nummer"]}}`. Der Mock übernimmt die wirksamen Schlüssel aus dem EDMX-Dokument in der Reihenfolge von `Key/PropertyRef`, einschließlich geerbter Schlüssel. Technische Schlüssel und SAP-Geschäftsschlüssel können voneinander abweichen.
 
