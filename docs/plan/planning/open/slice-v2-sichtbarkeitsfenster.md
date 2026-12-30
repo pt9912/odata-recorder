@@ -24,7 +24,7 @@
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Schreiboperationen selbst — [`slice-v2-mutationen`](../next/slice-v2-mutationen.md), [`slice-v2-upsert`](slice-v2-upsert.md).
+- Die Schreiboperationen selbst — [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md), [`slice-v2-upsert`](slice-v2-upsert.md).
 - Verzögerung für Dienste der Version `4.0` und für Record, Replay, Hybrid — kein Bedarf.
 - Zufällige oder pro Entität verschiedene Fristen — der Bedarf kennt eine Frist (SPEC-161).
 
