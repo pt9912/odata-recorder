@@ -19,6 +19,9 @@ type CodecSatz struct {
 	Schreiber ODataSchreiber
 	// Eingabe liest die Client-Bodies der Version (SPEC-180, SPEC-181); der Import liest es nie.
 	Eingabe ODataEingabe
+	// SAPMetadaten und Geschaeftsschluessel bilden das Fähigkeitspaar nach SPEC-175 Nr. 3.
+	SAPMetadaten         MetadatenProjektion
+	Geschaeftsschluessel SchluesselListe
 	// NurLesend sagt, dass der Mock die Version nur liest; der Import liest es nicht.
 	NurLesend bool
 }
