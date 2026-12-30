@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Verdrahten, `NurLesend` und Ausführen — [`slice-v2-mutationen`](../next/slice-v2-mutationen.md) (dessen §1 nimmt sie an).
+- Verdrahten, `NurLesend` und Ausführen — [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) (dessen §1 nimmt sie an).
 - Array von Sätzen und der Schlüssel aus `__metadata.uri` eines Upsert — [`slice-v2-upsert`](../open/slice-v2-upsert.md) (dessen §1 nimmt sie an).
 - Navigationen im Body (`{"__metadata":{"uri":…}}`) — [`slice-v2-links`](../open/slice-v2-links.md) (dessen §1 nimmt sie an); bis dahin lehnt der Leser sie als nicht unterstützt ab.
 - Deep Insert und Atom/XML — Out-of-Scope der Welle.
@@ -60,7 +60,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Der Leser erfüllt den Port `ODataEingabe` für Version `2.0` nach `SPEC-172` Nr. 8 (Werte nach Nr. 4 dort, in der Fassung beim Start); Pflicht-Properties, unbekannte und doppelte Namen und ein Widerspruch der Typen ergeben die Fehlerklassen nach dem Vertrag (`LH-FA-07` Negative, `LH-QA-05`).
 - [x] Test über die Klassen fremder Bytes des Rasters, mit Orakel ohne Code des Lesers; alles Nicht-Unterstützte (Navigation, Deep Insert, anderer Medientyp) wird abgewiesen und nie still übergangen (`LH-RB-01`).
-- [x] Am Binary unverändert: ein Test belegt, dass `POST`, `MERGE`, `PUT` und `DELETE` eines V2-Service weiter `ODR-E6006` ergeben. Handbuch: kein Satz, weil der Betreiber am Binary keine Folge sieht (der Leser ist nicht verdrahtet, `SPEC-172` Nr. 8 j); die Randformen des Lesers bekommen ihren Satz mit der Verdrahtung in [`slice-v2-mutationen`](../next/slice-v2-mutationen.md).
+- [x] Am Binary unverändert: ein Test belegt, dass `POST`, `MERGE`, `PUT` und `DELETE` eines V2-Service weiter `ODR-E6006` ergeben. Handbuch: kein Satz, weil der Betreiber am Binary keine Folge sieht (der Leser ist nicht verdrahtet, `SPEC-172` Nr. 8 j); die Randformen des Lesers bekommen ihren Satz mit der Verdrahtung in [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md).
 - [x] `make gates` grün (auf `0f994e47`, Exit 0).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -305,7 +305,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Drei Paarungen:** Anker (kein Feld `liegt in` in diesem Slice, nichts verkörpert) · Folge-Slice (`slice-v2-mutationen` in `open/` führt die Verdrahtung und das Handbuch in §1 mit diesem Slice als Geber; `slice-v2-datetimeoffset` in `open/` führt die Sendungen zu den Werten und zur Menge der Typen in §1; `slice-v2-upsert` und `slice-v2-links` nehmen Array von Sätzen und Navigation im Body in ihrem §1) · Register (jede genannte Kennung `BEO-REPO/<slug>` existiert, jedes `evidence/` ist nicht leer) — die nächste Welle-Closure prüft die Paarungen erneut.
 
-**Folge:** der Start-Trigger von [`slice-v2-mutationen`](../next/slice-v2-mutationen.md) (`slice-v2-schreib-eingabe` in `done/`) ist mit dem Move erfüllt, sobald der Zweig auf `main` liegt; dessen weitere Bedingungen (S4, S10 beantwortet) sind unberührt.
+**Folge:** der Start-Trigger von [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) (`slice-v2-schreib-eingabe` in `done/`) ist mit dem Move erfüllt, sobald der Zweig auf `main` liegt; dessen weitere Bedingungen (S4, S10 beantwortet) sind unberührt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

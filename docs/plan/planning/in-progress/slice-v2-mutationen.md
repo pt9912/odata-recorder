@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-139` Nr. 11 b · `SPEC-170` Nr. 2, 3 · `SPEC-172` Nr. 8 · `SPEC-174` Nr. 2, 3, 7 · `SPEC-175` Nr. 3 · `SPEC-192` Nr. 10 und `SPEC-193` bis `SPEC-195`, für die Statusmatrix `SPEC-194` Nr. 6 · `SPEC-280`, `SPEC-283`, `SPEC-287` · `SPEC-290` Nr. 4 d · `SPEC-006` · `SPEC-129` Nr. 10, 20 · `LH-FA-07.a`, `SPEC-044` · `LH-FA-17.a`. **Wiederverwendete Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-172` Nr. 9 · `SPEC-173` Nr. 3 · `SPEC-196` Nr. 7.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-mutationen)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
