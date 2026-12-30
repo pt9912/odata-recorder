@@ -141,10 +141,14 @@ func (m *Mocker) Mock(ctx context.Context, a inbound.Anfrage) (inbound.Antwort, 
 	if !slices.Contains(model.AlleRessourcenArten(), u.Ressource.Art) {
 		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
 	}
+	a.Methode, err = wirksameMethode(d, a.Methode, a.Header)
+	if err != nil {
+		return inbound.Antwort{}, err
+	}
 	if istMutation(a.Methode) {
 		return m.schreibe(ctx, a, d, ws, u)
 	}
-	if a.Methode != "GET" && a.Methode != "HEAD" {
+	if !istLesemethode(a.Methode) {
 		return inbound.Antwort{}, nichtGelesen(d)
 	}
 	if d.SnapshotBlaettern && u.Ressource.Art == model.RessourceMenge && u.Blaettern.Modus == model.BlaetternSnapshot {

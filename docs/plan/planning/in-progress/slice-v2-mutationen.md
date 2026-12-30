@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Service im Modus `mock` führt Insert (`POST`), Teiländerung (`PATCH` und `MERGE` als Verb oder über `X-HTTP-Method`), `PUT` und `DELETE` im Workspace aus. Nach Bestätigung sieht der nächste Lesezugriff den Zustand, und `reset` stellt die Baseline her (`SPEC-192` Nr. 10). Der bestätigte Erfolgsstatus und die Antwortform je Aufrufweg stehen in `SPEC-194` Nr. 6.
 
-**Liefergrenze:** Der Composition Root bindet Eingabe und Schreibregeln gemeinsam je Dienst. Alle sechs Wege durchlaufen dieselbe Auswahl vor dem Workspace und denselben Bestätigungspfad. Der V4-Satz dient als Vergleich im gemischten Prozess.
+**Liefergrenze:** Der Composition Root bindet Eingabe und Schreibregeln gemeinsam je Dienst. Alle sechs Wege durchlaufen dieselbe Auswahl vor dem Workspace und denselben Bestätigungspfad. Der V4-Satz dient als Vergleich im gemischten Prozess. Der Mock verwendet für alle Wege die wirksame Operation vom Eingabeleser bis zum Span. Die beiden bestehenden Prüfungen zur Ursache `methode` führen die abweichenden Schreibweisen `post` und `Merge`.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): den Leser der Client-Bodies im schreibenden Satz nach `SPEC-175` Nr. 3 verdrahten und im Handbuch beschreiben. `SPEC-192` Nr. 5 und 10 e tragen die Aufruferpflichten. Die Modelloperation für jede Teiländerungsform ist `PATCH`.
 
@@ -94,6 +94,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-07`, `LH-FA-09`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
+**Umsetzung der Satzwahl.** Das Feld `CodecSatz.Mutation` fasst die zusammengehörigen Regeln für Tunnel, Optionen, Vorbedingungen und Antwort als Wert zusammen. Der Nullwert trägt den Standardweg. Die Tests `TestSchreibwege`, `TestSchreibziele`, `TestSchreibzustand`, `TestSchreibportfehler`, `TestSchreibabbruch`, `TestSchreibbestaetigung` und `TestSchreibrevision` führen alle sechs Aufrufwege am selben Mock-Aufbau. `TestV2Mutationen`, `TestV2ZeitSchreiben` und `TestV2ZeitSchluesselSchreiben` prüfen den HTTP-Weg am Composition Root. `TestV2ZeitMillisekunden` erwartet bei einer ISO-Zeit ohne Zone Nullversatz nach `SPEC-172` Nr. 9 a und b in beiden Ausgabeformen. Der ungültige Kalendertag 31. Februar deckt den Zeitfehler im Body. `TestV2MutationenNebenV4` prüft den gemischten Dienst mit ETag und Prefer.
+
 **Leser am Start** (`9456eea9`, Suche nach `NurLesend`): Satz und Bindung in `codec_satz.go`, `version.go`, `version_wahl_test.go`, `m3_wurzel_test.go`; im Mock `mock.go`, `schreiben.go`, `fakes_test.go`, `schreiben_ablauf_test.go`, `schreiben_zweige_test.go`, `telemetrie_ablauf_test.go`. Auch `baselineimport/satz_test.go`, `hybrid/policy/entscheide_test.go` und `urlparserv2/einhaengung_test.go` prüfen. Den Lieferstand im Absatz zur Satzwahl (`SPEC-175` Nr. 3), Handbuch §Methoden und Katalog zu `ODR-E6006` nachziehen. Eigene V2-Testdateien halten die Rundläufe getrennt.
 
 **Zusage · Fänger** (geplant, `AGENTS.md` §3.15). Die Operationen sind Insert, Ersetzen, Löschen und Teiländerung über `PATCH`, `MERGE` oder `POST` mit Tunnel. Jede Tabelle iteriert über die jeweils genannten Achsen.
@@ -135,6 +137,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ~~~groessenmarke
 basis: 9456eea91c02c619acbc007bf73aa6f68b174f0c
 pfad: src/hexagon/ports/outbound/codec_satz.go
+pfad: src/bootstrap/v2_ursache_test.go
 pfad: src/bootstrap/version.go
 pfad: src/bootstrap/version_wahl_test.go
 pfad: src/bootstrap/m3_wurzel_test.go
@@ -154,6 +157,7 @@ pfad: src/hexagon/services/mock/zustand_schreiben.go
 pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
 pfad: src/hexagon/services/baselineimport/satz_test.go
 pfad: src/hexagon/services/hybrid/policy/entscheide_test.go
+pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/integration/v2_mutationen_test.go
 pfad: tests/integration/v2_mutationen_zeit_test.go
 produktcode: 700
@@ -181,6 +185,12 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, und die Closure-Notiz mit Lerneintrag liegt in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **ISO ohne Zone** — **Ausgang:** entschieden durch `SPEC-172` Nr. 9 a und b. Die fehlende Zone ist Nullversatz. Bei ungültigem Kalendertag oder Versatz gilt für die Eingabe `ODR-E6007` (`SPEC-172` Nr. 8).
+
+
+- **Alte Methodenproben** — **Ausgang:** entschieden durch `SPEC-192` Nr. 10 a. Die beiden zusätzlichen Messpfade `v2_ursache_test.go` und `v2_rundlauf_test.go` fangen den Fehler für abweichende Verbschreibweise weiter. Die Erfolgsmatrix der gültigen Verben misst `TestV2Mutationen` je Operation und Vorliebe.
+
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau

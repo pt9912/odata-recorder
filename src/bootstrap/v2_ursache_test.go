@@ -212,8 +212,8 @@ func TestV2Ursache(t *testing.T) {
 	}{
 		{"GET", "/odata/Products?$format=atom", model.KompatFormat, "query/1"},
 		{"GET", "/odata/Products?$format=xml", model.KompatFormat, "query/1"},
-		{"POST", "/odata/Products", model.KompatMethode, ""},
-		{"MERGE", "/odata/Products(1)", model.KompatMethode, ""},
+		{"post", "/odata/Products", model.KompatMethode, ""},
+		{"Merge", "/odata/Products(1)", model.KompatMethode, ""},
 		{"GET", "/odata/", model.KompatPfad, "pfad"},
 		{"GET", "/odata/Products(1)/Category", model.KompatPfad, "pfad/2"},
 		{"GET", "/odata/Products?$expand=Category", model.KompatOption, "query/1"},
@@ -256,8 +256,8 @@ func TestV2Ursache(t *testing.T) {
 	}{
 		{"E5003 vor Kompatibilität", "GET", "/odata/Products?$format=atom", "", model.CodeE5003, ""},
 		{"E6005 vor Kompatibilität", "GET", "/odata/Products?$format=atom&$top=-1", ws, model.CodeE6005, ""},
-		{"URL-Leser vor methode", "POST", "/odata/Products?$expand=Category", ws, model.CodeE6006, model.KompatOption},
-		{"methode vor E7001", "POST", "/odata/Products", "ws-unbekannt", model.CodeE6006, model.KompatMethode},
+		{"URL-Leser vor methode", "post", "/odata/Products?$expand=Category", ws, model.CodeE6006, model.KompatOption},
+		{"methode vor E7001", "post", "/odata/Products", "ws-unbekannt", model.CodeE6006, model.KompatMethode},
 	}
 	for _, p := range paare {
 		a, ok := v2uSendeAmPort(t, adresse, wache, p.methode, p.pfad, p.ws)
