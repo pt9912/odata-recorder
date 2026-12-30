@@ -377,6 +377,18 @@ func aufruf(s *jsoncodec.Schreiber, i, g int) ergebnis {
 		d, e2 := s.SchreibeEntity(context.Background(), z, testModell(), a)
 		err = errors.Join(e1, e2)
 		return ergebnis{body: z.body(), d: d, err: fehlerText(err)}
+	case 11, 12:
+		a := gutEntity()
+		kind := produkt(strconv.Itoa(g+2), name)
+		kind.Etag = `W/"` + name + `"`
+		a.Entity.Erweiterungen = []model.Erweiterung{{Name: "Kategorie", Set: "Produkte2", Entities: []model.Entity{kind}}}
+		if i == 11 {
+			d, err = s.SchreibeEntity(context.Background(), z, testModell(), a)
+		} else {
+			c := gutCollection()
+			c.Entities[2] = a.Entity
+			d, err = s.SchreibeCollection(context.Background(), z, testModell(), c)
+		}
 	default: // die Zweige der Ablehnung in den Prüfungen der Wurzel, der Art und des Textes
 		err = errors.Join(ablehnungen(s, z)...)
 	}
@@ -435,7 +447,7 @@ func fehlerText(err error) string {
 }
 
 // varianten ist die Zahl der Aufrufe von aufruf.
-const varianten = 11
+const varianten = 13
 
 // TestWiederholung hält Zeile 34: gleiche Argumente ergeben gleiche Bytes, geänderte geänderte; kein Cache.
 func TestWiederholung(t *testing.T) {
@@ -477,7 +489,7 @@ func TestWiederholung(t *testing.T) {
 	}
 }
 
-// TestGleichzeitig hält Zeile 36 und 37: 16 Goroutinen rufen nach gemeinsamem Start einen gemeinsamen Schreiber mit 11 Aufrufarten in 50 Läufen;
+// TestGleichzeitig hält Zeile 36 und 37: 16 Goroutinen rufen nach gemeinsamem Start einen gemeinsamen Schreiber mit 13 Aufrufarten in 50 Läufen;
 // jede Ausgabe gleicht der des einzelnen Aufrufs, den der Test danach berechnet. Ein Datenrennen meldet allein der Detektor von make test-race,
 // und nur in einem Zweig, den diese Aufrufe ausführen.
 func TestGleichzeitig(t *testing.T) {

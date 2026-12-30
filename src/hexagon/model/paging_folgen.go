@@ -69,6 +69,7 @@ func KopierePagingEntities(es []Entity) []Entity {
 	for i := range kopie {
 		kopie[i].Properties = slices.Clone(kopie[i].Properties)
 		kopie[i].Uebersprungen = slices.Clone(kopie[i].Uebersprungen)
+		kopie[i].Erweiterungen = nil
 	}
 	return kopie
 }
@@ -78,6 +79,11 @@ func (p *PagingFolgen) Veroeffentliche(f PagingFolge, groesse int) error {
 	if !f.Bindung.gueltig() || !pagingGroesseGueltig(groesse) || len(f.Entities) <= groesse || len(f.Entities) > MaxPagingEntities ||
 		!slices.Contains(AlleCoverageStatus(), f.Coverage) {
 		return ErrUngueltig
+	}
+	for _, e := range f.Entities {
+		if len(e.Erweiterungen) > 0 {
+			return ErrUngueltig
+		}
 	}
 	if err := p.PruefeKennung(f.Bindung.DienstID, f.Kennung); err != nil {
 		return err

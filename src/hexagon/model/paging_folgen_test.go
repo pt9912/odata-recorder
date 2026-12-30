@@ -765,3 +765,65 @@ func pgSchreibalias(v reflect.Value, gehalten, neu map[uintptr]struct{}) bool {
 	}
 	return false
 }
+
+func TestPagingStrukturelleErweiterungen(t *testing.T) {
+	var p model.PagingFolgen
+	b := pgBindung("d", "w", "S")
+	f := pgFolge(b, 1)
+	for i := range f.Entities {
+		zyklus := []model.Erweiterung{{Name: "Selbst", Set: "S", Entities: []model.Entity{f.Entities[i]}}}
+		zyklus[0].Entities[0].Erweiterungen = zyklus
+		for _, liste := range [][]model.Erweiterung{
+			{{Name: "Partner", Set: "S", Entities: []model.Entity{f.Entities[i]}}},
+			{{Name: "Fremd", Set: "X"}},
+			zyklus,
+		} {
+			f.Entities[i].Erweiterungen = liste
+			if err := p.Veroeffentliche(f, 1); !errors.Is(err, model.ErrUngueltig) {
+				t.Fatalf("Position %d: %v", i, err)
+			}
+		}
+		f.Entities[i].Erweiterungen = make([]model.Erweiterung, 0, 1)
+	}
+	pgVeroeffentliche(t, &p, f, 1)
+	for i, e := range model.KopierePagingEntities(f.Entities) {
+		if cap(e.Erweiterungen) != 0 {
+			t.Errorf("Position %d: beschreibbarer Erweiterungsspeicher", i)
+		}
+		f.Entities[i].Erweiterungen = append(f.Entities[i].Erweiterungen, model.Erweiterung{Name: "Eingabe"})
+		seite := pgAnnahme(t, &p, f, i, 1, true)
+		if cap(seite.Entities[0].Erweiterungen) != 0 {
+			t.Errorf("Position %d: Seite teilt Erweiterungsspeicher", i)
+		}
+		seite.Entities[0].Erweiterungen = append(seite.Entities[0].Erweiterungen, model.Erweiterung{Name: "Ausgabe"})
+		if len(pgAnnahme(t, &p, f, i, 1, true).Entities[0].Erweiterungen) != 0 {
+			t.Errorf("Position %d: Folge nach Seitenmutation", i)
+		}
+	}
+}
+
+func TestPagingErweiterungenAtomar(t *testing.T) {
+	b := pgBindung("d", "w", "S")
+	for i := range pgFolge(b, 9).Entities {
+		var p model.PagingFolgen
+		for n := 1; n <= 8; n++ {
+			pgVeroeffentliche(t, &p, pgFolge(b, n), 1)
+		}
+		neunte := pgFolge(b, 9)
+		neunte.Entities[i].Erweiterungen = []model.Erweiterung{{Name: "Unzulaessig"}}
+		if err := p.Veroeffentliche(neunte, 1); !errors.Is(err, model.ErrUngueltig) {
+			t.Fatalf("Position %d: %v", i, err)
+		}
+		pgAnnahme(t, &p, neunte, 1, 1, false)
+		for n := 1; n <= 8; n++ {
+			f := pgFolge(b, n)
+			seite := pgAnnahme(t, &p, f, 1, 1, true)
+			if !reflect.DeepEqual(seite.Entities, f.Entities[1:2]) {
+				t.Fatalf("Position %d, Folge %d verändert", i, n)
+			}
+		}
+		pgVeroeffentliche(t, &p, pgFolge(b, 9), 1)
+		pgAnnahme(t, &p, pgFolge(b, 1), 1, 1, false)
+		pgAnnahme(t, &p, pgFolge(b, 2), 1, 1, true)
+	}
+}

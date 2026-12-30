@@ -117,6 +117,9 @@ func (ts *typSicht) werte(e model.Entity) (map[string]int, error) {
 
 // entity prüft die Entity (SPEC-168 Nr. 3, 4) und hängt sie ohne die Hülle `d` an (SPEC-172 Nr. 6 a).
 func (s *sicht) entity(a *ausgabe, e model.Entity, wurzel, set string) error {
+	if len(e.Erweiterungen) > 0 {
+		return ungueltig("Erweiterungen sind im V2-Schreiber nicht unterstützt")
+	}
 	ts, err := s.typ(e.Typ)
 	if err != nil {
 		return err
