@@ -16,7 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-Aktiv: [slice-v2-sap-annotationen](slice-v2-sap-annotationen.md), [slice-v2-mutationen](slice-v2-mutationen.md) und [slice-v2-zeitscheiben](slice-v2-zeitscheiben.md) in ihren jeweiligen Slice-Zweigen. Die übrigen Laufzeit-Slices sind bis zum Abschluss der OData-Wellen zurückgestellt.
+Aktiv: [slice-v2-sap-annotationen](slice-v2-sap-annotationen.md) und [slice-v2-mutationen](slice-v2-mutationen.md) in ihren jeweiligen Slice-Zweigen. Die übrigen Laufzeit-Slices sind bis zum Abschluss der OData-Wellen zurückgestellt.
 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).

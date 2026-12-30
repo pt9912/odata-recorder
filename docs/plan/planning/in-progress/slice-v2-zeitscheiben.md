@@ -37,9 +37,9 @@
 
 ## 2. Definition of Done
 
-- [ ] Leser und Mock werten die drei Optionen nach dem Vertrag aus; ungültige Werte und Optionen an einer nicht gestaffelten Entität sind Fehler (§6).
-- [ ] Am Binary belegt (Referenzdienst V2 mit vergangener, heutiger, künftiger Zeitscheibe und zwei Änderungen an einem Tag); Kapitel zu V2 im Handbuch, Kataloge.
-- [ ] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6.
+- [x] Leser und Mock werten die drei Optionen nach dem Vertrag aus; ungültige Werte und Optionen an einer nicht gestaffelten Entität sind Fehler (§6).
+- [x] Am Binary belegt (Referenzdienst V2 mit vergangener, heutiger, künftiger Zeitscheibe und zwei Änderungen an einem Tag); Kapitel zu V2 im Handbuch, Kataloge.
+- [x] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6.
 
 ## 3. Plan (vor Code)
 
@@ -97,7 +97,7 @@
 
 Der fokussierte Lauf mit Detektor unter 4 CPUs und 4 GiB war in Bootstrap, Modell, Mock und URL-Leser grün. Die Hostlast dieses Laufs ist nicht erhalten. Ein neuer Fokuslauf mit Lastprotokoll gehört zum Handoff. Die typisierten Grenzen in `TestGestaffelt` prüfen für Start und Ende je fehlend, String, Zeitstempel mit erhaltenem Versatz, Zeitstempel in UTC und Datum (25 Kombinationen). `TestZeitfensterSeiten` kreuzt drei Modi mit allen fünf Fensterformen auf je drei Seiten, beim Sprung über die lokale Tagesgrenze mit geänderter Folgemenge. `TestZeitfensterBeobachtung` prüft Collection und Anzahl über zwei Eigenschaften, sechs Formen und drei Positionen vor dem Filter. `TestStartZeitzone` startet je Prozess mit fehlendem, leerem, UTC-, Tokio- und unbekanntem Ort.
 
-**Raster der weiteren Fänger (Prüfung offen).** `TestZeitfensterRessourcen` kreuzt GET und HEAD, fünf Queryformen, drei Ressourcen und zwei Modellzustände (60 Fälle). `TestZeitfensterAnzahl` prüft vier Filtergrenzen an Collection und Anzahl. `TestZeitfensterKontext` verwendet das vollständige Portprotokoll des Lesers mit der Fehlergruppe aus `kontextFormen` bei S5, S6, S7 und dem jeweiligen Schreiber S10 oder S11, für GET und HEAD (64 Fälle). `TestZeitfensterRang` führt GET und HEAD an drei Ressourcen bei fehlendem Workspace, ungültigen Metadaten, unbekanntem Set und unvollständiger Coverage (24 Fälle). `TestZeitfensterOrtUndFaehigkeit` setzt beide Seiten des lokalen Tageswechsels und UTC in zehn Fällen mit aktiver und inaktiver Fähigkeit.
+**Raster der weiteren Fänger (siehe Verifikation).** `TestZeitfensterRessourcen` kreuzt GET und HEAD, fünf Queryformen, drei Ressourcen und zwei Modellzustände (60 Fälle). `TestZeitfensterAnzahl` prüft vier Filtergrenzen an Collection und Anzahl. `TestZeitfensterKontext` verwendet das vollständige Portprotokoll des Lesers mit der Fehlergruppe aus `kontextFormen` bei S5, S6, S7 und dem jeweiligen Schreiber S10 oder S11, für GET und HEAD (64 Fälle). `TestZeitfensterRang` führt GET und HEAD an drei Ressourcen bei fehlendem Workspace, ungültigen Metadaten, unbekanntem Set und unvollständiger Coverage (24 Fälle). `TestZeitfensterOrtUndFaehigkeit` setzt beide Seiten des lokalen Tageswechsels und UTC in zehn Fällen mit aktiver und inaktiver Fähigkeit.
 
 **Mutationen Z5, Z8, Z10, Z13, Z15, Z17, Z21 am 2026-12-30.** Messender Implementer, private Docker-Kopie unter der Rechnersperre im Systemd-Scope mit vier CPUs und 4 GiB. Last vor und nach dem Block 13,93/17,72/19,37 → 24,59/20,07/20,10. Je Zeile ein eigener Prozess ohne Detektor mit `-count=1`. Nullprobe aller `TestZeitfenster` im Mock vor und nach dem Block grün. Die Eingabe des Messblocks stammt vom Arbeitsbaum vor dem späteren Handoff.
 
@@ -110,7 +110,7 @@ Der fokussierte Lauf mit Detektor unter 4 CPUs und 4 GiB war in Bootstrap, Model
 | Z17 Eine fehlende Beobachtung sperrt jede Position. | Beobachtungsfehler nur an Position 0 prüfen. | `TestZeitfensterBeobachtung` erhält an Positionen 1 und 2 `ODR-E9001` vor `ODR-E6003`. | 1/1 |
 | Z15 Eine Zeitangabe mit Expand an einem gestaffelten Set ist unverträglich. | Die Expand-Prüfung entfernen. | `TestZeitfensterRessourcen` erhält Erfolg an der verbotenen Kombination. | 1/1 |
 
-**Erweiterung Z11, Z12, Z15, Z17, Z18 und Z20 (Prüfung offen).** `TestZeitfensterFehlendeUhr` kreuzt alle acht Belegungen von drei Diensten mit Uhr/nil und verlangt vor dem ersten operationellen Port einen gültigen Dienst oder den Konfigurationsfehler. `TestWahlImport` lässt am Recorder das ungültige Datum in der Liste der sonstigen Optionen. `TestWahlZeitzone` prüft einen typisierten Ort an zwei gemischten Diensten. `TestZeitfensterMetadaten` beobachtet GET und HEAD bei fünf Optionsformen. `TestZeitfensterDatenrang` kreuzt Collection und Anzahl, beide Grenzen, alle drei Positionen eines ungültigen Werts, die zwei anderen Positionen und die beiden Beobachtungsfehler (48). `TestZeitfensterBestandsfehler` verbindet beide Ressourcen mit implizitem und explizitem Tag, leerem oder doppeltem Schlüssel, fehlender Schlüssel-Property oder fehlerhaftem Datum und drei Positionen (48). Die Prüfung des Bestands gilt auch vor einem leeren fachlichen Ergebnis. Die Zeitablesung folgt der vollständigen Beobachtungs- und Datenprüfung in einer eigenen Funktion.
+**Erweiterung Z11, Z12, Z15, Z17, Z18 und Z20 (siehe Verifikation).** `TestZeitfensterFehlendeUhr` kreuzt alle acht Belegungen von drei Diensten mit Uhr/nil und verlangt vor dem ersten operationellen Port einen gültigen Dienst oder den Konfigurationsfehler. `TestWahlImport` lässt am Recorder das ungültige Datum in der Liste der sonstigen Optionen. `TestWahlZeitzone` prüft einen typisierten Ort an zwei gemischten Diensten. `TestZeitfensterMetadaten` beobachtet GET und HEAD bei fünf Optionsformen. `TestZeitfensterDatenrang` kreuzt Collection und Anzahl, beide Grenzen, alle drei Positionen eines ungültigen Werts, die zwei anderen Positionen und die beiden Beobachtungsfehler (48). `TestZeitfensterBestandsfehler` verbindet beide Ressourcen mit implizitem und explizitem Tag, leerem oder doppeltem Schlüssel, fehlender Schlüssel-Property oder fehlerhaftem Datum und drei Positionen (48). Die Prüfung des Bestands gilt auch vor einem leeren fachlichen Ergebnis. Die Zeitablesung folgt der vollständigen Beobachtungs- und Datenprüfung in einer eigenen Funktion.
 
 **Fokus B am 2026-12-30.** Der Implementer fuhr in der abgeschlossenen Docker-Kopie unter der Rechnersperre, im Systemd-Scope mit vier CPUs und 4 GiB, die Nullprobe in Bootstrap, Modell, Mock und URL-Leser mit `-count=1`. Alle vier Pakete waren im Fokus grün. Hostlast 16,00/18,79/20,72 → 14,03/17,83/20,26. Je Fänger galt ein frischer Prozess ohne Detektor. Nach Rückstellung waren Mock und Modell im Fokus grün. Zwei ungeänderte Ersetzungen blieben ganz aus der Wertung. Die Fehlergrenze am ungültigen Tag und die Beobachtungen laufen vor der Uhr.
 
@@ -285,9 +285,9 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-**Feldbestand Z12.** Ein zusätzliches Feld kann unzulässigen Zustand tragen. **Ausgang:** eingetreten für den Abgleich der Konfig mit den neuen Feldern. `TestMockerFelder` prüft die zulässige Feldmenge von Mocker, Konfig und Dienst und die Typen der zeitbezogenen Felder gemäß `SPEC-195` Nr. 1 und 12 und `SPEC-178` Nr. 4.
+**Feldbestand Z12.** Ein zusätzliches Feld kann unzulässigen Zustand tragen. **Ausgang:** eingetreten und im Slice behoben für den Abgleich der Konfig mit den neuen Feldern. `TestMockerFelder` prüft die zulässige Feldmenge von Mocker, Konfig und Dienst und die Typen der zeitbezogenen Felder gemäß `SPEC-195` Nr. 1 und 12 und `SPEC-178` Nr. 4.
 
-**Nullprobe Z11/Z12/Z20.** Die Nullprobe der 27 Mutationseinträge meldete Bootstrap und Mock rot. Die zwei Quelltextfänger im Mock behandeln bisher auch die typisierte Zeitzone und Formatkonstanten wie einen Zugriff auf die Host-Uhr. Der Fänger über die Produktionsdateien prüft jede Importart und jede Stelle des Zeitpakets auf den genauen erlaubten Gebrauch. Die einzige Quelle der Uhr ist S31. Eine Mutation mit einer zusätzlichen Uhrstelle und eine indirekte Bindung an einen Funktionswert müssen rot werden. **Ausgang:** eingetreten. Die fokussierte Nullprobe mit den Strukturhängern trägt die Änderungen im Arbeitsbaum.
+**Nullprobe Z11/Z12/Z20.** Die Nullprobe der 27 Mutationseinträge meldete Bootstrap und Mock rot. Die zwei Quelltextfänger im Mock behandeln bisher auch die typisierte Zeitzone und Formatkonstanten wie einen Zugriff auf die Host-Uhr. Der Fänger über die Produktionsdateien prüft jede Importart und jede Stelle des Zeitpakets auf den genauen erlaubten Gebrauch. Die einzige Quelle der Uhr ist S31. Eine Mutation mit einer zusätzlichen Uhrstelle und eine indirekte Bindung an einen Funktionswert müssen rot werden. **Ausgang:** eingetreten und im Slice behoben. Die fokussierte Nullprobe mit den Strukturhängern trägt die Änderungen im Arbeitsbaum.
 
 
 **Betriebsfolge Z10/Z11.** Der [Abschnitt Zeitscheiben](../../../user/benutzerhandbuch.md#zeitscheiben) beschreibt den Prozessort, den UTC-Tag der Daten, den Stichtag auf Folgeseiten, die zwei Änderungen an einem Tag und die Beobachtung beider Grenzen. Die Handbuchprüfung A7 meldete eine Planungsformulierung. Die Tabelle nennt die inklusive Obergrenze von `toDate` und schließt bereits beendete Scheiben ein.
@@ -295,8 +295,8 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 **Pfadprüfung Z12.** Der vorhandene Reflexionsfänger `TestNewKonfig` zählt alle Schnittstellenfelder. Der zusätzliche Uhr-Port erfordert seinen Nachzug in `src/hexagon/services/mock/konfig_test.go`. Der Pfad gehört zum Messblock, die Marke bleibt bei 2900. **Ausgang:** entfallen, der fokussierte Lauf bestätigt 14 Felder und die bedingte Uhrpflicht.
 
-- **F1, `toDate` allein** — **Ausgang:** entschieden (Owner, 2026-12-03, `SPEC-178` Nr. 3): jede Zeitscheibe mit Starttag ≤ T unabhängig vom Ende. Das umfasst auch vergangene Scheiben und trägt die zweite Abfrage mit `toDate=9999-12-31`.
-- Zeitzone — **Ausgang:** entschieden (`SPEC-178` Nr. 4, `SPEC-139` Nr. 2/3). *Heute* folgt der einmal bei Start gebundenen Prozesszone bzw. UTC, der gespeicherte Zeitwert dem UTC-Kalendertag. Direktes Build erhält den typisierten Ort. Der Uhr-Port ist die vorhandene eine Root-Uhr; neue Fähigkeit pro Dienst und Aufrufstelle S31 nach Datenprüfung. Keine Uhrablesung bei gehaltenen Folgeseiten, ausdrücklichen Zeitoptionen oder sonst ausgeschlossener Ressource.
+- **F1, `toDate` allein** — **Ausgang:** entfallen, entschieden (Owner, 2026-12-03, `SPEC-178` Nr. 3): jede Zeitscheibe mit Starttag ≤ T unabhängig vom Ende. Das umfasst auch vergangene Scheiben und trägt die zweite Abfrage mit `toDate=9999-12-31`.
+- Zeitzone — **Ausgang:** entfallen, entschieden (`SPEC-178` Nr. 4, `SPEC-139` Nr. 2/3). *Heute* folgt der einmal bei Start gebundenen Prozesszone bzw. UTC, der gespeicherte Zeitwert dem UTC-Kalendertag. Direktes Build erhält den typisierten Ort. Der Uhr-Port ist die vorhandene eine Root-Uhr; neue Fähigkeit pro Dienst und Aufrufstelle S31 nach Datenprüfung. Keine Uhrablesung bei gehaltenen Folgeseiten, ausdrücklichen Zeitoptionen oder sonst ausgeschlossener Ressource.
 
 **Vertrag:** `SPEC-178` (Leser Nr. 1, gestaffelt Nr. 2, Wirkung Nr. 3, heute Nr. 4) und `SPEC-173` Nr. 11 (Namen, Einhängestelle `WithZeit()`), der Architect hat ihn vor dem Start geschrieben. **Ressourcen- und Fehlerentscheidungen** (Architect, `SPEC-178` Nr. 3 bis 5): (1) die Einzel-Entity weist jede der drei Optionen als `option` ab, statt „wie Collection“ zu filtern: der Schlüssel einer Zeitscheibe nennt `startDate`, ein Fenster darüber ist ohne Sinn und ein Filter machte `GET Entity(...)` einer vergangenen Zeitscheibe zu `404`; ohne Option liest sie die genannte Zeitscheibe; (2) Typ der Properties: `Edm.DateTimeOffset` (in V2 `Edm.DateTime`) oder `Edm.Date`, Tag in UTC; `null` ist offen; (3) `fromDate` nach `toDate` und `asOfDate` mit einer der beiden sind `wert` (`400`), nicht `option`.
 
@@ -357,14 +357,20 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 Der Fänger je Ressourcenweg führt GET/HEAD und die drei Optionen einzeln, die zulässigen und unzulässigen Paare mit der Lage im Text. Die Port-Fakes zählen jede Operation; die Uhr-Fake zählt S31 einzeln, über alle Wege und bei mehreren Entities. §3 führt Z1–Z21 mit Mutation und Klasse. Der Planner rechnet die Marke vor Code anhand der tatsächlichen Startbasis neu.
 
-- Folge im Betrieb im Handbuch — **Ausgang:** offen.
+- Folge im Betrieb im Handbuch — **Ausgang:** entfallen, siehe Betriebsfolge Z10/Z11 und Katalogprüfung der Verifikation.
 
 ## 7. Closure-Notiz
 
 Code-Review `2026-12-30-slice-v2-zeitscheiben` zu `003e49e5`.
 Verifikation `2026-12-30-slice-v2-zeitscheiben-verifikation` zu `3b47d446`.
 
-*Wird bei der Closure gefüllt.*
+**Lieferung.** Z1 bis Z21 belegen die Tagesauswahl und Fehlerfolge. Am Binary liegen Vergangenheit, Gegenwart und Zukunft im selben Bestand. Das Handbuch beschreibt die Abfrage ohne Parameter und die Abfrage der Historie. BEO-REPO/zeitscheiben-ohne-datumsparameter-liefern-nur-die-heutige-scheibe ist für den Mock entschieden.
+
+**Belege.** Review und Verifikation oben schließen ohne Befund. Das Vollgate aus §3 lief grün mit frischen Stufen test und race und Cache für Build, Werkzeuge, Abhängigkeiten und Katalog. Die Messung ergibt 1325 von 2900 Zeilen.
+
+**Lerneintrag.** Beim Prüfen einer einzigen Uhrquelle die typisierte Zone und Formatkonstanten in der Nullprobe zulassen. Einen weiteren Uhrzugriff auch über die Bindung eines Funktionswerts prüfen. Der Sensor liegt in `src/hexagon/services/mock/zustand_test.go TestZeitstellenRang`.
+
+**Integration.** Die sechs gemeinsamen Pfade aus §4 des SAP-Plans werden mit der Aufnahme in main frei.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
