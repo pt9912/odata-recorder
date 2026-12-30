@@ -199,3 +199,29 @@ func TestFunktionsimport(t *testing.T) {
 		{"/GetProducts(1)", "", okR(entityR("GetProducts", zahlT("1")))},
 	})
 }
+
+func TestSAPTeilpfad(t *testing.T) {
+	p := urlparserv2.New()
+	for _, fall := range []struct{ roh, wert string }{
+		{"A", "A"}, {"A,B", "A,B"}, {"A,A", "A,A"}, {"N.M.A,U.B,B", "N.M.A,U.B,B"},
+		{"A%2cB%2ED", "A,B.D"}, {"%C3%84.%5F2", "Ä._2"}, {strings.Repeat("A", 128), strings.Repeat("A", 128)},
+	} {
+		for _, ende := range []string{"$metadata", "%24metadata"} {
+			pruefe(t, p, "/"+fall.roh+"/"+ende, "", okR(model.Ressource{Art: model.RessourceMetadaten, EntitySet: fall.wert}))
+		}
+	}
+	for _, teil := range []string{"", " ", "2A", "A%20", "%2F", "%252C", "A()", strings.Repeat("A", 129)} {
+		for _, trennung := range []string{".", ","} {
+			for _, liste := range []string{teil + trennung + "B", "A" + trennung + teil, "A" + trennung + teil + trennung + "B"} {
+				pruefe(t, p, "/"+liste+"/$metadata", "", ung(model.URLPfadForm, "pfad/1"))
+			}
+		}
+	}
+	laufe(t, p, []pfadFall{
+		{"//$metadata", "", ung(model.URLSegment, "pfad/1")},
+		{"/%FF/$metadata", "", ung(model.URLKodierung, "pfad/1")},
+		{"/A,B/$metadata/X", "", ung(model.URLSegment, "pfad/1")},
+		{"/A,B/$Metadata", "", ung(model.URLSegment, "pfad/1")},
+		{"/A,B/%2524metadata", "", ung(model.URLSegment, "pfad/1")},
+	})
+}

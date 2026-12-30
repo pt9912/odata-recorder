@@ -22,7 +22,7 @@
 
 **Entscheidungen des Architect** (H3 entschieden, der Bedarf trägt es): Der Mock **setzt `sap:`-Annotationen nicht durch**: der Connector prüft `sap:updatable`, `sap:upsertable` und `sap:required` selbst vor dem ersten Schreiben (SPEC-507 Nr. 6, „Kein schreibender Aufruf“), der Mock nimmt Schreibzugriffe an, die der echte Dienst abwiese; das Handbuch nennt es (`LH-FA-17` Negative c: die Spezifikation führt die Annotationen als nicht durchgesetzt). Das gespeicherte Dokument bleibt byte-gleich (`SPEC-106` Nr. 5); die Antwort trägt `Content-Type: application/atom+xml` an Diensten der Version `2.0`, `application/xml` an Version `4.0` bleibt. Teilmenge: die Namen im Pfad vor `$metadata` wählen Entitätstypen samt ihrer Sets; das Dokument bleibt gültiges EDMX mit allein diesen und den von ihnen referenzierten Typen; unbekannter Name ist ein V2-Fehlerobjekt `404`. `Entity('<Name>')` liest die wirksamen EDMX-Schlüsselnamen des Entity-Typs in Deklarationsreihenfolge aus `EntityType.Keys` und schreibt sie als JSON-Array in `d.businessKeys` (§6).
 
-Bei der Projektion umfasst die Auswahl die benötigten Deklarationen bis zum Referenzabschluss einschließlich ihrer originalen SAP-Attribute. Ein unbekannter oder mehrdeutiger Typ führt zum Fehler des Zusatzports (§6).
+Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.EntitySet`. Bei der Projektion umfasst die Auswahl die benötigten Deklarationen bis zum Referenzabschluss einschließlich ihrer originalen SAP-Attribute. Ein unbekannter oder mehrdeutiger Typ führt zum Fehler des Zusatzports (§6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -103,7 +103,7 @@ Die Marke zählt alle Einfügungen und Löschungen der Blockpfade seit der Basis
 
 **Metadatenkopf A2/A12.** Der Zusatzport im Satz wählt die Atom-Darstellung pro Dienst. Die Kennzeichenprobe ist für das volle und das gefilterte Dokument dieselbe. Die Projektion schließt den geliehenen Strom im Dienst vor dem Schreiberaufruf. Der URL-Weg zur Teilmenge folgt nach der seriellen Integration der gemeinsamen Dateien.
 
-**Pfad A3.** Der V2-Leser unterscheidet den einmal dekodierten zweiten Bestandteil `$metadata` bei genau zwei Segmenten. Die Reihenfolge und die Mehrfachnennungen bleiben in `Ressource.EntitySet`. Die Tests prüfen je Trennzeichen die erste, mittlere und letzte Stelle gegen die Namensgrammatik, 128 und 129 Zeichen, die Dekodierung beider Segmente und die Pfadform mit weiterem Segment.
+**Eigenständiger Teilpfad A3.** Der V2-Leser unterscheidet den einmal dekodierten zweiten Bestandteil `$metadata` bei genau zwei Segmenten. Die Reihenfolge und die Mehrfachnennungen bleiben in `Ressource.EntitySet`. Die Tests prüfen je Trennzeichen die erste, mittlere und letzte Stelle gegen die Namensgrammatik, 128 und 129 Zeichen, die Dekodierung beider Segmente und die Pfadform mit weiterem Segment.
 
 **Projektion A8/A9/A12/A14.** Nach vollständiger Prüfung des Quelldokuments löst der Leser einfache Namen gegen alle Typen und qualifizierte Namen gegen den Namespace auf. Der Abschluss verfolgt Basen, Property-Typen, Navigationen, Assoziationen und die zugehörigen Set-Verweise mit einer Besuchsmarke je Deklaration. Die Ausgabe verwendet die ursprünglichen XML-Bytebereiche in Dokumentfolge. Der Test liest die Projektion erneut und vergleicht bei zyklischen und mehrfach erreichten Referenzen jede deklarierte Stelle samt den originalen Attributen. Die Fehlermatrix in §6 umfasst zusätzlich unbekannte und mehrdeutige Einträge vor und hinter einem gültigen Namen sowie fehlerhafte EDMX vor der Namensprüfung.
 
@@ -136,6 +136,20 @@ Die Marke zählt alle Einfügungen und Löschungen der Blockpfade seit der Basis
 Der Lauf prüfte nach jeder Mutation die Zahl der Fehlschläge des genau benannten Tests. Bei A14 hält der Test den ersten Aufruf im letzten Read an, bis die zweite Antwort vorliegt. Die zwanzig Wiederholungen zählen den falschen Antwortinhalt in einem Prozess. Die verschlechterte Ausgabe ist deterministisch über den Kanal geordnet.
 
 **Getrennte Integrationsprobe vom 30.12.2026.** Der Implementer prüfte in einer eigenen Kopie die Projektion, die URL-Matrix und den Mock einschließlich der ergänzten Verknüpfungen mit `-race -count=1 -run SAP` unter systemd-Scope und Rechnersperre mit vier CPUs und 4 GiB RAM. Der erste Treiber brach vor dem Dockerstart mit einem Fehler der Shell-Quotierung ab. Nach Korrektur waren je 1/1 Prozesse in den drei Paketen grün. Der Bootstrap übersetzte, der Filter wählte dort keinen Test. Der Beleg `/tmp/sap-fokus.7goyP6/lauf.log` trägt SHA256 `738a1df5696fc2912d3dba62bca80e6aa4db9aa2d50d18a5e2420951e28c7fdb`, die Last war 14,03/17,83/20,26 und 13,68/17,46/20,08. Dieser Prüfstand enthält den privaten Entwurf zur seriellen Verknüpfung. Die gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben gesperrt. Die Prüfschritte am anschließenden Zweig, die Mutationen von Pfad und Dienst und die E2E-Fälle sind offen.
+
+**Pfad und Verknüpfungen, 30.12.2026.** Messender Implementer, private Docker-Kopie des isolierten Verknüpfungsentwurfs mit vier CPUs und 4 GiB, Sperre und CPU-/RAM-Scope. Die Pakete V2-URL, Mock und Bootstrap sind vor der ersten und nach der letzten Mutation je 1/1 Prozesse mit Detektor grün, `-count=1` und Testwahl `SAP|^TestWahl(Satz|Import)$`. Last 5,51/8,18/12,45 → 6,25/8,15/12,33 und 5,77/7,81/12,06 → 5,42/7,67/11,97. Der Beleg `/tmp/sap-drehprobe.dwLVvh/lauf.log` trägt SHA256 `18a48dcae2e2235cbe336643b4d43b33a0f5be95e5438985b7b64c16d4b1fa5a`. Der Zweig enthält hier den geprüften Teilpfad. Die übrigen Zusagen sind für die spätere serielle Aufnahme erneut nachzuweisen.
+
+| Zusage | Mutation | Roter Fänger | Rate mit Detektor und Hostlast davor und danach |
+|---|---|---|---|
+| A3 Typnamenliste | auf das erste Element kürzen | `TestSAPTeilpfad` | 1/1 kausal rot in 1/1 Prozessen, Last 6.25/8.15/12.33 → 6.25/8.15/12.33 |
+| A11 explizite Formatwahl | akzeptiertes Format verwerfen | `TestSAPFormatMerkmal` | 1/1 kausal rot in 1/1 Prozessen, Last 6.25/8.15/12.33 → 6.25/8.15/12.33 |
+| A2 XML-Typ am Portpaar | Typwahl durch vertauschte Anwesenheit umkehren | `TestSAPKopf` | 1/1 kausal rot in 1/1 Prozessen, Last 6.25/8.15/12.33 → 6.47/8.16/12.31 |
+| A12 Übergabe der Auswahl | gesamte Auswahl als einen Namen übergeben | `TestSAPTeilantwort` | 1/1 kausal rot in 1/1 Prozessen, Last 6.47/8.16/12.31 → 6.11/8.06/12.25 |
+| A4/A5 wirksame Schlüssel | Typname als einzigen Schlüssel übergeben | `TestSAPTyp` | 1/1 kausal rot in 1/1 Prozessen, Last 6.11/8.06/12.25 → 5.94/7.99/12.21 |
+| A12 verpackter Portfehler | nur direkte Identität beim 404 prüfen | `TestSAPPorts` | 1/1 kausal rot in 1/1 Prozessen, Last 5.94/7.99/12.21 → 5.94/7.99/12.21 |
+| A12 gemeinsames Portpaar | Paarprüfung der Konfiguration auslassen | `TestSAPPortpaar` | 1/1 kausal rot in 1/1 Prozessen, Last 5.94/7.99/12.21 → 5.71/7.91/12.16 |
+| A13 Importweg | beide SAP-Ports im Import lassen | `TestWahlImport` | 1/1 kausal rot in 1/1 Prozessen, Last 5.71/7.91/12.16 → 5.75/7.85/12.09 |
+| A2/A12 V2 am Mock | beide Fähigkeiten im V2-Satz weglassen | `TestWahlSatz` | 1/1 kausal rot in 1/1 Prozessen, Last 5.75/7.85/12.09 → 5.77/7.81/12.06 |
 
 ## 4. Trigger
 
@@ -170,6 +184,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Projektion und Schlüsselliste × fehlender oder beendeter Kontext, ungültiger Name, geänderter Rückgabepuffer, Wiederholung | `SPEC-175` Nr. 3, eigener Speicher je Aufruf | A12/A14, Port-Proben mit schreibbarer Eingabe und Ausgabe |
 | Projektion × fehlender Strom / Grenze 0 oder negativ / leere Namensliste / unbekannter oder mehrdeutiger Name / Streamfehler | ungültiger Aufruf / ungültiger Aufruf / ungültiger Aufruf / `outbound.ErrNichtGefunden` → `ODR-E6008` (404) / S5 | A12 je Ursache und je Namensfehler direkt, verpackt und mit Abbruch in beiden Join-Reihenfolgen (Kontext geht vor), gleichlautender Fremdfehler bleibt `ODR-E9001`, S4 vor S5 und erster Fehler vor S12 |
 | Metadaten × voller oder gefilterter Strom / Fehler nach Öffnen / HEAD | Bytefolge im GET, leer bei HEAD, pro Öffnung ein Schließen nach `SPEC-198` Nr. 4–5 | A2/A12 mit Zähler an Strom und Kopfprobe |
+| Metadatenpfad × ein oder mehrere Typen / Wiederholung / weiteres Segment | Eintrag im Pfadfeld nach `SPEC-173` Nr. 13 bei genau zwei Segmenten, sonst Prüfung des gewöhnlichen ersten Segments | A3 paarweise, bei doppelter Kodierung auch am Ende |
 | Namensliste × kodiertes Trennzeichen / doppelte Kodierung / fehlerhafte Dekodierung / 128 oder 129 Zeichen im Glied | Trennzeichen / Pfadform / Kodierung / erlaubt oder Pfadform nach `SPEC-173` Nr. 13 | A3 je Form |
 | Namensauflösung × einfache oder qualifizierte Namen / Alias / gleiche Endung / Setname | eindeutiger Typ oder `ODR-E6008` nach `SPEC-171` Nr. 11 a | A4 je Namensklasse |
 | Typname × doppelt in verschiedenen Schemas / voll qualifiziert / realer Setname `Entity` | `404` / genau der Typ / regulärer Lookup | A4/A13 |

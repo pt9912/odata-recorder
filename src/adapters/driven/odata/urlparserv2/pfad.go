@@ -14,7 +14,13 @@ func (l *lauf) lesePfad(pfad string, r *model.Ressource) error {
 		l.kompat(model.KompatPfad, "pfad")
 		return nil
 	}
-	for i, roh := range strings.Split(pfad[1:], "/") {
+	segmente := strings.Split(pfad[1:], "/")
+	if len(segmente) == 2 {
+		if ende, ok := dekodiere(segmente[1]); ok && ende == "$metadata" {
+			return sapAuswahl(segmente[0], r)
+		}
+	}
+	for i, roh := range segmente {
 		ort := ortNr("pfad", i+1)
 		t, ok := dekodiere(roh)
 		if !ok {
@@ -109,4 +115,24 @@ func restForm(t string) bool {
 		}
 	}
 	return true
+}
+
+// sapAuswahl trägt die einmal dekodierte Typenliste in Dokumentpfaden ein (SPEC-173 Nr. 13).
+func sapAuswahl(roh string, r *model.Ressource) error {
+	liste, ok := dekodiere(roh)
+	if !ok {
+		return fehler(model.URLKodierung, "pfad/1")
+	}
+	if liste == "" {
+		return fehler(model.URLSegment, "pfad/1")
+	}
+	for _, name := range strings.Split(liste, ",") {
+		for _, teil := range strings.Split(name, ".") {
+			if !einfacherName(teil) {
+				return fehler(model.URLPfadForm, "pfad/1")
+			}
+		}
+	}
+	r.Art, r.EntitySet = model.RessourceMetadaten, liste
+	return nil
 }
