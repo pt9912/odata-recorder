@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-17` f und h, `LH-FA-07`, `LH-FA-09`, `LH-FA-12`, `LH-QA-02`, `LH-QA-03`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-139` Nr. 11 b · `SPEC-170` Nr. 2, 3 · `SPEC-172` Nr. 8 · `SPEC-174` Nr. 2, 3, 7 · `SPEC-175` Nr. 3 · `SPEC-192` Nr. 10 und `SPEC-193` bis `SPEC-195`, für die Statusmatrix `SPEC-194` Nr. 6 · `SPEC-280`, `SPEC-283`, `SPEC-287` · `SPEC-290` Nr. 4 d · `SPEC-006` · `SPEC-129` Nr. 10, 20 · `LH-FA-07.a`, `SPEC-044` · `LH-FA-17.a`. **Wiederverwendete Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-172` Nr. 9 · `SPEC-173` Nr. 3 · `SPEC-196` Nr. 7.
+**Berührte Spec-Stellen:** `SPEC-195` Nr. 3, 5, 8 und 11 · `SPEC-139` Nr. 11 b · `SPEC-170` Nr. 2, 3 · `SPEC-172` Nr. 8 · `SPEC-174` Nr. 2, 3, 7 · `SPEC-175` Nr. 3 · `SPEC-192` Nr. 10 und `SPEC-193` bis `SPEC-195`, für die Statusmatrix `SPEC-194` Nr. 6 · `SPEC-280`, `SPEC-283`, `SPEC-287` · `SPEC-290` Nr. 4 d · `SPEC-006` · `SPEC-129` Nr. 10, 20 · `LH-FA-07.a`, `SPEC-044` · `LH-FA-17.a`. **Wiederverwendete Spec-Stellen:** `SPEC-110` Nr. 19 · `SPEC-172` Nr. 9 · `SPEC-173` Nr. 3 · `SPEC-196` Nr. 7.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-mutationen)
@@ -32,6 +32,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Service im Modus `mock` führt Insert (`POST`), Teiländerung (`PATCH` und `MERGE` als Verb oder über `X-HTTP-Method`), `PUT` und `DELETE` im Workspace aus. Nach Bestätigung sieht der nächste Lesezugriff den Zustand, und `reset` stellt die Baseline her (`SPEC-192` Nr. 10). Der bestätigte Erfolgsstatus und die Antwortform je Aufrufweg stehen in `SPEC-194` Nr. 6.
+
+**Liefergrenze:** Der Composition Root bindet Eingabe und Schreibregeln gemeinsam je Dienst. Alle sechs Wege durchlaufen dieselbe Auswahl vor dem Workspace und denselben Bestätigungspfad. Der V4-Satz dient als Vergleich im gemischten Prozess.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): den Leser der Client-Bodies im schreibenden Satz nach `SPEC-175` Nr. 3 verdrahten und im Handbuch beschreiben. `SPEC-192` Nr. 5 und 10 e tragen die Aufruferpflichten. Die Modelloperation für jede Teiländerungsform ist `PATCH`.
 
@@ -92,22 +94,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Rundlauf V2 und Referenzdienst V2 | update | Beleg am Binary (`LH-FA-07`, `LH-FA-09`) |
 | `docs/user/benutzerhandbuch.md`, Kataloge der Spezifikation | update | Kapitel zu V2 |
 
-**Leser des geänderten Verhaltens** (am Stand der Anlage gesucht nach `NurLesend` und `ODR-E6006`; der Planner sucht beim Start neu): `src/hexagon/services/mock/mock.go`, `schreiben.go` und dort die Tests zum Ablauf der Mutationen, zu den Zweigen und zur Telemetrie; `src/bootstrap/version.go`, `version_wahl_test.go`; `urlparserv2/einhaengung_test.go`; die Aussagen des Handbuchs und der Spezifikation, ein V2-Service sei nur lesend.
+**Leser am Start** (`9456eea9`, Suche nach `NurLesend`): Satz und Bindung in `codec_satz.go`, `version.go`, `version_wahl_test.go`, `m3_wurzel_test.go`; im Mock `mock.go`, `schreiben.go`, `fakes_test.go`, `schreiben_ablauf_test.go`, `schreiben_zweige_test.go`, `telemetrie_ablauf_test.go`. Auch `baselineimport/satz_test.go`, `hybrid/policy/entscheide_test.go` und `urlparserv2/einhaengung_test.go` prüfen. Den Lieferstand im Absatz zur Satzwahl (`SPEC-175` Nr. 3), Handbuch §Methoden und Katalog zu `ODR-E6006` nachziehen. Eigene V2-Testdateien halten die Rundläufe getrennt.
 
 **Zusage · Fänger** (geplant, `AGENTS.md` §3.15). Die Operationen sind Insert, Ersetzen, Löschen und Teiländerung über `PATCH`, `MERGE` oder `POST` mit Tunnel. Jede Tabelle iteriert über die jeweils genannten Achsen.
 
-| Nr. | Zusage | Geplanter Fänger |
-|---|---|---|
-| M1 | Satzwahl je Dienst, wirksames Verb und Tunnel (`SPEC-175` Nr. 3, `SPEC-192` Nr. 10 a) | V2 und V4 im selben Prozess. Schleife über Verben und Schreibweisen von Header-Name und -Wert, Raster T1 unten. Fake zählt bei Abweisung Body, Workspace, Transaktion. |
-| M2 | Entschiedene Ressourcen, Query-Optionen und Vorbedingungen (`SPEC-192` Nr. 10 b–d) | Matrix aus Ressourcentyp, Query und Vorbedingung, Fänger T2. Vor Fehlern Workspace und Leser ungerufen. |
-| M3 | Funktionsimport-Abweisung am Modell, Set hat Vorrang (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e) | Fake-Metadaten: unbekannt, nur Funktionsimport, nur Set, gleicher Name in beiden, je gültigem Paar. Zählt Coverage, Entity- und Body-Zugriffe. |
-| M4 | Eingabeart und Aufruferpflichten, Typ, Schlüssel, Navigation und reservierter Wert (`SPEC-172` Nr. 8, `SPEC-192` Nr. 5 und 10 e, `SPEC-193` Nr. 1, 3) | Leser-Fake hält alle Argumente und Aufrufzahlen fest. Je Körperform und Art Fänger T3. Für `DELETE` Strom mit Lese- und Schließzähler. T6: ungültige Zeitwerte im Body an jedem Body-Leseweg, ungültiges Zeitliteral an jedem schlüsselgebundenen Weg; DELETE ohne Body-Lesen. |
-| M5 | Existenz und Coverage bestimmen die Wirkung, beides ohne Änderung bei Fehler (`SPEC-193` Nr. 2, 3, 6 und 7) | Kreuzprodukt der vier wirksamen Operationen mit `complete`, `partial`, Tombstone sowie fehlend je Coverage-Zustand, einschließlich `STRICT_COVERAGE` an und aus. Zustand, Revision, Version, Coverage und zweiter Workspace vor und nach jedem Aufruf lesen. |
-| M6 | Gemeinsamer Transaktionspfad, Abbruch, Rollback und Fenster (`SPEC-192` Nr. 6 bis 8) | Je gültigem Aufrufweg: Kontextidentität und Fehler der erreichbaren Ports nach `SPEC-195` Nr. 11 zählen. Transaktions-Fake hält am jeweiligen Port aus Raster T4. |
-| M7 | Bestätigter Zustand sichtbar, Reset, Wiederholung, keine Geschäftsregeln und kein CSRF (`SPEC-192` Nr. 10 f) | Rundlauf am Binary je Operation, GET und Collection vor und nach Mutation und Reset. Zwei Workspaces, künstliche Geschäftsregel und `X-CSRF-Token` als Kontrollfälle. T6: gültige versetzte Zeitwerte über die fünf Body-Lesewege und Zeit-Schlüssel bei DELETE; nach jedem schreibenden Zeitwert-Aufruf Rücklesen, Snapshot und Restore, nach DELETE Tombstone und Restore eines zuvor gesicherten Zeitwerts; Fehlerzustand und Revision zurücklesen. |
-| M8 | Statusmatrix S4, V2-Antwortform, Fehler und deterministische Header (`SPEC-194` Nr. 1, 5 und 6, T5) | Binary mit sechs Aufrufwegen. Für jeden Status, Body und Header prüfen und eine Mutation des Status rot sehen. `POST` prüft die V2-Entity und `Location` gleich `__metadata.uri` bei abweichendem `Host` und konfiguriertem `PUBLIC_BASE_URL`. Die fünf übrigen Wege prüfen null Bodybytes und fehlendes `Content-Type` und `Location`, auch für `200`. Alle sechs prüfen `DataServiceVersion: 2.0` und das Fehlen von `ETag`, `Preference-Applied` und `OData-EntityId` je `Prefer`-Fall. S24 bis S26 mit Fake einschließlich Fehler und Rollback. |
-| M9 | Telemetrie meldet `patch` für jeden Weg der Teiländerung (`SPEC-290` Nr. 4 d) | Span-Fake hält Attribute fest; Schleife über `PATCH`, direktes und getunneltes `MERGE` mit Verstoß vor bzw. nach Beginn. |
-| M10 | Record, Replay und V4 übernehmen keine V2-Schreibregel (`SPEC-170` Nr. 6, `SPEC-175` Nr. 5 und `SPEC-192` Nr. 10) | Bestehende Belege des Replay-Slice auf Pfad, Methode, Vary-Header und Status. V4-CRUD, `Prefer`, ETags und ein V4-`POST` mit V2-Methoden-Header am Binary. |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| M1 | Satzwahl je Dienst, wirksames Verb und Tunnel (`SPEC-175` Nr. 3, `SPEC-192` Nr. 10 a) | V2 und V4 im selben Prozess. Schleife über Verben und Schreibweisen von Header-Name und -Wert, Raster T1 unten. Fake zählt bei Abweisung Body, Workspace, Transaktion. | Tunnel ignorieren | andere |
+| M2 | Entschiedene Ressourcen, Query-Optionen und Vorbedingungen (`SPEC-192` Nr. 10 b–d) | Matrix aus Ressourcentyp, Query und Vorbedingung, Fänger T2. Vor Fehlern Workspace und Leser ungerufen. | Ressourcenprüfung überspringen | andere |
+| M3 | Funktionsimport-Abweisung am Modell, Set hat Vorrang (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e) | Fake-Metadaten: unbekannt, nur Funktionsimport, nur Set, gleicher Name in beiden, je gültigem Paar. Zählt Coverage, Entity- und Body-Zugriffe. | Import vor Set wählen | andere |
+| M4 | Eingabeart und Aufruferpflichten, Typ, Schlüssel, Navigation und reservierter Wert (`SPEC-172` Nr. 8, `SPEC-192` Nr. 5 und 10 e, `SPEC-193` Nr. 1, 3) | Leser-Fake hält alle Argumente und Aufrufzahlen fest. Je Körperform und Art Fänger T3. Für `DELETE` Strom mit Lese- und Schließzähler. T6: ungültige Zeitwerte im Body an jedem Body-Leseweg, ungültiges Zeitliteral an jedem schlüsselgebundenen Weg; DELETE ohne Body-Lesen. | Eingabeart vertauschen | andere |
+| M5 | Existenz und Coverage bestimmen die Wirkung, beides ohne Änderung bei Fehler (`SPEC-193` Nr. 2, 3, 6 und 7) | Kreuzprodukt der vier wirksamen Operationen mit `complete`, `partial`, Tombstone sowie fehlend je Coverage-Zustand, einschließlich `STRICT_COVERAGE` an und aus. Zustand, Revision, Version, Coverage und zweiter Workspace vor und nach jedem Aufruf lesen. | Teiländerung bei partial zulassen | andere |
+| M6 | Gemeinsamer Transaktionspfad, Abbruch, Rollback und Fenster (`SPEC-192` Nr. 6 bis 8) | Je gültigem Aufrufweg: Kontextidentität und Fehler der erreichbaren Ports nach `SPEC-195` Nr. 11 zählen. Transaktions-Fake hält am jeweiligen Port aus Raster T4. | vor Darstellung bestätigen | nebenläufig |
+| M7 | Bestätigter Zustand sichtbar, Reset, Wiederholung, keine Geschäftsregeln und kein CSRF (`SPEC-192` Nr. 10 f) | Rundlauf am Binary je Operation, GET und Collection vor und nach Mutation und Reset. Zwei Workspaces, künstliche Geschäftsregel und `X-CSRF-Token` als Kontrollfälle. T6: gültige versetzte Zeitwerte über die fünf Body-Lesewege und Zeit-Schlüssel bei DELETE; nach jedem schreibenden Zeitwert-Aufruf Rücklesen, Snapshot und Restore, nach DELETE Tombstone und Restore eines zuvor gesicherten Zeitwerts; Fehlerzustand und Revision zurücklesen. | CSRF verlangen | andere |
+| M8 | Statusmatrix S4, V2-Antwortform, Fehler und deterministische Header (`SPEC-194` Nr. 1, 5 und 6, T5) | Binary mit sechs Aufrufwegen. Für jeden Status, Body und Header prüfen und eine Mutation des Status rot sehen. `POST` prüft die V2-Entity und `Location` gleich `__metadata.uri` bei abweichendem `Host` und konfiguriertem `PUBLIC_BASE_URL`. Die fünf übrigen Wege prüfen null Bodybytes und fehlendes `Content-Type` und `Location`, auch für `200`. Alle sechs prüfen `DataServiceVersion: 2.0` und das Fehlen von `ETag`, `Preference-Applied` und `OData-EntityId` je `Prefer`-Fall. S24 bis S26 mit Fake einschließlich Fehler und Rollback. | Location aus Host bilden | andere |
+| M9 | Telemetrie meldet `patch` für jeden Weg der Teiländerung (`SPEC-290` Nr. 4 d) | Span-Fake hält Attribute fest; Schleife über `PATCH`, direktes und getunneltes `MERGE` mit Verstoß vor bzw. nach Beginn. | MERGE als merge melden | andere |
+| M10 | Record, Replay und V4 übernehmen keine V2-Schreibregel (`SPEC-170` Nr. 6, `SPEC-175` Nr. 5 und `SPEC-192` Nr. 10) | Bestehende Belege des Replay-Slice auf Pfad, Methode, Vary-Header und Status. V4-CRUD, `Prefer`, ETags und ein V4-`POST` mit V2-Methoden-Header am Binary. | V4-Tunnel aktivieren | andere |
+| M11 | Vor Workspace gilt die Reihenfolge aus 192/10 | T2 je Fehlerpaar, alle Portzähler und Code | Reihenfolge c/d tauschen | andere |
+| M12 | DELETE liest keinen Body | T3 mit unlesbarem Strom und Zähler | Lesen erzwingen | andere |
+| M13 | Stern prüft Existenz in der Mutation | M5 mit und ohne Stern je Zustand, auch beim Tunnel | Stern vorab abweisen | andere |
+| M14 | Insert gibt 201 | T5 mit allen Prefer-Formen | 204 senden | andere |
+| M15 | PATCH gibt 200 | T5 je Headerform | 204 senden | andere |
+| M16 | Direktes MERGE gibt 200 | T5 je Headerform | 204 senden | andere |
+| M17 | Tunnel gibt 200 | T5 je Headerform | 201 senden | andere |
+| M18 | PUT gibt 204 | T5 je Setform | 200 senden | andere |
+| M19 | DELETE gibt 200 | T5 je Headerform | 204 senden | andere |
+| M20 | Zeitidentität und Versatz bleiben erhalten | T6 je Weg und Ausgabeformat nach Restore | Schlüssel nach lokalem statt UTC-Zeitpunkt vergleichen | andere |
 
 Wo der Vertrag mehrere Wege für dieselbe Operation nennt, läuft der Fänger über alle Wege, auch für den Zustand nach einem Fehler. Vorhandene Testhilfen im Mock halten einen Port an; im Implementer-Bericht stehen je Fenster die gesehene Mutation und ihr Ergebnis.
 
@@ -118,11 +130,35 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-v2-schreib-eingabe` liegt in `done/`, der Vertrag einschließlich der Statuswahl S4 (§6) liegt auf `main` und die Randformen haben ihren Vertragsort. Der Planner setzt die Marke vor dem ersten Code-Commit.
 
-**Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Stellt die Formel die Schnittfrage, schneidet er vor dem Code: erst Insert und `DELETE` (Verben, die der Bestand kennt), dann `MERGE` und `PUT` samt Tunnel.
+**Startprüfung** (Planner, 2026-12-30) auf `9456eea9` vor Code. Eingabeleser in `done/`, S4 nach `SPEC-194` Nr. 6 und Raster T1–T6 liegen vor. Messung über die Summe der Einfügungen und Löschungen aus `git diff --numstat 9456eea9..<letzter Commit des Slice>` auf den Blockpfaden einschließlich Tests. Ansatz für Satz, Auswahl, Vorbedingungen, Set-Suche und Antwort zusammen 700 Produktzeilen, zwei Fakes für Eingabe und Portzählung. M6 trägt die Sperrfenster. Berechnung nach `SPEC-128` Nr. 1.
+
+~~~groessenmarke
+basis: 9456eea91c02c619acbc007bf73aa6f68b174f0c
+pfad: src/hexagon/ports/outbound/codec_satz.go
+pfad: src/bootstrap/version.go
+pfad: src/bootstrap/version_wahl_test.go
+pfad: src/bootstrap/m3_wurzel_test.go
+pfad: src/hexagon/services/mock
+pfad: src/adapters/driven/odata/urlparserv2/einhaengung_test.go
+pfad: src/hexagon/services/baselineimport/satz_test.go
+pfad: src/hexagon/services/hybrid/policy/entscheide_test.go
+pfad: tests/integration/v2_mutationen_test.go
+pfad: tests/integration/v2_mutationen_zeit_test.go
+teilt: src/hexagon/services/mock | slice-v2-sap-annotationen, slice-v2-zeitscheiben, slice-expand-ausfuehrung | Gemeinsame Dienstwahl und Fakes. Expand-Ausführung ist offen und teilt den gesamten Mock-Pfad. Getrennte Zweige vor der Integration messen und fremde Zeilen beim Handoff ausweisen.
+produktcode: 700
+fakes: 2
+schaetzung: 2705
+marke: 3700
+schnitt-grund: Insert und DELETE teilen mit PATCH, MERGE und PUT die Aktivierung des Schreibsatzes. Schon POST entscheidet zwischen Insert und getunnelter Teiländerung vor dem Workspace. DELETE teilt die Sternprüfung mit PATCH und PUT. Der vorab geprüfte Schnitt Insert und DELETE zuerst, danach Teiländerung und PUT, scheitert an diesen gemeinsamen Regeln. Ein erstes Paar bräuchte eine zusätzliche zeitweilige Verbauswahl samt Fehlervertrag im selben Satz. Eingabeleser und Replay sind bereits eigenständig geliefert.
+~~~
+
+**Messpunkt:** Vor Übergabe und Abschluss die Messung samt Datum, Commit und Begründung hier eintragen. Kein abtrennbarer Teil für einen Schnitt beim Handoff.
+
+**Kollisionen:** Der offene Plan `slice-expand-ausfuehrung` misst den ganzen Mock und braucht beim eigenen Start eine frische Basis. SAP-Annotationen und Zeitscheiben teilen auch `codec_satz.go`, `version.go` und `version_wahl_test.go`. Fremdoptionen teilt die beiden Bootstrap-Dateien. Bei Integration die dienstbezogenen Optionen zusammenführen und M1 sowie M10 erneut prüfen. Neue Messpfade vor dem jeweiligen Commit ergänzen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): die Marke ist vor dem zweiten Paar überschritten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): ein selbständig lieferbarer Teil mit eigenem Mechanismus tritt vor dem Code hervor. Beim Handoff alle Pfade gemeinsam messen und jede Überschreitung begründen.
 - `in-progress` → `open` (blockiert): eine Randform ohne Ort.
 
 ## 5. Closure-Trigger
@@ -140,6 +176,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Gemeinsame Pfade** — **Ausgang:** offen bis zur Integration. Am Handoff Messung gegen die Basis und Kollisionen aus §4 prüfen.
 - **Abnahme-Sendung DateTimeOffset** — **Ausgang:** offen bis zum Binary-Rundlauf (Geber [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) §6, `LH-FA-17` f). T6 führt je V2-Dienst mit Einstellung `sap` bzw. `iso8601` jeden Body-Leseweg mit den zulässigen SAP- und ISO-Eingabeformen (bei Submillisekunden ISO) und einem vom Vergleichszeitwert verschiedenen Versatz aus; Rücklesen prüft Zeitpunkt und Versatz in der gewählten Ausgabeform, der nach dem Schreiben erzeugte Snapshot und ein Restore nach einer weiteren Zustandsänderung erhalten beide Angaben. Zeit-Schlüssel-Lookups der schlüsselgebundenen Wege verwenden denselben UTC-Zeitpunkt mit anderem Versatz sowie die gelieferte Adresse; der Insert prüft die Zeit-Schlüsseladresse mit `Location`. Bei DELETE bleibt der Body ungelesen, der Tombstone ist sichtbar und Restore stellt den zuvor gesicherten Zeitwert her. Jeder Body-Leseweg mit ungültigem Zeitwert/Versatz endet mit `ODR-E6007`, jede schlüsselgebundene Operation mit ungültigem Zeitliteral/Versatz mit `ODR-E6005`; nach jeder Abweisung werden Zustand und Revision unverändert nachgelesen. `Edm.DateTime` und V4 sind Vergleichsfälle. Fänger M4, M5, M7 und M8; Mutationen: am Body-/Stateweg den Versatz verlieren, bei einem URL-Zeit-Schlüssel die UTC-Identität verlassen oder fehlerhaften Zeitwert zur Mutation durchlassen.
 
 - **S4, Statuswahl je Operation einschließlich MDF-Randform** — **Ausgang:** entschieden (Owner, `SPEC-194` Nr. 6). `POST` liefert `201` mit V2-Entity und `Location`. `PATCH`, direktes und getunneltes `MERGE` sowie `DELETE` liefern `200` ohne Body. `PUT` liefert `204` ohne Body. Eine passende Aufzeichnung ist Voraussetzung für eine künftige MDF-Ausnahme. Ein Client mit festem Statuserwartungswert kann eine erfolgreich bestätigte Mutation als Fehlschlag behandeln, wenn der Upstream in demselben Fall anders antwortet. Record und Replay behalten dessen Statuscodes (`SPEC-170` Nr. 6).
@@ -171,9 +208,9 @@ dasteht.
 
 | Zusatzraster: jeder Fall beider Spaltenachsen | Entscheidung | Fänger |
 |---|---|---|
-| T1: V2 `GET`/`HEAD`/`POST`/`PATCH`/`MERGE`/`PUT`/`DELETE` und fremdes Verb × Header fehlt, keine Zeile, genau `MERGE` in jeder ASCII-Schreibweise, leer, anderer Wert, Leerraum, Komma, zwei gleiche oder verschiedene Zeilen je Schreibweise, jeder der beiden anderen Namen, Kombination der Namen | `192/10 a` | M1, M9 |
+| T1: V2 `GET`/`HEAD`/`POST`/`PATCH`/`MERGE`/`PUT`/`DELETE` und fremdes Verb jeweils auch in abweichender Verbschreibweise × Header fehlt, keine Zeile, genau `MERGE` in jeder ASCII-Schreibweise, leer, anderer Wert, Leerraum, Komma, zwei gleiche oder verschiedene Zeilen je Schreibweise, jeder der beiden anderen Namen, Kombination der Namen | `192/10 a` | M1, M9 |
 | T2: jede Mutation × die vier Ressourcen, `$filter`, alle gelesenen Optionsarten aus (c), je Name Sonderoption, `If-Match` fehlt/ein Stern/leer/Tag/Liste/mehrfach, `If-None-Match` fehlt/gesetzt je Form; V2 und V4 | `192/10 b–d`, `SPEC-283` Nr. 1 für V4 | M2; Status und Code, Fälle mit und ohne Portaufruf |
-| T2: je früherer Fehler × jeder späteren Fehlerklasse der Schritte (a)–(j); je konkurrierende Verstöße im selben Query-Schlüssel und in den beiden Vorbedingungs-Headern | `SPEC-195` Nr. 3, `SPEC-192` Nr. 2 und 10, `SPEC-173` Nr. 6 | M2, M3; Daten aus beide Einzelverstöße plus Paar |
+| T2: je früherer Fehler × jeder späteren Fehlerklasse der Schritte (a)–(j); je konkurrierende Verstöße im selben Query-Schlüssel und in den beiden Vorbedingungs-Headern | `SPEC-195` Nr. 3, `SPEC-192` Nr. 2 und 10, `SPEC-173` Nr. 6 | M2, M3; beide Einzelverstöße und jedes Paar, beide Reihenfolgen, auch mit gleich geschriebenen Namen |
 | T3: Insert, Teiländerung und Ersetzen × gültige Eingabe mit/ohne Hülle, leeres Objekt, fehlende und doppelte Property, falscher Property-Typ, fehlende/falsche Pflicht und Schlüssel, fehlender/falscher `Content-Type`, lesbare `__deferred`, jeder abgewiesene Navigationstyp, Body mit `__metadata.uri` in jeder Form, reservierter Text | `SPEC-172` Nr. 8, `SPEC-180` Nr. 6, `SPEC-192` Nr. 10 e und `SPEC-193` Nr. 1, 3 b | M4 und Rücklesen im Fehlerfall M5 |
 | T4: V2-Workspace × Prüfen→Schreiben, Schreiben→Revision, Revision→Darstellung, Darstellung→Bestätigung, Workspace-Lesen→Transaktionsbeginn | `SPEC-192` Nr. 6–8, `SPEC-129` Nr. 11 b | M6. Haltepunkte an vorhandenen Fake-Ports `Entities.Get`, `Entities.Put`, `Workspaces.Advance`, Schreiber und `Workspaces.Get`. Wirkungs-Fänger zählen Gewinner, Zustand, Revision und Ausgabe am jeweiligen Fenster. |
 | Modus × Aufrufweg | Mock `192/10`; Record und Replay `SPEC-170` Nr. 6, `SPEC-116` Nr. 5, `SPEC-121` Nr. 4; V2-Hybrid-Start `SPEC-175` Nr. 5 | M7, M10 |
@@ -214,7 +251,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (7×), `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) für S4, S5 und S8, `BEO-REPO/zustand-unveraendert-nach-fehler-ohne-ruecklesen` für den Fänger nach einem Fehler. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
+**Vorgelagert — offene Beobachtungen sichten:** Belege beim Start auf `9456eea9` gezählt. `BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch` (9×), `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×) für S4, S5 und S8, `BEO-REPO/zustand-unveraendert-nach-fehler-ohne-ruecklesen` (1×) für den Fänger nach einem Fehler. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der
