@@ -1,4 +1,4 @@
-package model_test
+package beziehungvertrag_test
 
 import (
 	"errors"
