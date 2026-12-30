@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
@@ -168,6 +168,8 @@ Der Haltepunkt an `Blobs.Open` ordnet die Prüfung so, dass jeweils eine Antwort
 
 Die Prüfung ist vorgezogen. Der Binärlauf und der HTTP-Lauf sind nach der seriellen Integration auf dem Abgabe-Commit erneut zu fahren. Das gemeinsame Gate, die übrigen Gegenproben und der Handoff stehen aus.
 
+**Handbuch und Kataloge.** Der V2-Abschnitt enthält die Vollantwort, Auswahl und Geschäftsschlüssel samt SAP-Attributen, Pflichtformat und Vorrang echter Sets. E6008 deckt den unbekannten und den mehrdeutigen Typ ab. Die Prüfung umfasst die drei Kataloge nach `SPEC-201`. Die Änderung betrifft die Erläuterung der bestehenden Fehlerzeile. Schlüssel und Kommandos bleiben im bisherigen Umfang. Der Drei-Wege-Vergleich des Handbuchs gegen Zeitscheiben auf `46ff2f0750d9e89d71f18e3152484aa311f6882b` mit der SAP-Basis `4a0a6c616deefbd7c6efb2e31aea14feeb391982` übernahm beide Abschnitte konfliktfrei. Die geordnete Integration prüft beide Passagen im aufgenommenen Dokument erneut. SHA256 des zusammengeführten Handbuchs: `0de5032ebb53fe37e76268906ba54083cce2abd285dfcce66927ea5983c478c4`.
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -206,6 +208,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Namensliste × kodiertes Trennzeichen / doppelte Kodierung / fehlerhafte Dekodierung / 128 oder 129 Zeichen im Glied | Trennzeichen / Pfadform / Kodierung / erlaubt oder Pfadform nach `SPEC-173` Nr. 13 | A3 je Form |
 | Namensauflösung × einfache oder qualifizierte Namen / Alias / gleiche Endung / Setname | eindeutiger Typ oder `ODR-E6008` nach `SPEC-171` Nr. 11 a | A4 je Namensklasse |
 | Typname × doppelt in verschiedenen Schemas / voll qualifiziert / realer Setname `Entity` | `404` / genau der Typ / regulärer Lookup | A4/A13 |
+| Handbuch × Auswahl / Schlüssel / mehrdeutiger Name / paralleler Zeitabschnitt | `SPEC-171` Nr. 11, `SPEC-198` Nr. 4 und `SPEC-201` | Drei-Wege-Vergleich und Katalogabgleich nach Integration |
 | SAP-Pfad × fehlender Teil / fehlerhafte Dekodierung / ungültige Query / Methode außerhalb von GET und HEAD | URL-Fehlerfolge und Methodenvorrang nach `SPEC-173` Nr. 6 und `SPEC-195` Nr. 3, bestehende Mutation für echte Sets nach `SPEC-192` | A3/A11/A13, auch Pfad × Format × Methode |
 
 ## 7. Closure-Notiz
