@@ -35,16 +35,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): den Leser der Client-Bodies im schreibenden Satz nach `SPEC-175` Nr. 3 verdrahten und im Handbuch beschreiben. `SPEC-192` Nr. 5 und 10 e tragen die Aufruferpflichten. Die Modelloperation für jede Teiländerungsform ist `PATCH`.
 
-**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): An der Set-Suche liefern alle gültigen Methoden-Ressourcen-Paare auf den Namen eines deklarierten Funktionsimports `ODR-E6001`, ohne Body-Lesen oder Mutation (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e). Ein echtes Set desselben Namens geht vor. Die eigene Ausführung von `upsert` ist Umfang von [`slice-v2-upsert`](slice-v2-upsert.md).
+**Übernimmt** (Geber [`slice-v2-funktionsimport`](../done/slice-v2-funktionsimport.md), `AGENTS.md` §3.13): An der Set-Suche liefern alle gültigen Methoden-Ressourcen-Paare auf den Namen eines deklarierten Funktionsimports `ODR-E6001`, ohne Body-Lesen oder Mutation (`SPEC-174` Nr. 7, `SPEC-192` Nr. 10 e). Ein echtes Set desselben Namens geht vor. Die eigene Ausführung von `upsert` ist Umfang von [`slice-v2-upsert`](../open/slice-v2-upsert.md).
 
 **Übernimmt** (Geber [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) §6 *Abnahmefälle*, `AGENTS.md` §3.13): den noch ausstehenden HTTP-Schreibnachweis für `LH-FA-17` f am Binary über Insert (`POST`), `PATCH`, direktes und getunneltes `MERGE`, `PUT` sowie `DELETE` mit Zeit-Schlüssel. Der Zeitwertvertrag (`SPEC-172` Nr. 9, `SPEC-173` Nr. 3, `SPEC-193` Nr. 3, `SPEC-129` Nr. 20) ist geliefert; Fänger T6 prüft seine tatsächliche Verdrahtung einschließlich Rücklesen und Snapshot/Restore sowie unveränderten Zustand bei abgewiesenen Zeitwerten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Upsert — [`slice-v2-upsert`](slice-v2-upsert.md).
-- Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
+- Upsert — [`slice-v2-upsert`](../open/slice-v2-upsert.md).
+- Verknüpfungen (Navigation im Body, `$links`) — [`slice-v2-links`](../open/slice-v2-links.md); bis dahin ergeben sie einen Fehler ohne Änderung.
 - Aufzeichnen und Abspielen — [`slice-v2-schreib-replay`](../done/slice-v2-schreib-replay.md).
-- Geschäftliche Schreibregeln und `sap:`-Durchsetzung, `$batch`, ETags für Version `2.0` und der Modus `hybrid` liegen außerhalb dieses Slice. `SPEC-192` Nr. 10 d und f legen die Wirkung im Mock fest. Das Sichtbarkeitsfenster ist Gegenstand von [`slice-v2-sichtbarkeitsfenster`](slice-v2-sichtbarkeitsfenster.md).
+- Geschäftliche Schreibregeln und `sap:`-Durchsetzung, `$batch`, ETags für Version `2.0` und der Modus `hybrid` liegen außerhalb dieses Slice. `SPEC-192` Nr. 10 d und f legen die Wirkung im Mock fest. Das Sichtbarkeitsfenster ist Gegenstand von [`slice-v2-sichtbarkeitsfenster`](../open/slice-v2-sichtbarkeitsfenster.md).
 - Fehlerobjekt in der V2-Form — [`slice-v2-fehlerobjekt`](../done/slice-v2-fehlerobjekt.md) in [welle-odata-v2](../done/welle-odata-v2.md), vor dem Trigger dieser Welle.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
