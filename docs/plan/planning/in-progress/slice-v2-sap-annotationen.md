@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
@@ -151,6 +151,14 @@ Der Lauf prüfte nach jeder Mutation die Zahl der Fehlschläge des genau benannt
 | A13 Importweg | beide SAP-Ports im Import lassen | `TestWahlImport` | 1/1 kausal rot in 1/1 Prozessen, Last 5.71/7.91/12.16 → 5.75/7.85/12.09 |
 | A2/A12 V2 am Mock | beide Fähigkeiten im V2-Satz weglassen | `TestWahlSatz` | 1/1 kausal rot in 1/1 Prozessen, Last 5.75/7.85/12.09 → 5.77/7.81/12.06 |
 
+**Kopf des vollständigen Dokuments, 30.12.2026.** Der eigene Schnitt auf `ff0d50d198943c37c69b42ea10c8631428ae445d` mit den beiden Dateien `metadaten.go` und `metadaten_test.go` nutzt die Verfügbarkeit des SAP-Lesers im Dienstsatz. Der Blob bleibt im GET bis zum Schließen im Antwortkörper, HEAD und der Schreiberfehler schließen ihn im Dienst. Die Integration hält denselben Prüfweg für die Teilmenge. Prüfsumme über die nach Verzeichnis und Pfad geordneten Namen und SHA256 der 1180 Eingaben unter `src`, `tests`, `go.mod` und `go.sum`: `6403d4e7776276321d724ad0b095564aa54ccdf93e72d735c0b799910a1f650f`. Beim Sensor maß der Implementer mit vier CPU und 4 GiB, Rechnersperre, Docker ohne Außennetz und `go test -race -count=20`. Datei und Test meldeten bei `gofmt -d` keine Abweichung. Protokoll `/tmp/sap-kopf-test.U4ZQwc/lauf.log`, SHA256 `90ffa37b1fa2976f0ebf0c193e09597541d71cd0dd9f58c007f8093315a1fcbf`.
+
+| Zusage | Mutation | Roter Fänger | Rate |
+|---|---|---|---|
+| A2 HTTP-Typ je Satz, auch bei überlappenden Anfragen | Typentscheidung in ein gemeinsames Feld vor dem Öffnen des Blobs verschieben | `TestSAPKopfParallel`, zweite Version überschreibt erste an der Warteposition | Vor und nach der Mutation je 20/20 grün in je 1/1 Prozessen, Mutation 20/20 kausal rot in 1/1 Prozessen. Last vorher 6,72/6,16/7,47 → 6,50/6,13/7,45, Mutation 6,50/6,13/7,45 → 6,14/6,06/7,42, Wiederherstellung 6,14/6,06/7,42 → 6,14/6,06/7,42. |
+
+Der Haltepunkt an `Blobs.Open` ordnet die Prüfung so, dass jeweils eine Antwort der zweiten Darstellungsform vor der ersten vorliegt. Die zwanzig Wiederholungen messen das beobachtbare Ergebnis unter dem Detektor. Die Zusage des Ports betrifft den Antwortwert. Die Mutation ordnet Schreiben und Lesen über den Kanal, die Rate gilt der Wirkung.
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -183,6 +191,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Portpaar × beide / keine / nur Projektion / nur Liste | V2 / Standardpfad / Konfigurationsfehler / Konfigurationsfehler | A12 je Form |
 | Projektion und Schlüsselliste × fehlender oder beendeter Kontext, ungültiger Name, geänderter Rückgabepuffer, Wiederholung | `SPEC-175` Nr. 3, eigener Speicher je Aufruf | A12/A14, Port-Proben mit schreibbarer Eingabe und Ausgabe |
 | Projektion × fehlender Strom / Grenze 0 oder negativ / leere Namensliste / unbekannter oder mehrdeutiger Name / Streamfehler | ungültiger Aufruf / ungültiger Aufruf / ungültiger Aufruf / `outbound.ErrNichtGefunden` → `ODR-E6008` (404) / S5 | A12 je Ursache und je Namensfehler direkt, verpackt und mit Abbruch in beiden Join-Reihenfolgen (Kontext geht vor), gleichlautender Fremdfehler bleibt `ODR-E9001`, S4 vor S5 und erster Fehler vor S12 |
+| Vollständige Metadaten × parallele Aufrufe in beiden Reihenfolgen mit verschiedenen Sätzen | Kennzeichen und Medientyp des jeweiligen Satzes nach `SPEC-198` Nr. 4 | A2 mit Haltepunkt am Öffnen des ersten Blobs |
 | Metadaten × voller oder gefilterter Strom / Fehler nach Öffnen / HEAD | Bytefolge im GET, leer bei HEAD, pro Öffnung ein Schließen nach `SPEC-198` Nr. 4–5 | A2/A12 mit Zähler an Strom und Kopfprobe |
 | Metadatenpfad × ein oder mehrere Typen / Wiederholung / weiteres Segment | Eintrag im Pfadfeld nach `SPEC-173` Nr. 13 bei genau zwei Segmenten, sonst Prüfung des gewöhnlichen ersten Segments | A3 paarweise, bei doppelter Kodierung auch am Ende |
 | Namensliste × kodiertes Trennzeichen / doppelte Kodierung / fehlerhafte Dekodierung / 128 oder 129 Zeichen im Glied | Trennzeichen / Pfadform / Kodierung / erlaubt oder Pfadform nach `SPEC-173` Nr. 13 | A3 je Form |

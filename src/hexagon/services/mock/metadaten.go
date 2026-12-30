@@ -10,34 +10,46 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// metadaten liefert $metadata (SPEC-198 Nr. 4, 5): den Strom des Blobs unverändert mit dem Content-Type
-// application/xml und dem Kennzeichen der Darstellung eines verworfenen Aufrufs von SchreibeAnzahl; bei HEAD ist der
-// Body ein leerer Strom. Bei jedem Fehler nach dem Öffnen schließt es den Strom genau einmal.
+// metadaten übergibt die gespeicherten Bytes vollständig an den Aufrufer (SPEC-198 Nr. 4).
 func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Service) (inbound.Antwort, error) {
 	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
 	if err != nil {
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
+	return metadatenAntwort(ctx, head, d, strom)
+}
+
+func metadatenKennzeichen(ctx context.Context, d Dienst) (model.Kopfzeile, error) {
 	dar, err := d.Codecs.Schreiber.SchreibeAnzahl(ctx, io.Discard, 0)
 	if err != nil {
-		_ = strom.Close()
-		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
+		return model.Kopfzeile{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
 	if dar.Kennzeichen.Name == "" || dar.Kennzeichen.Wert == "" {
-		_ = strom.Close()
-		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
+		return model.Kopfzeile{}, mitCode(model.CodeE9001, nil)
 	}
-	body := strom
+	return dar.Kennzeichen, nil
+}
+
+func metadatenAntwort(ctx context.Context, head bool, d Dienst, strom io.ReadCloser) (inbound.Antwort, error) {
+	kennzeichen, err := metadatenKennzeichen(ctx, d)
+	if err != nil {
+		_ = strom.Close()
+		return inbound.Antwort{}, err
+	}
+	medientyp := "application/xml"
+	if d.Codecs.SAPMetadaten != nil {
+		medientyp = "application/atom+xml"
+	}
 	if head {
 		_ = strom.Close()
-		body = io.NopCloser(strings.NewReader(""))
+		strom = io.NopCloser(strings.NewReader(""))
 	}
 	return inbound.Antwort{
 		Status: 200,
 		Header: map[string][]string{
-			"Content-Type":       {"application/xml"},
-			dar.Kennzeichen.Name: {dar.Kennzeichen.Wert},
+			"Content-Type":   {medientyp},
+			kennzeichen.Name: {kennzeichen.Wert},
 		},
-		Body: body,
+		Body: strom,
 	}, nil
 }
