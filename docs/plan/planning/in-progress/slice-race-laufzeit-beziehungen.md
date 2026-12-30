@@ -257,6 +257,7 @@ Die zweite Messung überschreitet die Planermarke im Bootstrap und im Mock erneu
 **Erstes Vollgate auf `95ac9b27`.** Der Implementer fuhr am 30.12.2026 zwischen 17:51:16 und 18:24:41 MEZ unter der Rechnersperre `make -k -j1 gates`. Last vor dem Lauf 5,42/7,67/11,97 und nachher 6,31/6,48/8,28. Exit 2. Die Sensoren `docs-check` und `groessenmarke` meldeten den fehlenden zweiten ADR-Link in der Architect-Entscheidung bzw. die offene Überschreitung. Der Nachzug erhält den Link an der ersten Erwähnung und fügt den erklärten Messwert in §4 ein. Die frischen Stufen `test` und `race` bestanden nach 537,6 s und 1156,5 s. Das Quellpaket meldete 227,837 s und das Beziehungspaket 327,215 s, die beiden Testpakete der Rückgabe 169,323 s und 150,200 s. Das Bootstrap-Paket bestand in 385,004 s, Mock in 404,916 s. Die Paketzeiten bleiben im Runner nachzulesen.
 
 **Code-Review:** `2026-12-30-slice-race-laufzeit-beziehungen-review` · Übergabe an den Verifier.
+**Verifikation:** `2026-12-30-slice-race-laufzeit-beziehungen-verifikation`
 
 ## 4. Trigger
 
