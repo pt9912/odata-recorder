@@ -8,7 +8,7 @@
 
 **Geltungsbereich:** lokaler Vollgate-Lauf und CI, allein `src/hexagon/model`, Rot durch die Paketzeitgrenze. Die Ausnahme gilt für die Closure bei nachgewiesenem gleichen Zeitgrenzenbefund und vollständiger unabhängig bestätigter fachlicher Lieferung; Gate-Konfiguration und Gate-Urteil bleiben erhalten. Begleitende Paketzeitbefunde über 450 s in `csdl` und `mock` haben eigene Empfänger.
 
-**Folge-Slice:** [slice-race-laufzeit-beziehungen](../planning/in-progress/slice-race-laufzeit-beziehungen.md)
+**Folge-Slice:** [slice-race-laufzeit-beziehungen](../planning/done/slice-race-laufzeit-beziehungen.md)
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -38,7 +38,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
 
-Ein frischer vollständiger lokaler Gate-Lauf und ein abgeschlossener CI-Lauf auf `main`, dessen Stand [slice-race-laufzeit-beziehungen](../planning/in-progress/slice-race-laufzeit-beziehungen.md) enthält, sind grün; beide nennen für `src/hexagon/model` und alle daraus aufgeteilten Testpakete höchstens 450 s. Der lokale Lauf belegt die Abhilfe auch für den jetzt eingetretenen lokalen Befund; die CI liest dieselbe aufgenommene Lieferung. Bei einer erneuten Meldung über der Planermarke bleibt dieser Carveout offen und der Planner legt die Abhilfe fest. Ein manueller Wiederholungslauf auf der unveränderten be4ee7d4-SHA bleibt kenntlich, auch bei Grün ersetzt er die beobachtete rote Zeile und den vereinbarten Abhilfe-Trigger nicht. Ein einzelner grüner Lauf belegt die Zeiten auf der Maschine dieses Laufs; jede weitere CI-Paketzeile wird nach `SPEC-122` Nr. 5 gelesen. Gepusht wird nur auf Anweisung des Users.
+Ein frischer vollständiger lokaler Gate-Lauf und ein abgeschlossener CI-Lauf auf `main`, dessen Stand [slice-race-laufzeit-beziehungen](../planning/done/slice-race-laufzeit-beziehungen.md) enthält, sind grün; beide nennen für `src/hexagon/model` und alle daraus aufgeteilten Testpakete höchstens 450 s. Der lokale Lauf belegt die Abhilfe auch für den jetzt eingetretenen lokalen Befund; die CI liest dieselbe aufgenommene Lieferung. Bei einer erneuten Meldung über der Planermarke bleibt dieser Carveout offen und der Planner legt die Abhilfe fest. Ein manueller Wiederholungslauf auf der unveränderten be4ee7d4-SHA bleibt kenntlich, auch bei Grün ersetzt er die beobachtete rote Zeile und den vereinbarten Abhilfe-Trigger nicht. Ein einzelner grüner Lauf belegt die Zeiten auf der Maschine dieses Laufs; jede weitere CI-Paketzeile wird nach `SPEC-122` Nr. 5 gelesen. Gepusht wird nur auf Anweisung des Users.
 
 ## Geltungs-Konfiguration
 
