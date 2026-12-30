@@ -647,6 +647,23 @@ Die Antworten auf einige Anfragen tragen einen anderen Code (HTTP 501, `ODR-E600
 
 Der Mock führt keinen Funktionsimport aus. `GET` und `HEAD` auf `/<Name>`, `/<Name>(1)` und `/<Name>/$count` mit dem Namen eines Funktionsimports, auch mit Parametern in der Query, sind HTTP 501 mit `ODR-E6001`. Was schon an der URL abgewiesen wird, behält seinen Code: `/<Name>()` und `/<Name>(1.5f)` sind `ODR-E6006`, `/<Name>(abc)` ist `ODR-E6005` (HTTP 400). Die Schreibweise des Namens zählt, und führt das Dokument ein Entity-Set desselben Namens, antwortet der Mock mit dem Entity-Set.
 
+### Zeitscheiben
+
+Der Mock der Version `2.0` erkennt eine zeitliche Staffelung an den beiden Properties `startDate` und `endDate`. Beide müssen einen Datumstyp haben (`Edm.DateTime` oder `Edm.Date`). Die Tage der gespeicherten Zeitpunkte zählen in UTC, beide Grenzen einschließlich. Ein beobachtetes `null` öffnet die jeweilige Grenze. Auch zwei Änderungen am selben Tag sind zwei Treffer. Mit `$orderby=startDate,seqNumber` kannst du sie ordnen, wenn das Set `seqNumber` führt.
+
+Ohne Zeitangabe erhältst du aus einer Collection allein die heute gültigen Sätze. Für *heute* gilt der Ort des Prozesses beim Start. Ohne `TZ`, bei leerem Wert oder bei einer unbekannten Zone gilt UTC. In einer abweichenden Zone kann der heutige Tag bereits vom UTC-Tag abweichen. Setze für wiederholbare Abfragen einen festen Tag.
+
+| Abfrage | Auswahl |
+|---|---|
+| `/Employment?asOfDate=2026-03-01` | Gültig am 1. März |
+| `/Employment?fromDate=2026-03-01` | Gültig am 1. März |
+| `/Employment?fromDate=2026-03-01&toDate=2026-03-31` | Mindestens einen Tag im März gültig |
+| `/Employment?toDate=9999-12-31` | Alle Zeitscheiben, auch bereits beendete und später beginnende |
+
+Die Auswahl gilt vor `$filter`, Sortierung und Seitenschnitt. `/$count` und `$inlinecount=allpages` zählen das gefilterte Zeitfenster. Offset und Cursor ermitteln den Tag bei jeder Seite neu. Eine Snapshot-Folge behält den Stand der ersten Seite. Ein direkter Schlüsselzugriff ohne Zeitoption liefert auch eine vergangene Zeitscheibe.
+
+Verwende das Format `YYYY-MM-DD` und nenne jeden Namen höchstens einmal. Kombiniere `asOfDate` mit keiner weiteren Zeitoption. Der Anfang darf das Ende nicht überschreiten. Fehler in diesen Angaben ergeben HTTP 400. Zeitoptionen an einer Einzel-Entity, an einem Set ohne Staffelung oder zusammen mit `$expand` ergeben HTTP 501. Beim Aufzeichnen müssen beide Zeitgrenzen für jeden lebenden Satz beobachtet sein. Eine fehlende oder geschwärzte Grenze ergibt beim Lesen HTTP 422 mit `ODR-E6003`, auch wenn ein Filter den Satz aussortiert.
+
 ### Funktionen in `$filter`
 
 Der Mock liest sechs Funktionen über Text: `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim`. Sie stehen an jeder Stelle des Ausdrucks, auch verschachtelt und mit `and`, `or` und `not`, etwa `$filter=substringof('a',tolower(Name))` oder `$filter=not startswith(Name,'An')`.

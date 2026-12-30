@@ -343,7 +343,10 @@ func TestWahlSatz(t *testing.T) {
 			if modus == "hybrid" && mitV2(b) {
 				continue
 			}
-			v, _ := versionBau(t, modus, b, false)
+			v, h := versionBau(t, modus, b, false)
+			if v.mock[0].Uhr != bootstrap.UhrVon(h) || v.mock[0].Zeitzone != nil {
+				t.Errorf("Modus %s, Dienste %v: Uhr oder Ort weicht vom direkten Bau ab", modus, b)
+			}
 			dienste := v.mock[0].Dienste
 			zaehle(t, "Dienste des Mock", len(dienste), len(b))
 			for i, d := range dienste {
@@ -351,6 +354,11 @@ func TestWahlSatz(t *testing.T) {
 					t.Fatalf("Modus %s, Belegung %v, Dienst %d ohne Satz", modus, b, i)
 				}
 				vergleicheSatz(t, fmt.Sprintf("Modus %s, Belegung %v, Dienst %d", modus, b, i), *d.Codecs, b[i])
+				aktiv := modus == "mock" && b[i] == "2.0"
+				url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=2026-03-01")
+				if err != nil || d.Zeitfenster != aktiv || url.Zeit.AsOfDate.Gesetzt != aktiv {
+					t.Errorf("%s %v Dienst %d: Zeitfenster=%t, Datum=%+v, Fehler=%v", modus, b, i, d.Zeitfenster, url.Zeit, err)
+				}
 				for j := 0; j < i; j++ {
 					if dienste[j].Codecs == d.Codecs {
 						t.Errorf("Modus %s, Belegung %v: Dienst %d und %d teilen einen Satz", modus, b, j, i)
@@ -506,6 +514,10 @@ func TestWahlImport(t *testing.T) {
 						continue
 					}
 					vergleicheSatz(t, fmt.Sprintf("Import, Belegung %v, Dienst %d", b, i), *d.Codecs, b[i])
+					url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=unlesbar")
+					if err != nil || url.Zeit.Angegeben() || len(url.Optionen.Sonstige) != 1 {
+						t.Errorf("Import %v Dienst %d: Zeitangabe als Fremdoption erwartet, URL %+v, Fehler %v", b, i, url, err)
+					}
 					if d.ID != recDienste[i].ID || d.UpstreamURL != recDienste[i].UpstreamURL {
 						t.Errorf("Belegung %v: Dienst %d des Imports ist %q %q", b, i, d.ID, d.UpstreamURL)
 					}
@@ -568,6 +580,7 @@ func versionStellen() map[stelleVersion]int {
 		{"konfig_dienste.go", "dateiEintrag"}:         4,
 		{"version.go", "etagFuerSatz"}:                1,
 		{"version.go", "v2FormFuerSatz"}:              1,
+		{"version.go", "zeitfensterFuerSatz"}:         1,
 		{"version.go", "wirksameDienste"}:             4,
 		{"version.go", "waehle"}:                      2,
 		{"version.go", "pruefeVersionseinstellungen"}: 3,
@@ -896,5 +909,19 @@ func pruefePlusPagingModusGrenze(t *testing.T, satz *outbound.CodecSatz, leer bo
 	u, err := satz.URL.ParseURL("/Products", roh+"&$skiptoken=Az")
 	if err != nil || u.Blaettern != (model.Blaettern{Groesse: 1, Modus: modus, Token: "Az"}) || len(u.Optionen.Sonstige) != 62 || u.Optionen.Sonstige[0].Name != "sap-client" || u.Optionen.Sonstige[0].Wert != want {
 		t.Errorf("Plus-Lesart Leerzeichen=%t mit Paging: %v, Blättern %+v, %d sonstige Optionen", leer, err, u.Blaettern, len(u.Optionen.Sonstige))
+	}
+}
+
+func TestWahlZeitzone(t *testing.T) {
+	k := versionKonfig(t.TempDir(), "mock", []string{"2.0", "4.0"})
+	k.Zeitzone = time.FixedZone("Test", -3*60*60)
+	v := neuVersionHaken()
+	h, err := bootstrap.BuildMit(t.Context(), k, nil, v.bauteile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = h.Herunterfahren(context.Background()) })
+	if v.mock[0].Zeitzone != k.Zeitzone || v.mock[0].Uhr != bootstrap.UhrVon(h) {
+		t.Errorf("Ort %v, Uhr %v", v.mock[0].Zeitzone, v.mock[0].Uhr)
 	}
 }

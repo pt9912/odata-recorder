@@ -75,6 +75,142 @@
 | Z20 | Rangfolge, Kontext und Aufrufstellen bleiben je Ressource und Fehlerklasse nach SPEC-178 Nr. 3–5 und SPEC-195/196. | Jedes §6-Rangpaar und Portstelle × Fehlerklasse/ctx; Count/Collection/Einzel/Metadaten und GET/HEAD; S31 und Nicht-Aufrufe zählen. | Je Paar späteren Fehler zuerst liefern, Kontext ersetzen, späteren Port rufen. | andere |
 | Z21 | Wiederholung bei gleichem Tag/Bestand, Snapshot hält den gewählten Tag; SPEC-178 Nr. 6. | Alle Fensterformen, explizit/implizit, Fake-Uhr gleicher Tag bzw. Tageswechsel, beide frischen Modi und gehaltene Folge; Vergleich Entity-Folge/Count/Kopf. | Datum/Ergebnis global merken, gehaltenen Snapshot neu lesen oder Uhr außerhalb des Fensters lesen. | andere |
 
+**Teilnachweis 2026-12-30 (Z1–Z3, Z5, Z7, Z10, Z12, Z14, Z19).** Der Leser und das Zeitfenster sind im Arbeitsbaum verdrahtet. Die fokussierten Prüfungen `TestZeitoptionen`, `TestZeitoptionenRang`, `TestKalendertag`, `TestZeitfensterSchnitt`, `TestZeitfensterUhrUndGrenzen` und `TestZeitfensterFehlendeUhr` liefen mit Detektor grün. Die 180 Schnittfälle kreuzen fünf Optionsformen und sechs Tagesformen je Grenze. Der Konstruktor-Fänger greift auf den vorhandenen ersten Dienst zu. Die erste Probe mit Index 1 auf einem Dienst brach im Aufbau ab und zählt als Aufbaufehler. Der Snapshot-Fokus `^TestSnapshot` lief mit Detektor grün. Der vollständige Handoff mit Mutationen steht aus.
+
+**Mutationsprobe Z7 am 2026-12-30.** Messender Implementer, isolierte Containerkopie der Arbeitsdateien, 4 CPUs und 4 GiB, Hostlast vorher und nachher 13,13/11,33/10,80 → 14,22/11,75/10,96, Protokoll `/tmp/odata-mutationsproben.9nRrri/lauf.log`, SHA256 `309ce67ce4da5a08ac7b9d55f298490d5a5682b4f90091188be726927bf7bbc6`.
+
+| Zusage | Mutation | Roter Fänger | Rate |
+|---|---|---|---|
+| Die einzelne toDate-Grenze umfasst den Starttag. | Vergleich start <= z.ToDate.Text auf strikt < setzen | `TestZeitfensterSchnitt` | 1/1 kausal rot mit Detektor, je ein separater grüner Prozess vor und nach Wiederherstellung, jeweils `-count=1` |
+
+**Ergänzung Z11, Z12 und Z17.** `TestZeitfensterUhrFehlerfolge` prüft Nullzeit, UTC-Jahr 0, Ortsjahr 10000 und UTC-Jahr 10000 sowie die fehlende Beobachtung vor dem ersten Uhrzugriff. Das fokussierte Detektorraster für Root-Wahl, Prozessstart, Mock, Modell und Leser auf dem formatierten Stand lief am 2026-12-30 in vier Paketen grün. Für die Vollständigkeit des Rasters gelten die noch ausstehenden Zellen der Tabelle.
+
+**Randmutation Z19 am 2026-12-30.** Messender Implementer, private Docker-Kopie bei vier CPUs und 4 GiB, Hostlast vor und nach der Probe 13,79/15,29/14,42 → 13,78/15,21/14,41. Log `/tmp/odata-randmutationen.pLxROe/lauf.log`, SHA256 `c0d9901aafa3463e5b9349dccde83fb6aff5b76d87ec3d5098aa00783d8133d3`.
+
+| Zusage | Mutation | Roter Fänger | Rate |
+|---|---|---|---|
+| Das Jahr 0000 ist unzulässig. | Jahresprüfung von == 0 auf < 0 verschieben | `TestZeitoptionen` | 1/1 kausal rot mit Detektor und je 1/1 grün vorher und nachher in getrennten Prozessen mit `-count=1` |
+
+**Ergänzung Z4, Z5, Z10, Z11, Z13, Z16, Z17, Z21 am 2026-12-30.** Der Binärfall `TestE2EAdmin/V2_Zeitscheiben` lief im Docker-Fokus grün. Der Fall nimmt fünf Sätze auf, importiert sie, beendet den Referenzdienst und fragt den Mock ab. Zwei Sätze beginnen am selben Tag, die Gegenprobe für `toDate` allein enthält eine bereits beendete Scheibe. Die Zählung verbindet Tag und Filter. Die Abweisung belegt einen ungültigen Kalendertag, ein umgekehrtes Intervall und eine Zeitoption am Einzelzugriff. Hostlast 21,98/25,98/23,35 → 18,91/24,87/23,07. Das Handbuch führt die Beispiele im Abschnitt [Zeitscheiben](../../../user/benutzerhandbuch.md#zeitscheiben).
+
+Der fokussierte Lauf mit Detektor unter 4 CPUs und 4 GiB war in Bootstrap, Modell, Mock und URL-Leser grün. Die Hostlast dieses Laufs ist nicht erhalten. Ein neuer Fokuslauf mit Lastprotokoll gehört zum Handoff. Die typisierten Grenzen in `TestGestaffelt` prüfen für Start und Ende je fehlend, String, Zeitstempel mit erhaltenem Versatz, Zeitstempel in UTC und Datum (25 Kombinationen). `TestZeitfensterSeiten` kreuzt drei Modi mit allen fünf Fensterformen auf je drei Seiten, beim Sprung über die lokale Tagesgrenze mit geänderter Folgemenge. `TestZeitfensterBeobachtung` prüft Collection und Anzahl über zwei Eigenschaften, sechs Formen und drei Positionen vor dem Filter. `TestStartZeitzone` startet je Prozess mit fehlendem, leerem, UTC-, Tokio- und unbekanntem Ort.
+
+**Raster der weiteren Fänger (Prüfung offen).** `TestZeitfensterRessourcen` kreuzt GET und HEAD, fünf Queryformen, drei Ressourcen und zwei Modellzustände (60 Fälle). `TestZeitfensterAnzahl` prüft vier Filtergrenzen an Collection und Anzahl. `TestZeitfensterKontext` verwendet das vollständige Portprotokoll des Lesers mit der Fehlergruppe aus `kontextFormen` bei S5, S6, S7 und dem jeweiligen Schreiber S10 oder S11, für GET und HEAD (64 Fälle). `TestZeitfensterRang` führt GET und HEAD an drei Ressourcen bei fehlendem Workspace, ungültigen Metadaten, unbekanntem Set und unvollständiger Coverage (24 Fälle). `TestZeitfensterOrtUndFaehigkeit` setzt beide Seiten des lokalen Tageswechsels und UTC in zehn Fällen mit aktiver und inaktiver Fähigkeit.
+
+**Mutationen Z5, Z8, Z10, Z13, Z15, Z17, Z21 am 2026-12-30.** Messender Implementer, private Docker-Kopie unter der Rechnersperre im Systemd-Scope mit vier CPUs und 4 GiB. Last vor und nach dem Block 13,93/17,72/19,37 → 24,59/20,07/20,10. Je Zeile ein eigener Prozess ohne Detektor mit `-count=1`. Nullprobe aller `TestZeitfenster` im Mock vor und nach dem Block grün. Die Eingabe des Messblocks stammt vom Arbeitsbaum vor dem späteren Handoff.
+
+| Zusage | Mutation | Kausal roter Test | Rate |
+|---|---|---|---|
+| Z5 Zeitstempel mit erhaltenem Versatz zählt als fremde Grenze. | Prüfung von `VersatzErhalten` bei `Edm.DateTimeOffset` entfernen. | `TestGestaffelt` erkennt die fälschlich angenommene Staffelung. | 1/1 |
+| Z8 Der Endtag zählt zur Scheibe. | Den Vergleich Ende ≥ von auf > setzen. | `TestZeitfensterSchnitt` verliert den gültigen Endtag. | 1/1 |
+| Z10/Z13/Z21 Der lokale Tageswechsel betrifft frische Seiten. | UTC-Tag statt Ortstag verwenden. | `TestZeitfensterSeiten` erhält auf Offset-Seite 2 den Schlüssel 2 bei drei Treffern statt 3 bei vier Treffern. | 1/1 |
+| Z17 Bei leerem Bestand gilt die Coverage-Maske. | Maske nur bei mindestens einer Entity prüfen. | `TestZeitfensterLeereMenge` akzeptiert partial und unknown mit Uhrzugriff. | 1/1 |
+| Z17 Eine fehlende Beobachtung sperrt jede Position. | Beobachtungsfehler nur an Position 0 prüfen. | `TestZeitfensterBeobachtung` erhält an Positionen 1 und 2 `ODR-E9001` vor `ODR-E6003`. | 1/1 |
+| Z15 Eine Zeitangabe mit Expand an einem gestaffelten Set ist unverträglich. | Die Expand-Prüfung entfernen. | `TestZeitfensterRessourcen` erhält Erfolg an der verbotenen Kombination. | 1/1 |
+
+**Erweiterung Z11, Z12, Z15, Z17, Z18 und Z20 (Prüfung offen).** `TestZeitfensterFehlendeUhr` kreuzt alle acht Belegungen von drei Diensten mit Uhr/nil und verlangt vor dem ersten operationellen Port einen gültigen Dienst oder den Konfigurationsfehler. `TestWahlImport` lässt am Recorder das ungültige Datum in der Liste der sonstigen Optionen. `TestWahlZeitzone` prüft einen typisierten Ort an zwei gemischten Diensten. `TestZeitfensterMetadaten` beobachtet GET und HEAD bei fünf Optionsformen. `TestZeitfensterDatenrang` kreuzt Collection und Anzahl, beide Grenzen, alle drei Positionen eines ungültigen Werts, die zwei anderen Positionen und die beiden Beobachtungsfehler (48). `TestZeitfensterBestandsfehler` verbindet beide Ressourcen mit implizitem und explizitem Tag, leerem oder doppeltem Schlüssel, fehlender Schlüssel-Property oder fehlerhaftem Datum und drei Positionen (48). Die Prüfung des Bestands gilt auch vor einem leeren fachlichen Ergebnis. Die Zeitablesung folgt der vollständigen Beobachtungs- und Datenprüfung in einer eigenen Funktion.
+
+**Fokus B am 2026-12-30.** Der Implementer fuhr in der abgeschlossenen Docker-Kopie unter der Rechnersperre, im Systemd-Scope mit vier CPUs und 4 GiB, die Nullprobe in Bootstrap, Modell, Mock und URL-Leser mit `-count=1`. Alle vier Pakete waren im Fokus grün. Hostlast 16,00/18,79/20,72 → 14,03/17,83/20,26. Je Fänger galt ein frischer Prozess ohne Detektor. Nach Rückstellung waren Mock und Modell im Fokus grün. Zwei ungeänderte Ersetzungen blieben ganz aus der Wertung. Die Fehlergrenze am ungültigen Tag und die Beobachtungen laufen vor der Uhr.
+
+| Zelle | Änderung in der isolierten Kopie | Fänger und tatsächlich beobachteter Fehler | Prozesse |
+|---|---|---|---|
+| Z12 | Ortsjahr 10000 zulassen. | `TestZeitfensterUhrFehlerfolge` erhielt Erfolg nach einem Uhrzugriff. | 1/1 rot |
+| Z10 | Ortsumrechnung durch UTC ersetzen. | `TestZeitfensterOrtUndFaehigkeit` lieferte vor Mitternacht im Westen ID 2 statt 1 und im Osten 1 statt 2. | 1/1 rot |
+| Z18 | Nichtkanonisches Datum als Abdeckung abweisen. | `TestZeitfensterBeobachtung` erhielt bei beiden Eigenschaften `ODR-E6003` anstelle von `ODR-E9001`. | 1/1 rot |
+| Z17/Z18 | Den Marker als beobachtet ansehen. | `TestZeitfensterDatenrang` erhielt `ODR-E9001` vor der Abweisung des Markers. | 1/1 rot |
+| Z16 | Zeitfenster für die Anzahl überspringen. | `TestZeitfensterAnzahl` sah drei statt eines Treffers und null Uhrzugriffe. | 1/1 rot |
+| Z15 | Die Staffelung als Bedingung streichen. | `TestZeitfensterRessourcen` sah eine erfolgreiche Collection am ungestaffelten Modell. | 1/1 rot |
+| Z15 | Die Kompatibilitätsprüfung beim Einzelzugriff auslassen. | `TestZeitfensterRessourcen` beobachtete Entities.Get und eine Einzelantwort. | 1/1 rot |
+| Z3 | Den angefragten Stichtag durch heute ersetzen. | `TestZeitfensterSchnitt` ließ ein am Vortag abgelaufenes Fenster zu. | 1/1 rot |
+| Z2/Z8 | Die obere Schnittgrenze strikt setzen. | `TestZeitfensterSchnitt` verlor einen Treffer am Fensterrand. | 1/1 rot |
+| Z2 | Bei alleinigem `fromDate` das Ende auf heute setzen. | `TestZeitfensterSchnitt` nahm einen Start am Folgetag an. | 1/1 rot |
+
+Die Tabelle umfasst zehn Wertungen. Die Vorrangformen von Z20 und die Typform aus Z9 werden im nächsten Block eigens geführt.
+
+**Ausgang C (2026-12-30).** Messender Implementer, Prüfung mit `mutationslauf.sh` nach `SPEC-210`, Nullprobe der Liste mit 27 Eingriffen (`798c1b502883d262ca4a58d966708d6513e6c95f0f026250e74a6f76bb81346d`), Hostlast 12,50/11,95/14,79 → 5,51/8,18/12,45. Nullprobe in Bootstrap und Mock rot, Exit 2. Gewertet sind 0 von 27 Mutationen. `TestWerteErreichenVerbraucher` gibt dem Ort einen eigenen Wert und hält den Identitätsvergleich im Root an der vollständigen Tabelle. `TestPaketOhneZustand` und `TestKeineVergabe` verlangen die genaue Tabelle aller Zeitverwendungen. `TestZeitstellenRang` führt 10 Gegenfälle an beiden betroffenen Dateien und an einem weiteren Dateinamen (30 Fälle). Wirkung, Rang und S31 bleiben zusätzlich am Dienst beobachtbar.
+
+**S31 und Invarianten.** Der Dienst akzeptiert allein die Konfiguration `*time.Location`, ihre UTC-Vorgabe im Konstruktor, die Tagesformatkonstante und die eine Zuweisung aus dem Clock-Port. Die Aufrufstelle liegt in `heutigerTag`. Die Registrierung B7 hält einen eigenen Ort und die Versionstabelle die Fähigkeit jedes Dienstes nach `SPEC-139` Nr. 2 und 3. Die drei Pfade der Quelltextprüfung sind im Messblock. Gegenfälle von `TestZeitstellenRang` sind Alias-, Punkt- und Leerimport, Direktaufruf und Funktionswert der Prozessuhr, Prozessort und Nachladen eines Ortes, zusätzlicher Zugriff, Funktionswert des Ports und Zugriff eines fremden Empfängers. Alle 10 Varianten stehen am Konstruktor, im Fenster und in einer weiteren Datei.
+
+**Ausgang C, Paketdiagnose.** Hostlast 6,31/6,48/8,28 → 3,87/5,38/7,51. Die Diagnose mit einer separaten Dreiminutengrenze im limitierten Container endete im Paket `bootstrap` an dieser Grenze bei `TestDiensteAnlegen`. Der Ausgang liefert keinen Zähler für Rotmutationen. Die AST-Prüfung in Mock verlangte beim Übersetzen die Callback-Form von `ast.PreorderStack`. Der Verfahrensweg aus `SPEC-210` Nr. 5 bleibt bei zwei Minuten je Testprozess. Die Einzelproben fahren die zugeordnete Menge separat vor, während und nach den Eingriffen.
+
+**Fokus D am 2026-12-30.** Der messende Implementer fuhr aus dem Slice-Stand die Fälle je Eingriff einmal in einem getrennten Prozess ohne Detektor mit `-count=1`. Sperre, Scope und Docker setzten vier CPUs und 4 GiB mit ausgeschaltetem Swap. Alle vier fokussierten Paket-Nullproben liefen vor und nach Wiederherstellung grün. Hostlast 4,94/5,68/7,06 → 4,75/5,44/6,85. Die Rate gilt je Änderung und Testprozess, die zugeordnete Spalte führt die Ein-Minuten-Hostlast direkt am Prozess. 36 von 42 Einträgen liefen im Fänger kausal rot. Fünf Ersetzungen trafen den Text in dieser Schreibweise gar nicht. Eine sechste blieb in der Übersetzung stecken. Diese sechs Stellen erhalten in Block D2 eine unabhängige Ausführung. Das Paketlimit der Nullprobe aus C bleibt in Kraft.
+
+| Zusage und Eingriff | Mutation der Zusage | Kausal roter Test | Last vorher → nachher | Rotrate |
+|---|---|---|---|---|
+| Z19-Format | `time.Parse(time.DateOnly, wert)` → `time.Parse(time.RFC3339, wert)` | `TestZeitoptionen` | 5.13 → 5.13 | 1/1 |
+| Z19-Jahr | `tag.Year() == 0` → `tag.Year() < 0` | `TestZeitoptionen` | 5.13 → 5.13 | 1/1 |
+| Z14-AsOf | `z.FromDate.Gesetzt \|\| z.ToDate.Gesetzt` → `z.FromDate.Gesetzt` | `TestZeitoptionen` | 5.13 → 5.13 | 1/1 |
+| Z14-FromDate | `z.AsOfDate.Gesetzt \|\| z.ToDate.Gesetzt &&` → `z.ToDate.Gesetzt &&` | `TestZeitoptionen` | 5.13 → 5.13 | 1/1 |
+| Z14-ToDate | `z.AsOfDate.Gesetzt \|\| z.FromDate.Gesetzt &&` → `z.FromDate.Gesetzt &&` | `TestZeitoptionen` | 5.13 → 5.13 | 1/1 |
+| Z14-FromGrenze | `wert > z.ToDate.Text` → `wert >= z.ToDate.Text` | `TestZeitoptionen` | 5.13 → 4.88 | 1/1 |
+| Z14-ToGrenze | `wert < z.FromDate.Text` → `wert <= z.FromDate.Text` | `TestZeitoptionen` | 4.88 → 4.88 | 1/1 |
+| Z19-Schalter | `if p.zeit {` → `if true {` | `TestZeitoptionen` | 4.88 → 4.88 | 1/1 |
+| Z19-Ast | `leseZeitoption(idx, wert, ort, z)` → `leseZeitoption(idx, wert, ort, &model.ZeitOptionen{})` | `TestZeitoptionenRang` | 4.88 → 4.88 | 1/1 |
+| Z11-Wahl | `if k.Modus == modusMock {` → `if k.Modus == modusRecord {` | `TestWahlSatz` | 4.88 → 5.05 | 1/1 |
+| Z11-V4 | `return modus == modusMock && satz.Version == version2` → `return modus == modusMock` | `TestWahlSatz` | 5.05 → 5.05 | 1/1 |
+| Z11-Ort | `k.Zeitzone = prozessZeitzone(environ)` → `k.Zeitzone = time.UTC` | `TestStartZeitzone` | 5.05 → 4.80 | 1/1 |
+| Z11-Leer | `ok && tz != ""` → `ok && tz == ""` | `TestStartZeitzone` | 4.80 → 4.74 | 1/1 |
+| Z11-Zeitzone | `Zeitzone: k.Zeitzone` → `Zeitzone: nil` | `TestWahlZeitzone` | 4.74 → Z11-Uhr | 1/1 |
+| Z11-Uhr | `Uhr: h.uhr, Zeitzone: k.Zeitzone` → `Uhr: nil, Zeitzone: k.Zeitzone` | `TestWahlZeitzone` | 4.74 → 4.52 | 1/1 |
+| Z12-Konfig | `case k.Uhr == nil &&` → `case false &&` | `TestZeitfensterFehlendeUhr` | 4.52 → 4.52 | 1/1 |
+| Z20-Kontext | `if !l.u.Zeit.Angegeben() {` → `if false {` | `TestZeitfensterKontext` | 4.52 → 4.52 | 1/1 |
+| Z7-ToDate | `start <= z.ToDate.Text` → `start < z.ToDate.Text` | `TestZeitfensterSchnitt` | 4.52 → 4.64 | 1/1 |
+| Z8-Offen | `ende == "" \|\| ende >= von` → `ende == "" && ende >= von` | `TestZeitfensterSchnitt` | 4.64 → 4.64 | 1/1 |
+| Z8-Von | `start <= bis` → `start < bis` | `TestZeitfensterSchnitt` | 4.64 → 4.91 | 1/1 |
+| Z3-Stichtag | `von, bis = z.AsOfDate.Text, z.AsOfDate.Text` → `von, bis = heute, heute` | `TestZeitfensterSchnitt` | 4.91 → 4.91 | 1/1 |
+| Z2-FromDate | `von, bis = z.FromDate.Text, z.FromDate.Text` → `von, bis = z.FromDate.Text, heute` | `TestZeitfensterSchnitt` | 4.91 → 4.75 | 1/1 |
+| Z1-Aktuell | `von, bis := heute, heute` → `von, bis := "", "9999-12-31"` | `TestZeitfensterSchnitt` | 4.75 → 4.75 | 1/1 |
+| Z12-Ort | `k.Zeitzone = time.UTC` → `k.Zeitzone = time.Local` | `TestPaketOhneZustand` | 4.75 → Z20-Host | 1/1 |
+| Z20-Host | `m.k.Uhr.Now().UTC()` → `time.Now().UTC()` | `TestKeineVergabe` | 4.75 → Z20-Funktionswert | 1/1 |
+| Z20-Funktionswert | `jetzt := m.k.Uhr.Now().UTC()` → `lies := m.k.Uhr.Now  jetzt := lies().UTC()` | `TestPaketOhneZustand` | 4.93 → Z20-Zweitaufruf | 1/1 |
+| Z20-Zweitaufruf | `jetzt := m.k.Uhr.Now().UTC()` → `_ = m.k.Uhr.Now()  jetzt := m.k.Uhr.Now().UTC()` | `TestPaketOhneZustand` | 4.93 → Z18-Integritaet | 1/1 |
+| Z18-Integritaet | `model.Optionen{}, bekannt); err != nil` → `model.Optionen{}, bekannt); err != nil && false` | `TestZeitfensterBestandsfehler` | 4.93 → 4.70 | 1/1 |
+| Z20-Port | `if !l.u.Zeit.Angegeben() {` → `if false {` | `TestZeitfensterKontext` | 4.70 → 4.70 | 1/1 |
+| Z11-B7 | `Zeitzone: k.Zeitzone` → `Zeitzone: nil` | `TestWerteErreichenVerbraucher` | 4.70 → Z04-Auswahl | 1/1 |
+| Z16-Weg | `if l.d.Zeitfenster && l.typ.Gestaffelt() {` → `if l.d.Zeitfenster && l.typ.Gestaffelt() && l.u.Ressource.Art != model.RessourceMenge {` | `TestZeitfensterAnzahl` | 4.70 → 4.70 | 1/1 |
+| Z15-Unbekannt | `!typ.Gestaffelt() \|\| ` → `false \|\| ` | `TestZeitfensterRessourcen` | 4.70 → 4.72 | 1/1 |
+| Z17-Position | `if !ok {` → `if !ok && i == 0 {` | `TestZeitfensterBeobachtung` | 4.72 → 4.72 | 1/1 |
+| Z20-Uhr | `jetzt.IsZero() \|\| ` → `entfällt` | `TestZeitfensterUhrFehlerfolge` | 4.72 → Z20-S31 | 1/1 |
+| Z20-S31 | `jetzt := m.k.Uhr.Now().UTC()` → `_ = m.k.Uhr.Now()  jetzt := m.k.Uhr.Now().UTC()` | `TestZeitfensterSeiten` | 4.72 → 4.72 | 1/1 |
+| Z20-Alias | `pfad == "time"` → `pfad == "time" && imp.Name == nil` | `TestZeitstellenRang` | 4.72 → 4.75 | 1/1 |
+
+**Fokus D2 am 2026-12-30.** Dieselbe Belegung von Scope, Container und Rechnersperre wie D, je Einsatz ein eigener Prozess ohne Detektor mit `-count=1`. Implementer, Hostlast 2,98/4,85/6,56 → 4,26/4,90/6,47. Der Treiber ersetzt die markierte Stelle auf Bytebasis vor der Ausführung und stellt jede Datei zurück. Die Nullprobe aller beteiligten Tests vor und nach dem Block ist grün. Zwölf von dreizehn Messpunkten führten kausal zum erwarteten roten Fänger. Ein konstant gesetzter Stichtag machte die Variable `heute` unbenutzt. Dieser Übersetzungsfehler bleibt außerhalb der Wertung.
+
+| Zusage und Eingriff | Mutation der Zusage | Kausal roter Test | Last vorher → nachher | Rotrate |
+|---|---|---|---|---|
+| Z19-Doppelt | `gesehen[idx] = true    continue` → `gesehen[idx] = false    continue` | `TestZeitoptionen` | 3.92 → 4.00 | 1/1 |
+| Z18-Kalendertag | `tag, err := model.Kalendertag(w, typen[j])` → `tag, err := model.Kalendertag(w, "Edm.DateTimeOffset")` | `TestZeitfensterBeobachtung` | 4.00 → Z9-Kalendertag | 1/1 |
+| Z9-Kalendertag | `w.Text[:len(time.DateOnly)]` → `w.Text[:len(time.DateOnly)-1]` | `TestKalendertag` | 4.00 → Z04-Auswahl | 1/1 |
+| Z04-Auswahl | `fenster = append(fenster, entities[i])` → `if len(fenster) == 0 { fenster = append(fenster, entities[i]) }` | `TestZeitfensterSeiten` | 4.00 → 3.84 | 1/1 |
+| Z04-Aenderung | `fenster = append(fenster, entities[i])` → `if i != 3 { fenster = append(fenster, entities[i]) }` | `TestZeitfensterSeiten` | 3.84 → 3.84 | 1/1 |
+| Z6-Abgrenzung | `return v2Satz(d, false)` → `return v2Satz(d, true)` | `TestWahlImport` | 3.84 → 3.93 | 1/1 |
+| Z5-Schalter | ` \|\| p.VersatzErhalten` → `entfällt` | `TestGestaffelt` | 3.93 → 4.02 | 1/1 |
+| Z12-S31 | `if l.d.Zeitfenster && l.typ.Gestaffelt() {` → `if l.typ.Gestaffelt() {` | `TestZeitfensterOrtUndFaehigkeit` | 4.02 → 4.02 | 1/1 |
+| Z20-S31-Zweitruf | `jetzt := m.k.Uhr.Now().UTC()` → `jetzt := m.k.Uhr.Now().UTC()  _ = m.k.Uhr.Now()` | `TestZeitfensterKontext` | 4.02 → 4.02 | 1/1 |
+| Z5-Mehrfach | `if p.zeit {` → `if false {` | `TestZeitoptionenRang` | 4.02 → 4.02 | 1/1 |
+| Z17-LeereMenge | `bekannt != nil && !bekannt(name)` → `bekannt != nil && !bekannt(name) && len(entities)>0` | `TestZeitfensterLeereMenge` | 4.02 → 3.94 | 1/1 |
+| Z20-Rang | `if d.Zeitfenster && u.Zeit.Angegeben()` → `if false && d.Zeitfenster && u.Zeit.Angegeben()` | `TestZeitfensterRang` | 3.94 → 3.94 | 1/1 |
+
+**Fokus D3 am 2026-12-30.** Dieselbe Belegung von Scope, Container und Rechnersperre wie D, je Einsatz ein eigener Prozess ohne Detektor mit `-count=1`. Implementer, Hostlast gemäß Tabelle. Alle drei berührten Paket-Nullproben grün vor und nach dem Block. Die Seitentests prüfen alle fünf Fensterformen mit drei Blättermodi und drei Seiten über den Tageswechsel (45 Fälle). Die Konstante anstelle des heutigen Tags nimmt die Variable im Ausdruck auf und übersetzt dadurch. Sechs Stellen kausal rot. Der Austausch des direkten nil-Ortes UTC gegen einen West-Versatz um sechs Stunden ließ den bisherigen UTC-Fall um 23:30 grün. Die erweiterte Standorttabelle nimmt deshalb Mitternacht, eine Sekunde danach und 23:59:59 am Folgetag sowohl mit als auch ohne aktivierte Fähigkeit auf. Zeitprobe D4 fragt dieselbe Verschiebung und ihren östlichen Gegenfall.
+
+| Zusage und Eingriff | Mutation der Zusage | Kausal roter Test | Last vorher → nachher | Rotrate |
+|---|---|---|---|---|
+| Z21-Wiederholung | `paar[0], paar[1], heute` → `paar[0], paar[1], heute[:0]+"2026-03-01"` | `TestZeitfensterSeiten` | 5.32 → 5.32 | 1/1 |
+| Z09-Offset | `edm == "Edm.DateTimeOffset" && w.Art == ArtDateTimeOffset && KanonischerZeitpunkt(w.Text)` → `edm == "Edm.DateTimeOffset" && w.Art == ArtDateTimeOffset` | `TestKalendertag` | 5.32 → Z12-Zeitwert | 1/1 |
+| Z13-Snapshot | `gehalten, ok, err := p.NehmeAn(` → `_ = m.k.Uhr.Now()  gehalten, ok, err := p.NehmeAn(` | `TestZeitfensterSeiten` | 5.29 → 5.29 | 1/1 |
+| Z19-Leser | `return fehler(model.URLWert, ort)  }` → `return fehler(model.URLWert, "query/1")  }` | `TestZeitoptionenRang` | 5.29 → Z20-Verlust | 1/1 |
+| Z20-Verlust | `jetzt := m.k.Uhr.Now().UTC()` → `jetzt := m.k.Uhr.Now().UTC()  _ = m.k.Uhr.Now()` | `TestZeitfensterKontext` | 5.03 → 5.03 | 1/1 |
+| Z20-Frueh | `tage, err := beobachteteGrenzen(` → `_ = m.k.Uhr.Now()  tage, err := beobachteteGrenzen(` | `TestZeitfensterDatenrang` | 5.03 → 5.03 | 1/1 |
+
+**Fokus D4 am 2026-12-30.** Der Implementer fuhr je Fall einen Testprozess ohne Detektor unter derselben Sperre, den 4-CPU- und 4-GiB-Grenzen, Last 3,20/4,62/6,10 → 3,89/4,71/6,12. Die Probe im Mock vor und nach den beiden Eingriffen ist grün. Bei sechs Stunden westlichem Versatz wird an der UTC-Grenze der falsche Schlüssel 1 geliefert. Bei sechs Stunden östlichem Versatz trifft es Schlüssel 2 am vorherigen Abend und 3 am Abend desselben Tags. Beide statisch fehlerfreien Eingriffe werden am Aufrufer rot.
+
+| Zusage und Eingriff | Mutation der Zusage | Kausal roter Test | Last vorher → nachher | Rotrate |
+|---|---|---|---|---|
+| Z12-Zeitwert | `k.Zeitzone = time.UTC` → `k.Zeitzone = time.FixedZone("West", -6*60*60)` | `TestZeitfensterOrtUndFaehigkeit` | 3.89 → 3.89 | 1/1 |
+| Z12-Zonenort | `k.Zeitzone = time.UTC` → `k.Zeitzone = time.FixedZone("Ost", 6*60*60)` | `TestZeitfensterOrtUndFaehigkeit` | 3.89 → 3.89 | 1/1 |
+
+**Werkstand zur Integration.** Der direkte Einsatz des UTC-Orts hat die 30 Gegenfälle und die typisierten Zeilen von B7 im fokussierten Paketlauf am 2026-12-30 erreicht (Bootstrap, Modell, Mock, Leser grün, Hostlast 5,54/5,89/7,21 → 5,57/5,86/7,16). Der Erstlauf von Lint fand drei zu hohe Komplexitätswerte an der Optionswahl, der Portpflicht für die Uhr und der Beobachtung der Zeitgrenzen. Die Wahl der drei Namen, die bedingte Uhrpflicht und die Umwandlung der beobachteten Paare sind eigenständig gefasst. Das Handbuch nennt Scheiben mit späterem Beginn samt offenem Ende. Die erste Wortwahl traf den Planungssensor. Abschluss und Review bleiben bis zum integrierten Gate offen.
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) und [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) liegen auf `main` in `done/`; Vertrag entschieden. Die gemeinsamen Parser-, Mock-Ausführungs- und Bootstrap-Dateien werden nach den Paging-Modi integriert. Läuft nicht zugleich mit [`slice-v2-fremdoptionen`](../next/slice-v2-fremdoptionen.md) (derselbe Leser). **Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der tatsächlichen Startbasis. Der vollständige B2-Anker trägt die Cursor- und Snapshot-Lieferung.
@@ -97,6 +233,8 @@ pfad: src/hexagon/services/mock/blaettern.go
 pfad: src/hexagon/services/mock/zeitfenster.go
 pfad: src/hexagon/services/mock/zeitfenster_test.go
 pfad: src/hexagon/services/mock/fakes_test.go
+pfad: src/hexagon/services/mock/konfig_test.go
+pfad: src/hexagon/services/mock/schreiben_weitere_test.go
 pfad: src/hexagon/services/mock/zustand_test.go
 pfad: src/hexagon/services/mock/lesen_pflichten_test.go
 pfad: src/bootstrap/konfig.go
@@ -109,6 +247,7 @@ pfad: src/bootstrap/version_wahl_test.go
 pfad: src/bootstrap/v2_ursache_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/e2e/stufe_v2_zeitscheiben_test.go
+pfad: tests/e2e/stufe_admin_test.go
 produktcode: 400
 fakes: 0
 schaetzung: 2080
@@ -119,11 +258,23 @@ Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Ba
 
 **Rückführungen:** `in-progress` → `next` bei einer Schnittfrage nach `SPEC-128` Nr. 1 auf der Startbasis; `in-progress` → `open` bei einer Randform ohne Vertragsort.
 
+**Messpfad Z4.** Die Admin-Stufe bindet den Binärfall neben dem V2-Zeitformat über einen weiteren Untertest ein. Die Registrierungszeile in `tests/e2e/stufe_admin_test.go` zählt zum Messblock nach `SPEC-128` Nr. 4. Fall und Registrierung sind Teil des geplanten Binärbelegs. Die Marke bleibt bei 2900.
+
+**Messpfad Z12/Z20.** Die bestehende Sperre für den Import einer Host-Uhr umfasst auch das Schreiben. Der Quelltextfänger `TestKeineVergabe` in `src/hexagon/services/mock/schreiben_weitere_test.go` bindet die vollständige Zugriffstabelle der Zeitzone zusammen mit `TestPaketOhneZustand` ein. Die weitere Testdatei zählt mit. Die Vertragsgrundlage sind `SPEC-195` Nr. 11 und 12, `SPEC-178` Nr. 4 und `SPEC-139` Nr. 2 und 3. Die Marke bleibt bei 2900.
+
 ## 5. Closure-Trigger
 
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
+
+**Nullprobe Z11/Z12/Z20.** Die Nullprobe der 27 Mutationseinträge meldete Bootstrap und Mock rot. Die zwei Quelltextfänger im Mock behandeln bisher auch die typisierte Zeitzone und Formatkonstanten wie einen Zugriff auf die Host-Uhr. Der Fänger über die Produktionsdateien prüft jede Importart und jede Stelle des Zeitpakets auf den genauen erlaubten Gebrauch. Die einzige Quelle der Uhr ist S31. Eine Mutation mit einer zusätzlichen Uhrstelle und eine indirekte Bindung an einen Funktionswert müssen rot werden. **Ausgang:** eingetreten. Die fokussierte Nullprobe mit den Strukturhängern trägt die Änderungen im Arbeitsbaum.
+
+
+**Betriebsfolge Z10/Z11.** Der [Abschnitt Zeitscheiben](../../../user/benutzerhandbuch.md#zeitscheiben) beschreibt den Prozessort, den UTC-Tag der Daten, den Stichtag auf Folgeseiten, die zwei Änderungen an einem Tag und die Beobachtung beider Grenzen. Handbuchprüfung und Katalogabgleich stehen aus.
+
+
+**Pfadprüfung Z12.** Der vorhandene Reflexionsfänger `TestNewKonfig` zählt alle Schnittstellenfelder. Der zusätzliche Uhr-Port erfordert seinen Nachzug in `src/hexagon/services/mock/konfig_test.go`. Der Pfad gehört zum Messblock, die Marke bleibt bei 2900. **Ausgang:** entfallen, der fokussierte Lauf bestätigt 14 Felder und die bedingte Uhrpflicht.
 
 - **F1, `toDate` allein** — **Ausgang:** entschieden (Owner, 2026-12-03, `SPEC-178` Nr. 3): jede Zeitscheibe mit Starttag ≤ T unabhängig vom Ende. Das umfasst auch vergangene Scheiben und trägt die zweite Abfrage mit `toDate=9999-12-31`.
 - Zeitzone — **Ausgang:** entschieden (`SPEC-178` Nr. 4, `SPEC-139` Nr. 2/3). *Heute* folgt der einmal bei Start gebundenen Prozesszone bzw. UTC, der gespeicherte Zeitwert dem UTC-Kalendertag. Direktes Build erhält den typisierten Ort. Der Uhr-Port ist die vorhandene eine Root-Uhr; neue Fähigkeit pro Dienst und Aufrufstelle S31 nach Datenprüfung. Keine Uhrablesung bei gehaltenen Folgeseiten, ausdrücklichen Zeitoptionen oder sonst ausgeschlossener Ressource.

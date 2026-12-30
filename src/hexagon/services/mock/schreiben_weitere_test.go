@@ -80,7 +80,7 @@ func TestPostKey(t *testing.T) {
 	}
 }
 
-// TestKeineVergabe (W16, SPEC-195 Nr. 1): Der Dienst importiert weder Uhr, Zufall noch einen Kennungsgeber. Die
+// TestKeineVergabe (W16, SPEC-195 Nr. 1): Der Dienst liest allein S31 und importiert weder Zufall noch einen Kennungsgeber. Die
 // deterministischen SHA-256-Aufrufe und die Tokenfunktionen liegen an den Lese-Paging-Stellen (SPEC-177 Nr. 7).
 func TestKeineVergabe(t *testing.T) {
 	dateien, err := filepath.Glob("*.go")
@@ -106,10 +106,11 @@ func TestKeineVergabe(t *testing.T) {
 			if d == "blaettern.go" && p == "crypto/sha256" && imp.Name == nil {
 				continue
 			}
-			if p == "time" || strings.HasPrefix(p, "math/rand") || strings.HasPrefix(p, "crypto/") || strings.HasPrefix(p, "hash/") || strings.Contains(p, "uuid") {
+			if strings.HasPrefix(p, "math/rand") || strings.HasPrefix(p, "crypto/") || strings.HasPrefix(p, "hash/") || strings.Contains(p, "uuid") {
 				t.Errorf("%s importiert %s", d, p)
 			}
 		}
+		pruefeZeitstellen(t, d, f)
 		zaehlePagingStellen(d, f, stellen)
 	}
 	soll := map[pagingStelle]int{

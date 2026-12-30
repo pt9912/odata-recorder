@@ -115,9 +115,23 @@ type Blaettern struct {
 	Token   string
 }
 
-// ODataURL ist das Ergebnis des Lesens einer OData-URL (SPEC-160): ein Wert aus Texten und Zahlen.
+// Datum hält einen gesetzten Kalendertag in der Form JJJJ-MM-TT.
+type Datum struct {
+	Gesetzt bool
+	Text    string
+}
+
+// ZeitOptionen enthält die V2-Zeitgrenzen nach SPEC-178 Nr. 1.
+type ZeitOptionen struct {
+	AsOfDate Datum
+	FromDate Datum
+	ToDate   Datum
+}
+
+// ODataURL ist das Ergebnis des Lesens einer OData-URL (SPEC-160).
 type ODataURL struct {
 	Ressource Ressource
 	Optionen  Optionen
 	Blaettern Blaettern
+	Zeit      ZeitOptionen
 }
