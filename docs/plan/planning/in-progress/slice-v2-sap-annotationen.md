@@ -159,6 +159,15 @@ Der Lauf prüfte nach jeder Mutation die Zahl der Fehlschläge des genau benannt
 
 Der Haltepunkt an `Blobs.Open` ordnet die Prüfung so, dass jeweils eine Antwort der zweiten Darstellungsform vor der ersten vorliegt. Die zwanzig Wiederholungen messen das beobachtbare Ergebnis unter dem Detektor. Die Zusage des Ports betrifft den Antwortwert. Die Mutation ordnet Schreiben und Lesen über den Kanal, die Rate gilt der Wirkung.
 
+**Vorprüfung vor der Aufnahme gemeinsamer Pfade, 30.12.2026.** Der Implementer prüfte in zwei isolierten Verzeichnissen auf `ff0d50d198943c37c69b42ea10c8631428ae445d` mit Entwurf der Verknüpfungen. Das übergeordnete Race-Gate auf seinem eigenen Zweig hat andere Quellen. Basis und Eingabestand der hier gemessenen Prozesse sind separat belegt. Beide Läufe verwendeten den Systemd-Scope mit vier CPUs und 4 GiB, die gemeinsame Sperre und Docker mit Grenzen und ohne Außennetz. Die SHA256 der Eingabe zählt je Dateinamen mit anschließendem Nullbyte und roher SHA256 des Inhalts. Die Reihenfolge ist `src`, `tests`, `go.mod`, `go.sum`, darin je Pfad aufsteigend.
+
+| Prüfstand | Eingabe | Sensor und Aussage | Hostlast vor → nach | Protokoll und SHA256 |
+|---|---|---|---|---|
+| Paket und Programm | 1182 Dateien, `65b561b630ef6c6e03a370af96f7ddff94d853e6676b330adb8765447a9ad2fb` | `make test-integration` für alle 11 Stufen grün, darunter `TestE2EAdmin/V2 SAP` am gebauten Programm mit Aufnahme, Import, Mock und GET/HEAD für die drei Metadatenwege | 5,74/5,83/7,47 → 6,72/6,16/7,47 | `/tmp/sap-e2e.cldRZw/lauf.log`, `e3a7773dbfb5252ce689a7104da95a712fee2eef1cef13691801e479df47d549` |
+| Referenzdienst | 1182 Dateien, `c9b4545db1ff1a444b7f64c153ce5d33807f999b967f74885aab9025906396f4` | `TestV2SAPAuswahl` und `TestV2Antwortarten` je 1/1 grün in je einem Prozess mit `-count=1`. Das erste `gofmt -d` beanstandete eine Spaltenausrichtung, die vor dem Test korrigiert wurde. | 5,57/5,86/7,16 → 4,94/5,68/7,06 | `/tmp/sap-referenz-log.NOvkpz/lauf.log`, `454adb36711c13879f6fb8c33e652ac97b13609fb3b3541fd9aceb3854e42fa8` |
+
+Die Prüfung ist vorgezogen. Der Binärlauf und der HTTP-Lauf sind nach der seriellen Integration auf dem Abgabe-Commit erneut zu fahren. Das gemeinsame Gate, die übrigen Gegenproben und der Handoff stehen aus.
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
