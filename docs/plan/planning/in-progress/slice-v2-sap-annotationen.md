@@ -34,7 +34,7 @@ Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.Entit
 ## 2. Definition of Done
 
 - [ ] `Content-Type`, Teilmenge und `Entity('<Name>')` am Binary belegt; ein Typ ohne `sap:`-Annotation bleibt ohne hinzugefügte Annotation (Boundary c).
-- [ ] Handbuch (Kapitel zu V2: nicht durchgesetzte Annotationen) und Kataloge.
+- [x] Handbuch (Kapitel zu V2: nicht durchgesetzte Annotationen) und Kataloge.
 - [ ] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6.
 
 ## 3. Plan (vor Code)
@@ -169,6 +169,12 @@ Der Haltepunkt an `Blobs.Open` ordnet die Prüfung so, dass jeweils eine Antwort
 Die Prüfung ist vorgezogen. Der Binärlauf und der HTTP-Lauf sind nach der seriellen Integration auf dem Abgabe-Commit erneut zu fahren. Das gemeinsame Gate, die übrigen Gegenproben und der Handoff stehen aus.
 
 **Handbuch und Kataloge.** Der V2-Abschnitt enthält die Vollantwort, Auswahl und Geschäftsschlüssel samt SAP-Attributen, Pflichtformat und Vorrang echter Sets. E6008 deckt den unbekannten und den mehrdeutigen Typ ab. Die Prüfung umfasst die drei Kataloge nach `SPEC-201`. Die Änderung betrifft die Erläuterung der bestehenden Fehlerzeile. Schlüssel und Kommandos bleiben im bisherigen Umfang. Der Drei-Wege-Vergleich des Handbuchs gegen Zeitscheiben auf `46ff2f0750d9e89d71f18e3152484aa311f6882b` mit der SAP-Basis `4a0a6c616deefbd7c6efb2e31aea14feeb391982` übernahm beide Abschnitte konfliktfrei. Die geordnete Integration prüft beide Passagen im aufgenommenen Dokument erneut. SHA256 des zusammengeführten Handbuchs: `0de5032ebb53fe37e76268906ba54083cce2abd285dfcce66927ea5983c478c4`.
+
+**Katalog und Kompatibilitätsprobe, 30.12.2026.** Auf `0986a61efe6b365f814989bde134f785ce7aa5aa` mit den freien Mock-Entwürfen im Arbeitsbaum lieferte `make -j1 katalog-check` den Befund `katalog: ok` und Exit 0. Der Katalogabgleich nach Integration bleibt Bestandteil der Gates.
+
+Eine gesonderte Kopie des Zeitstands `46ff2f0750d9e89d71f18e3152484aa311f6882b` trägt den Entwurf der SAP-Zusätze. Die gemeinsame Basis ist `943ecd54d408c9d911a80c94bd9bbe1aa2ef9518`. Beim Vergleich der 27 berührten Pfade lagen 13 auf beiden Seiten. Fünf Dateien hatten zusammen sechs Textkonflikte. Die Zusammenführung im Entwurf bewahrt in der V2-Wahl die Zeitoptionen und das SAP-Portpaar. Die Wahltabelle prüft beide Merkmale je Dienst in Mock und Import. Die Konfigurationsprobe behält ihre Uhr- und Portmatrix, die Binärstufe beide Aufrufe, der Plan die SAP-Randformen. Das Handbuch läuft ohne Textkonflikt zusammen.
+
+Der Implementer prüfte in `/tmp/sap-zeitprognose-5tzodu8g` mit vier CPUs, 4 GiB, systemd-Scope, Sperre und Docker ohne Netz. Unter `-race -count=1` liefen URL V2 und Mock mit dem Muster `SAP` und die Wahltests für den Mock und den Import in eigenen Aufrufen grün. In der separaten Probe ohne Detektor ist `TestV2SAPAuswahl` 1/1 grün. Hostlast 12,29/16,38/16,14 → 16,47/16,73/16,27. SHA256 des Protokolls `fokus.log`: `ac142fc2d9d1348143d49e87222c9d4eb86d2f29fbb83be5d2a29b2f3c4784ce`. Die Aufnahme der gemeinsamen Dateien bleibt an die freigegebene Reihenfolge gebunden.
 
 ## 4. Trigger
 
