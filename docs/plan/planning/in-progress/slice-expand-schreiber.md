@@ -71,7 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Schreiber und Serializer-Contract-Test für `$expand` (`SPEC-266`, `LH-FA-16.a`): `model.Erweiterung` mit Prüfung, Ausgabe und Rundlauf mit dem Leser, die Version 2.0 lehnt nichtleere Erweiterungen vor W8 ab (Zeilen B1 bis B9), strukturelle Paging-Kopie im gemeinsamen B-/Snapshot-Stand gemäß B-Paging am ersten gemeinsamen Stand.
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, [2026-12-30-slice-expand-schreiber-review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md) liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Unabhängige Verifikation nach dem Review, Report unter `docs/reviews/`, kein offenes HIGH oder MEDIUM.
@@ -202,6 +202,8 @@ Der Detektor meldete im ungeteilten Modellpaket den Abbruch nach 600,091 s bei `
 
 **Wiederholung nach der Auslagerung.** Der Implementer fuhr am 30.12.2026 `make -k -j1 lint groessenmarke` von 18:28:06 bis 18:29:38 unter derselben Scope-Grenze. Last 3,87/5,38/7,51 bis 5,87/5,85/7,49. Beide Targets waren grün, die Marke auf der Startbasis 1400 bei elf Zeilen und einer nebenläufigen Zeile. Der anschließende Lauf mit `-race -count=1 -trimpath -buildvcs=false` von 18:29:39 bis 18:29:49 unter derselben Sperre und denselben Grenzen prüfte I2, Erweiterungen, Parallelität, Entities, Properties, ETags, Collections, Rundlauf, Wiederholung, V2 und strukturelle Paging-Fälle. Last 5,87/5,85/7,49 bis 5,74/5,83/7,47. Die Pakete waren grün. Codecvertrag 1,045 s, V4 2,591 s, V2 3,825 s, Modell 1,234 s.
 
+**Unabhängiger Review** auf `bc52d996`: [2026-12-30-slice-expand-schreiber-review](../../../reviews/2026-12-30-slice-expand-schreiber-review.md), neun kausal rote Varianten und grüne Kontrollen, ohne Befund.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -233,7 +235,7 @@ dasteht.
 - G3, Datenabgleich im direkten Schreiber — **Ausgang:** entschieden durch `SPEC-266` Nr. 1/2 und *Ungeprüft*. 0 von unbeschränkt vielen Abweichungen zwischen gegebenen gültigen Entities und gespeichertem Zustand werden dort verglichen, da der Schreiber keinen State-Port hat. Die direkte Ausgabe beruht auf ihren Argumenten; den tatsächlichen Paarabgleich nimmt der Ausführungsplan nach `SPEC-265` an.
 - B-Paging, Form und Besitz von W beim ersten gemeinsamen Stand — **Ausgang:** entschieden (`SPEC-177` Nr. 6 i), angenommen vom zuerst gestarteten [Snapshot-Slice](../done/slice-v2-paging-modi.md). Beide Seiten der Kopie prüfen, vollständige Abweisung vor Publikation/Verdrängung, kein neuer Zustand. Die spätere genau eine Erweiterungsebene ist erst bei verbundener W8-Ausführung zu kopieren ([`slice-v2-expand`](../open/slice-v2-expand.md) §1 dort). `TestPagingStrukturelleErweiterungen` prüft je Position das nichtleere Argument in den drei Formen und den Speicherbesitz bei Länge null mit freier Kapazität. `TestPagingErweiterungenAtomar` prüft den vollständigen Bestand nach dem Fehler und die spätere FIFO-Verdrängung.
 - Der Ausgabe-Wert ist bis zu seinen Nehmern direkt prüfbar und im Binary ohne Expand-Ausführung nicht aktiv — **Ausgang:** offen; die Aufruferpflichten bei [`slice-expand-ausfuehrung`](../open/slice-expand-ausfuehrung.md) und [`slice-v2-expand-bausteine`](../open/slice-v2-expand-bausteine.md) sind in deren §1 angenommen.
-- Pflichten des Aufrufers gehen bei der Übergabe verloren (`BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags`): sie stehen mit den Nummern des Vertrags in §1 des Nehmers — **Ausgang:** offen; der Reviewer hält die gelieferten Signaturen dagegen.
+- Pflichten des Aufrufers gehen bei der Übergabe verloren (`BEO-REPO/sendung-nennt-nicht-alle-pflichten-des-vertrags`): sie stehen mit den Nummern des Vertrags in §1 des Nehmers — **Ausgang:** geprüft durch `2026-12-30-slice-expand-schreiber-review` gegen die drei Empfänger in §1.
 - Randformen (`AGENTS.md` §3.12, §3.16): Raster und Zusatztabelle unten; eine Zelle ohne Ort geht an den Architect — **Ausgang:** geprüft durch die Raster B1 bis B9 und B-Paging. Der Tiefenfall B5 hat ein eigenes Modell mit wirksamer Navigation, damit das Argument allein an der zweiten Ebene scheitert.
 - Allgemeine JSON-Ausgabe der Entity — **Ausgang:** entschieden durch `SPEC-126` Nr. 12, `SPEC-266` Nr. 1/6 und I2. Bei der strukturellen Ausgabe gilt die vorhandene Form. Der V4-Schreiber setzt Navigationen selbst. Der V2-Schreiber prüft jede Entity vor der Ausgabe. Im Paging gelten die direkte Abweisung und die eigenständige Kopie nach `SPEC-177` Nr. 6 i. Der Manifestpfad verwendet den eigenen `EntityState` nach `SPEC-129` Nr. 20. Der Dienst kodiert seine Paging-Position mit einer eigenen Struktur. Die Admin- und Fehlerausgaben haben eigene Antwortformen.
 
