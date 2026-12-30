@@ -8,7 +8,7 @@
 
 **Berührte Spec-Stellen:** `SPEC-178` (Zeitscheiben: Leser, gestaffelt, Wirkung, heute) · `SPEC-173` Nr. 11 (Namen, Einhängestelle `WithZeit()`) · `SPEC-174` Nr. 3 (`option` vom Mock) · `SPEC-170` Nr. 2, 3 · `SPEC-114` Nr. 1 bis 5 (Clock) · `SPEC-139` Nr. 2 und 3 (Zeitzone, Root-Uhr) · `SPEC-195` Nr. 1, 3, 11 und 12, `SPEC-196` Nr. 2 bis 7 · `SPEC-191` Nr. 1 und 2 (Filterstufe) · `SPEC-177` Nr. 4 bis 6 (Seitenausführung) · `LH-FA-17.a`.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-zeitscheiben)
 
 **Autor:** pt9912 (Architect-Lauf, Bedarf von open-iam). **Datum:** 2026-12-03.
 
@@ -112,7 +112,7 @@ produktcode: 400
 fakes: 0
 ~~~
 
-Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: 21 Zeilen andere, 0 nebenläufig, 400 Produktcodezeilen (Parser/AST 100, Zeitfenster/Modell 130, Mock 100, Root 70), bestehende Clock-/Port-Fakes. Schätzung 2080, vorläufige Marke 2900. Die Typisierung, Zeitfenster-Ausführung und Uhrbindung bilden einen gemeinsamen Lieferwert. Startbasis nach B2, gemeinsame Parser- und Mock-Pfade seriell.
+Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: 21 Zeilen andere, 0 nebenläufig, 400 Produktcodezeilen (Parser/AST 100, Zeitfenster/Modell 130, Mock 100, Root 70), bestehende Clock-/Port-Fakes. Schätzung 2080, Marke 2900. Die Typisierung, Zeitfenster-Ausführung und Uhrbindung bilden einen gemeinsamen Lieferwert. Startbasis nach B2, gemeinsame Parser- und Mock-Pfade seriell.
 
 **Rückführungen:** `in-progress` → `next` bei einer Schnittfrage nach `SPEC-128` Nr. 1 auf der Startbasis; `in-progress` → `open` bei einer Randform ohne Vertragsort.
 
