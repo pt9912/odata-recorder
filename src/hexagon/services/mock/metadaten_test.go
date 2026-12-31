@@ -397,12 +397,12 @@ func TestSAPTyp(t *testing.T) {
 				}
 				if !format {
 					if erwarteFehler(t, f.name, err, model.CodeE6005) == nil {
-					return
-				}
+						return
+					}
 				} else if f.keys == nil {
 					if erwarteFehler(t, f.name, err, model.CodeE6008) == nil {
-					return
-				}
+						return
+					}
 				} else {
 					pruefeSAPListe(t, u, r, err, methode, f.keys)
 					continue
@@ -465,8 +465,8 @@ func TestSAPPorts(t *testing.T) {
 				r, err := u.rufe(a)
 				if inj == f.fehler {
 					if erwarteFehler(t, f.stelle, err, f.code) == nil {
-					return
-				}
+						return
+					}
 				} else if err != inj {
 					t.Fatalf("%s: Kontextfehler %v, erwartet %v", f.stelle, err, inj)
 				}

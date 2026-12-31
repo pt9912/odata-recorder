@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die Auswahl des Dokuments liegt beim Metadatenabruf. Der Mock prüft den vollständigen Codec-Satz je Dienst. Der XML-Rundlauf prüft den Medientyp je Version. Die Quelltextprüfung erfasst das neue Öffnen sowie beide SAP-Zusatzports. Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Bei einem fehlenden Fehlerobjekt meldet der Helfer die Abweichung im zugehörigen Methodenfall. Die Auswahl des Dokuments liegt beim Metadatenabruf. Der Mock prüft den vollständigen Codec-Satz je Dienst. Der XML-Rundlauf prüft den Medientyp je Version. Die Quelltextprüfung erfasst das neue Öffnen sowie beide SAP-Zusatzports. Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
@@ -209,6 +209,8 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 
 **Prüfprofil, 31.12.2026.** Auf `39b1e229` waren die Tests inklusive Race, Contract und Integrationslauf grün. Die elf Meldungen von `make lint` betreffen drei Zweigzahlen in Projektion, Konfigurationsprüfung und Hauptmethode, drei ungeprüfte Fehlerobjekte im Test und die Negation zweier Bedingungen. Die Prüfung des Codec-Satzes steht als Prädikat in der Konfigurationsprüfung, die Auswahl vor dem Öffnen des Streams im Metadatenweg und die Set-Verweise in der Auflösung der Assoziationsmenge. `TestSAPTyp` und `TestSAPPorts` beenden den Lauf beim fehlenden Fehlerobjekt. Der Namensleser und die Parallelprobe des Schreibers prüfen die Einzelbedingungen direkt.
 
+**Format des Fehlerzweigs.** `make lint` meldete auf `3ba2afef` null Befunde, `make test` drei Einrückungen im Mock-Test. Der Fehlerfall aus A12 rückt den Rücksprung in den Block der Objektprüfung.
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -218,6 +220,8 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **Abweichung im Fehlerobjekt** — **Ausgang:** `SPEC-195` Nr. 10. Der Testhelfer meldet einen abweichenden Typ oder fehlenden Code vor dem Rücksprung.
 
 - **Auswahl beim Öffnen, Zuordnung der Assoziation** — **Ausgang:** `SPEC-198` Nr. 4 und `SPEC-171` Nr. 11 b. `TestSAPTeilantwort` zählt den Strom je Projektion und `TestSAPReferenzen` prüft die zugehörigen Mengen.
 
