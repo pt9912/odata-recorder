@@ -32,7 +32,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Dienst im Modus `hybrid` antwortet zuerst lokal und greift nur nach der ausdrücklichen Fallback-Regel auf den Upstream zu (`LH-FA-12`, `LH-FA-17` a). Bei freigegebenem Schreib-Fallback bleibt `x-http-method` erhalten. Für lesende Funktionsimporte ist die deklarierte Methode `GET` in `$metadata` maßgebend. Lokale Fehler haben die V2-Form. Der Upstream liefert seine Antwort in seiner Form.
 
-**Übernimmt** die bestätigte Entscheidung [H1](../observations/BEO-REPO/h1-v2-hybrid-randformen-ohne-entscheidung/state.md). Die freigegebenen Schreiboperationen setzen den V2-Schreibpfad aus [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) voraus.
+**Übernimmt** die bestätigte Entscheidung [H1](../observations/BEO-REPO/h1-v2-hybrid-randformen-ohne-entscheidung/state.md). Die freigegebenen Schreiboperationen setzen den V2-Schreibpfad aus [`slice-v2-mutationen`](../done/slice-v2-mutationen.md) voraus.
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -80,7 +80,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-v2-mutationen`](../in-progress/slice-v2-mutationen.md) und [`slice-v2-upsert`](slice-v2-upsert.md) liegen in `done/`. Der Architect bindet H1 in der Spezifikation und das Randformenraster liegt auf `main`. Der Planner setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code.
+**Start** (`next` → `in-progress`): [`slice-v2-mutationen`](../done/slice-v2-mutationen.md) und [`slice-v2-upsert`](slice-v2-upsert.md) liegen in `done/`. Der Architect bindet H1 in der Spezifikation und das Randformenraster liegt auf `main`. Der Planner setzt die Größenmarke nach `SPEC-128` Nr. 1 vor dem Code.
 
 - `in-progress` → `next` bei Rückführung zum Schnitt nach §4 und `SPEC-128`.
 - `in-progress` → `open` bei einer Randform ohne Vertragsort.
