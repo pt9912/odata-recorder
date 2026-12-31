@@ -66,7 +66,7 @@ type mutation struct {
 // (SPEC-290) beginnt nach dem Lesen des Workspace und endet mit der Rückkehr, also nach der Transaktion, auf jedem Weg; er liegt um die
 // Transaktion, nie in f, und das `ctx` des Spans verwirft der Dienst.
 func (m *Mocker) schreibe(ctx context.Context, a inbound.Anfrage, d Dienst, wsID string, u model.ODataURL) (inbound.Antwort, error) {
-	if err := pruefeMethodeUndRessource(a.Methode, d, u); err != nil {
+	if err := pruefeMethodeUndRessource(a.Methode, a.Header, d, u); err != nil {
 		return inbound.Antwort{}, err
 	}
 	w, err := m.holeWorkspace(ctx, d, wsID)
@@ -80,13 +80,13 @@ func (m *Mocker) schreibe(ctx context.Context, a inbound.Anfrage, d Dienst, wsID
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
-	modell, _, err := m.ladeModell(ctx, d, s)
+	modell, bericht, err := m.ladeModell(ctx, d, s)
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
 	set, ok := modell.EntitySet(u.Ressource.EntitySet)
 	if !ok {
-		return inbound.Antwort{}, mitCode(model.CodeE6008, nil)
+		return inbound.Antwort{}, mitCode(ohneSet(bericht, u.Ressource.EntitySet), nil)
 	}
 	typ, ok := modell.EntityType(set.EntityType)
 	if !ok {
@@ -117,7 +117,7 @@ func (m *Mocker) schreibe(ctx context.Context, a inbound.Anfrage, d Dienst, wsID
 
 // pruefeMethodeUndRessource ist Schritt (e) (SPEC-192 Nr. 3): ein Dienst, dessen Satz nur liest, die Paarung, ein $filter und ein
 // Satz ohne Leser für Client-Bodies; kein Port wird gerufen.
-func pruefeMethodeUndRessource(methode string, d Dienst, u model.ODataURL) error {
+func pruefeMethodeUndRessource(methode string, kopf map[string][]string, d Dienst, u model.ODataURL) error {
 	if d.Codecs.NurLesend {
 		return mitCode(model.CodeE6006, &model.KompatFehler{Ursache: model.KompatMethode})
 	}
@@ -127,6 +127,11 @@ func pruefeMethodeUndRessource(methode string, d Dienst, u model.ODataURL) error
 	}
 	if u.Optionen.Filter != nil {
 		return mitCode(model.CodeE6002, nil)
+	}
+	if d.Codecs.Mutation == outbound.MutationMerge {
+		if err := pruefeSchreiboptionen(methode, kopf, u); err != nil {
+			return err
+		}
 	}
 	if d.Codecs.Eingabe == nil && methode != methodeDelete {
 		return mitCode(model.CodeE6002, nil)

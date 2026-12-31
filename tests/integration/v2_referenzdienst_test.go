@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"go/parser"
@@ -314,13 +315,14 @@ func TestV2SAPAuswahl(t *testing.T) {
 		return v2Antwort(pfad, query, json)
 	})
 	w := v2AufbauVon(t, ref, v2Austausche(), v2HashVon(roh))
-	frage := w.mock()
-	for _, methode := range []string{"POST", "PUT", "PATCH", "MERGE", "DELETE"} {
-		pfad := "/odata/Products(1)"
-		if methode == "POST" {
-			pfad = "/odata/Products"
+	h, c := w.start("mock")
+	frage := w.anfrageAn(c)
+	for _, weg := range v2Wege() {
+		body := `{"Id":` + weg.id + `,"Name":"neu"}`
+		pruefeV2Schreibantwort(t, weg, weg.sende(w, c, body, "-"))
+		if _, err := h.Workspaces().Reset(context.Background(), w.ws.ID); err != nil {
+			t.Fatal(err)
 		}
-		v2Fehlerobjekt(t, methode, frage(methode, pfad), 501, "ODR-E6006")
 	}
 	for _, fall := range []struct {
 		pfad, typ, soll string

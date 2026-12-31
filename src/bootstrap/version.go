@@ -29,7 +29,7 @@ func satzVersion4() outbound.CodecSatz {
 }
 
 // satzVersion2 baut den Satz für einen V2-Dienst mit dessen Query-Lesart und Schreibform (SPEC-175 Nr. 8).
-// Der Mock liest nur (SPEC-139 Nr. 11 b, SPEC-174 Nr. 3).
+// Der Mock nutzt den Eingabeleser und die MERGE-Regeln gemeinsam (SPEC-175 Nr. 3).
 func satzVersion2(d Dienst) outbound.CodecSatz {
 	return v2Satz(d, false)
 }
@@ -49,8 +49,8 @@ func v2Satz(d Dienst, zeit bool) outbound.CodecSatz {
 	schreiber := jsoncodecv2.NewSchreiber(optionen...)
 	return outbound.CodecSatz{
 		Version: version2, Metadaten: metadaten, Daten: leser, Linkseiten: leser,
-		URL:       urlparserv2.New(urlOptionen...),
-		Schreiber: schreiber, NurLesend: true,
+		URL: urlparserv2.New(urlOptionen...), Schreiber: schreiber, Eingabe: jsoncodecv2.NewEingabe(),
+		Mutation:     outbound.MutationMerge,
 		SAPMetadaten: metadaten, Geschaeftsschluessel: schreiber,
 	}
 }

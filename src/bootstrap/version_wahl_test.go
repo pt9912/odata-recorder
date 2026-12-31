@@ -92,28 +92,29 @@ func paketVon(x any) string {
 }
 
 // satzOrakel ist der Satz je Version, die Pakete aus SPEC-139 Nr. 11 b abgeschrieben (`csdl`, `jsoncodec`, `urlparser` und die mit
-// Endung `v2`); Eingabe bei 2.0 ist nil.
+// Endung `v2`).
 func satzOrakel() map[string]map[string]string {
 	return map[string]map[string]string{
-		"4.0": {"Version": "4.0", "Metadaten": "csdl", "Daten": "jsoncodec", "URL": "urlparser", "Schreiber": "jsoncodec", "Eingabe": "jsoncodec", "NurLesend": "false"},
-		"2.0": {"Version": "2.0", "Metadaten": "csdlv2", "Daten": "jsoncodecv2", "URL": "urlparserv2", "Schreiber": "jsoncodecv2", "Eingabe": "", "NurLesend": "true"},
+		"4.0": {"Version": "4.0", "Metadaten": "csdl", "Daten": "jsoncodec", "URL": "urlparser", "Schreiber": "jsoncodec", "Eingabe": "jsoncodec", "NurLesend": "false", "Mutation": "0"},
+		"2.0": {"Version": "2.0", "Metadaten": "csdlv2", "Daten": "jsoncodecv2", "URL": "urlparserv2", "Schreiber": "jsoncodecv2", "Eingabe": "jsoncodecv2", "NurLesend": "false", "Mutation": "1"},
 	}
 }
 
-// satzFelder liest die sieben Felder eines Satzes in die Form des Orakels.
+// satzFelder liest die acht Felder eines Satzes in die Form des Orakels.
 func satzFelder(s outbound.CodecSatz) map[string]string {
 	return map[string]string{
 		"Version": s.Version, "Metadaten": paketVon(s.Metadaten), "Daten": paketVon(s.Daten), "URL": paketVon(s.URL),
 		"Schreiber": paketVon(s.Schreiber), "Eingabe": paketVon(s.Eingabe), "NurLesend": strconv.FormatBool(s.NurLesend),
+		"Mutation": strconv.Itoa(int(s.Mutation)),
 	}
 }
 
-// versionOrakelZaehlen hält die Tabelle 7 Felder × 2 Versionen fest.
+// versionOrakelZaehlen hält die Tabelle 8 Felder × 2 Versionen fest.
 func versionOrakelZaehlen(t *testing.T) {
 	t.Helper()
 	zaehle(t, "Versionen des Orakels", len(satzOrakel()), 2)
 	for v, felder := range satzOrakel() {
-		zaehle(t, "Felder des Satzes "+v, len(felder), 7)
+		zaehle(t, "Felder des Satzes "+v, len(felder), 8)
 	}
 }
 
@@ -334,7 +335,7 @@ func TestBuildVersionStellen(t *testing.T) {
 	zaehle(t, "gebaute Konfigurationen", gebaut, gueltig)
 }
 
-// TestWahlSatz fängt A16: der Satz jedes Dienstes des Mock ist der seiner Version, in jedem der sieben Felder; kein Dienst trägt den
+// TestWahlSatz fängt A16: der Satz jedes Dienstes des Mock ist der seiner Version, in jedem der acht Felder; kein Dienst trägt den
 // Satz eines anderen (SPEC-139 Nr. 11 b, SPEC-175 Nr. 3). Tabelle 7 × 2 und Schleife über 14 Belegungen in den Modi mock und hybrid.
 func TestWahlSatz(t *testing.T) {
 	versionOrakelZaehlen(t)

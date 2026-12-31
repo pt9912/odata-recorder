@@ -1208,7 +1208,7 @@ func TestV2Kompat(t *testing.T) {
 		werte         []string
 	}{
 		"format":      {{"GET", "/odata/Products?$format=atom", []string{"atom"}}, {"GET", "/odata/Products?$format=xml", []string{"xml"}}},
-		"methode":     {{"POST", "/odata/Products", []string{"POST"}}, {"MERGE", "/odata/Products(1)", []string{"MERGE"}}},
+		"methode":     {{"post", "/odata/Products", []string{"post"}}, {"Merge", "/odata/Products(1)", []string{"Merge"}}},
 		"pfad":        {{"GET", "/odata/", nil}, {"GET", "/odata/Products(1)/Category", []string{"Category"}}},
 		"option":      {{"GET", "/odata/Products?$expand=Category", []string{"Category", "expand"}}, {"GET", "/odata/Products?$count=true", []string{"$count"}}},
 		"filter":      {{"GET", "/odata/Products?$filter=length(Name)%20eq%201", []string{"length"}}, {"GET", "/odata/Products?$filter=Price%20add%201%20gt%202", []string{"Price"}}},
@@ -1260,14 +1260,13 @@ func v2OhneBody(t *testing.T, adresse, methode, pfad, ws string) antwort {
 	return antwort{status: resp.StatusCode, header: resp.Header, body: b}
 }
 
-// TestV2Methoden: jede Methode außer GET und HEAD an den vier Ressourcen ist ODR-E6006, ohne den Body zu lesen und ohne zu
-// schreiben; HEAD ist GET ohne Body.
+// TestV2Methoden prüft unbekannte Verben vor dem Body und HEAD gegen GET.
 func TestV2Methoden(t *testing.T) {
 	w := v2Aufbau(t)
 	vorher := w.ausgang()
 	h, c := w.start("mock")
 	frage := w.anfrageAn(c)
-	methoden := []string{"POST", "PUT", "PATCH", "MERGE", "DELETE", "OPTIONS"}
+	methoden := []string{"post", "put", "patch", "Merge", "delete", "OPTIONS"}
 	ressourcen := []string{"/odata/Products", "/odata/Products(1)", "/odata/Products/$count", "/odata/$metadata"}
 	n := 0
 	for _, m := range methoden {
