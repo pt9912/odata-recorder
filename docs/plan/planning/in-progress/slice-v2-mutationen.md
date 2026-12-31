@@ -33,7 +33,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein V2-Service im Modus `mock` führt Insert (`POST`), Teiländerung (`PATCH` und `MERGE` als Verb oder über `X-HTTP-Method`), `PUT` und `DELETE` im Workspace aus. Nach Bestätigung sieht der nächste Lesezugriff den Zustand, und `reset` stellt die Baseline her (`SPEC-192` Nr. 10). Der bestätigte Erfolgsstatus und die Antwortform je Aufrufweg stehen in `SPEC-194` Nr. 6.
 
-**Liefergrenze:** Der Composition Root bindet Eingabe und Schreibregeln gemeinsam je Dienst. Alle sechs Wege durchlaufen dieselbe Auswahl vor dem Workspace und denselben Bestätigungspfad. Der V4-Satz dient als Vergleich im gemischten Prozess. Der Mock verwendet für alle Wege die wirksame Operation vom Eingabeleser bis zum Span. Die beiden bestehenden Prüfungen zur Ursache `methode` führen die abweichenden Schreibweisen `post` und `Merge`.
+**Liefergrenze:** Der Composition Root bindet Eingabe und Schreibregeln gemeinsam je Dienst. Alle sechs Wege durchlaufen dieselbe Auswahl vor dem Workspace und denselben Bestätigungspfad. Der V4-Satz dient als Vergleich im gemischten Prozess. Der Mock verwendet für alle Wege die wirksame Operation vom Eingabeleser bis zum Span. Die beiden bestehenden Prüfungen zur Ursache `methode` führen die abweichenden Schreibweisen `post` und `Merge`. Zur Grenze gehört bei allen sechs Schreibwegen der Zustand der Eingabe beim Rücksprung an den Aufrufer (`SPEC-192` Nr. 10 a).
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): den Leser der Client-Bodies im schreibenden Satz nach `SPEC-175` Nr. 3 verdrahten und im Handbuch beschreiben. `SPEC-192` Nr. 5 und 10 e tragen die Aufruferpflichten. Die Modelloperation für jede Teiländerungsform ist `PATCH`.
 
@@ -143,6 +143,18 @@ Wo der Vertrag mehrere Wege für dieselbe Operation nennt, läuft der Fänger ü
 
 **Code-Review** · `2026-12-31-slice-v2-mutationen-review` meldet F-1 (MEDIUM) zu SPEC-192 Nr. 10 a. Die Änderung der Eingabe-Header nach erfolgreichem Schreiben blieb in R8 grün.
 
+**F-1, Klasse „Fänger führt nur eine Form der Eingabe“.** Der Reviewbefund R8 betrifft die Eingabe nach einem erfolgreichen Dienstaufruf. `pruefeSchreibanfrage` kopiert vor dem Eintritt das Verb sowie die Zuordnung aller Header-Namen mitsamt den einzelnen Wertlisten. Die Probe vergleicht direkt nach Rückkehr Namen, Anzahl, Schreibweise, Positionen, Werte und den Unterschied zwischen einer nil-Liste und einer leeren Liste. Sie läuft auch an den Ablehnungen sowie in den parallelen Einzelaufrufen. `TestSchreibwege` führt sechs Aufrufwege mal fünf Formen von `Prefer`, `TestTunnel` die 32 Schreibweisen von MERGE am getunnelten Erfolg und `TestSchreiboptionen` Vorbedingungen ohne Zeile und mit Stern. Der Sensor legt die Änderung nach der Rückkehr aus `schreibe` und vor der Antwort des Mock fest. Die Achsen und Ergebnisse stehen bei M21.
+
+| Zusage | Eingaben und Gegenproben | Fänger |
+|---|---|---|
+| M21a | R8: nach Erfolg einen fremden Schlüssel eintragen | `TestSchreibwege` |
+| M21b | 6 Schreibwege × 9 Änderungen: ergänzen, entfernen, Liste ersetzen, Element überschreiben, Reihenfolge umkehren, Name umschreiben, Liste kürzen, nil durch leer ersetzen und leer durch nil | `TestSchreibwege` |
+| M21c | Tunnelwert in der vorhandenen Liste normalisieren, gemischt geschriebenen Tunnelnamen löschen | `TestSchreibwege`, `TestTunnel` |
+| M21d | Vorbedingungen `If-Match` und `If-None-Match` je für sich entfernen | `TestSchreiboptionen` |
+
+
+**M21, Messung nach F-1 auf der Basis `e04fd0dd`.** Unverändert war das gesamte Mock-Paket grün. Jede Probe änderte nach erfolgreichem Port-Rückweg die vom Aufrufer übergebene Header-Map. Von 59 isolierten Änderungen traf jede den benannten Test in 1/1 Prozessen. `TestSchreibwege` fing 56/56 (R8 mit `X-Review`, das Produkt aus sechs Wegen und neun Änderungen und die Normalisierung in der vorhandenen Tunnelliste). `TestTunnel` fing 1/1 beim Löschen des gemischt geschriebenen Namens, `TestSchreiboptionen` 2/2 bei den Vorbedingungen. Keine Paketfehlzuordnung, keine grüne Probe, keine Übersetzungsfehler, kein Abbruch. `make gates` Exit 0 einschließlich Race und `docs-check` mit null Befunden.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -203,6 +215,9 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, und die Closure-Notiz mit Lerneintrag liegt in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **F-1, Alias auf eine Wertliste** — **Ausgang:** entschieden durch `SPEC-192` Nr. 10 a. Eine flache Kopie teilte das geänderte Element mit dem Orakel. Der Vorherwert in `pruefeSchreibanfrage` hat je Schlüssel eine eigene Wertliste. Die Probe beobachtet den vom Aufrufer sichtbaren Wert beim Rücksprung. `Anfrage` läuft als Wert über den Port, die Normalisierung des Verbs bleibt lokal; den wirksamen Weg fangen Leserart, Span und Revision.
+
 
 - **Zeitgrenze der Nullprobe** — **Ausgang:** Werkzeugbefund an den Planner. Der Ausgang des gesamten Mock-Pakets mit Detektor erreicht bei `TestPagingNew` die Zweiminutengrenze der Nullprobe (`SPEC-210`). Auch `n_detektor=0` löst sie für die Klasse nebenläufig aus. Die Messung M6b läuft daher gezielt in einzelnen Testprozessen unter derselben CPU-, Speicher- und Netzgrenze, beide Arme mit unverändertem Fänger. Die volle Race-Prüfung ist grün.
 

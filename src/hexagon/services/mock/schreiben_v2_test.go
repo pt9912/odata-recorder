@@ -34,12 +34,40 @@ func schreibwege() []schreibweg {
 	}
 }
 
+// pruefeSchreibanfrage hält den Wert vor dem Aufruf fest. Die Kopie jeder Wertliste erhält
+// Reihenfolge, leere Werte und den Unterschied zwischen nil und einer leeren Liste.
+func pruefeSchreibanfrage(t *testing.T, a *inbound.Anfrage) func() {
+	t.Helper()
+	verb := a.Methode
+	vor := maps.Clone(a.Header)
+	for name, werte := range vor {
+		vor[name] = slices.Clone(werte)
+	}
+	return func() {
+		t.Helper()
+		if verb != a.Methode || !reflect.DeepEqual(vor, a.Header) {
+			t.Errorf("Eingabe vor dem Aufruf %s %#v, danach %s %#v", verb, vor, a.Methode, a.Header)
+		}
+	}
+}
+
+func rufeMitKopfprobe(t *testing.T, u *umg, a inbound.Anfrage) (inbound.Antwort, error) {
+	t.Helper()
+	defer pruefeSchreibanfrage(t, &a)()
+	return u.rufe(a)
+}
+
 func TestSchreibwege(t *testing.T) {
 	for _, weg := range schreibwege() {
 		for _, prefer := range [][]string{nil, {""}, {"return=minimal"}, {"return=representation"}, {"x", "return=minimal"}} {
 			u, a := schreibAnfrage(t, weg)
-			a.Header["Prefer"] = prefer
-			antwort, err := u.rufe(a)
+			if prefer != nil {
+				a.Header["Prefer"] = prefer
+			}
+			a.Header["x-Test-Reihenfolge"] = []string{"erste", "zweite", "dritte"}
+			a.Header["X-Null"] = nil
+			a.Header["X-Leer"] = []string{}
+			antwort, err := rufeMitKopfprobe(t, u, a)
 			fall := fmt.Sprintf("%+v Prefer=%q", weg, prefer)
 			erwarteStatus(t, fall, antwort, err, weg.status)
 			if err != nil {
@@ -81,14 +109,10 @@ func schreibAnfrage(t *testing.T, weg schreibweg) (*umg, inbound.Anfrage) {
 
 func vorWorkspace(t *testing.T, u *umg, a inbound.Anfrage, code model.Code) {
 	t.Helper()
-	vor := maps.Clone(a.Header)
-	for name, werte := range vor {
-		vor[name] = slices.Clone(werte)
-	}
-	_, err := u.rufe(a)
+	_, err := rufeMitKopfprobe(t, u, a)
 	fall := fmt.Sprintf("%s %v", a.Methode, a.Header)
 	pruefeFehler(t, fall, err, code)
-	if len(u.p.ops()) != u.p.anzahl("URL.ParseURL") || !reflect.DeepEqual(vor, a.Header) {
+	if len(u.p.ops()) != u.p.anzahl("URL.ParseURL") {
 		t.Errorf("%s Ports=%v Header=%v", fall, u.p.ops(), a.Header)
 	}
 }
@@ -120,7 +144,7 @@ func TestTunnel(t *testing.T) {
 			u, a := schreibAnfrage(t, schreibweg{verb: verb, operation: "PATCH"})
 			a.Header["x-HtTp-MeThOd"] = []string{string(wort)}
 			if verb == "POST" {
-				antwort, err := u.rufe(a)
+				antwort, err := rufeMitKopfprobe(t, u, a)
 				erwarteStatus(t, string(wort), antwort, err, 200)
 			} else {
 				vorWorkspace(t, u, a, model.CodeE6006)
@@ -165,7 +189,7 @@ func TestSchreiboptionen(t *testing.T) {
 				u, a := schreibAnfrage(t, weg)
 				a.Header[name] = werte
 				if len(werte) == 0 || name == "If-Match" && weg.operation != "POST" && len(werte) == 1 && werte[0] == "*" {
-					antwort, err := u.rufe(a)
+					antwort, err := rufeMitKopfprobe(t, u, a)
 					erwarteStatus(t, name, antwort, err, weg.status)
 				} else {
 					vorWorkspace(t, u, a, model.CodeE6006)
@@ -193,7 +217,7 @@ func TestSchreibziele(t *testing.T) {
 						u.ressource(model.RessourceEntity, "TopProducts", model.Optionen{}, zahl("", "2"))
 					}
 				}
-				antwort, err := u.rufe(a)
+				antwort, err := rufeMitKopfprobe(t, u, a)
 				fall := fmt.Sprintf("%+v Import=%v Set=%v", weg, importiert, vorhanden)
 				if vorhanden {
 					erwarteStatus(t, fall, antwort, err, weg.status)
@@ -251,7 +275,7 @@ func TestSchreibzustand(t *testing.T) {
 					}
 					fall := fmt.Sprintf("%+v Zustand=%d strict=%v Stern=%v", weg, s, strict, stern)
 					vorher, rev := u.en.inhalt(), u.ws.revision(wsID)
-					antwort, err := u.rufe(a)
+					antwort, err := rufeMitKopfprobe(t, u, a)
 					if !reflect.DeepEqual(vorherCoverage, u.co.m) {
 						t.Errorf("%s Coverage=%v erwartet=%v", fall, u.co.m, vorherCoverage)
 					}
@@ -282,7 +306,7 @@ func TestSchreibabbruch(t *testing.T) {
 			u, a := schreibAnfrage(t, weg)
 			u.c.sch.kopf = dar
 			vor, rev := u.en.inhalt(), u.ws.revision(wsID)
-			antwort, err := u.rufe(a)
+			antwort, err := rufeMitKopfprobe(t, u, a)
 			fall := fmt.Sprintf("%+v %+v", weg, dar)
 			pruefeFehler(t, fall, err, e9001)
 			u.unveraendert(vor, rev, fall)
@@ -316,7 +340,7 @@ func TestSchreibportfehler(t *testing.T) {
 				}
 				fall := fmt.Sprintf("%+v %s %v", weg, stelle.stelle, fehler)
 				vor, rev := u.en.inhalt(), u.ws.revision(wsID)
-				antwort, err := u.rufe(a)
+				antwort, err := rufeMitKopfprobe(t, u, a)
 				if errors.Is(fehler, context.Canceled) {
 					if !errors.Is(err, context.Canceled) || fehlercode(err) != 0 {
 						t.Errorf("%s Fehler=%v", fall, err)
@@ -367,7 +391,7 @@ func TestSchreibbestaetigung(t *testing.T) {
 		u, a := schreibAnfrage(t, weg)
 		u.tx.nachF = errors.New("Bestätigung abgewiesen")
 		vor, rev := u.en.inhalt(), u.ws.revision(wsID)
-		antwort, err := u.rufe(a)
+		antwort, err := rufeMitKopfprobe(t, u, a)
 		fall := fmt.Sprintf("%+v", weg)
 		pruefeFehler(t, fall, err, e9001)
 		u.unveraendert(vor, rev, fall)
@@ -403,6 +427,7 @@ func TestSchreibrevision(t *testing.T) {
 			if weg.tunnel {
 				a.Header["X-HTTP-Method"] = []string{"MERGE"}
 			}
+			defer pruefeSchreibanfrage(t, &a)()
 			r.nimm(dienst.Mock(u.ctx, a))
 		})
 		if r.stati[weg.status] != 32 || len(r.codes) != 0 || r.anders != 0 || u.ws.revision(wsID) != 32 {
@@ -430,7 +455,7 @@ func TestSchreibsatzJeDienst(t *testing.T) {
 			if !v2 {
 				status = sollStatus(weg.operation)
 			}
-			antwort, err := u.rufe(a)
+			antwort, err := rufeMitKopfprobe(t, u, a)
 			erwarteStatus(t, fall, antwort, err, status)
 		}
 	}
@@ -443,7 +468,7 @@ func TestLesekopf(t *testing.T) {
 				u, a := schreibAnfrage(t, schreibweg{verb: verb, operation: "PATCH"})
 				a.Header[name] = werte
 				a.Header["X-HTTP-Method"] = nil
-				antwort, err := u.rufe(a)
+				antwort, err := rufeMitKopfprobe(t, u, a)
 				if err != nil || antwort.Status != 200 || u.p.anzahl("Transaktion.WithWorkspaceTransaction") != 0 {
 					t.Errorf("%s %v Status=%d Fehler=%v Ports=%v", verb, a.Header, antwort.Status, err, u.p.ops())
 				}
@@ -467,13 +492,9 @@ func TestSchreibursache(t *testing.T) {
 		} {
 			u, a := schreibAnfrage(t, weg)
 			a.Header[fall.name] = []string{fall.wert}
-			vor := maps.Clone(a.Header)
-			for name, werte := range vor {
-				vor[name] = slices.Clone(werte)
-			}
-			_, err := u.rufe(a)
+			_, err := rufeMitKopfprobe(t, u, a)
 			var k *model.KompatFehler
-			if !errors.As(err, &k) || k.Ursache != fall.ursache || k.Ort != "" || !reflect.DeepEqual(vor, a.Header) {
+			if !errors.As(err, &k) || k.Ursache != fall.ursache || k.Ort != "" {
 				t.Errorf("%+v %+v Kompatibilität=%+v Fehler=%v Header=%v", weg, fall, k, err, a.Header)
 			}
 		}
@@ -500,6 +521,7 @@ func TestSchreibkonkurrenz(t *testing.T) {
 				if weg.operation == "DELETE" {
 					a.Header["If-Match"] = []string{"*"}
 				}
+				defer pruefeSchreibanfrage(t, &a)()
 				r.nimm(dienst.Mock(u.ctx, a))
 			})
 			if r.stati[weg.status] != 1 || r.codes[code] != 31 || r.anders != 0 || u.p.anzahl("Entities.Put") != 1 || u.ws.revision(wsID) != 1 {
@@ -526,7 +548,7 @@ func TestSchreibzuordnung(t *testing.T) {
 				u.ws.setze(model.Workspace{ID: wsID, ServiceID: dienstID, BaselineSnapshotID: baselineID, Revision: 5})
 				u.en.setze(setProducts, reset)
 			}
-			antwort, err := u.rufe(a)
+			antwort, err := rufeMitKopfprobe(t, u, a)
 			fall := fmt.Sprintf("%+v entfernt=%v", weg, entfernt)
 			if entfernt {
 				pruefeFehler(t, fall, err, e7001)
