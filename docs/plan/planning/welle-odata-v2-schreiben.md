@@ -148,7 +148,7 @@ der Closure-Trigger unerreichbar wird.
 - **Deep Insert** und Ändern einer verknüpften Entity im selben Body (eingebettete Entity mit eigenen Properties, `inlineResults`): nicht im unterstützten Umfang (`SPEC-049`).
 - Atom/XML als Format eines Schreib-Bodys oder einer Antwort (S1); weitere Funktionsimporte außer Upsert; Soft-Delete; serverseitig vergebene Schlüssel; Anmeldung (`/oauth/token`) und Sitzungen.
 - ETags und bedingte Änderungen für Version `2.0` über das Abweisen hinaus (S10): nicht Zusage von `LH-FA-17`, sie folgen `LH-FA-15` (Soll).
-- Der Modus `hybrid` für Version `2.0`: seit Lastenheft 1.1.0 Zusage a von `LH-FA-17` und kein Ausschluss mehr; er liegt nicht in dieser Welle, sondern in `welle-odata-v2-hybrid-funktionen` (Roadmap, `slice-v2-hybrid` nach `slice-v2-mutationen`).
+- Der Modus `hybrid` für Version `2.0`: seit Lastenheft 1.1.0 Zusage a von `LH-FA-17` und kein Ausschluss mehr; er liegt nicht in dieser Welle, sondern in `welle-odata-v2-hybrid-funktionen` (Roadmap, `slice-v2-hybrid` nach `slice-v2-mutationen` und [`slice-v2-upsert`](open/slice-v2-upsert.md)).
 - Änderungen am Verhalten eines Dienstes der Version `4.0` im Modus `mock`.
 
 ## 7. Closure-Notiz
