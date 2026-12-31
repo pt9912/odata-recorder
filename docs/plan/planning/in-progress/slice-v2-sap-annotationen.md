@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Der XML-Rundlauf prüft den Medientyp je Version. Die Quelltextprüfung erfasst das neue Öffnen sowie beide SAP-Zusatzports. Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
@@ -85,10 +85,12 @@ pfad: src/hexagon/services/mock/metadaten.go
 pfad: src/hexagon/services/mock/metadaten_test.go
 pfad: src/hexagon/services/mock/sap.go
 pfad: src/hexagon/services/mock/fakes_test.go
+pfad: src/hexagon/services/mock/schreiben_weitere_test.go
 pfad: src/hexagon/services/mock/konfig_test.go
 pfad: src/bootstrap/wurzel.go
 pfad: src/bootstrap/version.go
 pfad: src/bootstrap/version_wahl_test.go
+pfad: tests/integration/metadata_xml_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/integration/v2_referenzdienst_test.go
 pfad: tests/e2e/stufe_admin_test.go
@@ -196,6 +198,15 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 | A13 Set vor synthetischem Abruf | Geschäftsschlüssel auch bei einem echten Set lesen | `TestSAPGrenze`, Zugriff auf das Set fehlt | 1/1, 11.94/10.42/10.67 → 11.70/10.40/10.66 |
 | A11 Pflichtformat | fehlende Formatwahl erlauben | `TestSAPTyp`, fehlender Fehler und zusätzlicher Portaufruf | 1/1, 11.70/10.40/10.66 → 11.97/10.47/10.68 |
 
+**Portstellen und XML-Rundlauf, 31.12.2026.** Auf `69088d6f` meldete `make gates` in der Stufe test zwei ältere Erwartungen. Der Implementer prüfte die berichtigte Fassung wie die Nachmutationen mit Detektor unter derselben Sperre, Docker- und Scope-Grenze. `gofmt -d` für die vier Go-Dateien blieb leer. Nullprobe in Mock und Integration grün. Pro Zeile ein Prozess mit `-count=1`, gemessen in `/tmp/sap-aktiv-rot19.log`.
+
+| Zusage | Mutation | Roter Fänger | Rate, Hostlast vor und nach dem Aufruf |
+|---|---|---|---|
+| A1/A2 Version 2 im XML-Rundlauf | Vollantwort für V2 als application/xml schreiben | `TestMetadataXMLTypRundlauf` bei 2.0 mit bytegleichem Body | 1/1, 10.83/16.36/15.75 → 10.83/16.36/15.75 |
+| A12 S5 Projektion | zweiten Teilmengenaufruf einfügen | `TestStellenImQuelltext` zählt 28/25 | 1/1, 10.83/16.36/15.75 → 10.85/16.27/15.73 |
+| A12 S12 Liste | zweiten Listenaufruf einfügen | `TestStellenImQuelltext` zählt 28/25 | 1/1, 10.85/16.27/15.73 → 10.62/16.13/15.69 |
+| A12 S4 Strom | beim Öffnen für die Auswahl den Aufrufkontext ersetzen | `TestStellenImQuelltext` zählt 27/23 | 1/1, 10.62/16.13/15.69 → 10.17/15.94/15.63 |
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -205,6 +216,8 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **Portstellen und versionsabhängiger Medientyp** — **Ausgang:** `SPEC-175` Nr. 3 und `SPEC-195` Nr. 11, `TestStellenImQuelltext` erfasst 27 Stellen, davon 24 mit ctx. `SPEC-198` Nr. 4, `TestMetadataXMLTypRundlauf` prüft V2 Atom und V4 XML gegen identische Bytes je Aufzeichnung.
 
 - **Schreibmethoden bei Annotationen** — **Ausgang:** `SPEC-171` Nr. 11 c lässt die Attribute ohne Wirkung. Der V2-Satz setzt `NurLesend` nach `SPEC-139` Nr. 11 b. Für POST, PUT, PATCH, MERGE und DELETE prüft `TestV2SAPAuswahl` die Methodengrenze nach `SPEC-195` Nr. 7 und `SPEC-192` Nr. 3 am annotierten Dienst.
 

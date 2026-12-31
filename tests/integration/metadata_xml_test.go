@@ -12,21 +12,20 @@ import (
 
 // TestMetadataXMLTypRundlauf (X13, LH-FA-06, LH-FA-17, LH-FA-18, SPEC-118 Nr. 3, SPEC-127 Nr. 7 a, SPEC-175 Nr. 4 b, SPEC-198
 // Nr. 4): ein Dienst der Version 4.0 liefert `$metadata` als text/xml, einer der Version 2.0 als application/atom+xml; beide
-// werden aufgezeichnet (Session complete), importiert und im Modus mock byte-gleich als application/xml ausgeliefert. Der
-// Upstream ist beim Mock beendet.
+// werden aufgezeichnet (Session complete), importiert und im Modus mock byte-gleich mit dem Medientyp ihrer Version ausgeliefert. Der Upstream ist beim Mock beendet.
 func TestMetadataXMLTypRundlauf(t *testing.T) {
 	for _, f := range []struct {
-		name, typ, dok string
-		extra          []string
+		name, typ, soll, dok string
+		extra                []string
 	}{
-		{"4.0 als text/xml", "text/xml", linkCSDL, nil},
-		{"2.0 als application/atom+xml", "application/atom+xml;charset=utf-8", v2Metadaten, []string{v2Version, "PUBLIC_BASE_URL=" + v2Basis}},
+		{"4.0 als text/xml", "text/xml", "application/xml", linkCSDL, nil},
+		{"2.0 als application/atom+xml", "application/atom+xml;charset=utf-8", "application/atom+xml", v2Metadaten, []string{v2Version, "PUBLIC_BASE_URL=" + v2Basis}},
 	} {
-		t.Run(f.name, func(t *testing.T) { metaXMLRundlauf(t, f.typ, f.dok, f.extra) })
+		t.Run(f.name, func(t *testing.T) { metaXMLRundlauf(t, f.typ, f.soll, f.dok, f.extra) })
 	}
 }
 
-func metaXMLRundlauf(t *testing.T, typ, dok string, extra []string) {
+func metaXMLRundlauf(t *testing.T, typ, soll, dok string, extra []string) {
 	ctx := context.Background()
 	upstream := rohUpstream(t, func(string) string { return rohAntwort(typ, dok) })
 	dir := t.TempDir()
@@ -55,7 +54,7 @@ func metaXMLRundlauf(t *testing.T, typ, dok string, extra []string) {
 	}
 	mock := hochgefahren(ctx, t, konfig(t, "mock", dir, "", extra...))
 	m := neuerClient(t, mock.Adresse()).hole(anfrage{"/odata/$metadata", acceptXML}, map[string]string{"X-Recorder-Workspace": ws.ID})
-	if m.status != 200 || string(m.body) != dok || m.header.Get("Content-Type") != "application/xml" {
+	if m.status != 200 || string(m.body) != dok || m.header.Get("Content-Type") != soll {
 		t.Errorf("Mock: %d %q, Body gleich %v", m.status, m.header.Get("Content-Type"), string(m.body) == dok)
 	}
 }
