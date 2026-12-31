@@ -33,9 +33,9 @@ Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.Entit
 
 ## 2. Definition of Done
 
-- [ ] `Content-Type`, Teilmenge und `Entity('<Name>')` am Binary belegt; ein Typ ohne `sap:`-Annotation bleibt ohne hinzugefügte Annotation (Boundary c).
+- [x] `Content-Type`, Teilmenge und `Entity('<Name>')` am Binary belegt; ein Typ ohne `sap:`-Annotation bleibt ohne hinzugefügte Annotation (Boundary c).
 - [x] Handbuch (Kapitel zu V2: nicht durchgesetzte Annotationen) und Kataloge.
-- [ ] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6.
+- [x] `make gates` grün; Review, Closure-Notiz, Register, Ausgänge in §6.
 
 ## 3. Plan (vor Code)
 
@@ -237,23 +237,25 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-- **F-1, Referenzabschluss komplexer Typen** — **Ausgang:** behoben zur unabhängigen Verifikation, `SPEC-171` Nr. 11 b, A8. `TestSAPKomplexeBasen` prüft pro Deklaration den Verweis über BaseType und über die Property, lokal und schemaübergreifend.
+- **Kollision mit `slice-v2-mutationen`** — **Ausgang:** eingetreten. Der Planner als Integrator übernimmt nach den Mutationen die Zusammenführung von `src/bootstrap/version.go` und `docs/user/benutzerhandbuch.md`. Er prüft beide Portbindungen und beide Handbuchabschnitte im gemeinsamen Stand mit dem Integrationsgate.
 
-- **Abweichung im Fehlerobjekt** — **Ausgang:** `SPEC-195` Nr. 10. Der Testhelfer meldet einen abweichenden Typ oder fehlenden Code vor dem Rücksprung.
+- **F-1, Referenzabschluss komplexer Typen** — **Ausgang:** eingetreten. Verifikation bestätigt die Korrektur, `SPEC-171` Nr. 11 b, A8. `TestSAPKomplexeBasen` prüft pro Deklaration den Verweis über BaseType und über die Property, lokal und schemaübergreifend.
 
-- **Auswahl beim Öffnen, Zuordnung der Assoziation** — **Ausgang:** `SPEC-198` Nr. 4 und `SPEC-171` Nr. 11 b. `TestSAPTeilantwort` zählt den Strom je Projektion und `TestSAPReferenzen` prüft die zugehörigen Mengen.
+- **Abweichung im Fehlerobjekt** — **Ausgang:** entfallen. `SPEC-195` Nr. 10. Der Testhelfer meldet einen abweichenden Typ oder fehlenden Code vor dem Rücksprung.
 
-- **Portstellen und versionsabhängiger Medientyp** — **Ausgang:** `SPEC-175` Nr. 3 und `SPEC-195` Nr. 11, `TestStellenImQuelltext` erfasst 27 Stellen, davon 24 mit ctx. `SPEC-198` Nr. 4, `TestMetadataXMLTypRundlauf` prüft V2 Atom und V4 XML gegen identische Bytes je Aufzeichnung.
+- **Auswahl beim Öffnen, Zuordnung der Assoziation** — **Ausgang:** entfallen. `SPEC-198` Nr. 4 und `SPEC-171` Nr. 11 b. `TestSAPTeilantwort` zählt den Strom je Projektion und `TestSAPReferenzen` prüft die zugehörigen Mengen.
 
-- **Schreibmethoden bei Annotationen** — **Ausgang:** `SPEC-171` Nr. 11 c lässt die Attribute ohne Wirkung. Der V2-Satz setzt `NurLesend` nach `SPEC-139` Nr. 11 b. Für POST, PUT, PATCH, MERGE und DELETE prüft `TestV2SAPAuswahl` die Methodengrenze nach `SPEC-195` Nr. 7 und `SPEC-192` Nr. 3 am annotierten Dienst.
+- **Portstellen und versionsabhängiger Medientyp** — **Ausgang:** entfallen. `SPEC-175` Nr. 3 und `SPEC-195` Nr. 11, `TestStellenImQuelltext` erfasst 27 Stellen, davon 24 mit ctx. `SPEC-198` Nr. 4, `TestMetadataXMLTypRundlauf` prüft V2 Atom und V4 XML gegen identische Bytes je Aufzeichnung.
 
-- **Überlappung mit den Zeitscheiben** — **Ausgang:** Die integrierten Aufrufstellen auf `17e4c312` enthalten die Zeitprüfung und das SAP-Portpaar. Die Wahltests prüfen die Verdrahtung von Import und Mock, `TestSAPGrenze` prüft den Vorrang eines echten Sets.
+- **Schreibmethoden bei Annotationen** — **Ausgang:** entfallen. `SPEC-171` Nr. 11 c lässt die Attribute ohne Wirkung. Der V2-Satz setzt `NurLesend` nach `SPEC-139` Nr. 11 b. Für POST, PUT, PATCH, MERGE und DELETE prüft `TestV2SAPAuswahl` die Methodengrenze nach `SPEC-195` Nr. 7 und `SPEC-192` Nr. 3 am annotierten Dienst.
 
-- **Fehlerwert an der Projektion** — **Ausgang:** Architect am 30.12.2026, `SPEC-175` Nr. 3 ordnet unbekannten und mehrdeutigen Namen `outbound.ErrNichtGefunden` zu.
+- **Überlappung mit den Zeitscheiben** — **Ausgang:** eingetreten. Die integrierten Aufrufstellen auf `17e4c312` enthalten die Zeitprüfung und das SAP-Portpaar. Die Wahltests prüfen die Verdrahtung von Import und Mock, `TestSAPGrenze` prüft den Vorrang eines echten Sets.
 
-- **H3 (Durchsetzung):** entschieden mit dem Bedarf (oben); **Ausgang:** entschieden, Architect 2026-12-03, Beleg open-iam SPEC-507 Nr. 6.
-- **Geschäftsschlüssel und JSON-Form** — **Ausgang:** entschieden durch den fachlichen Owner am 2026-12-30. Die in EDMX deklarierten Schlüsselnamen in Reihenfolge als `{"d":{"businessKeys":["key1","key2"]}}` verwenden. `SPEC-171` Nr. 11 a und `SPEC-198` Nr. 4 b bestimmen die Ableitung und die Darstellung.
-- **Vertragsabgleich** — **Ausgang:** entschieden durch den Architect am 2026-12-30. `SPEC-198` Nr. 4 bis 4 c bestimmt Medientyp und Ablauf, `SPEC-171` Nr. 11 den Verweisschluss und den Erhalt der Attribute, `SPEC-173` Nr. 13 die V2-Pfade. `SPEC-175` Nr. 3 bindet die Fähigkeit im Satz, `SPEC-195` Nr. 3 und 9 die Portfolge. Vier Randformen sind entschieden. Eine echte Menge `Entity` gewinnt, einmalige Dekodierung vor Auswahl, die volle Ressource bleibt bytegleich, synthetische Metadaten gehen an der Coverage vorbei.
+- **Fehlerwert an der Projektion** — **Ausgang:** entfallen. Architect am 30.12.2026, `SPEC-175` Nr. 3 ordnet unbekannten und mehrdeutigen Namen `outbound.ErrNichtGefunden` zu.
+
+- **H3 (Durchsetzung):** entschieden mit dem Bedarf (oben); **Ausgang:** entfallen. entschieden, Architect 2026-12-03, Beleg open-iam SPEC-507 Nr. 6.
+- **Geschäftsschlüssel und JSON-Form** — **Ausgang:** entfallen. entschieden durch den fachlichen Owner am 2026-12-30. Die in EDMX deklarierten Schlüsselnamen in Reihenfolge als `{"d":{"businessKeys":["key1","key2"]}}` verwenden. `SPEC-171` Nr. 11 a und `SPEC-198` Nr. 4 b bestimmen die Ableitung und die Darstellung.
+- **Vertragsabgleich** — **Ausgang:** entfallen. entschieden durch den Architect am 2026-12-30. `SPEC-198` Nr. 4 bis 4 c bestimmt Medientyp und Ablauf, `SPEC-171` Nr. 11 den Verweisschluss und den Erhalt der Attribute, `SPEC-173` Nr. 13 die V2-Pfade. `SPEC-175` Nr. 3 bindet die Fähigkeit im Satz, `SPEC-195` Nr. 3 und 9 die Portfolge. Vier Randformen sind entschieden. Eine echte Menge `Entity` gewinnt, einmalige Dekodierung vor Auswahl, die volle Ressource bleibt bytegleich, synthetische Metadaten gehen an der Coverage vorbei.
 
 **Raster** (`SPEC-171` Nr. 11, `SPEC-173` Nr. 13, `SPEC-198` Nr. 4 bis 4 c):
 
@@ -283,7 +285,11 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 7. Closure-Notiz
 
-*Wird bei der Closure gefüllt.*
+**Lieferung.** A1 bis A14 belegen die V2-Auswahl, den Atom-Medientyp und die JSON-Schlüsselliste. `TestE2EAdmin` führt `v2SAPAmBinary` über Record, Import und Mock. `TestSAPAttribute` vergleicht auch die Property Ohne bytegenau.
+
+**Belege.** [Review](../../../reviews/2026-12-31-slice-v2-sap-annotationen.md) und [Verifikation](../../../reviews/2026-12-31-slice-v2-sap-annotationen-verifikation.md) belegen F-1 und die Korrektur auf `6fd3446f`. `make gates` ist mit frischen Stufen test und race grün. 1457 Einfügungen und 43 Löschungen ergeben 1500 von 3000 Zeilen. Die Entscheidung zu `BEO-REPO/h3-v2-sap-annotationen-durchsetzung-ohne-entscheidung` trägt §6. Keine neue Beobachtung für das Register.
+
+**Lerneintrag.** Beim Verweisschluss auch den Basistyp eines über eine Property erreichten komplexen Typs verfolgen. Die Projektion ließ seine Basis aus. Der Sensor `TestSAPKomplexeBasen` prüft 64 Varianten mit zwei Folgekanten über lokale und fremde Schemas.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
