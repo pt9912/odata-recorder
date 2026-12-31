@@ -141,6 +141,8 @@ Wo der Vertrag mehrere Wege für dieselbe Operation nennt, läuft der Fänger ü
 
 **M6b — Revision beim Eintritt (Klasse nebenläufig).** `TestSchreibrevision` hält je Aufrufweg 32 echte Goroutinen an `Transaktion.WithWorkspaceTransaction` nach dem ersten Lesen an. Sechs Wege, 192 Aufrufe je Prozess. Der unmutierte Fänger war je Arm grün. Die Mutation setzt vor `Advance` die gelesene Revision auf den Wert vor der Transaktion. Jeder der 20 Prozesse ohne Detektor und jeder der 20 mit Detektor zeigte denselben Befund schon bei Insert: einmal 201, 31-mal `ODR-E9001`, Revision 1 statt 32. Rot mit Detektor 20/20 und ohne Detektor 20/20, je 1/1 Wiederholungen pro Prozess (`-test.count=1`). Rechnerlast (erstes Feld von `/proc/loadavg` zu Start und Ende jedes Laufs): ohne Detektor 13,01, mit Detektor 12,53. Wirkung am Revisionszähler. `TestSchreibkonkurrenz` zählt zusätzlich die Gewinner bei gleichem Schlüssel, `TestSchreibzuordnung` prüft Löschen und Reset nach der ersten Workspace-Lesung.
 
+**Code-Review** · `2026-12-31-slice-v2-mutationen-review` meldet F-1 (MEDIUM) zu SPEC-192 Nr. 10 a. Die Änderung der Eingabe-Header nach erfolgreichem Schreiben blieb in R8 grün.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
