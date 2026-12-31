@@ -213,6 +213,7 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 **Format des Fehlerzweigs.** `make lint` meldete auf `3ba2afef` null Befunde, `make test` drei Einrückungen im Mock-Test. Der Fehlerfall aus A12 rückt den Rücksprung in den Block der Objektprüfung.
 
 **Review** `2026-12-31-slice-v2-sap-annotationen` zu `f4527b19`. A8 erfasst in der Vorlage die Property eines komplexen Typs. TestSAPReferenzen wird beim Ersatz der Property Ort durch BaseType A.Ort 1/1 rot. Der Basistyp desselben Typs fehlt in der Teilantwort (F-1).
+**Verifikation** `2026-12-31-slice-v2-sap-annotationen-verifikation` bestätigt A1 bis A14 und den Abschluss von F-1 auf `6fd3446f`.
 
 **F-1, 31.12.2026.** Der Projektor vermerkt `BaseType` bei der Deklaration unter Schema für EntityType und ComplexType. Die Auflösung aller Kanten folgt auf den vollständigen Index. Die Prüfung umfasst 64 Fälle aus zwei Schreibweisen des ersten Verweises, vier Bindungen des zweiten, zweimal zwei Kantenarten und zwei Stellungen der Zieldeklaration im Dokument. Jede Vorlage ruft die Auswahl einfach und qualifiziert in derselben Anfrage ab. Das Orakel vergleicht die vollständigen XML-Bytes einschließlich des Escapes am letzten Typ, verwirft den fremden abgeleiteten Typ und liest das Ergebnis erneut. Die Grenze sind zwei weitere Verweise nach der ersten Property. An jeder weiteren Tiefe arbeiten dieselbe Registrierung und dieselbe Warteschlange. Die 64 Fälle belegen die Kanten und die Wiederholung, die Tiefe ab drei trägt keinen eigenen Längenbeleg.
 
