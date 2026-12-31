@@ -19,13 +19,12 @@ const (
 	appliedEntity  = "return=representation"
 )
 
-// antwort bildet die Antwort in der Transaktion (SPEC-194, SPEC-286): die Wahl aus `Prefer` liest sie hier und nur bei POST, PATCH und
-// PUT (SPEC-287 Nr. 1, 3). `201` oder `200` mit Entity, sonst `204`; bei einem Dienst mit Etag trägt die Antwort außer bei DELETE den
-// ETag des Zählers von neu, des Eintrags, den die Transaktion mit Put schrieb (SPEC-281 Nr. 2); sie liest den Eintrag nicht erneut
-// (SPEC-288 Nr. 1). Ein leeres Kennzeichen oder ein leerer Content-Type ist ODR-E9001.
+// antwort wählt die Darstellung innerhalb der Transaktion. Der MERGE-Satz antwortet nach SPEC-194 Nr. 6.
+// Der Standardsatz liest Prefer bei POST, PATCH und PUT (SPEC-286 Nr. 1), den ETag aus dem geschriebenen
+// Eintrag (SPEC-281 Nr. 2). Eine leere Darstellung des Schreibers ist ODR-E9001.
 func (m *Mocker) antwort(ctx context.Context, mu mutation, neu model.EntityState) (inbound.Antwort, error) {
 	wahl := model.RueckgabeKeine
-	if mu.methode != methodeDelete {
+	if mu.d.Codecs.Mutation != outbound.MutationMerge && mu.methode != methodeDelete {
 		wahl = model.LiesRueckgabe(werteVon(mu.kopf, "prefer"))
 	}
 	if mu.methode == methodePost && wahl != model.RueckgabeMinimal || mu.methode != methodePost && wahl == model.RueckgabeEntity {
@@ -71,7 +70,7 @@ func (m *Mocker) antwortMitEntity(ctx context.Context, mu mutation, neu model.En
 	return inbound.Antwort{Status: status, Header: h, Body: io.NopCloser(bytes.NewReader(buf.Bytes()))}, nil
 }
 
-// antwortOhneBody ist `204` mit dem Kennzeichen der Darstellung (SPEC-194 Nr. 3, SPEC-288 Nr. 3: ein Aufruf von SchreibeAnzahl mit
+// antwortOhneBody liefert das Kennzeichen der Darstellung (SPEC-194 Nr. 3, SPEC-288 Nr. 3: ein Aufruf von SchreibeAnzahl mit
 // verworfenem Puffer); mit der Wahl `Minimal` kommen `OData-EntityId` und bei POST `Location` aus einem Aufruf von Adresse und
 // `Preference-Applied` hinzu (SPEC-286 Nr. 1).
 func (m *Mocker) antwortOhneBody(ctx context.Context, mu mutation, neu model.EntityState, wahl model.Rueckgabe) (inbound.Antwort, error) {
@@ -83,7 +82,7 @@ func (m *Mocker) antwortOhneBody(ctx context.Context, mu mutation, neu model.Ent
 	if darstellungLeer(dar) {
 		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
 	}
-	h := kopf204(mu, dar, neu)
+	h := kopfOhneBody(mu, dar, neu)
 	if wahl == model.RueckgabeMinimal {
 		ort, err := m.adresse(mu, neu)
 		if err != nil {
@@ -95,7 +94,11 @@ func (m *Mocker) antwortOhneBody(ctx context.Context, mu mutation, neu model.Ent
 		}
 		h[headerApplied] = []string{appliedMinimal}
 	}
-	return inbound.Antwort{Status: 204, Header: h, Body: io.NopCloser(bytes.NewReader(nil))}, nil
+	status := 204
+	if mu.d.Codecs.Mutation == outbound.MutationMerge && mu.methode != methodePut {
+		status = 200
+	}
+	return inbound.Antwort{Status: status, Header: h, Body: io.NopCloser(bytes.NewReader(nil))}, nil
 }
 
 // adresse ist die Aufrufstelle S25 von Adresse für `Location` und `OData-EntityId`: die Adresse des geschriebenen Eintrags aus der Wurzel des
@@ -108,9 +111,9 @@ func (m *Mocker) adresse(mu mutation, neu model.EntityState) (string, error) {
 	return ort, nil
 }
 
-// kopf204 ist der Header jeder 204, ohne und mit der Wahl `Minimal` (antwortOhneBody ergänzt auf ihm): das Kennzeichen der Darstellung und,
+// kopfOhneBody ist der Header jeder leeren Schreibantwort, ohne und mit der Wahl `Minimal` (antwortOhneBody ergänzt auf ihm): das Kennzeichen der Darstellung und,
 // außer bei DELETE eines Dienstes mit Etag, der ETag von neu (SPEC-281 Nr. 2).
-func kopf204(mu mutation, dar model.Darstellung, neu model.EntityState) map[string][]string {
+func kopfOhneBody(mu mutation, dar model.Darstellung, neu model.EntityState) map[string][]string {
 	h := map[string][]string{dar.Kennzeichen.Name: {dar.Kennzeichen.Wert}}
 	if etag := etagVon(mu.d, neu); etag != "" && mu.methode != methodeDelete {
 		h[headerEtag] = []string{etag}

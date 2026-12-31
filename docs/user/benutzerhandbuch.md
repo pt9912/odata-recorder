@@ -638,7 +638,7 @@ Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohn
 
 | Gegenstand | Unterstützt | Außerhalb, `ODR-E6006` (HTTP 501) |
 |---|---|---|
-| Methoden | `GET` und `HEAD` | `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` und andere; der Mock liest den Body nicht und ändert nichts |
+| Methoden | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` | andere Methoden und ungültige Methodentunnel |
 | Ressourcen | `$metadata`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;`, für Collection-Folgen `paging=offset`, `paging=cursor`, `customPageSize` und `$skiptoken` | `$expand`, `$callback`, `paging=snapshot` an einer Collection, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
 | `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften, Literale, die Funktionen `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim` und `in` mit einer Liste von Literalen | Rechen-Operatoren, jede andere Funktion wie `length`, `concat` oder `year`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
@@ -663,6 +663,23 @@ Ohne Zeitangabe erhältst du aus einer Collection allein die heute gültigen Sä
 Die Auswahl gilt vor `$filter`, Sortierung und Seitenschnitt. `/$count` und `$inlinecount=allpages` zählen das gefilterte Zeitfenster. Offset und Cursor ermitteln den Tag bei jeder Seite neu. Eine Snapshot-Folge behält den Stand der ersten Seite. Ein direkter Schlüsselzugriff ohne Zeitoption liefert auch eine vergangene Zeitscheibe.
 
 Verwende das Format `YYYY-MM-DD` und nenne jeden Namen höchstens einmal. Kombiniere `asOfDate` mit keiner weiteren Zeitoption. Der Anfang darf das Ende nicht überschreiten. Fehler in diesen Angaben ergeben HTTP 400. Zeitoptionen an einer Einzel-Entity, an einem Set ohne Staffelung oder zusammen mit `$expand` ergeben HTTP 501. Beim Aufzeichnen müssen beide Zeitgrenzen für jeden lebenden Satz beobachtet sein. Eine fehlende oder geschwärzte Grenze ergibt beim Lesen HTTP 422 mit `ODR-E6003`, auch wenn ein Filter den Satz aussortiert.
+
+### Schreiben im V2-Mock
+
+| Anfrage | Wirkung im Workspace | Erfolg |
+|---|---|---|
+| `POST` an die Collection | Legt die Entity mit dem Schlüssel aus dem Body an. | `201` mit V2-Entity und `Location` |
+| `PATCH`, `MERGE` oder `POST` mit `X-HTTP-Method: MERGE` an die Entity | Ändert nur die angegebenen Eigenschaften. | `200` ohne Body |
+| `PUT` an die Entity | Ersetzt die Entity. Fehlende nullbare Eigenschaften werden `null`. | `204` ohne Body |
+| `DELETE` an die Entity | Löscht die Entity. Der Mock ignoriert den Body. | `200` ohne Body |
+
+Sende für Einfügen, Teiländerung und Ersetzen ein JSON-Objekt mit `Content-Type: application/json`, etwa `{"Name":"Bolt"}` für eine Teiländerung. Auch `{"d":{"Name":"Bolt"}}` gilt, sofern der Typ keine Eigenschaft oder Navigation namens `d` hat. Die URL bestimmt das Ziel. Der Mock prüft `__metadata.type`, ignoriert `__metadata.uri` und lässt Verknüpfungen mit `{"__deferred":{}}` unverändert. Eingebettete Entities und Änderungen an Verknüpfungen ergeben `501` mit `ODR-E6002`. Ein ungültiger Body oder ein Widerspruch zum Schlüssel der URL ergibt `400` mit `ODR-E6007`, ein bereits vergebener Schlüssel beim Einfügen `409` mit `ODR-E6009`.
+
+Für den Tunnel ist genau eine Zeile `X-HTTP-Method: MERGE` an `POST` zulässig. Groß- und Kleinschreibung spielen beim Headernamen und bei seinem Wert keine Rolle. Andere Werte, mehrere Zeilen und die Header `X-HTTP-Method-Override` und `X-Method-Override` ergeben `501` mit `ODR-E6006`. Beim Ändern, Ersetzen und Löschen kannst du `If-Match: *` einmal senden oder weglassen. Andere Vorbedingungen mit `If-Match` oder `If-None-Match` ergeben `501` mit `ODR-E6006`. Der Mock liefert keinen ETag und ignoriert `Prefer`. Eine falsche Zielressource oder `$filter` beim Schreiben ergibt `501` mit `ODR-E6002`.
+
+Eine Teiländerung an einer unvollständigen Entity scheitert mit `422` und `ODR-E6003`. Nach einer erfolgreichen Änderung siehst du das Ergebnis beim nächsten Lesen im selben Workspace. `reset` stellt die Baseline wieder her. Geschriebene Kennwörter stehen unverändert im Entity-State und in Snapshots. Verwende Testdaten.
+
+Der Mock prüft weder SAP-Geschäftsregeln noch Schreibbeschränkungen aus `sap:`-Annotationen. Er fordert und erzeugt kein CSRF-Token. Ein fremder Dienst kann die Änderung ablehnen oder weitere Felder berechnen.
 
 ### Funktionen in `$filter`
 
@@ -926,12 +943,12 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 | `ODR-E5009` | Keine Aufnahme-Session des Services nimmt die Anfrage an. |
 | `ODR-E5010` | Der Server ist angehalten und verarbeitet die Anfrage nicht. |
 | `ODR-E6001` | Der Mock unterstützt die Abfrage oder den lesenden Zugriff nicht. |
-| `ODR-E6002` | Der Mock unterstützt die Änderung oder den schreibenden Zugriff nicht. |
-| `ODR-E6003` | Die aufgezeichneten Daten decken die Anfrage nicht ab: eine Abfrage auf ein nicht vollständiges Entity-Set im strikten Modus, eine unbekannte Entity in einem solchen Set oder eine Eigenschaft, die der Bestand nicht kennt (Abschnitt `Modus mock`). |
+| `ODR-E6002` | Der Mock unterstützt die Änderung oder den schreibenden Zugriff nicht, etwa ein `MERGE` an einer V2-Collection. |
+| `ODR-E6003` | Die aufgezeichneten Daten decken die Anfrage nicht ab: eine Abfrage auf ein nicht vollständiges Entity-Set im strikten Modus, eine unbekannte Entity in einem solchen Set oder eine Eigenschaft, die der Bestand nicht kennt, oder eine Teiländerung an einer unvollständigen Entity (Abschnitt `Modus mock`). |
 | `ODR-E6004` | Die Metadaten des Services fehlen oder sind ungültig. |
 | `ODR-E6005` | Die OData-URL der Anfrage ist ungültig. |
-| `ODR-E6006` | Der Service hat die Version `2.0`, und die Anfrage nutzt eine Eigenschaft von OData V2 außerhalb des Umfangs (HTTP 501). |
-| `ODR-E6007` | Der Request-Body ist nicht lesbar oder verstößt gegen das Modell. |
+| `ODR-E6006` | Der Service hat die Version `2.0`, und die Anfrage nutzt eine Eigenschaft von OData V2 außerhalb des Umfangs, etwa einen ungültigen Methodentunnel oder eine unzulässige Vorbedingung (HTTP 501). |
+| `ODR-E6007` | Der Request-Body ist nicht lesbar oder verstößt gegen das Modell, etwa bei einem Widerspruch zum Schlüssel der URL. |
 | `ODR-E6008` | Die Entity oder das Entity-Set ist unbekannt. |
 | `ODR-E6009` | Der Schlüssel der Entity ist bereits vergeben. |
 | `ODR-E6010` | Die Bedingung von `If-Match` oder `If-None-Match` trifft den ETag der Entity nicht (HTTP 412); die Änderung unterbleibt. |
