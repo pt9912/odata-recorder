@@ -1,0 +1,4 @@
+**Vorgang:** review-2026-12-31-ci-integration-v2
+**Fund:** [CI 52898126238](https://github.com/pt9912/odata-recorder/actions/runs/52898126238) auf `9456eea9` rot. Paketzeiten über 450 s in der Race-Stufe: `adapters/driven/odata/csdl` 506,242 s (ok), `hexagon/model/beziehungvertrag` 570,431 s (ok), `hexagon/services/mock` 600,103 s (FAIL).
+**Fund:** [CI 52899088899](https://github.com/pt9912/odata-recorder/actions/runs/52899088899) auf `38b22cd6` grün. Paketzeiten über 450 s in der Race-Stufe: `hexagon/model/beziehungvertrag` 494,066 s (ok), `hexagon/services/mock` 558,099 s (ok).
+Die Mock-Prüfung erreichte im ersten Lauf die Zehnminutengrenze. Das Beziehungspaket liegt in beiden Läufen über der Planungsmarke. Der Auslöser von CO-041 bleibt offen. Die Runner-Größe bleibt nach Nutzerentscheidung bestehen.
