@@ -69,6 +69,13 @@ func (m *Mocker) lese(ctx context.Context, a inbound.Anfrage, d Dienst, w model.
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
+	if l.set == "" {
+		if !u.FormatJSON {
+			return inbound.Antwort{}, mitCode(model.CodeE6005, &model.URLFehler{Ursache: model.URLWert, Ort: "query"})
+		}
+		x := u.Ressource.Schluessel[0].Literal.Text
+		return sapSchluessel(ctx, l.kopf, d, l.modell, strings.ReplaceAll(x[1:len(x)-1], "''", "'"))
+	}
 	switch u.Ressource.Art {
 	case model.RessourceMenge:
 		return m.collection(ctx, l)
@@ -85,6 +92,9 @@ func (m *Mocker) leseLauf(ctx context.Context, a inbound.Anfrage, d Dienst, w mo
 		return lauf{}, err
 	}
 	set, ok := modell.EntitySet(u.Ressource.EntitySet)
+	if !ok && istSAPAbruf(d, u.Ressource) {
+		return lauf{kopf: a.Methode == "HEAD", d: d, u: u, modell: modell}, nil
+	}
 	if !ok {
 		return lauf{}, mitCode(ohneSet(bericht, u.Ressource.EntitySet), nil)
 	}

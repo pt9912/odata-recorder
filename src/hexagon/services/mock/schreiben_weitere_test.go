@@ -452,14 +452,13 @@ func TestSchluesselZeichen(t *testing.T) {
 	}
 }
 
-// TestStellenImQuelltext (F-5, SPEC-195 Nr. 11): die Aufrufe der Ports im Quelltext des Pakets sind 22 Aufrufstellen im Text, 20 davon
-// mit ctx; eine weitere Stelle macht den Test rot, bis die Listen der Fänger (TestKontextMutation, TestPortFehlerMutation, TestKontextLesen)
-// und diese Zahl nachgezogen sind. 22 Stellen im Text gegen 26 Stellen S1 bis S26 der Spezifikation: S4/S5 (Modell) und S2, S3, S6, S8
-// teilen eine Stelle des Textes mit der Mutation oder dem Lesen.
+// TestStellenImQuelltext zählt die Portaufrufe der Mutation und des Lesens nach SPEC-195 Nr. 11.
+// Für die beiden zusätzlichen Aufrufe aus SPEC-175 Nr. 3 prüfen TestSAPTeilantwort
+// und TestSAPTyp die Kontextidentität und TestSAPPorts die Fehler der Projektion.
 func TestStellenImQuelltext(t *testing.T) {
-	ops := map[string]bool{"WithWorkspaceTransaction": true, "Get": true, "Put": true, "Advance": true, "SchreibeEntity": true, "SchreibeAnzahl": true,
+	ops := map[string]bool{"Teilmenge": true, "Geschaeftsschluessel": true, "WithWorkspaceTransaction": true, "Get": true, "Put": true, "Advance": true, "SchreibeEntity": true, "SchreibeAnzahl": true,
 		"SchreibeCollection": true, "Adresse": true, "LeseEntity": true, "Open": true, "ParseMetadata": true, "ParseURL": true, "ListSet": true, "Mit": true, "PagingID": true}
-	ports := map[string]bool{"URL": true, "Metadaten": true, "Workspaces": true, "Blobs": true, "Coverage": true, "Entities": true, "Schreiber": true,
+	ports := map[string]bool{"SAPMetadaten": true, "Geschaeftsschluessel": true, "URL": true, "Metadaten": true, "Workspaces": true, "Blobs": true, "Coverage": true, "Entities": true, "Schreiber": true,
 		"Eingabe": true, "Transaktion": true, "sch": true, "Paging": true, "PagingIDs": true}
 	dateien, err := filepath.Glob("*.go")
 	if err != nil {
@@ -502,7 +501,7 @@ func TestStellenImQuelltext(t *testing.T) {
 			return true
 		})
 	}
-	if gesamt != 24 || mitCtx != 21 {
-		t.Errorf("%d Aufrufe der Ports im Quelltext, davon %d mit ctx; erwartet 24 und 21 (SPEC-195 Nr. 11)", gesamt, mitCtx)
+	if gesamt != 27 || mitCtx != 24 {
+		t.Errorf("%d Aufrufe der Ports im Quelltext, davon %d mit ctx; erwartet 27 und 24 (SPEC-195 Nr. 11)", gesamt, mitCtx)
 	}
 }

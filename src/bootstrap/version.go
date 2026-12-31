@@ -45,11 +45,13 @@ func v2Satz(d Dienst, zeit bool) outbound.CodecSatz {
 		urlOptionen = append(urlOptionen, urlparserv2.WithZeit())
 	}
 	leser := jsoncodecv2.New()
+	metadaten := csdlv2.New()
+	schreiber := jsoncodecv2.NewSchreiber(optionen...)
 	return outbound.CodecSatz{
-		Version: version2, Metadaten: csdlv2.New(), Daten: leser, Linkseiten: leser,
-		URL:       urlparserv2.New(urlOptionen...),
-		Schreiber: jsoncodecv2.NewSchreiber(optionen...), Eingabe: jsoncodecv2.NewEingabe(),
-		Mutation: outbound.MutationMerge,
+		Version: version2, Metadaten: metadaten, Daten: leser, Linkseiten: leser,
+		URL: urlparserv2.New(urlOptionen...), Schreiber: schreiber, Eingabe: jsoncodecv2.NewEingabe(),
+		Mutation:     outbound.MutationMerge,
+		SAPMetadaten: metadaten, Geschaeftsschluessel: schreiber,
 	}
 }
 

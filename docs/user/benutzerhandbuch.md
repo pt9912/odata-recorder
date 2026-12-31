@@ -604,7 +604,7 @@ Der Mock antwortet in JSON in der Hülle `d`, mit den Kopfzeilen `Content-Type: 
 | leeres Ergebnis | `{"d":{"results":[]}}`, mit `$inlinecount=allpages` `{"d":{"__count":"<n>","results":[]}}` |
 | Entity | `{"d":{…}}` |
 | `/$count` | die Zahl als `text/plain;charset=utf-8`, mit `DataServiceVersion: 2.0` |
-| `$metadata` | das aufgezeichnete Dokument als `application/xml`, mit `DataServiceVersion: 2.0` |
+| `$metadata` | das aufgezeichnete Dokument als `application/atom+xml`, mit `DataServiceVersion: 2.0` |
 
 Jede Entity trägt `__metadata` mit `uri` und `type` und danach die Eigenschaften in der Reihenfolge des Dokuments. Unterstützt sind `Edm.String`, `Edm.Boolean`, `Edm.Int32`, `Edm.Int64`, `Edm.Decimal`, `Edm.Guid`, `Edm.DateTime` und `Edm.DateTimeOffset`. `Edm.Int64` und `Edm.Decimal` stehen als Text. `Edm.DateTime` steht als `\/Date(<ms>)\/`, wobei `<ms>` die Millisekunden seit dem 1. Januar 1970 sind. Der Mock liest und schreibt `Edm.DateTime` als UTC. Eigenschaften anderer Typen, etwa `Edm.Double`, liefert der Mock nicht aus.
 
@@ -614,7 +614,19 @@ In der URL steht ein Schlüssel aus `Edm.Guid` als `guid'…'`, aus `Edm.DateTim
 
 Für eine Abfrage auf eine Collection oder `/$count` gelten die Abdeckung und `STRICT_COVERAGE` wie im Abschnitt `Lesen und Abdeckung`. `ETAG_ENABLED` hat für einen Service der Version `2.0` keine Wirkung.
 
-Der Mock wertet `Accept` nicht aus: Auch ein Client, der allein `application/atom+xml` verlangt, erhält JSON. Die Kopfzeilen `DataServiceVersion`, `MaxDataServiceVersion`, `MinDataServiceVersion` und `OData-Version` der Anfrage ändern an der Antwort nichts.
+Für Entities und Collections liefert der Mock auch bei `Accept: application/atom+xml` JSON. Die Kopfzeilen `DataServiceVersion`, `MaxDataServiceVersion`, `MinDataServiceVersion` und `OData-Version` der Anfrage ändern an der Antwort nichts.
+
+### SAP-Metadaten
+
+Die folgenden Beispiele beginnen am Service-Root.
+
+Der V2-Mock liefert `GET /$metadata` als `application/atom+xml` mit dem aufgezeichneten Inhalt. Für eine Auswahl gibst du vor `/$metadata` die Typnamen durch Kommas getrennt an, zum Beispiel `GET /Kunde,Bestellung/$metadata`. Verwende bei mehreren gleichnamigen Typen den vollständigen Namen mit Namensraum wie `Vertrieb.Kunde`. Schreibweise und Großschreibung zählen. Unbekannte oder mehrdeutige Namen ergeben HTTP 404 mit `ODR-E6008`. Ein leeres Listenelement wie in `Kunde,,Bestellung` ergibt HTTP 400 mit `ODR-E6005`.
+
+Der Mock übernimmt benötigte Basistypen, Verweise und Sets in der Reihenfolge des Dokuments. Er bewahrt die Schreibweise und Werte der SAP-Attribute. Dein Client prüft selbst `sap:required`, `sap:updatable` und `sap:upsertable`. Der Mock übernimmt diese Attribute als Hinweise. Für Schreibzugriffe gelten die Regeln im Abschnitt „Schreiben im V2-Mock“.
+
+Mit `GET /Entity('Kunde')?$format=json` fragst du die Namen der Schlüssel ab. Sind etwa `Gesellschaft` und `Nummer` in dieser Reihenfolge als Schlüssel deklariert, lautet die Antwort `{"d":{"businessKeys":["Gesellschaft","Nummer"]}}`. Der Mock übernimmt die wirksamen Schlüssel aus dem EDMX-Dokument in der Reihenfolge von `Key/PropertyRef`, einschließlich geerbter Schlüssel. Technische Schlüssel und SAP-Geschäftsschlüssel können voneinander abweichen.
+
+Ein echtes Set namens `Entity` hat Vorrang. Beim synthetischen Abruf ist `$format` Pflicht. Fehlt die Angabe, erhältst du HTTP 400 mit `ODR-E6005`. Ein gültiger Typ ohne Schlüssel liefert eine leere Liste. `HEAD` liefert die jeweiligen Kopfzeilen mit leerem Body.
 
 ### Zeitwerte mit Versatz
 
@@ -639,7 +651,7 @@ Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohn
 | Gegenstand | Unterstützt | Außerhalb, `ODR-E6006` (HTTP 501) |
 |---|---|---|
 | Methoden | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `MERGE`, `DELETE` | andere Methoden und ungültige Methodentunnel |
-| Ressourcen | `$metadata`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
+| Ressourcen | `$metadata` vollständig oder gefiltert, `Entity('Typ')?$format=json`, Collection, Entity, `/$count` | das Service-Dokument, Navigation und Eigenschaft im Pfad, `$value`, `$links`, `$batch` |
 | Optionen der Abfrage | `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$inlinecount` (`allpages`, `none`), `$format` mit `json` oder `application/json`, dieses auch mit Zusätzen hinter `;`, für Collection-Folgen `paging=offset`, `paging=cursor`, `customPageSize` und `$skiptoken` | `$expand`, `$callback`, `paging=snapshot` an einer Collection, Optionen von OData V4 wie `$count`, `$format` mit einem anderen Wert, etwa `atom` oder `xml` |
 | `$filter` | `eq`, `ne`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not`, Klammern, Eigenschaften, Literale, die Funktionen `substringof`, `startswith`, `endswith`, `tolower`, `toupper` und `trim` und `in` mit einer Liste von Literalen | Rechen-Operatoren, jede andere Funktion wie `length`, `concat` oder `year`, Pfade und Literale außerhalb, etwa `1.5f` oder `X'AA'` |
 
@@ -949,7 +961,7 @@ Dieser Abschnitt führt die Fehlercodes, die das Binary dem Anwender zeigt. Ein 
 | `ODR-E6005` | Die OData-URL der Anfrage ist ungültig. |
 | `ODR-E6006` | Der Service hat die Version `2.0`, und die Anfrage nutzt eine Eigenschaft von OData V2 außerhalb des Umfangs, etwa einen ungültigen Methodentunnel oder eine unzulässige Vorbedingung (HTTP 501). |
 | `ODR-E6007` | Der Request-Body ist nicht lesbar oder verstößt gegen das Modell, etwa bei einem Widerspruch zum Schlüssel der URL. |
-| `ODR-E6008` | Die Entity oder das Entity-Set ist unbekannt. |
+| `ODR-E6008` | Die Entity oder das Entity-Set ist unbekannt. Bei SAP-Metadaten fehlt der angefragte Typ oder sein Name ist mehrdeutig. |
 | `ODR-E6009` | Der Schlüssel der Entity ist bereits vergeben. |
 | `ODR-E6010` | Die Bedingung von `If-Match` oder `If-None-Match` trifft den ETag der Entity nicht (HTTP 412); die Änderung unterbleibt. |
 | `ODR-E6101` | Der Import einer Session in eine Baseline ist ungültig oder widersprüchlich (HTTP 422). |

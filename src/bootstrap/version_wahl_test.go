@@ -129,6 +129,17 @@ func vergleicheSatz(t *testing.T, was string, s outbound.CodecSatz, version stri
 	}
 }
 
+func vergleicheSAP(t *testing.T, c outbound.CodecSatz, aktiv bool) {
+	t.Helper()
+	xml, json := "", ""
+	if aktiv {
+		xml, json = "csdlv2", "jsoncodecv2"
+	}
+	if paketVon(c.SAPMetadaten) != xml || paketVon(c.Geschaeftsschluessel) != json {
+		t.Errorf("SAP-Ports %T und %T, aktiviert erwartet %t", c.SAPMetadaten, c.Geschaeftsschluessel, aktiv)
+	}
+}
+
 // hoch ist b hoch n.
 func hoch(b, n int) int {
 	r := 1
@@ -355,6 +366,7 @@ func TestWahlSatz(t *testing.T) {
 					t.Fatalf("Modus %s, Belegung %v, Dienst %d ohne Satz", modus, b, i)
 				}
 				vergleicheSatz(t, fmt.Sprintf("Modus %s, Belegung %v, Dienst %d", modus, b, i), *d.Codecs, b[i])
+				vergleicheSAP(t, *d.Codecs, b[i] == "2.0")
 				aktiv := modus == "mock" && b[i] == "2.0"
 				url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=2026-03-01")
 				if err != nil || d.Zeitfenster != aktiv || url.Zeit.AsOfDate.Gesetzt != aktiv {
@@ -515,6 +527,7 @@ func TestWahlImport(t *testing.T) {
 						continue
 					}
 					vergleicheSatz(t, fmt.Sprintf("Import, Belegung %v, Dienst %d", b, i), *d.Codecs, b[i])
+					vergleicheSAP(t, *d.Codecs, false)
 					url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=unlesbar")
 					if err != nil || url.Zeit.Angegeben() || len(url.Optionen.Sonstige) != 1 {
 						t.Errorf("Import %v Dienst %d: Zeitangabe als Fremdoption erwartet, URL %+v, Fehler %v", b, i, url, err)

@@ -130,8 +130,10 @@ type ZeitOptionen struct {
 
 // ODataURL ist das Ergebnis des Lesens einer OData-URL (SPEC-160).
 type ODataURL struct {
-	Ressource Ressource
-	Optionen  Optionen
-	Blaettern Blaettern
-	Zeit      ZeitOptionen
+	// FormatJSON hält die explizite Formatwahl am Schlüsselpfad (SPEC-173 Nr. 13).
+	FormatJSON bool
+	Ressource  Ressource
+	Optionen   Optionen
+	Blaettern  Blaettern
+	Zeit       ZeitOptionen
 }

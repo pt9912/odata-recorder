@@ -333,3 +333,30 @@ func TestZeitfensterFehlendeUhr(t *testing.T) {
 		}
 	}
 }
+
+func TestSAPPortpaar(t *testing.T) {
+	for _, projektion := range []bool{false, true} {
+		for _, liste := range []bool{false, true} {
+			u := neueUmg(t)
+			s := u.c.satz(true, "2.0")
+			if projektion {
+				s.SAPMetadaten = sapPorts{u.p}
+			}
+			if liste {
+				s.Geschaeftsschluessel = sapPorts{u.p}
+			}
+			u.k.Dienste[0].Codecs = s
+			m, err := mock.New(u.k)
+			if projektion == liste {
+				if err != nil || m == nil {
+					t.Fatalf("Paar %t/%t: %v", projektion, liste, err)
+				}
+			} else if m != nil || !errors.Is(err, model.ErrUngueltig) {
+				t.Fatalf("Unvollständiges Paar %t/%t: %v", projektion, liste, err)
+			}
+			if len(u.p.ops()) != 0 {
+				t.Fatalf("Portaufruf in New: %v", u.p.ops())
+			}
+		}
+	}
+}

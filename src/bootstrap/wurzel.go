@@ -487,6 +487,7 @@ func importDienste(ds []Dienst, saetze []outbound.CodecSatz) []baselineimport.Di
 	out := make([]baselineimport.Dienst, len(ds))
 	for i, d := range ds {
 		satz := saetze[i]
+		satz.SAPMetadaten, satz.Geschaeftsschluessel = nil, nil
 		out[i] = baselineimport.Dienst{ID: d.ID, UpstreamURL: d.UpstreamURL, Codecs: &satz}
 	}
 	return out

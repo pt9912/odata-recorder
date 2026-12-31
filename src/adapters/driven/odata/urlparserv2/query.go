@@ -184,6 +184,7 @@ func (l *lauf) leseOption(idx int, wert, ort string, o *model.Optionen, b *model
 			return fehler(model.URLWert, ort)
 		}
 		l.leseFormat(wert, ort)
+		l.formatJSON = true
 	}
 	return nil
 }

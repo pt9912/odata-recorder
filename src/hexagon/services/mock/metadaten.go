@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"strings"
@@ -10,34 +11,66 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// metadaten liefert $metadata (SPEC-198 Nr. 4, 5): den Strom des Blobs unverändert mit dem Content-Type
-// application/xml und dem Kennzeichen der Darstellung eines verworfenen Aufrufs von SchreibeAnzahl; bei HEAD ist der
-// Body ein leerer Strom. Bei jedem Fehler nach dem Öffnen schließt es den Strom genau einmal.
-func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Service) (inbound.Antwort, error) {
+// metadaten liefert bei V2 mit Typenliste die Projektion, sonst die gespeicherten Bytes (SPEC-198 Nr. 4).
+func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Service, liste string) (inbound.Antwort, error) {
+	if d.Codecs.SAPMetadaten != nil && liste != "" {
+		return m.teilMetadaten(ctx, head, d, s, liste)
+	}
 	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
 	if err != nil {
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	dar, err := d.Codecs.Schreiber.SchreibeAnzahl(ctx, io.Discard, 0)
+	return metadatenAntwort(ctx, head, d, strom)
+}
+
+// teilMetadaten leiht den Blob an den Leser. Vor der Kopfprobe gehört die Ausgabe dem Aufrufer.
+func (m *Mocker) teilMetadaten(ctx context.Context, head bool, d Dienst, s model.Service, liste string) (inbound.Antwort, error) {
+	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
 	if err != nil {
-		_ = strom.Close()
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	if dar.Kennzeichen.Name == "" || dar.Kennzeichen.Wert == "" {
-		_ = strom.Close()
-		return inbound.Antwort{}, mitCode(model.CodeE9001, nil)
+	b, err := d.Codecs.SAPMetadaten.Teilmenge(ctx, strom, m.k.MaxBytes, strings.Split(liste, ","))
+	_ = strom.Close()
+	switch {
+	case nichtGefunden(err):
+		return inbound.Antwort{}, mitCode(model.CodeE6008, err)
+	case err != nil:
+		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)
 	}
-	body := strom
+	return metadatenAntwort(ctx, head, d, io.NopCloser(bytes.NewReader(b)))
+}
+
+func metadatenKennzeichen(ctx context.Context, d Dienst) (model.Kopfzeile, error) {
+	dar, err := d.Codecs.Schreiber.SchreibeAnzahl(ctx, io.Discard, 0)
+	if err != nil {
+		return model.Kopfzeile{}, abbilden(err, outbound.GegenstandSonstiges)
+	}
+	if dar.Kennzeichen.Name == "" || dar.Kennzeichen.Wert == "" {
+		return model.Kopfzeile{}, mitCode(model.CodeE9001, nil)
+	}
+	return dar.Kennzeichen, nil
+}
+
+func metadatenAntwort(ctx context.Context, head bool, d Dienst, strom io.ReadCloser) (inbound.Antwort, error) {
+	kennzeichen, err := metadatenKennzeichen(ctx, d)
+	if err != nil {
+		_ = strom.Close()
+		return inbound.Antwort{}, err
+	}
+	medientyp := "application/xml"
+	if d.Codecs.SAPMetadaten != nil {
+		medientyp = "application/atom+xml"
+	}
 	if head {
 		_ = strom.Close()
-		body = io.NopCloser(strings.NewReader(""))
+		strom = io.NopCloser(strings.NewReader(""))
 	}
 	return inbound.Antwort{
 		Status: 200,
 		Header: map[string][]string{
-			"Content-Type":       {"application/xml"},
-			dar.Kennzeichen.Name: {dar.Kennzeichen.Wert},
+			"Content-Type":   {medientyp},
+			kennzeichen.Name: {kennzeichen.Wert},
 		},
-		Body: body,
+		Body: strom,
 	}, nil
 }

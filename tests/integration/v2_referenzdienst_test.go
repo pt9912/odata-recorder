@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"go/parser"
@@ -299,5 +300,65 @@ func TestV2OrakelOhneCode(t *testing.T) {
 	}
 	if n != 4 || len(verboten) != 3 {
 		t.Errorf("Menge: %d Dateien, %d Pakete; erwartet 4 und 3", n, len(verboten))
+	}
+}
+
+func TestV2SAPAuswahl(t *testing.T) {
+	roh := strings.Replace(v2Metadaten, "<Schema ", `<Schema xmlns:sap="http://www.sap.com/Protocols/SAPData" `, 1)
+	roh = strings.Replace(roh, `Name="Product"`, `Name="Product" sap:updatable = 'fals&#x65;'`, 1)
+	roh = strings.Replace(roh, `Name="Active"`, `Name="Active" sap:required="true"`, 1)
+	roh = strings.Replace(roh, `Name="Products"`, `Name="Products" sap:upsertable="false"`, 1)
+	ref := neuerV2DienstMit(t, func(pfad, query string, json bool) (string, string, bool) {
+		if pfad == "/odata/$metadata" {
+			return v2TypXML, roh, true
+		}
+		return v2Antwort(pfad, query, json)
+	})
+	w := v2AufbauVon(t, ref, v2Austausche(), v2HashVon(roh))
+	h, c := w.start("mock")
+	frage := w.anfrageAn(c)
+	for _, weg := range v2Wege() {
+		body := `{"Id":` + weg.id + `,"Name":"neu"}`
+		pruefeV2Schreibantwort(t, weg, weg.sende(w, c, body, "-"))
+		if _, err := h.Workspaces().Reset(context.Background(), w.ws.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, fall := range []struct {
+		pfad, typ, soll string
+	}{
+		{"/odata/$metadata", "application/atom+xml", roh},
+		{"/odata/Ref.Product/$metadata", "application/atom+xml", ""},
+		{"/odata/Product,Product/$metadata", "application/atom+xml", ""},
+		{"/odata/Entity('Product')?$format=json", "application/json;charset=utf-8", `{"d":{"businessKeys":["Id"]}}`},
+	} {
+		r := frage("GET", fall.pfad)
+		if r.status != 200 || r.header.Get("Content-Type") != fall.typ || r.header.Get("DataServiceVersion") != "2.0" {
+			t.Fatalf("%s: %d %v %s", fall.pfad, r.status, r.header, r.body)
+		}
+		if fall.soll != "" {
+			if string(r.body) != fall.soll {
+				t.Errorf("%s: %s", fall.pfad, r.body)
+			}
+			continue
+		}
+		for _, merkmal := range []string{`sap:updatable = 'fals&#x65;'`, `sap:required="true"`, `sap:upsertable="false"`, `Name="Product"`, `Name="Products"`, `Name="Archive"`} {
+			if strings.Count(string(r.body), merkmal) != 1 {
+				t.Fatalf("%s: erwartet genau einmal %s in %s", fall.pfad, merkmal, r.body)
+			}
+		}
+		if strings.Contains(string(r.body), `Name="KBoolean"`) {
+			t.Fatalf("%s: fremder Typ in Teilmenge", fall.pfad)
+		}
+	}
+	for pfad, status := range map[string]int{
+		"/odata/Products/$metadata":               404,
+		"/odata/Product,,KString/$metadata":       400,
+		"/odata/Entity('Product')":                400,
+		"/odata/Entity('Unbekannt')?$format=json": 404,
+	} {
+		if r := frage("GET", pfad); r.status != status {
+			t.Errorf("%s: %d, erwartet %d: %s", pfad, r.status, status, r.body)
+		}
 	}
 }
