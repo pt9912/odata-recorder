@@ -47,7 +47,7 @@ func v2Satz(d Dienst, zeit bool) outbound.CodecSatz {
 	leser := jsoncodecv2.New()
 	return outbound.CodecSatz{
 		Version: version2, Metadaten: csdlv2.New(), Daten: leser, Linkseiten: leser,
-		URL: urlparserv2.New(urlOptionen...),
+		URL:       urlparserv2.New(urlOptionen...),
 		Schreiber: jsoncodecv2.NewSchreiber(optionen...), Eingabe: jsoncodecv2.NewEingabe(),
 		Mutation: outbound.MutationMerge,
 	}
