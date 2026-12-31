@@ -67,17 +67,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Mock erfüllt den V2-Schreibvertrag (`SPEC-192` Nr. 10 und `SPEC-194` Nr. 6, S4). M8 prüft die Statusmatrix und die Antwortform am Binary. `PATCH` und `MERGE` ändern allein die genannten Properties, `PUT` ersetzt, `DELETE` löscht. Jeder Fehler erhält Zustand und Revision. Die Set-Suche für deklarierte Funktionsimporte und die Rangfolge der Verstöße haben je Operation einen Fänger.
-- [ ] Rundlauf V2 am Binary: Import, Workspace, schreiben, zurücklesen, Reset; der DateTimeOffset-Schreibnachweis T6 führt die sechs HTTP-Aufrufwege mit beiden Darstellungsformaten sowie Fehler, Snapshot und Restore aus; ein Dienst der Version `4.0` verhält sich wie vorher (`LH-FA-17.a`).
-- [ ] Kapitel zu V2 im Handbuch und Kataloge: Operationen, Statuscodes, was der Mock nicht prüft, Teiländerung an einer unvollständigen Entity (`ODR-E6003`), geschriebene Kennwörter liegen unverändert im Entity-State und in Snapshots.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Der Mock erfüllt den V2-Schreibvertrag (`SPEC-192` Nr. 10 und `SPEC-194` Nr. 6, S4). M8 prüft die Statusmatrix und die Antwortform am Binary. `PATCH` und `MERGE` ändern allein die genannten Properties, `PUT` ersetzt, `DELETE` löscht. Jeder Fehler erhält Zustand und Revision. Die Set-Suche für deklarierte Funktionsimporte und die Rangfolge der Verstöße haben je Operation einen Fänger.
+- [x] Rundlauf V2 am Binary: Import, Workspace, schreiben, zurücklesen, Reset; der DateTimeOffset-Schreibnachweis T6 führt die sechs HTTP-Aufrufwege mit beiden Darstellungsformaten sowie Fehler, Snapshot und Restore aus; ein Dienst der Version `4.0` verhält sich wie vorher (`LH-FA-17.a`).
+- [x] Kapitel zu V2 im Handbuch und Kataloge: Operationen, Statuscodes, was der Mock nicht prüft, Teiländerung an einer unvollständigen Entity (`ODR-E6003`), geschriebene Kennwörter liegen unverändert im Entity-State und in Snapshots.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -218,16 +218,16 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-- **F-1, Alias auf eine Wertliste** — **Ausgang:** entschieden durch `SPEC-192` Nr. 10 a. Eine flache Kopie teilte das geänderte Element mit dem Orakel. Der Vorherwert in `pruefeSchreibanfrage` hat je Schlüssel eine eigene Wertliste. Die Probe beobachtet den vom Aufrufer sichtbaren Wert beim Rücksprung. `Anfrage` läuft als Wert über den Port, die Normalisierung des Verbs bleibt lokal; den wirksamen Weg fangen Leserart, Span und Revision.
+- **F-1, Alias auf eine Wertliste** — **Ausgang:** entfallen. entschieden durch `SPEC-192` Nr. 10 a. Eine flache Kopie teilte das geänderte Element mit dem Orakel. Der Vorherwert in `pruefeSchreibanfrage` hat je Schlüssel eine eigene Wertliste. Die Probe beobachtet den vom Aufrufer sichtbaren Wert beim Rücksprung. `Anfrage` läuft als Wert über den Port, die Normalisierung des Verbs bleibt lokal; den wirksamen Weg fangen Leserart, Span und Revision.
 
 
-- **Zeitgrenze der Nullprobe** — **Ausgang:** Werkzeugbefund an den Planner. Der Ausgang des gesamten Mock-Pakets mit Detektor erreicht bei `TestPagingNew` die Zweiminutengrenze der Nullprobe (`SPEC-210`). Auch `n_detektor=0` löst sie für die Klasse nebenläufig aus. Die Messung M6b läuft daher gezielt in einzelnen Testprozessen unter derselben CPU-, Speicher- und Netzgrenze, beide Arme mit unverändertem Fänger. Die volle Race-Prüfung ist grün.
+- **Zeitgrenze der Nullprobe** — **Ausgang:** weiter offen (`BEO-REPO/nullprobe-grenze-unter-der-paketlaufzeit`). Werkzeugbefund an den Planner. Der Ausgang des gesamten Mock-Pakets mit Detektor erreicht bei `TestPagingNew` die Zweiminutengrenze der Nullprobe (`SPEC-210`). Auch `n_detektor=0` löst sie für die Klasse nebenläufig aus. Die Messung M6b läuft daher gezielt in einzelnen Testprozessen unter derselben CPU-, Speicher- und Netzgrenze, beide Arme mit unverändertem Fänger. Die volle Race-Prüfung ist grün.
 
 
-- **ISO ohne Zone** — **Ausgang:** entschieden durch `SPEC-172` Nr. 9 a und b. Die fehlende Zone ist Nullversatz. Bei ungültigem Kalendertag oder Versatz gilt für die Eingabe `ODR-E6007` (`SPEC-172` Nr. 8).
+- **ISO ohne Zone** — **Ausgang:** entfallen. entschieden durch `SPEC-172` Nr. 9 a und b. Die fehlende Zone ist Nullversatz. Bei ungültigem Kalendertag oder Versatz gilt für die Eingabe `ODR-E6007` (`SPEC-172` Nr. 8).
 
 
-- **Alte Methodenproben** — **Ausgang:** entschieden durch `SPEC-192` Nr. 10 a. Die beiden zusätzlichen Messpfade `v2_ursache_test.go` und `v2_rundlauf_test.go` fangen den Fehler für abweichende Verbschreibweise weiter. Die Erfolgsmatrix der gültigen Verben misst `TestV2Mutationen` je Operation und Vorliebe.
+- **Alte Methodenproben** — **Ausgang:** entfallen. entschieden durch `SPEC-192` Nr. 10 a. Die beiden zusätzlichen Messpfade `v2_ursache_test.go` und `v2_rundlauf_test.go` fangen den Fehler für abweichende Verbschreibweise weiter. Die Erfolgsmatrix der gültigen Verben misst `TestV2Mutationen` je Operation und Vorliebe.
 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -235,15 +235,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Gemeinsame Pfade** — **Ausgang:** gemessen in §4. Beim Zusammenführen die dort genannten gemeinsamen Pfade auf Konflikte prüfen.
-- **Abnahme-Sendung DateTimeOffset** — **Ausgang:** belegt durch `TestV2ZeitSchreiben`, `TestV2ZeitMillisekunden` und `TestV2ZeitSchluesselSchreiben` (Geber [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) §6, `LH-FA-17` f). T6 führt je V2-Dienst mit Einstellung `sap` bzw. `iso8601` jeden Body-Leseweg mit den zulässigen SAP- und ISO-Eingabeformen (bei Submillisekunden ISO) und einem vom Vergleichszeitwert verschiedenen Versatz aus; Rücklesen prüft Zeitpunkt und Versatz in der gewählten Ausgabeform, der nach dem Schreiben erzeugte Snapshot und ein Restore nach einer weiteren Zustandsänderung erhalten beide Angaben. Zeit-Schlüssel-Lookups der schlüsselgebundenen Wege verwenden denselben UTC-Zeitpunkt mit anderem Versatz sowie die gelieferte Adresse; der Insert prüft die Zeit-Schlüsseladresse mit `Location`. Bei DELETE bleibt der Body ungelesen, der Tombstone ist sichtbar und Restore stellt den zuvor gesicherten Zeitwert her. Jeder Body-Leseweg mit ungültigem Zeitwert/Versatz endet mit `ODR-E6007`, jede schlüsselgebundene Operation mit ungültigem Zeitliteral/Versatz mit `ODR-E6005`; nach jeder Abweisung werden Zustand und Revision unverändert nachgelesen. `Edm.DateTime` und V4 sind Vergleichsfälle. Fänger M4, M5, M7 und M8; Mutationen: am Body-/Stateweg den Versatz verlieren, bei einem URL-Zeit-Schlüssel die UTC-Identität verlassen oder fehlerhaften Zeitwert zur Mutation durchlassen.
+- **Gemeinsame Pfade** — **Ausgang:** entfallen für die Größenmessung durch die Einzelpfade, gemessen in §4. Beim Zusammenführen die dort genannten gemeinsamen Pfade auf Konflikte prüfen.
+- **Abnahme-Sendung DateTimeOffset** — **Ausgang:** entfallen. belegt durch `TestV2ZeitSchreiben`, `TestV2ZeitMillisekunden` und `TestV2ZeitSchluesselSchreiben` (Geber [`slice-v2-datetimeoffset`](../done/slice-v2-datetimeoffset.md) §6, `LH-FA-17` f). T6 führt je V2-Dienst mit Einstellung `sap` bzw. `iso8601` jeden Body-Leseweg mit den zulässigen SAP- und ISO-Eingabeformen (bei Submillisekunden ISO) und einem vom Vergleichszeitwert verschiedenen Versatz aus; Rücklesen prüft Zeitpunkt und Versatz in der gewählten Ausgabeform, der nach dem Schreiben erzeugte Snapshot und ein Restore nach einer weiteren Zustandsänderung erhalten beide Angaben. Zeit-Schlüssel-Lookups der schlüsselgebundenen Wege verwenden denselben UTC-Zeitpunkt mit anderem Versatz sowie die gelieferte Adresse; der Insert prüft die Zeit-Schlüsseladresse mit `Location`. Bei DELETE bleibt der Body ungelesen, der Tombstone ist sichtbar und Restore stellt den zuvor gesicherten Zeitwert her. Jeder Body-Leseweg mit ungültigem Zeitwert/Versatz endet mit `ODR-E6007`, jede schlüsselgebundene Operation mit ungültigem Zeitliteral/Versatz mit `ODR-E6005`; nach jeder Abweisung werden Zustand und Revision unverändert nachgelesen. `Edm.DateTime` und V4 sind Vergleichsfälle. Fänger M4, M5, M7 und M8; Mutationen: am Body-/Stateweg den Versatz verlieren, bei einem URL-Zeit-Schlüssel die UTC-Identität verlassen oder fehlerhaften Zeitwert zur Mutation durchlassen.
 
-- **S4, Statuswahl je Operation einschließlich MDF-Randform** — **Ausgang:** entschieden (Owner, `SPEC-194` Nr. 6). `POST` liefert `201` mit V2-Entity und `Location`. `PATCH`, direktes und getunneltes `MERGE` sowie `DELETE` liefern `200` ohne Body. `PUT` liefert `204` ohne Body. Eine passende Aufzeichnung ist Voraussetzung für eine künftige MDF-Ausnahme. Ein Client mit festem Statuserwartungswert kann eine erfolgreich bestätigte Mutation als Fehlschlag behandeln, wenn der Upstream in demselben Fall anders antwortet. Record und Replay behalten dessen Statuscodes (`SPEC-170` Nr. 6).
-- **S10, Methode und Vorbedingungen** — **Ausgang:** entschieden (Architect, `SPEC-175` Nr. 3, `SPEC-192` Nr. 10, `SPEC-194` Nr. 6). Der Satz des Dienstes trägt die Angaben, die wirksame Schreiboperation und der Client-Body-Leser bleiben die vier des Bestands. Eine Tag-Vorbedingung am V2-Dienst ergibt eine Abweisung vor der Änderung. [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) trägt die bestehende Satzwahl.
-- **S5, S8, S11** — **Ausgang:** entschieden (`SPEC-192` Nr. 10 c und f). Der Mock führt keine `sap:`-Schreibregeln aus, verwendet kein CSRF-Token und weist Sonderparameter wie `processInactiveEmployees` und `apiOptionProfileID` ab. `SPEC-173` Nr. 11 trägt die Behandlung von `sap-` und Parameter-Aliasen.
-- **Teiländerung an einer unvollständigen Entity** — **Ausgang:** entschieden (`SPEC-193` Nr. 2). Der Fall ergibt `ODR-E6003` und bleibt bis zum Nachweis des Fängers M5 in der DoD.
-- **Fremde Geschäftsregeln und vom Dienst berechnete Felder** — **Ausgang:** entschieden (`SPEC-192` Nr. 10 f und `SPEC-193` Nr. 1). Eine Entity des Mock lässt sich nach seiner generischen Regel löschen und ihr Schlüssel stammt beim Insert aus dem Body. Ein fremder Dienst kann die Mutation abweisen oder weitere Felder berechnen. Der Handbuch-Punkt der DoD trägt diese Folge.
-- **Folge im Betrieb im Handbuch** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** belegt im Handbuch unter Methoden und durch `TestV2Mutationen` (M7, M8).
+- **S4, Statuswahl je Operation einschließlich MDF-Randform** — **Ausgang:** entfallen. entschieden (Owner, `SPEC-194` Nr. 6). `POST` liefert `201` mit V2-Entity und `Location`. `PATCH`, direktes und getunneltes `MERGE` sowie `DELETE` liefern `200` ohne Body. `PUT` liefert `204` ohne Body. Eine passende Aufzeichnung ist Voraussetzung für eine künftige MDF-Ausnahme. Ein Client mit festem Statuserwartungswert kann eine erfolgreich bestätigte Mutation als Fehlschlag behandeln, wenn der Upstream in demselben Fall anders antwortet. Record und Replay behalten dessen Statuscodes (`SPEC-170` Nr. 6).
+- **S10, Methode und Vorbedingungen** — **Ausgang:** entfallen. entschieden (Architect, `SPEC-175` Nr. 3, `SPEC-192` Nr. 10, `SPEC-194` Nr. 6). Der Satz des Dienstes trägt die Angaben, die wirksame Schreiboperation und der Client-Body-Leser bleiben die vier des Bestands. Eine Tag-Vorbedingung am V2-Dienst ergibt eine Abweisung vor der Änderung. [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) trägt die bestehende Satzwahl.
+- **S5, S8, S11** — **Ausgang:** entfallen. entschieden (`SPEC-192` Nr. 10 c und f). Der Mock führt keine `sap:`-Schreibregeln aus, verwendet kein CSRF-Token und weist Sonderparameter wie `processInactiveEmployees` und `apiOptionProfileID` ab. `SPEC-173` Nr. 11 trägt die Behandlung von `sap-` und Parameter-Aliasen.
+- **Teiländerung an einer unvollständigen Entity** — **Ausgang:** entfallen. entschieden (`SPEC-193` Nr. 2). Der Fall ergibt `ODR-E6003` und bleibt bis zum Nachweis des Fängers M5 in der DoD.
+- **Fremde Geschäftsregeln und vom Dienst berechnete Felder** — **Ausgang:** entfallen. entschieden (`SPEC-192` Nr. 10 f und `SPEC-193` Nr. 1). Eine Entity des Mock lässt sich nach seiner generischen Regel löschen und ihr Schlüssel stammt beim Insert aus dem Body. Ein fremder Dienst kann die Mutation abweisen oder weitere Felder berechnen. Der Handbuch-Punkt der DoD trägt diese Folge.
+- **Folge im Betrieb im Handbuch** (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** entfallen. belegt im Handbuch unter Methoden und durch `TestV2Mutationen` (M7, M8).
 
 **Raster Operation × Argumentart** (`AGENTS.md` §3.12 und 3.16). `192/10` bedeutet `SPEC-192` Nr. 10, `193/2` bedeutet `SPEC-193` Nr. 2. Die Fänger nennen die Zeilen aus §3.
 
@@ -292,7 +292,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Closure** (Planner, 2026-12-31). `TestV2Mutationen` belegt die Schreibwirkungen am Binary, T6 übernimmt die Zeitwerte aus `slice-v2-datetimeoffset`. `TestV2MutationenNebenV4` prüft die Trennung der Dienste. Die Vollgates auf `f76fa306` sind grün. Die zwölf Blockpfade ergeben gegen `9456eea9` auf `f004e894` mit Tests 1030 Einfügungen und 32 Löschungen, zusammen 1062 von 3700.
+
+**Prüfrunden.** [Review](../../../reviews/2026-12-31-slice-v2-mutationen-review.md) F-1, Fix `f76fa306`, [Verifikation](../../../reviews/2026-12-31-slice-v2-mutationen-verifikation.md) PASS auf dem Fix, Bericht `f004e894`. HIGH und MEDIUM jeweils null offen.
+
+**Lerneintrag (neuer Sensor).** M21 vergleicht auf allen sechs Erfolgswegen die Header mit einer unabhängigen Kopie jeder Wertliste. Die Änderung allein des mittleren Wertes bei unveränderten Randwerten macht `TestSchreibwege` rot. Die Klasse „Fänger führt nur eine Form der Eingabe“ steht unter `BEO-REPO/zustand-des-arguments-als-dimension`.
+
+**Paarungen.** Die Zeitgrenze aus §6 steht unter `BEO-REPO/nullprobe-grenze-unter-der-paketlaufzeit`. Der Planner prüft bei der Integration die SAP-Überschneidungen aus §4 und wiederholt M1 und M10. Die nächste Welle-Closure prüft die Paarungen. Die beiden Belege gehören zu bestehenden Einträgen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
