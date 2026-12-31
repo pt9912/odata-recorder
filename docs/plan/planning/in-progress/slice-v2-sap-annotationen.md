@@ -211,6 +211,8 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 
 **Format des Fehlerzweigs.** `make lint` meldete auf `3ba2afef` null Befunde, `make test` drei Einrückungen im Mock-Test. Der Fehlerfall aus A12 rückt den Rücksprung in den Block der Objektprüfung.
 
+**Review** `2026-12-31-slice-v2-sap-annotationen` zu `f4527b19`. A8 erfasst in der Vorlage die Property eines komplexen Typs. TestSAPReferenzen wird beim Ersatz der Property Ort durch BaseType A.Ort 1/1 rot. Der Basistyp desselben Typs fehlt in der Teilantwort (F-1).
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -220,6 +222,8 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, Closure-Notiz mit Lerneintrag in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **F-1, Referenzabschluss komplexer Typen** — **Ausgang:** offen beim Implementer, SPEC-171 Nr. 11 b, A8. Die Projektion lässt den Basistyp von Adresse aus.
 
 - **Abweichung im Fehlerobjekt** — **Ausgang:** `SPEC-195` Nr. 10. Der Testhelfer meldet einen abweichenden Typ oder fehlenden Code vor dem Rücksprung.
 
