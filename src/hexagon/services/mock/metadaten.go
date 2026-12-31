@@ -11,8 +11,11 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// metadaten übergibt die gespeicherten Bytes vollständig an den Aufrufer (SPEC-198 Nr. 4).
-func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Service) (inbound.Antwort, error) {
+// metadaten liefert bei V2 mit Typenliste die Projektion, sonst die gespeicherten Bytes (SPEC-198 Nr. 4).
+func (m *Mocker) metadaten(ctx context.Context, head bool, d Dienst, s model.Service, liste string) (inbound.Antwort, error) {
+	if d.Codecs.SAPMetadaten != nil && liste != "" {
+		return m.teilMetadaten(ctx, head, d, s, liste)
+	}
 	strom, err := m.k.Blobs.Open(ctx, s.MetadataBlob)
 	if err != nil {
 		return inbound.Antwort{}, abbilden(err, outbound.GegenstandSonstiges)

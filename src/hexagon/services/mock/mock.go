@@ -97,10 +97,7 @@ func pruefeKonfig(k Konfig) error {
 	switch {
 	case portFehlt(k):
 		return ungueltig("Port fehlt")
-	case slices.ContainsFunc(k.Dienste, func(d Dienst) bool {
-		return d.Codecs != nil && (d.Codecs.Metadaten == nil || d.Codecs.URL == nil || d.Codecs.Schreiber == nil ||
-			(d.Codecs.SAPMetadaten == nil) != (d.Codecs.Geschaeftsschluessel == nil))
-	}):
+	case slices.ContainsFunc(k.Dienste, codecsUnvollstaendig):
 		return ungueltig("Satz der Codecs unvollständig")
 	case zeitUhrFehlt(k):
 		return ungueltig("Uhr für das Zeitfenster fehlt")
@@ -110,6 +107,12 @@ func pruefeKonfig(k Konfig) error {
 		return ungueltig("MaxBytes ist kleiner als 1")
 	}
 	return nil
+}
+
+func codecsUnvollstaendig(d Dienst) bool {
+	c := d.Codecs
+	return c != nil && (c.Metadaten == nil || c.URL == nil || c.Schreiber == nil ||
+		(c.SAPMetadaten == nil) != (c.Geschaeftsschluessel == nil))
 }
 
 func zeitUhrFehlt(k Konfig) bool {
@@ -175,10 +178,7 @@ func (m *Mocker) Mock(ctx context.Context, a inbound.Anfrage) (inbound.Antwort, 
 	if err != nil {
 		return inbound.Antwort{}, err
 	}
-	if d.Codecs.SAPMetadaten != nil && u.Ressource.EntitySet != "" {
-		return m.teilMetadaten(ctx, a.Methode == "HEAD", d, s, u.Ressource.EntitySet)
-	}
-	return m.metadaten(ctx, a.Methode == "HEAD", d, s)
+	return m.metadaten(ctx, a.Methode == "HEAD", d, s, u.Ressource.EntitySet)
 }
 
 // argumenteUngueltig sagt, ob der Aufruf ein Programmfehler des Adapters ist (SPEC-195 Nr. 2).

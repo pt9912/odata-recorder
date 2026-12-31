@@ -85,7 +85,7 @@ func TestSchluesselAntwortParallel(t *testing.T) {
 	a, b := <-antwort, <-antwort
 	wantA := `{"d":{"businessKeys":["SchluesselA"]}}`
 	wantB := `{"d":{"businessKeys":["SchluesselB"]}}`
-	if !(a == wantA && b == wantB || a == wantB && b == wantA) {
+	if (a != wantA || b != wantB) && (a != wantB || b != wantA) {
 		t.Errorf("Unerwartete Schlüssellisten %q und %q", a, b)
 	}
 }

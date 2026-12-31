@@ -172,9 +172,16 @@ func (p *projektion) referenz(e xml.StartElement) {
 		a.typRef(e, "Type")
 	case a.art == kSet && e.Name.Local == "EntitySet":
 		a.typRef(e, "EntityType")
-	case a.art == kAssocSet && e.Name.Local == "AssociationSet":
+	case a.art == kAssocSet:
+		a.assoziationsZiel(e)
+	}
+}
+
+func (a *abschnitt) assoziationsZiel(e xml.StartElement) {
+	switch e.Name.Local {
+	case "AssociationSet":
 		a.typRef(e, "Association")
-	case a.art == kAssocSet && e.Name.Local == "End":
+	case "End":
 		name, _ := attr(e, "EntitySet")
 		a.ziele = append(a.ziele, name)
 	}
