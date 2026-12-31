@@ -155,6 +155,8 @@ Wo der Vertrag mehrere Wege für dieselbe Operation nennt, läuft der Fänger ü
 
 **M21, Messung nach F-1 auf der Basis `e04fd0dd`.** Unverändert war das gesamte Mock-Paket grün. Jede Probe änderte nach erfolgreichem Port-Rückweg die vom Aufrufer übergebene Header-Map. Von 59 isolierten Änderungen traf jede den benannten Test in 1/1 Prozessen. `TestSchreibwege` fing 56/56 (R8 mit `X-Review`, das Produkt aus sechs Wegen und neun Änderungen und die Normalisierung in der vorhandenen Tunnelliste). `TestTunnel` fing 1/1 beim Löschen des gemischt geschriebenen Namens, `TestSchreiboptionen` 2/2 bei den Vorbedingungen. Keine Paketfehlzuordnung, keine grüne Probe, keine Übersetzungsfehler, kein Abbruch. `make gates` Exit 0 einschließlich Race und `docs-check` mit null Befunden.
 
+**Verifikation** · `2026-12-31-slice-v2-mutationen-verifikation` prüft die Lieferpunkte und M21 einschließlich der mittleren Position einer dreielementigen Wertliste.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
