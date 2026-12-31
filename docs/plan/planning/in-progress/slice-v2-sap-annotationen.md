@@ -16,7 +16,7 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Bei einem fehlenden Fehlerobjekt meldet der Helfer die Abweichung im zugehörigen Methodenfall. Die Auswahl des Dokuments liegt beim Metadatenabruf. Der Mock prüft den vollständigen Codec-Satz je Dienst. Der XML-Rundlauf prüft den Medientyp je Version. Die Quelltextprüfung erfasst das neue Öffnen sowie beide SAP-Zusatzports. Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
+**Ziel:** Die Teilmenge folgt den Basistypen der Entity- und ComplexType-Deklarationen über Schema-Grenzen hinweg. Die Auswahl des Dokuments liegt beim Metadatenabruf. Der Mock prüft den vollständigen Codec-Satz je Dienst. Der XML-Rundlauf prüft den Medientyp je Version. Die Quelltextprüfung erfasst das neue Öffnen sowie beide SAP-Zusatzports. Die V2-Methodengrenze gilt bei jedem SAP-Attribut. Der V2-Mock verbindet die SAP-Abrufe mit dem gemeinsamen Lesepfad der Zeitscheiben. Das Handbuch nennt die Rolle der Annotationen im Client und die drei Abrufwege. Der Dienst wählt den Typ über die gemeinsame Bereitstellung der Ports. Der Mock liefert `$metadata` eines V2-Dienstes als `application/atom+xml` mit jeder `sap:`-Annotation unverändert, auch für eine Teilmenge der Entitäten (`GET /<E1>,<E2>/$metadata`), und `GET /Entity('<Name>')?$format=JSON` mit den Geschäftsschlüsseln der Entität. Für die deklarierten Schlüsselnamen `key1` und `key2` ist die Antwort exakt `{"d":{"businessKeys":["key1","key2"]}}` in der Reihenfolge von `Key/PropertyRef`.
 
 **Bedarf** (Stand [open-iam, SPEC-505 Nr. 4](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22707-L22709) und [SPEC-507 Nr. 6](https://github.com/pt9912/open-iam/blob/7075c365ed1094e8197c089ca92b600cd272529e/spec/specification.md#L22796-L22802)): SPEC-505 Nr. 4 („`GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`, `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die Geschäftsschlüssel“), SPEC-507 Nr. 6 (Prüfung gegen die Metadaten vor dem Schreiben), SF-E2E-009.
 
@@ -57,6 +57,7 @@ Die URL-Auswahl trägt die einmal dekodierte Typenliste im Feld `Ressource.Entit
 | A6 | Fehlende Annotation bleibt fehlend (`LH-FA-17` c, Boundary) | `TestSAPAttribute` vergleicht die Projektion einschließlich der Property Ohne, `TestV2SAPAuswahl` das vollständige EDMX | Attribut vom Nachbarn übernommen | andere |
 | A7 | Annotationen wirken als Metadaten (`SPEC-171` Nr. 11 c) | `TestV2SAPAuswahl`: Import, Auswahl und Geschäftsschlüssel mit required, updatable und upsertable, fünf Schreibmethoden mit ODR-E6006 | wegen required den Import abweisen | andere |
 | A8 | Teilmenge mit Referenzabschluss (`SPEC-171` Nr. 11 b) | `TestSAPReferenzen`: Basis, Assoziation, SCC, doppelte Zugänge, fremder Typ ohne Bezug, erneutes Lesen | zweite transitiv benötigte Deklaration fehlt | andere |
+| A8 F-1 | Basis und Property jedes benötigten komplexen Typs bis zum Referenzabschluss | `TestSAPKomplexeBasen`: zwei Stellen mit jeweils BaseType oder Property, Namespace und Alias, Ziel im selben oder einem weiteren Schema, beide Dokumentfolgen | Basiskante bei komplexem Typ fehlt | andere |
 | A9 | Originalattribute auf allen übernommenen Elementen (`SPEC-171` Nr. 11 c) | `TestSAPAttribute`: Namensraum, Präfix, Wert und Rohform je Ebene vor/nach Projektion | Escape im Attribut umkodiert | andere |
 | A10 | Geschäftsschlüssel-JSON und Header (`SPEC-198` Nr. 4 b) | `TestGeschaeftsschluessel`, `TestSAPTyp` und `TestV2SAPAuswahl`: unabhängig vorgegebene vollständige JSON-Bytes, Schreibweise von Feld und Hülle, leeres Array und HEAD | Namen als eine Zeichenkette geschrieben | andere |
 | A11 | Fehlerfolge und Form (`SPEC-195` Nr. 3, `SPEC-173` Nr. 13) | `TestSAPFormatMerkmal`, `TestSAPTyp` und `TestV2SAPAuswahl`: §6-Formatklassen gegen fehlenden Typ, fremdes Workspace und falsch gebildeten Pfad | unbekannter Typ verdrängt Formatpflicht | andere |
@@ -213,6 +214,18 @@ Am 30.12.2026 prüfte der Implementer die aktualisierte Kopie unter der Sperre u
 
 **Review** `2026-12-31-slice-v2-sap-annotationen` zu `f4527b19`. A8 erfasst in der Vorlage die Property eines komplexen Typs. TestSAPReferenzen wird beim Ersatz der Property Ort durch BaseType A.Ort 1/1 rot. Der Basistyp desselben Typs fehlt in der Teilantwort (F-1).
 
+**F-1, 31.12.2026.** Der Projektor vermerkt `BaseType` bei der Deklaration unter Schema für EntityType und ComplexType. Die Auflösung aller Kanten folgt auf den vollständigen Index. Die Prüfung umfasst 64 Fälle aus zwei Schreibweisen des ersten Verweises, vier Bindungen des zweiten, zweimal zwei Kantenarten und zwei Stellungen der Zieldeklaration im Dokument. Jede Vorlage ruft die Auswahl einfach und qualifiziert in derselben Anfrage ab. Das Orakel vergleicht die vollständigen XML-Bytes einschließlich des Escapes am letzten Typ, verwirft den fremden abgeleiteten Typ und liest das Ergebnis erneut. Die Grenze sind zwei weitere Verweise nach der ersten Property. An jeder weiteren Tiefe arbeiten dieselbe Registrierung und dieselbe Warteschlange. Die 64 Fälle belegen die Kanten und die Wiederholung, die Tiefe ab drei trägt keinen eigenen Längenbeleg.
+
+Messender Implementer, je Prozess `-race -count=1`, Scope und Docker mit vier CPUs, 4 GiB, Sperre und ohne Netz. Der Fänger ist jeweils `TestSAPKomplexeBasen`. Vor der Korrektur fehlt Gebiet hinter Adresse. Im korrigierten Stand waren beide Nullproben über die SAP-Tests des V2-Lesers grün, Hostlast 12.56/13.59/14.82 → 12.12/13.45/14.75 in der ersten Nullprobe. Die vier Mutationen liefen in der privaten Containerkopie. Belege in `/tmp/sap-f1.OiMdRc/rot.log` und `/tmp/sap-f1.OiMdRc/klasse.log`.
+
+| Zusage | Eingriff | Ergebnis im Fänger | Rote Aufrufe je Prozess, Prozesse je Lauf und Last davor und danach |
+|---|---|---|---|
+| A8 komplexe Basis | Eingangsstand `5eaf5a92` | Gebiet und Ort fehlen | 1/1, 1/1, 12.66/13.64/14.85 → 12.56/13.59/14.82 |
+| A8 zweiter Zugangsweg | Bei ComplexType nur den Namen indexieren | Gebiet und Ort fehlen | 1/1, 1/1, 12.12/13.45/14.75 → 12.12/13.45/14.75 |
+| A8 Bindung | Fremden Alias Fern an BaseType übergehen | Ort und das zweite Schema fehlen | 1/1, 1/1, 12.12/13.45/14.75 → 12.12/13.45/14.75 |
+| A8 Transitivität | Von Gebiet aus keine Kanten weiterverfolgen | Ort fehlt | 1/1, 1/1, 12.12/13.45/14.75 → 12.12/13.45/14.75 |
+| A8 Auswahlgrenze | Beim Schema den fremden abgeleiteten Typ mit markieren | Fremd erscheint zusätzlich | 1/1, 1/1, 12.12/13.45/14.75 → 12.12/13.45/14.75 |
+
 ## 4. Trigger
 
 **Start:** [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) in `done/`, Vertrag einschließlich Owner-Entscheidung §6 auf `main`. **Marke:** Planner am 2026-12-30 auf `90a7c221` bestätigt: Schätzung 2180, Marke 3000 nach `SPEC-128` Nr. 1. Die sechs gemeinsamen Pfade bleiben bis zur Aufnahme der Zeitscheiben für SAP gesperrt. Die getrennten Metadatenpfade sind frei.
@@ -223,7 +236,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-- **F-1, Referenzabschluss komplexer Typen** — **Ausgang:** offen beim Implementer, SPEC-171 Nr. 11 b, A8. Die Projektion lässt den Basistyp von Adresse aus.
+- **F-1, Referenzabschluss komplexer Typen** — **Ausgang:** behoben zur unabhängigen Verifikation, `SPEC-171` Nr. 11 b, A8. `TestSAPKomplexeBasen` prüft pro Deklaration den Verweis über BaseType und über die Property, lokal und schemaübergreifend.
 
 - **Abweichung im Fehlerobjekt** — **Ausgang:** `SPEC-195` Nr. 10. Der Testhelfer meldet einen abweichenden Typ oder fehlenden Code vor dem Rücksprung.
 
@@ -246,6 +259,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 | Operation × Argumentart | Entscheidung | Fänger |
 |---|---|---|
 | `$metadata` × fehlende / leere / doppelte / unbekannte Namen im Pfad | alle Typen / `400` / ein Typ einmal / `404` | A1, A3, A4 |
+| `$metadata` × komplexer Typ mit einfacher oder transitiver Basis, Verweis über Property oder BaseType, Namespace oder Alias | `SPEC-171` Nr. 11 b, nur die erreichbaren Deklarationen in Eingabefolge | A8, `TestSAPKomplexeBasen` |
 | `$metadata` × Namen eines Typs mit Navigation zu einem nicht genannten Typ | Referenz bleibt, der Typ wird mitgeliefert | A8 |
 | `Entity('<Name>')` × `$format` fehlt / leer / XML / JSON / doppelt | synthetisch 400 / 400 / 501 / Erfolg / 400 | A10/A11 je Variante, auch mit unbekanntem Typ |
 | Geschäftsschlüssel × einfach / zusammengesetzt / geerbt / leer bei gültigem Modell | wirksame Namen in EDMX-Folge, ohne Schlüssel leeres Array | A5/A10 |

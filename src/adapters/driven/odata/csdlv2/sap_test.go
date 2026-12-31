@@ -81,6 +81,58 @@ func TestSAPReferenzen(t *testing.T) {
 	}
 }
 
+// TestSAPKomplexeBasen prüft den Abschluss ab jeder komplexen Deklaration
+// über BaseType und Property, je mit Alias und Namespace (SPEC-171 Nr. 11 b).
+func TestSAPKomplexeBasen(t *testing.T) {
+	const wurzel = `<EntityType Name="Kind" Abstract="true"><Property Name="Ziel" Type="A.Adresse"/></EntityType>`
+	const ort = `<ComplexType Name="Ort" sap:label="B&amp;C"/>`
+	const fremd = `<ComplexType Name="Fremd" BaseType="A.Adresse"/>`
+	for _, erste := range []string{"A", "Kurz"} {
+		for _, zweite := range []string{"A", "Kurz", "B", "Fern"} {
+			for _, feld := range []string{"BaseType", "Property"} {
+				adresse := sapKomplex("Adresse", erste+".Gebiet", feld)
+				for _, weiter := range []string{"BaseType", "Property"} {
+					gebiet := sapKomplex("Gebiet", zweite+".Ort", weiter)
+					for _, vorne := range []bool{false, true} {
+						schema := sapKomplexSchema(wurzel+adresse+gebiet, ort, zweite, vorne)
+						quelle := strings.Replace(schema, adresse, adresse+fremd, 1)
+						got := projiziere(t, sapKopf+quelle+sapEnde, "Kind", "A.Kind")
+						if string(got) != sapKopf+schema+sapEnde {
+							t.Fatalf("%s über %s, %s über %s, vorne=%t: %s", erste, feld, zweite, weiter, vorne, got)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func sapKomplex(name, ziel, feld string) string {
+	start := `<ComplexType Name="` + name + `"`
+	if feld == "BaseType" {
+		return start + ` BaseType="` + ziel + `"/>`
+	}
+	return start + `><Property Name="Weiter" Type="` + ziel + `"/></ComplexType>`
+}
+
+func sapKomplexSchema(typen, ort, bindung string, vorne bool) string {
+	if bindung == "A" || bindung == "Kurz" {
+		if vorne {
+			typen = ort + typen
+		} else {
+			typen += ort
+		}
+		ort = ""
+	} else {
+		ort = `<Schema Namespace="B" Alias="Fern">` + ort + `</Schema>`
+	}
+	schema := `<Schema Namespace="A" Alias="Kurz">` + typen + `</Schema>`
+	if vorne {
+		return ort + schema
+	}
+	return schema + ort
+}
+
 func TestSAPAttribute(t *testing.T) {
 	src := sapKopf + sapSchema + sapFremd + sapEnde
 	got := projiziere(t, src, "A.Kind")

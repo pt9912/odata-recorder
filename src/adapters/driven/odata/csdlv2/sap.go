@@ -142,28 +142,30 @@ func (p *projektion) beginn(e xml.StartElement, von int64) {
 		if alias, ok := attr(e, "Alias"); ok {
 			p.aliase[alias] = a
 		}
-	case kEntityType, kAssoc:
+	case kEntityType:
+		p.deklariereTyp(a, e)
+	case kAssoc:
 		a.name = a.eltern.name + "." + a.name
-		if a.art == kEntityType {
-			p.typen[a.name] = a
-		} else {
-			p.assoziationen[a.name] = a
-		}
+		p.assoziationen[a.name] = a
 	case kSet:
 		p.sets[a.name] = a
 	case 0:
 		if a.eltern.art == kSchema && istEdm(e.Name.Space) && e.Name.Local == "ComplexType" {
-			a.name = a.eltern.name + "." + a.name
-			p.typen[a.name] = a
+			p.deklariereTyp(a, e)
 		}
 	}
+}
+
+// Nur die Deklaration unter Schema liefert die Basiskante, auch für komplexe Typen (SPEC-171 Nr. 11 b).
+func (p *projektion) deklariereTyp(a *abschnitt, e xml.StartElement) {
+	a.name = a.eltern.name + "." + a.name
+	p.typen[a.name] = a
+	a.typRef(e, "BaseType")
 }
 
 func (p *projektion) referenz(e xml.StartElement) {
 	a := p.aktuell
 	switch {
-	case a.art == kEntityType && e.Name.Local == "EntityType":
-		a.typRef(e, "BaseType")
 	case (a.art == kEntityType || a.art == 0) && e.Name.Local == "Property":
 		a.typRef(e, "Type")
 	case a.art == kEntityType && e.Name.Local == "NavigationProperty":
