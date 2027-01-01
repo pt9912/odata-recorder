@@ -34,15 +34,15 @@ func satzVersion2(d Dienst) outbound.CodecSatz {
 	return v2Satz(d, false)
 }
 
-func v2Satz(d Dienst, zeit bool) outbound.CodecSatz {
+func v2Satz(d Dienst, mock bool) outbound.CodecSatz {
 	var optionen []jsoncodecv2.SchreiberOption
 	if d.DateTimeFormat == formatISO8601 {
 		optionen = append(optionen, jsoncodecv2.WithISO8601())
 	}
 	urlOptionen := []urlparserv2.Option{urlparserv2.WithFilter(urlparserv2.NewFilterLeser()),
 		urlparserv2.WithPlusLeerzeichen(d.QueryPlus != plusWoertlich), urlparserv2.WithBlaettern()}
-	if zeit {
-		urlOptionen = append(urlOptionen, urlparserv2.WithZeit())
+	if mock {
+		urlOptionen = append(urlOptionen, urlparserv2.WithZeit(), urlparserv2.WithFremdoptionen())
 	}
 	leser := jsoncodecv2.New()
 	metadaten := csdlv2.New()

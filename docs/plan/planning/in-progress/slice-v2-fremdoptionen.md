@@ -98,6 +98,23 @@ Aussagen-Berührung steht hier gar nicht.
 | W7 | Der Root bindet die vollständigen Einhängungen je V2-Mock; der Dienst der Version 4, Record, Replay und Import behalten ihre Verträge (`SPEC-175` Nr. 3, 5, 8, `SPEC-173` Nr. 11) | Prozess mit gemischten Services, vollständige gültige Zeit-/Paging- und Fremdnamensproben; V4 ignoriert gültigen Fremdnamen, Record/Replay tragen den unveränderten Request, Import behandelt eine aufgezeichnete Beobachtung wie bisher | Fremdoptionen am V4-Satz einschalten oder an einem V2-Dienst nicht einschalten | andere |
 | W8 | Der lesbare, abgewiesene Fremdname ergibt an jeder Ressource und Methode den Leserfehler vor der Ressourcenprüfung (`SPEC-195` Nr. 3 d, `SPEC-174` Nr. 4) | Collection, Einzel-Entity, `/$count`, `$metadata`, GET/HEAD und ein Methodenfehler, jeweils Fremdname; Body, Code, Ursache/Ort, keine späteren Workspace/Coverage/Entity-Ports | die Abweisung aus bestimmten Ressourcen oder Methoden herausnehmen | andere |
 
+**Umsetzung W1 bis W8.** Der URL-Leser trennt die sechs Namen unabhängig von der Einhängung und prüft gültige Fremdnamen vor der Wertdekodierung. Ein deaktivierter Zeit- oder Blättername behält die bisherige Lesart. Die vollständige Einhängung sitzt an der V2-Auswahl des Mock. Der Porttest verwendet die bestehende Wache, der Prozesslauf beide V2-Dienste und den V4-Dienst. Import, Record und Replay behalten ihre eigenen Leser. Die Beispieldaten im Handbuch tragen den Unterschied am gleichen Dienst.
+
+Der Rundlauf prüft bei jedem Pfad des Funktionsimports auch den Vorrang des Fremdnamens `anzahl` vor der Ressourcenprüfung (W8). Ohne Query und mit `$top` bleibt der Fehler des Funktionsimports bestehen.
+
+**Gegenproben des Implementers.** Je Änderung ein Prozess ohne Race-Detektor, jeweils 1 von 1 kausal rot. Der Mutationslauf prüfte den Leser. Die feste Meldung `query/1` traf zuerst nur das Paket. Mit einem gültigen Vorgänger und dem Fremdnamen an Position zwei traf die Wiederholung auch `TestFremdRang`. Bei der gemeinsamen Liste meldete das Werkzeug die Nullprobe von `src/bootstrap` rot. Die drei Bootstrap-Tests liefen deshalb in isolierten Docker-Kopien zuerst unverändert grün und dann einzeln mit der jeweiligen Mutation. Die Binärprobe lief über `make test-integration`.
+
+| Zusage | Eingriff | Roter Test |
+|---|---|---|
+| W1 | Fremdschalter abschalten, Zeit- und Blätterschalter je umkehren (3) | `TestFremdSchalter` |
+| W2 | `fromdate` zusätzlich verarbeiten, Präfix vor Vergleich kleinschreiben (2) | `TestFremdNamen` |
+| W3 | `versionId` ausnehmen, Abweisung vom Wert abhängig machen (2) | `TestFremdNamen` |
+| W4 | Ausnahme für `sap-` bzw. Alias entfernen (2) | `TestFremdAusnahmen` |
+| W5 | Behandelte Namen als fremd einstufen, Duplikatprüfung bei Fremdschalter auslassen (2) | `TestFremdSchalter`, `TestFremdRang` |
+| W6 | Lesen nach Fremdname beenden, Ort auf `query/1` setzen (2) | `TestFremdRang` |
+| W7 | Mock ohne Fremdschalter, Import mit Mock-Satz, Mock ohne Fremdschalter am Binary (3) | `TestWahlSatz`, `TestWahlImport`, `TestE2EMock/V2_Fremdoptionen` (beide V2-Dienste liefern 200 statt 501) |
+| W8 | Fremdschalter am Mock entfernen (1) | `TestV2FremdAmPort` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -181,7 +198,9 @@ dasteht.
 | Fremder Name | weitere Kompatibilität (zweiter Fremdname, `$count`, `$format=atom`, nicht unterstützter Filter) | erster Verstoß der Kompatibilitätsklasse in der Lesefolge entscheidet mit seinem Ort (`SPEC-173` Nr. 6) | beide Reihenfolgen und unterschiedliche Ursachen/Orte |
 | Fremder Name | Methoden-/Workspace-/Setfehler | `ODR-E6006` vor späteren Ports, soweit Route und Zuordnungsheader gültig sind (`SPEC-195` Nr. 3) | je späterem Verstoß, Kontrolle ohne Fremdname und mit fehlendem Zuordnungsheader |
 
-Die Planerfüllung prüft die tatsächliche zum Start integrierte Parser-/Root-Verdrahtung. Die Größe wird aus der Tabelle in §3 und den konkreten betroffenen Pfaden vor dem Code gesetzt.
+Die integrierte Satzwahl bindet die Zeit- und Blätteroptionen in Version 2. Die Größenprüfung vor Code maß 0 von 1000 Zeilen. Die Wache am Port prüft den Ort und den Vorrang gegenüber fehlendem Set und unbekanntem Workspace.
+
+**Rang am Funktionsimport.** Ausgang: eingetreten. Die Erwartung für `anzahl=1` in den drei Formen von `TopProducts` folgt dem Leser nach `SPEC-173` Nr. 11 und `SPEC-174` Nr. 4.
 
 ## 7. Closure-Notiz
 

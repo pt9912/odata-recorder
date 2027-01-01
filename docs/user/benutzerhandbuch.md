@@ -646,6 +646,12 @@ In beiden Lesarten bleiben gleich: `%2B` und `%2b`, die immer `+` sind, ein `+` 
 
 Folge im Betrieb: Ein vorhandener Aufbau mit einem Service der Version `2.0` ohne diese Einstellung liest im Modus `mock` ein `+` im Wert einer Option als Leerzeichen. Ein Client, der `+` wörtlich meint, schreibt `%2B`, oder der Service setzt `literal`. Das trifft auch ein Vorzeichen und einen Exponenten in `$filter`: Mit der Vorgabe ist `Id eq +5` die Zahl `5`, und `1e+3` ist `400` mit `ODR-E6005`; mit `%2B` an der Stelle des `+` antwortet der Mock wie mit `literal`.
 
+### Eigene Abfrageparameter im V2-Mock
+
+Der V2-Mock verarbeitet `asOfDate`, `fromDate`, `toDate`, `paging`, `customPageSize` und `$skiptoken`. Er unterscheidet Groß- und Kleinschreibung. Gültige Namen mit dem Präfix `sap-` wie `sap-client` und Parameter-Aliase wie `@p` lässt er ohne Wirkung.
+
+Andere gültige Namen ohne `$` wie `recordStatus`, `versionId`, `filterParentDate` oder `fromdate` führen auch bei leerem Wert zu HTTP 501 (`ODR-E6006`). Entferne den Parameter oder verwende die dokumentierte Schreibweise. Ein ungültiger Name oder ein ungültiger Wert einer verarbeiteten Option hat Vorrang. Der Mock der Version `4.0` ignoriert diese Fremdnamen weiterhin. Aufnahme und Wiedergabe behalten die Abfrage im Abgleich der Anfrage bei.
+
 ### Umfang im Modus mock
 
 | Gegenstand | Unterstützt | Außerhalb, `ODR-E6006` (HTTP 501) |

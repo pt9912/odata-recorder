@@ -55,8 +55,15 @@ func WithZeit() Option {
 	return func(p *Parser) { p.zeit = true }
 }
 
+// WithFremdoptionen weist unbekannte herstellerspezifische Namen im V2-Mock ab (SPEC-173 Nr. 11).
+// Die Zeit- und Blätternamen behalten ihre eigene Einhängung.
+func WithFremdoptionen() Option {
+	return func(p *Parser) { p.fremdoptionen = true }
+}
+
 // Parser setzt outbound.URLCodec um. Nach New hat er keinen veränderlichen Zustand (SPEC-160 Nr. 7).
 type Parser struct {
+	fremdoptionen   bool
 	zeit            bool
 	filter          FilterLeser
 	plusLeerzeichen bool
