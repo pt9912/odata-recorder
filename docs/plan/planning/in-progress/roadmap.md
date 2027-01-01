@@ -16,12 +16,12 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-Aktiv: [slice-v2-fremdoptionen](../done/slice-v2-fremdoptionen.md) im eigenen Slice-Zweig der [Welle OData V2 IAM](../welle-odata-v2-iam.md).
+Nichts in Arbeit.
 
 - [welle-benutzerhandbuch](../welle-benutzerhandbuch.md): gestartet.
 - [welle-dev-container](../welle-dev-container.md): Trigger eingetreten, zurückgestellt (kein Code geschrieben).
 - [welle-expand-batch](../welle-expand-batch.md): gestartet.
-- [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](../done/slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor geschlossen; [slice-v2-query-plus](../done/slice-v2-query-plus.md) und [slice-v2-filter-funktionen](../done/slice-v2-filter-funktionen.md) geschlossen. [Zeitscheiben](../done/slice-v2-zeitscheiben.md) und [Paging-Modi](../done/slice-v2-paging-modi.md) erfüllen den Start-Trigger für [Fremdoptionen](../done/slice-v2-fremdoptionen.md).
+- [welle-odata-v2-iam](../welle-odata-v2-iam.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-filter-funktionen-modell](../done/slice-v2-filter-funktionen-modell.md) als Ausnahme je Slice davor geschlossen; [slice-v2-query-plus](../done/slice-v2-query-plus.md) und [slice-v2-filter-funktionen](../done/slice-v2-filter-funktionen.md) geschlossen. [Zeitscheiben](../done/slice-v2-zeitscheiben.md), [Paging-Modi](../done/slice-v2-paging-modi.md) und [Fremdoptionen](../done/slice-v2-fremdoptionen.md) sind abgeschlossen.
 - [welle-odata-v2-schreiben](../welle-odata-v2-schreiben.md): gestartet (Trigger eingetreten, §2 der Welle); [slice-v2-schreib-replay](../done/slice-v2-schreib-replay.md) als Ausnahme je Slice davor geschlossen; [slice-v2-schreib-eingabe](../done/slice-v2-schreib-eingabe.md) und [slice-v2-mutationen](../done/slice-v2-mutationen.md) geschlossen. Der Start-Trigger für [slice-v2-upsert](../open/slice-v2-upsert.md) ist erfüllt.
 - [welle-sensoren](../welle-sensoren.md): gestaffelt gestartet, die Trigger von Teil 0 bis Teil 2 sind eingetreten.
 
