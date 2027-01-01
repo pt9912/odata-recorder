@@ -63,17 +63,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Neue und vorhandene Dateien erhalten die geprüfte Kette bis SQLite 2, einschließlich Fehler, Wiederholung und Bestandsschutz (`LH-RB-01`, `LH-FA-09`).
-- [ ] Der Port kann Verknüpfungen im Workspace mit Entities atomar lesen, ersetzen, setzen und lösen. Er unterscheidet unbekannt, teilweise und vollständig, auch ohne Ziel. Die Aufruferpflichten stehen in den Nehmern.
-- [ ] Änderungen und Löschungen an Entities sowie das Entfernen eines Workspace hinterlassen keine ungültigen Paare. Die Port-Suite belegt Rollback, Neustart und Trennung der Workspaces.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Neue und vorhandene Dateien erhalten die geprüfte Kette bis SQLite 2, einschließlich Fehler, Wiederholung und Bestandsschutz (`LH-RB-01`, `LH-FA-09`).
+- [x] Der Port kann Verknüpfungen im Workspace mit Entities atomar lesen, ersetzen, setzen und lösen. Er unterscheidet unbekannt, teilweise und vollständig, auch ohne Ziel. Die Aufruferpflichten stehen in den Nehmern.
+- [x] Änderungen und Löschungen an Entities sowie das Entfernen eines Workspace hinterlassen keine ungültigen Paare. Die Port-Suite belegt Rollback, Neustart und Trennung der Workspaces.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -240,7 +240,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-*Wird bei der Closure gefüllt.*
+**Lieferung.** Zwei reale Öffnungen unter der Schreibsperre decken Version 1 und den Neuaufbau ab. Die Port-Suite zeigt mit beiden Aufrufwegen den Unterschied zwischen unbekannt und vollständig leer. Nach abgebrochenem Entity-Ersatz sind die bisherigen Ziele wieder lesbar. Die Anwendung des Ports auf Import und Wiederherstellung ist in [Linklebenslauf](../open/slice-v2-linklebenslauf.md) angenommen.
+
+**Belege.** Der [Review](../../../reviews/2027-01-01-slice-v2-datenbasis-ohne-bedingung-review.md) führte zu zwei Korrekturen. Die [Verifikation](../../../reviews/2027-01-01-slice-v2-datenbasis-ohne-bedingung-verifikation.md) bestätigt F-1 und F-2 ohne offenen HIGH- oder MEDIUM-Befund. `make -k -j1 gates` endete auf `087f745a` mit Exit 0. Die Größenprüfung maß 2196 von 3000 Zeilen. Die Registeradresse [BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze](../observations/BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze/evidence/slice-v2-datenbasis-ohne-bedingung.md) trägt die Race-Laufzeiten. Der Planner ordnet die Befunde dem vorhandenen Zeitbudget zu. Die drei Paarungen prüft die Welle bei ihrem Abschluss.
+
+**Lerneintrag.** Bei einem Decoder mit Ersetzung den reparierten Wert zuerst als gültigen Endpunkt lesen. So scheitert die beschädigte Form nur an der Byteprüfung. Bei zwei Schreiboperationen nacheinander den bestätigten Zwischenstand vor dem nächsten Ersetzen prüfen. Andernfalls löscht der zweite Schritt auch den Beleg für ein ausgebliebenes Schreiben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
