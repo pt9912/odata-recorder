@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-173` Nr. 11 (Menge der verarbeiteten Namen, Abweisung jedes anderen Namens ohne `$`, Einhängestelle `WithFremdoptionen()`; der Vertrag entscheidet W5 (a), (b), (c) mit der Menge `asOfDate`, `fromDate`, `toDate`, `customPageSize`, `paging`, dazu Namen mit `sap-` und Aliase ohne Wirkung) · `SPEC-177` Nr. 1, `SPEC-178` Nr. 1 (Werte der fünf Namen) · `SPEC-170` Nr. 2, 3 · `SPEC-173` Nr. 1, 4, 6 und 8 · `SPEC-174` Nr. 1, 2 und 4 · `SPEC-160` Nr. 4 bis 6 · `SPEC-161` Nr. 2 · `SPEC-162` Nr. 1 bis 3 (Name, Wert, Rang und V4-Regel) · `SPEC-139` Nr. 11 und `SPEC-175` Nr. 3, 8 (Verdrahtung) · `LH-FA-17.a` · `ARC-011`.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-fremdoptionen)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -83,20 +83,20 @@ Aussagen-Berührung steht hier gar nicht.
 | Rundlauf V2 und V4 | update | Beleg am Binary, die bisherigen Paging- und Zeit-Fänger bleiben wirksam. |
 | `docs/user/benutzerhandbuch.md` | update | Kapitel zu V2 |
 
-**Leser des geänderten Verhaltens** (gesucht am Stand der Anlage nach `sap-client` und `Sonstige`; der Planner sucht beim Start neu): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go`; das Handbuch führt für Version `4.0` den Satz „Parameter ohne `$`, etwa `sap-client`, bleiben ohne Wirkung“, der für V2 eine Einschränkung braucht; die Tests zu `sap-client` unter `urlparser`, `baselineimport` und `tests/integration` gehören zu Version `4.0` und zum Import und bleiben.
+**Leser des geänderten Verhaltens** (Startsichtung auf `5486385c` nach `sap-client`, `Sonstige`, `WithZeit` und `WithBlaettern`): `urlparserv2/query.go`, `urlparserv2/query_test.go`, `urlparserv2/orakel_test.go`; das Handbuch führt für Version `4.0` den Satz „Parameter ohne `$`, etwa `sap-client`, bleiben ohne Wirkung“, der für V2 eine Einschränkung braucht; die Tests zu `sap-client` unter `urlparser`, `baselineimport` und `tests/integration` gehören zu Version `4.0` und zum Import und bleiben.
 
 **Zusage · Fänger · Mutation** (vor Code; die Klassen beziehen sich auf die bestehenden Verträge):
 
-| Zusage | Fänger | Mutation | Klasse |
-|---|---|---|---|
-| `WithFremdoptionen()` bindet die vier Namensklassen nach `SPEC-173` Nr. 11, die bestehenden fünf Optionen und `$skiptoken` bleiben nach ihren Einhängungen aktiv | Schleife über alle drei Einhängungs-Schalter (8 Kombinationen) und sechs behandelte Namen, gültigen Fremdnamen, `sap-` und gültigen Alias; Ergebnisfeld/Sonstige oder Ursache/Ort prüfen | je Schalter den falschen Namen abweisen oder eine behandelte Option verschlucken | andere |
-| Die Dekodierung eines Namens erfolgt genau einmal, Groß-/Kleinschreibung zählt (`SPEC-162` Nr. 2, `SPEC-173` Nr. 11) | Je bearbeiteter Name, `sap-`-Präfix, Alias und Fremdname: literal, jedes einzelne Zeichen prozentkodiert, Hexschreibweisen, doppelte Kodierung und case-Abweichung an jeder wirksamen Stelle | Sondernamen vor Dekodierung klassifizieren oder case-insensitiv vergleichen | andere |
-| Gültige herstellerspezifische Fremdnamen ergeben `option` am eigenen Segment, unabhängig vom Wert (`SPEC-173` Nr. 11 c, `SPEC-162` Nr. 2 und 3 b/e/f) | W5-Beispiele plus unbekannte Namen und Grenzen 1/128/129 Zeichen, zulässige Erst-/Folgezeichen, ohne `=`, leer, gewöhnlicher Wert, fehlerhafter Escape; ohne `WithFremdoptionen` Gegenprobe mit gültiger Wertform | Fremdname ohne Wert ignorieren oder Wert des abgewiesenen Namens lesen | andere |
-| Gültige `sap-`-Namen und Parameter-Aliase bleiben in `Sonstige`, mit Wertdekodierung und Reihenfolge, Wiederholungen zulässig (`SPEC-162` Nr. 2, 3 d/e, `SPEC-173` Nr. 8 und 11 b) | beide Klassen, leerer/fehlender/wiederholter Wert, `%XX`, `%zz`, `+` je `QueryPlus`-Lesart, case-Abweichung und grammatisch fehlerhafter Alias | eine Ausnahmeklasse nicht bewahren, Wiederholung ablehnen oder Wertdekodierung entfernen | andere |
-| Die verarbeiteten sechs Namen bleiben an ihren Fehlerklassen, Wertgrammatiken und Duplikaten gebunden (`SPEC-177` Nr. 1, `SPEC-178` Nr. 1, `SPEC-173` Nr. 11 a) | Vorläufer-Fänger mit voller Einhängung wiederholen, fehlend/leer/ungültig/dupliziert und gültig je Name, einschließlich eines zulässigen und eines unzulässigen Optionspaars | behandelten Namen als fremd oder gewöhnliche `Sonstige` behandeln | andere |
-| Ungültige Form/Kodierung/Name und ungültige behandelte Option gehen vor Kompatibilitätsfehler, unter Kompatibilitätsfehlern entscheidet der erste der Lesefolge (`SPEC-160` Nr. 5, `SPEC-173` Nr. 6 und 11) | Paarprüfung nach §6 über beide Reihenfolgen im Query-Text, mit Leersegment und kodiertem Namen, Gesamtform/Pfad in ihrer festen Reihenfolge | ersten Kompatibilitätsfehler endgültig melden oder spätere Kompatibilität gewinnen lassen | andere |
-| Der Root bindet die vollständigen Einhängungen je V2-Mock; der Dienst der Version 4, Record, Replay und Import behalten ihre Verträge (`SPEC-175` Nr. 3, 5, 8, `SPEC-173` Nr. 11) | Prozess mit gemischten Services, vollständige gültige Zeit-/Paging- und Fremdnamensproben; V4 ignoriert gültigen Fremdnamen, Record/Replay tragen den unveränderten Request, Import behandelt eine aufgezeichnete Beobachtung wie bisher | Fremdoptionen am V4-Satz einschalten oder an einem V2-Dienst nicht einschalten | andere |
-| Der lesbare, abgewiesene Fremdname ergibt an jeder Ressource und Methode den Leserfehler vor der Ressourcenprüfung (`SPEC-195` Nr. 3 d, `SPEC-174` Nr. 4) | Collection, Einzel-Entity, `/$count`, `$metadata`, GET/HEAD und ein Methodenfehler, jeweils Fremdname; Body, Code, Ursache/Ort, keine späteren Workspace/Coverage/Entity-Ports | die Abweisung aus bestimmten Ressourcen oder Methoden herausnehmen | andere |
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| W1 | `WithFremdoptionen()` bindet die vier Namensklassen nach `SPEC-173` Nr. 11, die bestehenden fünf Optionen und `$skiptoken` bleiben nach ihren Einhängungen aktiv | Schleife über alle drei Einhängungs-Schalter (8 Kombinationen) und sechs behandelte Namen, gültigen Fremdnamen, `sap-` und gültigen Alias; Ergebnisfeld/Sonstige oder Ursache/Ort prüfen | je Schalter den falschen Namen abweisen oder eine behandelte Option verschlucken | andere |
+| W2 | Die Dekodierung eines Namens erfolgt genau einmal, Groß-/Kleinschreibung zählt (`SPEC-162` Nr. 2, `SPEC-173` Nr. 11) | Je bearbeiteter Name, `sap-`-Präfix, Alias und Fremdname: literal, jedes einzelne Zeichen prozentkodiert, Hexschreibweisen, doppelte Kodierung und case-Abweichung an jeder wirksamen Stelle | Sondernamen vor Dekodierung klassifizieren oder case-insensitiv vergleichen | andere |
+| W3 | Gültige herstellerspezifische Fremdnamen ergeben `option` am eigenen Segment, unabhängig vom Wert (`SPEC-173` Nr. 11 c, `SPEC-162` Nr. 2 und 3 b/e/f) | W5-Beispiele plus unbekannte Namen und Grenzen 1/128/129 Zeichen, zulässige Erst-/Folgezeichen, ohne `=`, leer, gewöhnlicher Wert, fehlerhafter Escape; ohne `WithFremdoptionen` Gegenprobe mit gültiger Wertform | Fremdname ohne Wert ignorieren oder Wert des abgewiesenen Namens lesen | andere |
+| W4 | Gültige `sap-`-Namen und Parameter-Aliase bleiben in `Sonstige`, mit Wertdekodierung und Reihenfolge, Wiederholungen zulässig (`SPEC-162` Nr. 2, 3 d/e, `SPEC-173` Nr. 8 und 11 b) | beide Klassen, leerer/fehlender/wiederholter Wert, `%XX`, `%zz`, `+` je `QueryPlus`-Lesart, case-Abweichung und grammatisch fehlerhafter Alias | eine Ausnahmeklasse nicht bewahren, Wiederholung ablehnen oder Wertdekodierung entfernen | andere |
+| W5 | Die verarbeiteten sechs Namen bleiben an ihren Fehlerklassen, Wertgrammatiken und Duplikaten gebunden (`SPEC-177` Nr. 1, `SPEC-178` Nr. 1, `SPEC-173` Nr. 11 a) | Vorläufer-Fänger mit voller Einhängung wiederholen, fehlend/leer/ungültig/dupliziert und gültig je Name, einschließlich eines zulässigen und eines unzulässigen Optionspaars | behandelten Namen als fremd oder gewöhnliche `Sonstige` behandeln | andere |
+| W6 | Ungültige Form/Kodierung/Name und ungültige behandelte Option gehen vor Kompatibilitätsfehler, unter Kompatibilitätsfehlern entscheidet der erste der Lesefolge (`SPEC-160` Nr. 5, `SPEC-173` Nr. 6 und 11) | Paarprüfung nach §6 über beide Reihenfolgen im Query-Text, mit Leersegment und kodiertem Namen, Gesamtform/Pfad in ihrer festen Reihenfolge | ersten Kompatibilitätsfehler endgültig melden oder spätere Kompatibilität gewinnen lassen | andere |
+| W7 | Der Root bindet die vollständigen Einhängungen je V2-Mock; der Dienst der Version 4, Record, Replay und Import behalten ihre Verträge (`SPEC-175` Nr. 3, 5, 8, `SPEC-173` Nr. 11) | Prozess mit gemischten Services, vollständige gültige Zeit-/Paging- und Fremdnamensproben; V4 ignoriert gültigen Fremdnamen, Record/Replay tragen den unveränderten Request, Import behandelt eine aufgezeichnete Beobachtung wie bisher | Fremdoptionen am V4-Satz einschalten oder an einem V2-Dienst nicht einschalten | andere |
+| W8 | Der lesbare, abgewiesene Fremdname ergibt an jeder Ressource und Methode den Leserfehler vor der Ressourcenprüfung (`SPEC-195` Nr. 3 d, `SPEC-174` Nr. 4) | Collection, Einzel-Entity, `/$count`, `$metadata`, GET/HEAD und ein Methodenfehler, jeweils Fremdname; Body, Code, Ursache/Ort, keine späteren Workspace/Coverage/Entity-Ports | die Abweisung aus bestimmten Ressourcen oder Methoden herausnehmen | andere |
 
 ## 4. Trigger
 
@@ -105,9 +105,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [welle-odata-v2](../done/welle-odata-v2.md) und [`slice-metadata-xml-typen`](../done/slice-metadata-xml-typen.md) (Trigger der [Welle](../welle-odata-v2-iam.md)) liegen in `done/`; [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md) und [`slice-v2-zeitscheiben`](../done/slice-v2-zeitscheiben.md) liegen in `done/`, die beiden Einhängungen und ihre Mock-Wirkungen sind geliefert. W5 (§6) ist entschieden, der Vertrag liegt auf `main`. Die gemeinsam genutzten URL-Leser-, Bootstrap- und Handbuchpfade werden nach diesen Lieferungen integriert.
 
-**Marke:** setzt der Planner nach `SPEC-128` Nr. 1 vor Code auf der integrierten B2/B3-Startbasis.
+**Marke:** Die Startbasis `5486385c` enthält die vier Geber und den Vertrag. Acht Zeilen der Klasse andere, 80 Produktzeilen und keine neuen Fakes ergeben 720 und die Marke 1000. Der Schnitt liegt unter der Schnittgrenze. Die Binärprobe nutzt die bestehende Registrierung in `stufe_mock_test.go`.
 
 ~~~groessenmarke
+basis: 5486385cc13c499fa76a4099441f798361e529f5
 pfad: src/adapters/driven/odata/urlparserv2/parser.go
 pfad: src/adapters/driven/odata/urlparserv2/query.go
 pfad: src/adapters/driven/odata/urlparserv2/query_test.go
@@ -118,11 +119,14 @@ pfad: src/bootstrap/version_wahl_test.go
 pfad: src/bootstrap/v2_ursache_test.go
 pfad: tests/integration/v2_rundlauf_test.go
 pfad: tests/e2e/stufe_v2_fremdoptionen_test.go
+pfad: tests/e2e/stufe_mock_test.go
 produktcode: 80
 fakes: 0
+schaetzung: 720
+marke: 1000
 ~~~
 
-Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Vorab gerechnet: acht Zeilen andere, 80 Produktcodezeilen, vorhandene Fakes, Schätzung 720, vorläufige Marke 1000. Die endgültige Marke berücksichtigt die tatsächliche Parser- und Satzwahlbasis.
+Die Größenmarke misst Einfügungen und Löschungen aus `git diff --numstat <Basis>..<letzter Commit des Slice>` über die Blockpfade, Tests eingeschlossen. Der Planner misst gegen die integrierte Parser- und Satzwahlbasis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
