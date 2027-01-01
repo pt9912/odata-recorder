@@ -63,7 +63,7 @@ Diese Datei dupliziert sie nicht.
 |---|---|---|
 | `make docs-check` | Doku-Referenzen, Spec-Straten-Richtung und Größengrenzen der Guide-Dateien (d-check: `file`, `structure`; `SPEC-040`) | [ADR-0010](../docs/plan/adr/0010-groesse-der-guide-dateien-als-gate.md) |
 | `make schema-check` | Persistenzschema: d-migrate validate und generate, DDL in SQLite, Negativtests der Constraints, `foreign_key_check`/`integrity_check` (netzlos, ohne Mount) | — |
-| `make migration-check` | Eingebettete Migration des SQLite-Adapters byte-gleich dem DDL aus `schema.yaml`, keine ungeprüfte weitere Migration (netzlos, ohne Mount) | [ADR-0006](../docs/plan/adr/0006-sqlite-bibliothek-ohne-native-abhaengigkeit.md) |
+| `make migration-check` | Beide SQLite-Migrationen zusammen byte-gleich den generierten Schemaständen nach `SPEC-104`, keine ungeprüfte weitere Migration (netzlos, ohne Mount) | [ADR-0006](../docs/plan/adr/0006-sqlite-bibliothek-ohne-native-abhaengigkeit.md) |
 | `make build` | Binary aus `src/` über das `Dockerfile` (Stufe `build`, reproduzierbar, netzlos außer `deps`); `pruefung build` prüft Version und `-trimpath` | [ADR-0001](../docs/plan/adr/0001-implementierungssprache-go.md) |
 | `make test` | `pruefung test`: `gofmt` (nennt nicht formatierte Dateien), `go vet` und Unit-Tests über das `Dockerfile` (Stufe `test`, netzlos außer `deps`) | [ADR-0001](../docs/plan/adr/0001-implementierungssprache-go.md) |
 | `make test-race` | `go test -race` mit cgo über alle Pakete der Stufe `source` (netzlos außer `deps`): Datenrennen, rote Tests, Zeitgrenze; Zeiten je Paket nur bei frischem grünem Lauf, aus dem Cache keine (`SPEC-122`) | [ADR-0007](../docs/plan/adr/0007-race-detektor-im-gate.md), [CO-041](../docs/plan/carveouts/CO-041-race-gate-rot-in-der-ci.md) |

@@ -13,10 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17` g, `LH-FA-18`, `LH-FA-11`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-264` Nr. 1, 3 a und 5 · `SPEC-044` · `SPEC-108` · `SPEC-129` Nr. 6, 10, 16 und 20 · `SPEC-260`. **Vorgänger-Vertrag:** `SPEC-127` Nr. 19 h und i (Baseline-Nachweis) · `SPEC-264` Nr. 1/2/4 (Annahme des reinen A-Resolvers).
+**Berührte Spec-Stellen:** `SPEC-004` Nr. 6, `SPEC-103` Nr. 2/3/8, `SPEC-108` Nr. 1/9, `SPEC-264` Nr. 5, `SPEC-104` und `SPEC-102` im Harness. **Vorgänger-Vertrag:** `SPEC-127` Nr. 19 h und i (Baseline-Nachweis).
+
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-datenbasis-ohne-bedingung)
 
 **Autor:** pt9912. **Datum:** 2026-12-01.
 
@@ -31,18 +32,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Workspace übernimmt den gerichteten Linknachweis ohne deklarierte Referenzbedingung aus seiner Baseline. Vollständig belegte, teilweise beobachtete und unbekannte Verknüpfungen bleiben beim Anlegen, Lesen, Reset, Snapshot und Restore unterscheidbar. Für die spätere Link-Mutation braucht der Workspace einen transaktionalen Port.
+**Ziel:** Ein Workspace speichert gerichtete Verknüpfungen auch ohne Referenzbedingung. Leser bekommen Entities und Links aus demselben Stand. Eine Änderung entfernt veraltete Endpunkte innerhalb derselben Transaktion. Nach dem Öffnen vorhandener Dateien bleiben bisherige Daten erhalten und alte Workspaces starten mit unbekanntem Linkbestand.
 
-**Übernimmt** von [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) das optionale Baseline-Manifestglied und dessen Gültigkeitsgrenze (`SPEC-127` Nr. 19 h und i). Aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6 W6 übernimmt er die zweite Datenbasis. Aus [`slice-v2-links`](slice-v2-links.md) §6 S6 übernimmt er die schreibbare Ablage der Verknüpfungen, einschließlich vieler Ziele und Quellen.
-
-**Nimmt an** (A-Lieferung von [`slice-expand-bausteine`](../done/slice-expand-bausteine.md)): `model.Beziehungen` mit drei Argumenten, geerbten Angaben und unabhängiger Kopie der Paare, Vorrang der Programmfehler und unveränderter V2-Deklarationsmarker nach `SPEC-171` Nr. 6 und `SPEC-264` Nr. 2/4. Die zweite Datenbasis ergänzt später die ausdrücklich gebundene Satzfähigkeit und den Linkbefund des Modells (`SPEC-264` Nr. 5). Die vorbereitete Port- und Modellpräzisierung dieser zweiten Datenbasis muss vor Code auf main liegen. [`slice-expand-schreiber`](../done/slice-expand-schreiber.md) (B) ist keine Voraussetzung; der Workspace materialisiert Linkzustand unabhängig vom Ausgabe-Wert.
+**Übernimmt** die gerichtete Form des Nachweises von [Baseline-Import](../done/slice-v2-linknachweis-baseline.md) nach `SPEC-127` Nr. 19 h/i. Aus [V2-Links](slice-v2-links.md) S6 übernimmt dieser Slice die schreibbare Ablage auch für viele Quellen und viele Ziele. Die Bestandspflege greift bei allen schon vorhandenen Entity-Schreibern.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Aufnahme, Metadatenkennzeichnung, Codec und Import des Linknachweises — [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md). Der Workspace konsumiert dessen unveränderliche Baseline.
-- Ausführen von `$expand`, Schreiber und URL-Leser — [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) und [`slice-v2-expand`](slice-v2-expand.md).
-- Setzen und Lösen per Navigation im Body und `$links` — [`slice-v2-links`](slice-v2-links.md). Der Workspace liefert die transaktionale Ablage für seinen Port.
-- Version `4.0` verwendet weiter die Referenzbedingung (`SPEC-264` Nr. 1).
+- [Linklebenslauf](slice-v2-linklebenslauf.md) übernimmt die Übertragung aus Manifesten beim Anlegen und Reset, Snapshot und Restore sowie die Resolver-Zusage von [Expand-Bausteine](../done/slice-expand-bausteine.md). Diese Vorgänge besitzen die Baseline-, Snapshot- und Metadatenprüfung.
+- [V2-Expand-Bausteine](slice-v2-expand-bausteine.md) und [V2-Expand](slice-v2-expand.md) binden die V2-Protokollseite ein. Der neue Port kennt nur gerichtete Identitäten.
+- [V2-Links](slice-v2-links.md) prüft beim Schreiben die Navigation und Multiplizität, führt die Revision und bindet die Nutzlast an den Port. Ohne diese Angaben erzeugt der Speicher keine Gegenrichtung.
+- Die Baseline bleibt unveränderlich. Die Migration liest keine Aufzeichnungen nach, weil ein früher gelöschter Link sonst wieder auftreten könnte.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -62,10 +61,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `model.Beziehungen` bewahrt die gelieferten Paar-/Rang-/Bindingfälle der V4-Referenzbedingungen aus A; es wählt bei deklarierter Bedingung auch den Referenzzweig gemäß `SPEC-264` Nr. 5. Die zweite Datenbasis verwendet den Linkzustand des Workspace und trennt unbekannt, teilweise und vollständig.
-- [ ] Zustand, Reset, Snapshot und Restore geben die Linkbestände und ihren Kenntnisstand nach dem vorab festgelegten Vertrag wieder (`LH-FA-16` Boundary, `LH-FA-09`, `LH-FA-10`). Der Fall Baseline ohne das optionale Glied ist belegt.
-- [ ] Der Port kann Verknüpfungen atomar lesen, setzen und lösen. Seine Aufruferpflichten sind in den beiden Nehmern verankert.
-
+- [ ] Neue und vorhandene Dateien erhalten die geprüfte Kette bis SQLite 2, einschließlich Fehler, Wiederholung und Bestandsschutz (`LH-RB-01`, `LH-FA-09`).
+- [ ] Der Port kann Verknüpfungen im Workspace mit Entities atomar lesen, ersetzen, setzen und lösen. Er unterscheidet unbekannt, teilweise und vollständig, auch ohne Ziel. Die Aufruferpflichten stehen in den Nehmern.
+- [ ] Änderungen und Löschungen an Entities sowie das Entfernen eines Workspace hinterlassen keine ungültigen Paare. Die Port-Suite belegt Rollback, Neustart und Trennung der Workspaces.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,21 +82,79 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/hexagon/model` | update | Linkzustand des Workspace und Wahl der Datenbasis für `model.Beziehungen` |
-| `src/hexagon/ports/outbound`, `src/adapters/driven/sqlite` | Entwurf ausstehend | transaktionale Speicherung, Kenntnisstand, Gültigkeit nach Änderungen |
-| `src/hexagon/services/workspace` und `src/hexagon/services/snapshot` | update | Baseline materialisieren, Snapshot, Reset und Restore fortschreiben |
-| Tests der Pakete, Fakes des Ports und `outboundtest` | neu / update | Besitz, Altbestand, atomare Lebenslauf-Schritte und Aufruferpflichten |
+| `tools/schema`, `harness/mk`, `tools/harness`, `tools/gegenproben` | update | unveränderte Erstversion, DDL-Vergleich, befüllte Kopie und Gegenfälle |
+| `src/hexagon/model`, `ports/outbound` und `outboundtest` | neu / update | Linkzustand und Form, Bestand und Vertragslauf direkt und in der Transaktion |
+| `src/adapters/driven/sqlite` | neu / update | Versionswechsel, gerichtete Änderungen und atomare Löschpflege |
 
-**Vor Code:** Der Architect trägt Speicherform, Altbestand, Fehlerrang, Testfälle und Wirkungs-Fänger je Transaktionsfenster nach. Die Ports aus `SPEC-107` und `SPEC-108` stammen aus dem Bestand. `ImportRepository.Publish` liefert die Baseline, `WorkspaceStores` führt heute Workspace, Entity, Cursor und Snapshot.
+**Schnitt vor Code** nach `SPEC-128` Nr. 1 und Modul 05. Der Gesamtauftrag umfasst bereits für die Ablage das unten stehende Raster. Manifest, Reset, Snapshot, Restore und Resolver bringen je mindestens eine weitere Zusage und die Dienste als dritte Schicht. Die übernommene Naht aus §4 liefert den vollständigen gerichteten Bestand über den Port, einschließlich der Pflege durch bestehende Entity-Aufrufe. [Linklebenslauf](slice-v2-linklebenslauf.md) nimmt die Verbraucher in §1 und in seiner DoD an.
 
-**Annahme-Fänger:** Die spätere Erweiterung des Resolvers um die gerichtete Satzfähigkeit bewahrt alle A-Resolver-Fälle und den Fehler-Rang, auch bei deaktivierter Fähigkeit. Der schon gelieferte Deklarationsmarker hat Vorrang auch bei unbrauchbarer Bedingung; fehlende Deklaration allein aktiviert die neue Datenbasis nur bei der ausdrücklich gesetzten Fähigkeit. Die tatsächlichen Portformen und Fänger der zweiten Datenbasis sind vor Code auf main zu übernehmen.
+**Reihenfolge.** Erst die unveränderte Version 1 und die generierte Erweiterung gegen neue und befüllte Dateien prüfen. Dann den Modellvertrag, dieselben Operationen einzeln und in der Workspace-Transaktion, zuletzt die Lebensdauer bei Änderungen beider Enden belegen. Die Fänger unterscheiden bei Fehlern den Zustand vor und nach Wiederöffnung.
+
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| M1 | Version 1 bleibt unverändert, Kopf und Rumpf beider Versionen stammen aus dem Generator. | migration/gleich, abweichung-v1, kopf-zwei, rumpf-zwei | Kopf, Rumpf oder Index auslassen | andere |
+| M2 | Fehlende Eingabe, fremde SQL-Datei und Mehrfachbefunde und falscher Aufruf behalten je Version ihren Rang. | migration/* nach SPEC-102 Nr. 17–24 und 241–247 | eine Version überspringen oder weitere Datei zulassen | andere |
+| M3 | Schema 2 hält Schlüssel, Pflichtfelder, Status, Verweis, Kaskade und Integrität. | schema-check je Spalte, Status und Schlüsselform auf Neuaufbau und Kopie | Constraint je Art entfernen | andere |
+| M4 | Neu, Alt und Wiederöffnung ergeben Version 2 und bewahren bestehende Daten, für Altbestand ist keine Beziehung bekannt. | TestMigrationVonVersionEins, TestNeueDateiWirdMigriert | Migration 2 bei Version 1 überspringen | andere |
+| M5 | Fremde, neuere und beschädigte Datei werden passend abgelehnt, Abbruch lässt Bestand und Version am Ausgangspunkt. | TestMigrationRollbackJeSchritt und Öffnungsfälle nach SPEC-103 Nr. 4–7 | Versionsschritt vorziehen | andere |
+| M6 | Zwei Öffner derselben Datei wenden den Schritt einmal an. | TestGleichzeitigesOeffnenMigriertEinmal für 0 und 1 | Versionsabfrage vor Sperre ziehen | nebenläufig |
+| L1 | Vier Identitätsfelder und jedes Ziel sind nichtleer und UTF-8. Schlüssel und Tripel sind verschieden. | TestLinkzustandForm über jede Stelle, Gleichheit und gemeinsame Präfixe | ein Identitätsfeld oder Dublette übergehen | andere |
+| L2 | Lesen und Schreiben unterscheiden partial, complete und Abwesenheit. Listen gehören dem Empfänger. | TestLinkVertrag mit nil, leer, einem und mehreren Zielen, Eingabe- und Ausgabemutation | leere Befunde verwerfen | andere |
+| L3 | Entities und Links stammen aus derselben Sicht und folgen der Byteordnung. | TestLinkVertrag und TestLinkVertragInTransaktion mit unsortierten Einträgen, zweitem Leser und Commit | Sicht zwischen beiden Lesungen trennen | nebenläufig |
+| L4 | ReplaceAll ersetzt nur den benannten Workspace und prüft alle Endpunkte vor Wirkung. | TestLinkVertrag mit leeren, gleichen und fremden Mengen sowie Fehler je Listenposition | andere Workspaces mit leeren | andere |
+| L5 | Setze ersetzt genau die benannte Richtung vollständig. Ein erneuter Aufruf ändert daran nichts. | TestLinkVertrag mit Gegenrichtung, Selbstbezug und komplett leerer Liste | bisheriges Ziel behalten | andere |
+| L6 | Loese entfernt genau ein Paar, bewahrt Status und ist idempotent. | TestLinkVertrag für fehlendes Tripel, fehlendes, erstes, mittleres, letztes und einziges Ziel | letzten Link samt Status löschen | andere |
+| L7 | Form, Kontext, Workspace, Ziel-Set und Endpunkte haben die Reihenfolge aus SPEC-108 Nr. 9 d. | TestLinkVertrag direkt und in Transaktion mit paarweisen Verstößen je Operation | Endpunkte vor dem Ziel-Set prüfen | andere |
+| L8 | Defekte Zeile und tote Endpunkte liefern einen Speicherfehler ohne Teilmenge oder Werte. | TestLinkBeschaedigt je Identitätsart, Status, Ziel-JSON und Endpunkt | fehlerhafte Zeile ignorieren | andere |
+| L9 | Tombstones entfernen ausgehende Nachweise und eingehende Ziele einschließlich Schleifen. Lebendes Schreiben und Wiederanlage erzeugen keine Paare. | TestLinkVertrag mit zwei Quellen, zwei Zielen, Selbstbezug und Fremdworkspace | eingehenden Schlüssel stehen lassen | andere |
+| L10 | Entity-Ersatz und Workspace-Löschung entfernen die eigene Linkmenge, Rollback erhält sie. | TestLinkRollback und TestLinkNeustart für Erfolg und Fehler | Linkmenge bei Ersetzung erhalten | andere |
+| L11 | Fehler, Panik und Kontextabbruch rollen Entity- und Linkschritte gemeinsam zurück. | TestTransaktionAbbruchImStatement und TestLinkRollback vor und nach jedem Schreibschritt | Fehler verschlucken | andere |
+| L12 | Der gebundene Port bleibt beim Wiederöffnen verfügbar und verwendet die Transaktion des Aufrufers. | TestLinkNeustart, TestLinkVertragInTransaktion und Bindungsprüfung | Port in WorkspaceStores auslassen | andere |
+
+**Randraster vor Code.** Je Operation greift §6. Alle Portfälle laufen direkt und im Transaktionsvertrag. Der Vertragslauf liest Bestand und Revision nach dem Fehler erneut.
+
+**Größenmarke und Schnitt** (Planner, 2027-01-01). Die gemeinsame Größenbasis von 18 Zusagen, davon zwei nebenläufig, 740 Produktzeilen und keinem neuen Fake ergibt 2190 und die Marke 3000. Allein vier zusätzliche Zusagen für Anlegen, Reset, Snapshot und Restore ergäben mindestens 2510 und damit die Schnittfrage. Die bestehenden Transaktionshüllen und die Port-Suite tragen die Tests. Die Messung schließt die Testpfade ein.
+
+~~~groessenmarke
+basis: 8b40b2fac48890e73d0bc31c5ac9f4325e788eb9
+pfad: tools/schema
+pfad: tools/harness/migration-check.sh
+pfad: harness/mk/schema.mk
+pfad: tools/gegenproben/faelle.go
+pfad: tools/gegenproben/main.go
+pfad: src/hexagon/model/linkzustand.go
+pfad: src/hexagon/model/linkzustand_test.go
+pfad: src/hexagon/ports/outbound/workspace_repository.go
+pfad: src/hexagon/ports/outbound/outboundtest/vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/in_transaktion.go
+pfad: src/hexagon/ports/outbound/outboundtest/link_vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/transaktion_operationen.go
+pfad: src/adapters/driven/sqlite/migrations/0002_workspace_links.sql
+pfad: src/adapters/driven/sqlite/sqlite.go
+pfad: src/adapters/driven/sqlite/migrate.go
+pfad: src/adapters/driven/sqlite/sqlite_test.go
+pfad: src/adapters/driven/sqlite/fehler_test.go
+pfad: src/adapters/driven/sqlite/export_test.go
+pfad: src/adapters/driven/sqlite/migration_test.go
+pfad: src/adapters/driven/sqlite/links.go
+pfad: src/adapters/driven/sqlite/entities.go
+pfad: src/adapters/driven/sqlite/workspace_tx.go
+pfad: src/adapters/driven/sqlite/repositories_test.go
+pfad: src/adapters/driven/sqlite/links_test.go
+pfad: src/adapters/driven/sqlite/transaktion_abbruch_test.go
+produktcode: 740
+fakes: 0
+schaetzung: 2190
+marke: 3000
+~~~
+
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](../done/slice-expand-bausteine.md) liegen in `done/`. A bezeichnet die Metadaten-/Resolver-Lieferung; [`slice-expand-schreiber`](../done/slice-expand-schreiber.md) ist keine Voraussetzung. Der Architect hat den Workspace-, Port-, Gültigkeits- und Snapshot-Vertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
+**Start** (`next` → `in-progress`): die [Welle](../welle-odata-v2-iam.md) ist gestartet, [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) und [`slice-expand-bausteine`](../done/slice-expand-bausteine.md) liegen in `done/`. A bezeichnet die Metadaten-/Resolver-Lieferung; [`slice-expand-schreiber`](../done/slice-expand-schreiber.md) ist keine Voraussetzung. Der Architect hat den Ablage-, Port- und Gültigkeitsvertrag samt Raster auf `main` verkörpert. Ist eine Änderung des Datenbankschemas nötig, liegt ihr Verfahren vor. Der Planner setzt die Marke nach `SPEC-128` Nr. 1.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -121,11 +177,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Unveränderliche Baseline** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) liefert kanonische Identitäten, Kenntnisstand und Provenienz.
-- **Veränderlicher Linkzustand und Port** — **Ausgang:** offen; Architect. Zu entscheiden sind atomare Materialisierung aus der Baseline, Gültigkeit bei Änderung oder Löschen eines Endpunkts, Regeln für Setzen und Lösen, Speicherdarstellung und Fehler bei inkonsistenter Identität. Vor dem Code brauchen `slice-v2-expand-bausteine` und `slice-v2-links` je Aufruf ihre angenommenen Pflichten (`AGENTS.md` §3.13).
-- **Snapshot und Altbestand** — **Ausgang:** offen; Architect. `SPEC-129` Nr. 20 und `SPEC-260` führen heute nur Entity-State. Für alte Baselines und Workspace-Snapshots ist der fehlende Linkbestand im Vertrag zu behandeln. Die Prüfung umfasst Metadatenwechsel, Reset und Restore sowie Abbruch vor und nach Bestätigung. Erfordert die Speicherdarstellung eine zweite SQLite-Schemaversion, ist die Migrationskette vor dem Start zu klären.
-- **Modellwahl** — **Ausgang:** offen; Architect. Die effektive Beziehung im Workspace braucht den Nachweis der Bedingungen (a) bis (d) von [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) und je Gang einen Fänger. Der Baseline-Teil bringt die vorhandenen Set- und Schlüsselidentitäten mit.
-
-- A-Geber und getrennte Schreiber-Lieferung — **Ausgang:** entschieden (`SPEC-264` Nr. 4/5); der Resolver wird unabhängig vom Ausgabe-Wert ergänzt. Geber-Closure von A und Übernahme des vorbereiteten Datenbasisvertrags bleiben Startbedingungen.
+- **Veränderlicher Linkzustand und Port** — **Ausgang:** entschieden in `SPEC-108` Nr. 9. Die Prüfung umfasst beide Richtungen auch bei Selbstbezug, die drei Kenntnisstände und das Löschen des letzten Ziels.
+- **Altbestand** — **Ausgang:** entschieden in `SPEC-103` Nr. 2 und 3. Die zweite Version beginnt für vorhandene Workspaces ohne Eintrag. Den Snapshot-Vertrag und die Modellwahl nach `SPEC-264` Nr. 5 übernimmt [Linklebenslauf](slice-v2-linklebenslauf.md) in §1 und §6.
+- **Konsistenz** — **Ausgang:** entschieden in `SPEC-108` Nr. 1 und 9. Das Raster in §3 benennt die Formen, die Fehlerpaare und die Beobachtungspunkte. Die Aufrufer binden Set, Navigation und Kardinalität vor dem Schreiben.
+- **Schema** — **Ausgang:** entschieden in `SPEC-004`, `SPEC-103` und `SPEC-104`. Die erste Migration bleibt bytegleich. Das Gate vergleicht die zweite mit der Generierung und migriert eine befüllte Kopie.
 
 ## 7. Closure-Notiz
 
@@ -159,7 +214,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Berührt ist allein der Default `*` aus der Modus-Deklaration in `harness/conventions.md`; es gibt keine feinere Sub-Area, die zu prüfen wäre.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am Tag der Anlage gesichtet (2026-12-01); der Planner zieht Treffer und Zähler beim Start nach. `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×) für den neuen Port; `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (7×, geplant in [slice-race-laufzeit-modell](../done/slice-race-laufzeit-modell.md)) für Tests unter `src/hexagon/model`; `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×, Ausgang beim Lese-Schritt der nächsten Welle-Closure) für die Antwort des Users, die viele-zu-viele einschließt. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice, keiner erreicht durch ihn 3×.
+**Vorgelagert — offene Beobachtungen sichten:** Register beim Schnitt am 2027-01-01 gesichtet. Die Portbindung wird in beiden Vertragswegen mitgeprüft. `BEO-REPO/dienst-erfuellt-den-port-ohne-bindung` (2×) für den neuen Port; `BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze` (7×, geplant in [slice-race-laufzeit-modell](../done/slice-race-laufzeit-modell.md)) für Tests unter `src/hexagon/model`; `BEO-REPO/antwort-des-owners-auf-weniger-faelle-als-der-vertrag-traegt` (3×, Ausgang beim Lese-Schritt der nächsten Welle-Closure) für die Antwort des Users, die viele-zu-viele einschließt. Kein offener Eintrag verlangt vor diesem Slice einen eigenen Slice, keiner erreicht durch ihn 3×.
 
 **Modus-Begründungsblock — Umfang.** Pflicht, sobald mindestens eine berührte
 Sub-Area BF oder Hybrid ist — einer pro Sub-Area. Bei reinem GF genügt der

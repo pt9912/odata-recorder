@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-16`, `LH-FA-17`, `LH-FA-07`, `LH-QA-05`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-173`, `SPEC-174` · `SPEC-193` Nr. 5 (Navigation und Bindung beim Schreiben) · `SPEC-264`, `SPEC-266` (Referenzbedingungen als Datenbasis) · `LH-FA-17.a`.
+**Berührte Spec-Stellen:** `SPEC-170` Nr. 2, 3 · `SPEC-173`, `SPEC-174` · `SPEC-193` Nr. 5 (Navigation und Bindung beim Schreiben) · `SPEC-264`, `SPEC-266` (Referenzbedingungen als Datenbasis) · `LH-FA-17.a`. · `SPEC-108` Nr. 9 a bis d · `SPEC-264` Nr. 5.
 Der Verweis zeigt **aufwärts**: Die Spec nennt diesen Slice nie.
 
 **Verantwortlich:** —
@@ -35,7 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Übernimmt** (Geber [`slice-v2-schreib-eingabe`](../done/slice-v2-schreib-eingabe.md), `AGENTS.md` §3.13): Navigationen im Body (`{"__metadata":{"uri":…}}`) bei Insert, `MERGE`, `PUT` und Upsert.
 
-**Nimmt an** (Geber [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), `AGENTS.md` §3.13): eine Verknüpfung über eine Navigation ohne Referenzbedingung, auch viele-zu-viele, setzt und löst dieser Slice über den Port der Paare des Gebers (S6, Antwort des Users vom 2026-12-01). Die Pflichten, die der Vertrag des Gebers dem Aufrufer stellt, führt der Architect vor dem Code hier mit ihren Nummern.
+
+**Nimmt an** (Port aus [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md), Materialisierung und Resolver aus [`slice-v2-linklebenslauf`](slice-v2-linklebenslauf.md), `AGENTS.md` §3.13): Dieser Slice prüft vor dem Schreiben Bindung, Kardinalität und lebende Endpunkte. Er führt `Setze` je genannter Collection mit allen Zielen einschließlich der leeren Menge und `Loese` je einzeln gelöstem Paar zusammen mit Entity und Revision in einer Transaktion aus. Ausgelassene Navigationen und die Gegenrichtung bleiben eigenständig. Jeder Portfehler bricht die Transaktion ab (`SPEC-108` Nr. 9 a bis d, `SPEC-264` Nr. 5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -76,6 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 3. Plan (vor Code)
 
+Die Aufruferpflichten aus §1 werden je Navigation mit und ohne Deklaration und für jede betroffene Aufrufstelle geprüft.
+
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
@@ -95,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-v2-mutationen`, `slice-v2-upsert`, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) und [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) liegen in `done/` (geht `slice-v2-upsert` als entfallen nach `done/`, bleibt sein Anteil an den Sätzen weg), S6 ist beantwortet und der Vertrag liegt auf `main`.
+**Start** (`next` → `in-progress`): `slice-v2-mutationen`, `slice-v2-upsert`, [`slice-v2-datenbasis-ohne-bedingung`](slice-v2-datenbasis-ohne-bedingung.md) und [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) liegen in `done/` (geht `slice-v2-upsert` als entfallen nach `done/`, bleibt sein Anteil an den Sätzen weg), S6 ist beantwortet und der Vertrag liegt auf `main`. Voraussetzung ist auch [`slice-v2-linklebenslauf`](slice-v2-linklebenslauf.md) in `done/`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Stellt die Formel die Schnittfrage, ist `$links` der Teil, der vor dem Code abgetrennt wird.
 
@@ -113,6 +116,8 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make gates` grün, und die Closure-Notiz mit Lerneintrag liegt in §7.
 
 ## 6. Risiken und offene Punkte
+
+- **Übernahme der gerichteten Ablage** — **Ausgang:** Port entschieden in `SPEC-108` Nr. 9 a bis d. Die Anbindung nach `SPEC-264` Nr. 5 setzt [`slice-v2-linklebenslauf`](slice-v2-linklebenslauf.md) voraus.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
