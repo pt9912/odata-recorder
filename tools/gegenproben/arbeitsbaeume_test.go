@@ -48,11 +48,11 @@ func TestArbeitsbaumFaelleHabenDieNamenAusDemVertrag(t *testing.T) {
 		{"docs-check/zellgrenze-im-hauptbaum", gateDCheck, true},
 	}
 	alle := faelle()
-	dahinter := len(lasttestFaelle()) + len(testImageFaelle())
-	if len(want) != 12 || len(alle) < 12+dahinter {
+	const anfang = 204 // SPEC-102 Nr. 205 bis 216
+	if len(want) != 12 || len(alle) < anfang+len(want) {
 		t.Fatalf("%d erwartete Namen, %d Fälle", len(want), len(alle))
 	}
-	ende := alle[len(alle)-12-dahinter : len(alle)-dahinter]
+	ende := alle[anfang : anfang+len(want)]
 	imGanzen := map[string]int{}
 	for _, f := range alle {
 		imGanzen[f.Name]++

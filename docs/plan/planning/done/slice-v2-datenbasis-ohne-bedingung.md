@@ -191,6 +191,8 @@ Die Form des Endpunkts, das gelesene Tripel und das Schreiben liegen bei Setzen 
 
 **Handoff und Fixrunde.** Auf `f474a47d` ergeben die Blockpfade 2140 von 3000 Zeilen, die vollständigen Gates im ersten Lauf ein Timeout im unveränderten Mock-Paket und im zweiten Lauf Exit 0. Die Race-Zeit des Mock lag im zweiten Lauf bei 558,828 s. Die Tabelle M1 bis L12 gilt auch für den Handoff. Ohne Prüfung der Zielbytes war `TestLinkZielUTF8` rot (1/1). Ein erfolgreicher Schreibverzicht bei mehr als einem Ziel, nur bei zwei und nur bei drei Zielen war je 1/1 in beiden Bindungen rot. Die Ausgangsläufe waren grün, die Eingriffe liefen ohne Detektor. Keine Aussage über die Rate unter weiteren Lastverhältnissen. Das erste Raster mit zwei aufeinanderfolgenden beschädigten Zielwerten in derselben Datei stieß beim späteren Setzen auf die Schutzprüfung. Daher beginnt jede Positionsklasse in einer eigenen Datei.
 
+**Integration, M2.** Die vier Handbuchfälle H11 bis H14 haben die festen Nummern 237 bis 240. Der bestehende Aufruf mit allen vierzehn Fällen an Position 121 verschob die Zusagen 205 bis 216 um vier. Bei der Übergabe des gesamten Katalogs sah `TestArbeitsbaumFaelleHabenDieNamenAusDemVertrag` die Abweichung. Der Runner führt die beiden Blöcke an ihren eigenen Positionen. Der Migrationsnachtrag 241 bis 247 liest seine Ströme getrennt nach Randform 13. `TestStroemeJeNachFall` fand bei der ersten Integration sieben zusammengeführte Ausgaben. Die fehlenden Eingaben prüft die Gegenprobe jetzt auf stderr, die DDL-Abweichungen auf stdout. Die Ablage im Workspace ist davon unabhängig. Der Integrationsschritt hält für die Korrektur allein die Gate-Kette.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

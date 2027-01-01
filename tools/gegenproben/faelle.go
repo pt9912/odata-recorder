@@ -403,40 +403,40 @@ func migrationFaelle() []Fall {
 func weitereMigrationFaelle() []Fall {
 	return []Fall{
 		{
-			Name: "migration/abweichung-v1", Gate: gateMigration, Neu: migrationVorlage(),
+			Name: "migration/abweichung-v1", Gate: gateMigration, Getrennt: true, Neu: migrationVorlage(),
 			Anhang:   map[string]string{erstesDDL: "-- Zusatz\n"},
-			WantExit: 1, WantText: []string{"0001_init.sql weicht vom erzeugten DDL ab", "< -- Zusatz"},
+			WantExit: 1, WantOut: []string{"0001_init.sql weicht vom erzeugten DDL ab", "< -- Zusatz"},
 		},
 		{
-			Name: "migration/migration-zwei-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Name: "migration/migration-zwei-fehlt", Gate: gateMigration, Getrennt: true, Neu: migrationVorlage(),
 			Entferne: []string{linksSQL},
-			WantExit: 2, WantText: []string{"Migration", "0002_workspace_links.sql fehlt"},
+			WantExit: 2, WantErr: []string{"Migration", "0002_workspace_links.sql fehlt"},
 		},
 		{
-			Name: "migration/erzeugtes-ddl-v1-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Name: "migration/erzeugtes-ddl-v1-fehlt", Gate: gateMigration, Getrennt: true, Neu: migrationVorlage(),
 			Entferne: []string{erstesDDL},
-			WantExit: 2, WantText: []string{"erzeugtes DDL", "eins.sql fehlt"},
+			WantExit: 2, WantErr: []string{"erzeugtes DDL", "eins.sql fehlt"},
 		},
 		{
-			Name: "migration/kopf-zwei", Gate: gateMigration, Neu: migrationVorlage(),
+			Name: "migration/kopf-zwei", Gate: gateMigration, Getrennt: true, Neu: migrationVorlage(),
 			Ersetze:  []Ersetzung{{linksSQL, "-- Generator zwei", "-- Andere Version"}},
-			WantExit: 1, WantText: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Andere Version"},
+			WantExit: 1, WantOut: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Andere Version"},
 		},
 		{
-			Name: "migration/rumpf-zwei", Gate: gateMigration, Neu: migrationVorlage(),
+			Name: "migration/rumpf-zwei", Gate: gateMigration, Getrennt: true, Neu: migrationVorlage(),
 			Anhang:   map[string]string{linksSQL: "-- Zusatz\n"},
-			WantExit: 1, WantText: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Zusatz"},
+			WantExit: 1, WantOut: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Zusatz"},
 		},
 		{
-			Name: "migration/beide-befunde", Gate: gateMigration, Neu: mitDritter(),
+			Name: "migration/beide-befunde", Gate: gateMigration, Getrennt: true, Neu: mitDritter(),
 			Anhang:   map[string]string{erzeugtesDDL: "-- Zusatz\n"},
-			WantExit: 1, WantText: []string{"0003_x.sql ist ungeprüft", "0002_workspace_links.sql weicht vom erzeugten DDL ab"},
+			WantExit: 1, WantOut: []string{"0003_x.sql ist ungeprüft", "0002_workspace_links.sql weicht vom erzeugten DDL ab"},
 		},
 		{
-			Name: "migration/fehlt-und-abweichung", Gate: gateMigration, Neu: mitDritter(),
+			Name: "migration/fehlt-und-abweichung", Gate: gateMigration, Getrennt: true, Neu: mitDritter(),
 			Entferne: []string{linksSQL},
 			Anhang:   map[string]string{erstesDDL: "-- Zusatz\n"},
-			WantExit: 2, WantText: []string{"0002_workspace_links.sql fehlt"}, Verboten: []string{"ungeprüft", "weicht vom erzeugten DDL ab"},
+			WantExit: 2, WantErr: []string{"0002_workspace_links.sql fehlt"}, Verboten: []string{"ungeprüft", "weicht vom erzeugten DDL ab"},
 		},
 	}
 }
@@ -639,7 +639,9 @@ func faelle() []Fall {
 	alle = append(alle, buildFaelle()...)
 	alle = append(alle, raceFaelle()...)
 	alle = append(alle, groessenmarkeFaelle()...)
-	alle = append(alle, handbuchFaelle()...)
+	// SPEC-102 führt H1 bis H10 auf Platz 121 bis 130 und H11 bis H14 auf Platz 237 bis 240.
+	handbuch := handbuchFaelle()
+	alle = append(alle, handbuch[:10]...)
 	alle = append(alle, zeichenFaelle()...)
 	alle = append(alle, guideFaelle()...)
 	alle = append(alle, aCheckTestsFaelle()...)
@@ -648,5 +650,6 @@ func faelle() []Fall {
 	alle = append(alle, arbeitsbaumFaelle()...)
 	alle = append(alle, lasttestFaelle()...)
 	alle = append(alle, testImageFaelle()...)
+	alle = append(alle, handbuch[10:]...)
 	return append(alle, weitereMigrationFaelle()...)
 }

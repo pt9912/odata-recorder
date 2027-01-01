@@ -97,13 +97,14 @@ func TestFuehreFallStartetMitDerHuelleDesFalls(t *testing.T) {
 	}
 }
 
-// Die Fälle 38 bis 170, 174 bis 204 und 209 bis 240 lesen die Ströme getrennt, die Fälle 1 bis 37, 171 bis 173 und
+// Die Fälle 38 bis 170, 174 bis 204 und 209 bis 247 lesen die Ströme getrennt, die Fälle 1 bis 37, 171 bis 173 und
 // 205 bis 208 gemeinsam (Randform 13), und kein getrennter Fall nennt einen Text ohne Strom.
 func TestStroemeJeNachFall(t *testing.T) {
 	alt, neu := 0, 0
-	for _, f := range faelle() {
+	for i, f := range faelle() {
+		nr := i + 1
 		gm := strings.HasPrefix(f.Name, "groessenmarke/") || strings.HasPrefix(f.Name, "handbuch/") || strings.HasPrefix(f.Name, "zeichen/") || strings.HasPrefix(f.Name, "guide/") || strings.HasPrefix(f.Name, "katalog/") || strings.HasPrefix(f.Name, "docs-check/") || strings.HasPrefix(f.Name, "lasttest/") ||
-			strings.HasPrefix(f.Name, "testimage/")
+			strings.HasPrefix(f.Name, "testimage/") || nr >= 241 && strings.HasPrefix(f.Name, "migration/")
 		if f.Getrennt != gm {
 			t.Errorf("%s: Getrennt %v", f.Name, f.Getrennt)
 		}
@@ -119,8 +120,8 @@ func TestStroemeJeNachFall(t *testing.T) {
 			}
 		}
 	}
-	if alt != 44 || neu != 196 {
-		t.Errorf("%d Fälle mit gemeinsamer und %d mit getrennter Hülle statt 44 und 196", alt, neu)
+	if alt != 44 || neu != 203 {
+		t.Errorf("%d Fälle mit gemeinsamer und %d mit getrennter Hülle statt 44 und 203", alt, neu)
 	}
 }
 
