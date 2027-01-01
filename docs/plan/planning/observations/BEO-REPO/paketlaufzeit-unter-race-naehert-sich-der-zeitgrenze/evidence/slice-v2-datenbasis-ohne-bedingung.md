@@ -8,3 +8,12 @@
 | 3 | 461,551 s | 564,801 s | 159,450 s | `df39351997aea57562119542b6b2a1c15cc09597731c796a599e7eead7504baa` |
 
 Der dritte Gesamtlauf war grün. Die Ausgabe des Detektors enthielt bei den Zeitüberschreitungen keine Rennmeldung. Die Hostlast variierte, ein Laufzeitgewinn ist daraus nicht ableitbar. Der Abstand unter 150 s geht nach `SPEC-122` Nr. 5 an den Planner. Der bestehende [Mock-Plan](../../../../open/slice-race-laufzeit-mock-paging.md) hält die Fälle und die Grenze. Bootstrap ist beim nächsten Integrationslauf erneut zu sichten.
+
+## Integration auf `main`
+
+| Lauf | Bootstrap | Mock | SQLite | SHA-256 des Logs |
+|---|---|---|---|---|
+| 1 | 495,266 s | Timeout 600,047 s | 180,379 s | `aaaa0dcec4b6aa985553dd75744da5d420178a7e0764b4747a1fc7b27891cc4a` |
+| 2 | 465,509 s | Timeout 600,057 s | 176,695 s | `90cb527c5f61c3c1bc0d2f080fc4ee0b4e200d1f0d009eec9600bb8a21761358` |
+
+Beide Läufe erreichten im Mock-Paket die Paketfrist ohne Rennmeldung. Beim ersten Lauf liefen Fälle von `TestSnapshotTokenNamen`, beim zweiten lief `TestSnapshotKennungUndPublikation`. Der Befund liegt beim Planner im oben verlinkten Mock-Plan.
