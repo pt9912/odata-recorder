@@ -34,6 +34,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Workspace speichert gerichtete Verknüpfungen auch ohne Referenzbedingung. Leser bekommen Entities und Links aus demselben Stand. Eine Änderung entfernt veraltete Endpunkte innerhalb derselben Transaktion. Nach dem Öffnen vorhandener Dateien bleiben bisherige Daten erhalten und alte Workspaces starten mit unbekanntem Linkbestand.
 
+**Planer-Rückgabe zur Gate-Kette.** Die zweite Schemafassung braucht weitere Gegenfälle in `tools/gegenproben/`. Die Roadmap weist diesen Vorgang als einzigen aktiven Slice aus. Er belegt die Kette deshalb seriell nach der Parallelregel Nr. 7 bis einschließlich der Stempelprüfung. Die Laufzeitbeobachtung des Mock-Pakets geht mit dem Beleg aus dem Gate an den Planner.
+
 **Übernimmt** die gerichtete Form des Nachweises von [Baseline-Import](../done/slice-v2-linknachweis-baseline.md) nach `SPEC-127` Nr. 19 h/i. Aus [V2-Links](../open/slice-v2-links.md) S6 übernimmt dieser Slice die schreibbare Ablage auch für viele Quellen und viele Ziele. Die Bestandspflege greift bei allen schon vorhandenen Entity-Schreibern.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -185,6 +187,10 @@ Die Form des Endpunkts, das gelesene Tripel und das Schreiben liegen bei Setzen 
 
 **Aufbau für die Rücknahme.** Im gemeinsamen Schreibfall liegen Quelle und Ziel in `Products`. Die erste Probe verwendete das nicht belegte Set der kleinen Port-Fixture. Die Endpunktprüfung wies dies schon vor dem beabsichtigten Callback-Fehler ab. `TestTransaktionVertrag` liest den eigenen Bestand und prüft nach Fehler oder Panik alle fünf Repositories. Das Loch im Statement-Raster bei einer leeren Ersetzung schließt der folgende Insert.
 
+**Fixrunde nach dem [Review](../../../reviews/2027-01-01-slice-v2-datenbasis-ohne-bedingung-review.md).** F-1 prüft die vom JSON-Leser ersetzbare Byteklasse mit lebendem Endpunkt. `TestLinkZielUTF8` setzt erst ein gültiges U+FFFD ein und liest es erfolgreich. Es ersetzt dieses Zeichen an vier Stellen (allein, Anfang, Mitte, Ende) durch jede einzeln ungültige Byteform von 128 bis 255. Damit gehören 512 Kontrollfälle zur Formprüfung von L8, die Länge beliebiger Präfixe und Suffixe bleibt durch die Byteprüfung im Leser begründet. F-2 beobachtet bei Setzen den Stand direkt nach jeder Operation auf beiden Portwegen. `TestLinkVertrag/Setze` und `TestLinkVertragInTransaktion/Setze` kreuzen zwei Eingangsstatus mit null, einem, zwei und drei Zielen in zwei Durchgängen je Weg. Sie verlangen den sortierten Ersatz, erhalten die Nachbarnavigation und prüfen Eigentum der Eingaben vor dem nächsten Befehl. Die gesamte Zielmenge ist durch beliebig viele weitere zulässige Workspace-Entities erweiterbar. Größen jenseits der drei lebenden Zielwerte haben denselben Schleifenrumpf. Ein nur ab vier Zielen abweichender Schreiber bleibt außerhalb der Grenze.
+
+**Handoff und Fixrunde.** Auf `f474a47d` ergeben die Blockpfade 2140 von 3000 Zeilen, die vollständigen Gates im ersten Lauf ein Timeout im unveränderten Mock-Paket und im zweiten Lauf Exit 0. Die Race-Zeit des Mock lag im zweiten Lauf bei 558,828 s. Die Tabelle M1 bis L12 gilt auch für den Handoff. Ohne Prüfung der Zielbytes war `TestLinkZielUTF8` rot (1/1). Ein erfolgreicher Schreibverzicht bei mehr als einem Ziel, nur bei zwei und nur bei drei Zielen war je 1/1 in beiden Bindungen rot. Die Ausgangsläufe waren grün, die Eingriffe liefen ohne Detektor. Keine Aussage über die Rate unter weiteren Lastverhältnissen. Das erste Raster mit zwei aufeinanderfolgenden beschädigten Zielwerten in derselben Datei stieß beim späteren Setzen auf die Schutzprüfung. Daher beginnt jede Positionsklasse in einer eigenen Datei.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -217,6 +223,8 @@ dasteht.
 - **Altbestand** — **Ausgang:** entschieden in `SPEC-103` Nr. 2 und 3. Die zweite Version beginnt für vorhandene Workspaces ohne Eintrag. Den Snapshot-Vertrag und die Modellwahl nach `SPEC-264` Nr. 5 übernimmt [Linklebenslauf](../open/slice-v2-linklebenslauf.md) in §1 und §6.
 - **Konsistenz** — **Ausgang:** entschieden in `SPEC-108` Nr. 1 und 9. Das Raster in §3 benennt die Formen, die Fehlerpaare und die Beobachtungspunkte. Die Aufrufer binden Set, Navigation und Kardinalität vor dem Schreiben.
 - **Schema** — **Ausgang:** entschieden in `SPEC-004`, `SPEC-103` und `SPEC-104`. Die erste Migration bleibt bytegleich. Das Gate vergleicht die zweite mit der Generierung und migriert eine befüllte Kopie.
+
+- **Verdeckte Fehlerursache und zu schmale Abfrage** — **Ausgang:** eingetreten. F-1 und F-2 aus dem ersten Review haben eigene Wirkungsprüfungen in §3. Fehlerhafte Eingaben treffen in einer frischen Datei auf gültige Endpunkte. Setzen wird vor jeder weiteren Änderung gelesen.
 
 ## 7. Closure-Notiz
 

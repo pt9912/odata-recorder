@@ -69,6 +69,36 @@ func TestLinkBeschaedigt(t *testing.T) {
 	}
 }
 
+// Der JSON-Decoder ersetzt ungültige Bytes durch U+FFFD. Die ersetzte Form hat hier einen lebenden Endpunkt.
+func TestLinkZielUTF8(t *testing.T) {
+	ctx := context.Background()
+	for _, paar := range [][2]string{{"", ""}, {"", "x"}, {"x", ""}, {"x", "y"}} {
+		d := abbruchBasis(t)
+		key := paar[0] + string(rune(0xfffd)) + paar[1]
+		if err := d.Entities().Put(ctx, abbruchEntity("w", key)); err != nil {
+			t.Fatal(err)
+		}
+		l := basisLink()
+		l.Zielschluessel = []string{key}
+		if err := d.Links().Setze(ctx, "w", l); err != nil {
+			t.Fatal(err)
+		}
+		if _, ls, err := d.Links().ListMitLinks(ctx, "w"); err != nil || !reflect.DeepEqual(ls, []model.Linkzustand{l}) {
+			t.Fatalf("gültiges Ersatzzeichen: %v, %v", ls, err)
+		}
+		for b := 128; b <= 255; b++ {
+			roh := `["` + paar[0] + string([]byte{byte(b)}) + paar[1] + `"]`
+			if _, err := d.SQL().Exec("UPDATE workspace_links SET target_typed_keys_json = ?", roh); err != nil {
+				t.Fatal(err)
+			}
+			es, ls, err := d.Links().ListMitLinks(ctx, "w")
+			if err != outbound.ErrBeschaedigt || es != nil || ls != nil {
+				t.Fatalf("Position %v, Byte %02x: %v oder Teilmenge", paar, b, err)
+			}
+		}
+	}
+}
+
 func TestLinkRollback(t *testing.T) {
 	ctx := context.Background()
 	d := abbruchBasis(t)

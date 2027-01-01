@@ -13,6 +13,7 @@ import (
 // RunLinkVertrag prüft SPEC-108 Nr. 9 direkt und über InTransaktion.
 func RunLinkVertrag(t *testing.T, neu Neu) {
 	t.Run("Bestand", func(t *testing.T) { linkBestand(t, neu) })
+	t.Run("Setze", func(t *testing.T) { linkSetze(t, neu) })
 	t.Run("Loese", func(t *testing.T) { linkLoese(t, neu) })
 	t.Run("Rang", func(t *testing.T) { linkRang(t, neu) })
 	t.Run("Tombstone", func(t *testing.T) { linkTombstone(t, neu) })
@@ -94,6 +95,31 @@ func linkBestand(t *testing.T, neu Neu) {
 		ok(t, v.Links.ReplaceAll(ctx, "w", leer))
 		pruefeLinks(t, v, "w")
 		pruefeLinks(t, v, "w2", x, y, z, u)
+	}
+}
+
+func linkSetze(t *testing.T, neu Neu) {
+	ctx := context.Background()
+	v := linkBasis(t, neu)
+	nachbar := befund("1", "nn", model.LinkPartial, "1")
+	for _, status := range []model.Linkstatus{model.LinkPartial, model.LinkComplete} {
+		for _, ziele := range [][]string{{}, {"2"}, {"3", "2"}, {"3", "1", "2"}} {
+			alt := befund("1", "n", status, "10")
+			ok(t, v.Links.ReplaceAll(ctx, "w", []model.Linkzustand{alt, nachbar}))
+			soll := befund("1", "n", model.LinkComplete, slices.Clone(ziele)...)
+			slices.Sort(soll.Zielschluessel)
+			for range 2 {
+				eingabe := befund("1", "n", model.LinkComplete, slices.Clone(ziele)...)
+				ok(t, v.Links.Setze(ctx, "w", eingabe))
+				if !slices.Equal(eingabe.Zielschluessel, ziele) {
+					t.Fatal("Setze änderte die Ziele des Aufrufers")
+				}
+				if len(eingabe.Zielschluessel) != 0 {
+					eingabe.Zielschluessel[0] = "anders"
+				}
+				pruefeLinks(t, v, "w", soll, nachbar)
+			}
+		}
 	}
 }
 
