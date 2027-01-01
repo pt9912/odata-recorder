@@ -7,4 +7,4 @@
 | 2 | 530,061 s | Timeout 600,053 s | 198,709 s | `6b6bbb45123bbd902eb1d6618e71612db3bdcb9fcf80bc9fe905c6c719f5a5e7` |
 | 3 | 461,551 s | 564,801 s | 159,450 s | `df39351997aea57562119542b6b2a1c15cc09597731c796a599e7eead7504baa` |
 
-Der dritte Gesamtlauf war grün. Die Ausgabe des Detektors enthielt bei den Zeitüberschreitungen keine Rennmeldung. Die Hostlast variierte, ein Laufzeitgewinn ist daraus nicht ableitbar. Der Abstand unter 150 s geht nach `SPEC-122` Nr. 5 an den Planner. Der bestehende [Mock-Plan](../../../open/slice-race-laufzeit-mock-paging.md) hält die Fälle und die Grenze. Bootstrap ist beim nächsten Integrationslauf erneut zu sichten.
+Der dritte Gesamtlauf war grün. Die Ausgabe des Detektors enthielt bei den Zeitüberschreitungen keine Rennmeldung. Die Hostlast variierte, ein Laufzeitgewinn ist daraus nicht ableitbar. Der Abstand unter 150 s geht nach `SPEC-122` Nr. 5 an den Planner. Der bestehende [Mock-Plan](../../../../open/slice-race-laufzeit-mock-paging.md) hält die Fälle und die Grenze. Bootstrap ist beim nächsten Integrationslauf erneut zu sichten.
