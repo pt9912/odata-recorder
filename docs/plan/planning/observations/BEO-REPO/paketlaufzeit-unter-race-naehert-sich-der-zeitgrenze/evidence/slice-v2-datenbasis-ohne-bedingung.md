@@ -15,5 +15,6 @@ Der dritte Gesamtlauf war grün. Die Ausgabe des Detektors enthielt bei den Zeit
 |---|---|---|---|---|
 | 1 | 495,266 s | Timeout 600,047 s | 180,379 s | `aaaa0dcec4b6aa985553dd75744da5d420178a7e0764b4747a1fc7b27891cc4a` |
 | 2 | 465,509 s | Timeout 600,057 s | 176,695 s | `90cb527c5f61c3c1bc0d2f080fc4ee0b4e200d1f0d009eec9600bb8a21761358` |
+| 3 | 419,597 s | 595,958 s | 152,798 s | `74cb8d113f1cea1e386d410457dfdd4b26fa6b84ad3e089ede7ae4d86168e89a` |
 
-Beide Läufe erreichten im Mock-Paket die Paketfrist ohne Rennmeldung. Beim ersten Lauf liefen Fälle von `TestSnapshotTokenNamen`, beim zweiten lief `TestSnapshotKennungUndPublikation`. Der Befund liegt beim Planner im oben verlinkten Mock-Plan.
+Die ersten beiden Läufe erreichten im Mock-Paket die Paketfrist ohne Rennmeldung. Beim ersten Lauf liefen Fälle von `TestSnapshotTokenNamen`, beim zweiten lief `TestSnapshotKennungUndPublikation`. Im dritten Lauf auf `fd0e11d6` war das Integrationsgate grün. Bei vier CPUs und 4 GiB blieben dem Mock-Paket 4,042 s bis zur Frist. Die Ein-Minuten-Last des Hosts lag während des Mock-Tests bei Stichproben zwischen 27 und 54 auf 20 Kernen. Der Befund nach `SPEC-122` Nr. 5 liegt beim Planner im oben verlinkten Mock-Plan.
