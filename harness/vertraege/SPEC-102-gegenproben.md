@@ -411,6 +411,8 @@ Lauf vom 2027-01-01 um 16:06:50, Messender der Planner im Integrationsschritt au
 
 Drei ungültige rote Läufe in Folge für `slice-v2-datenbasis-ohne-bedingung`. Befund an den Planner nach Nr. 4 und 5 e. Der nächste Lauf braucht einen Termin mit pausierenden anderen Make-Läufen.
 
+Lauf vom 2027-01-01, 20:22:27 bis 20:27:51, Messender der Planner im Integrationsschritt auf `c31e3176`, **ohne** Export des Images. Zum Termin nach Nr. 4 lief beim Start kein anderes `make`. Alle 247 Fälle sind grün. Wanduhr 323,66 s, Schritt `RUN gegenproben` 298,7 s. Last (1 Minute) 4,18 vorher und 23,07 nachher bei 20 Host-Kernen. Die Zeitmessung ist nach Nr. 3 ungültig. Der Stempel `cdd998e7` gilt nach Nr. 5 d. Die Endlast über der Kernzahl geht nach Nr. 7 an den Planner. Der Builder lief mit vier CPUs und 4 GiB ohne Swap. `MemAvailable` vorher 21854864 KiB, Minimum 18402176 KiB. `SwapFree` vorher 8606996 KiB und nachher 8666644 KiB.
+
 *Eichung* (Nr. 7). Die Messung vom 2026-11-29, 08:48:18, ist der erste gültige Lauf und steht als Eichung. Zur Ruhe des Hosts: der Lauf lag unter der Sperre der schweren Läufe, Fremdlast lag an (9,43 vor dem Lauf), und ob Läufe von `make` ohne Sperre daneben liefen, belegt das Protokoll nicht. Ausgang nach Nr. 5:
 - **b), das Soll hält nicht:** grün und mit 215 s über 120 s. Der Befund geht an den Planner; der Lauf bleibt grün und hat den Stempel geschrieben. Nicht a), und nicht c): kein Fall trägt `Zeit überschritten`.
 - **Re-Evaluierungs-Trigger** von [ADR-0013](../../docs/plan/adr/README.md): erster von drei gültigen Läufen über 120 s, nicht ausgelöst. Soll, Frist je Fall und die Zahl der *Begrenzung* bleiben.
