@@ -152,6 +152,7 @@ func TestE2EMock(t *testing.T) {
 	}
 	t.Run("V2 Zuordnung beim Blättern", v2PagingZuordnung)
 	t.Run("V2 Offset", v2OffsetAmBinary)
+	t.Run("V2 Fremdoptionen", v2FremdoptionenAmBinary)
 }
 
 // v2PagingZuordnung prüft den gelesenen Token vor seiner Deutung gegen einen unbekannten Workspace und den URL-Verstoß vor ihm.

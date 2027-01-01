@@ -1624,7 +1624,7 @@ func TestV2UnbekanntesSet(t *testing.T) {
 }
 
 // TestV2Funktionsimport: GET und HEAD auf den Funktionsimport `TopProducts` des Referenzdienstes sind in jeder Form der
-// Ressource und mit eigenem Parameter und `$top` 501 ODR-E6001; `TopProducts()` und ein Literal außerhalb des Umfangs sind
+// Ressource und mit `$top` 501 ODR-E6001; der Fremdname anzahl hat Vorrang (SPEC-173 Nr. 11), `TopProducts()` und ein Literal außerhalb des Umfangs sind
 // ODR-E6006, eine nicht lesbare Schlüsselform ODR-E6005, ein Name in anderer Schreibweise ODR-E6008, und der Zustand des
 // Workspace bleibt (SPEC-174 Nr. 4, 7).
 func TestV2Funktionsimport(t *testing.T) {
@@ -1643,9 +1643,10 @@ func TestV2Funktionsimport(t *testing.T) {
 		}
 	}
 	for _, form := range []string{"/odata/TopProducts", "/odata/TopProducts(1)", "/odata/TopProducts/$count"} {
-		for _, query := range []string{"", "?anzahl=1", "?$top=1"} {
+		for _, query := range []string{"", "?$top=1"} {
 			pruefe(form+query, 501, "ODR-E6001")
 		}
+		pruefe(form+"?anzahl=1", 501, "ODR-E6006")
 	}
 	v2Zaehle(t, "Formen × Querys", n, 3*3)
 	pruefe("/odata/TopProducts()", 501, "ODR-E6006")
@@ -1748,5 +1749,20 @@ func TestV2SnapshotRundlauf(t *testing.T) {
 	}
 	if r := frage("GET", basis); r.status != 200 {
 		t.Errorf("Neue erste Seite %d %s", r.status, r.body)
+	}
+}
+
+func TestV2Fremdoptionen(t *testing.T) {
+	w := v2Aufbau(t)
+	frage := w.mock()
+	vor := w.ausgang()
+	for _, name := range []string{"recordStatus", "versionId", "filterParentDate", "fromDateX", "Fremd"} {
+		for _, pfad := range []string{"/odata/Products", "/odata/Products(1)", "/odata/Products/$count", "/odata/$metadata"} {
+			q := pfad + "?sap-client=1&" + name + "=x"
+			v2Fehlerobjekt(t, q, frage("GET", q), 501, "ODR-E6006")
+		}
+	}
+	if nach := w.ausgang(); !reflect.DeepEqual(nach, vor) {
+		t.Errorf("Fremdoption ändert den Workspace: %+v statt %+v", nach, vor)
 	}
 }

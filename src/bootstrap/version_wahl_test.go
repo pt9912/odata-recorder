@@ -367,6 +367,15 @@ func TestWahlSatz(t *testing.T) {
 				}
 				vergleicheSatz(t, fmt.Sprintf("Modus %s, Belegung %v, Dienst %d", modus, b, i), *d.Codecs, b[i])
 				vergleicheSAP(t, *d.Codecs, b[i] == "2.0")
+				_, fremd := d.Codecs.URL.ParseURL("/Products", "recordStatus=x")
+				var k *model.KompatFehler
+				if b[i] == "2.0" {
+					if !errors.As(fremd, &k) || k.Ursache != model.KompatOption || k.Ort != "query/1" {
+						t.Errorf("V2-Mock %v Dienst %d: Fremdoption %v", b, i, fremd)
+					}
+				} else if fremd != nil {
+					t.Errorf("V4 %v Dienst %d: Fremdoption %v", b, i, fremd)
+				}
 				aktiv := modus == "mock" && b[i] == "2.0"
 				url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=2026-03-01")
 				if err != nil || d.Zeitfenster != aktiv || url.Zeit.AsOfDate.Gesetzt != aktiv {
@@ -528,6 +537,10 @@ func TestWahlImport(t *testing.T) {
 					}
 					vergleicheSatz(t, fmt.Sprintf("Import, Belegung %v, Dienst %d", b, i), *d.Codecs, b[i])
 					vergleicheSAP(t, *d.Codecs, false)
+					fremd, ursache := d.Codecs.URL.ParseURL("/Products", "recordStatus=normal")
+					if ursache != nil || !slices.Equal(fremd.Optionen.Sonstige, []model.SonstigeOption{{Name: "recordStatus", Wert: "normal"}}) {
+						t.Errorf("Import %v Dienst %d: Fremdoption %+v, %v", b, i, fremd, ursache)
+					}
 					url, err := d.Codecs.URL.ParseURL("/Products", "asOfDate=unlesbar")
 					if err != nil || url.Zeit.Angegeben() || len(url.Optionen.Sonstige) != 1 {
 						t.Errorf("Import %v Dienst %d: Zeitangabe als Fremdoption erwartet, URL %+v, Fehler %v", b, i, url, err)

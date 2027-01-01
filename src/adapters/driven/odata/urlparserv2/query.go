@@ -28,29 +28,45 @@ const (
 	optKeine = -1
 )
 
-// behandelt nennt die Stelle der Option; die Namen des Blätterns kennt nur ein Parser mit WithBlaettern.
+// v2Option erkennt die sechs Namen unabhängig von der Einhängung (SPEC-173 Nr. 11).
+func v2Option(name string) int {
+	switch name {
+	case "asOfDate":
+		return optAsOfDate
+	case "fromDate":
+		return optFromDate
+	case "toDate":
+		return optToDate
+	case "$skiptoken":
+		return optSkipToken
+	case "paging":
+		return optPaging
+	case "customPageSize":
+		return optPageSize
+	}
+	return optKeine
+}
+
 func (p *Parser) behandelt(name string) int {
-	if p.zeit {
-		switch name {
-		case "asOfDate":
-			return optAsOfDate
-		case "fromDate":
-			return optFromDate
-		case "toDate":
-			return optToDate
-		}
+	idx := v2Option(name)
+	if idx == optKeine {
+		return behandeltSystem(name)
 	}
-	if p.blaettern {
-		switch name {
-		case "$skiptoken":
-			return optSkipToken
-		case "paging":
-			return optPaging
-		case "customPageSize":
-			return optPageSize
-		}
+	aktiv := p.blaettern
+	if zeitIndex(idx) {
+		aktiv = p.zeit
 	}
-	return behandeltSystem(name)
+	if !aktiv {
+		return optKeine
+	}
+	return idx
+}
+
+func (p *Parser) abgelehnt(name string) bool {
+	if ausserhalbOption(name) {
+		return true
+	}
+	return p.fremdoptionen && sonstigerName(name) && !strings.HasPrefix(name, "sap-") && !strings.HasPrefix(name, "@") && v2Option(name) == optKeine
 }
 
 func behandeltSystem(name string) int {
@@ -116,7 +132,7 @@ func (l *lauf) leseQuery(segs []model.QuerySegment, o *model.Optionen, b *model.
 		switch {
 		case idx != optKeine && gesehen[idx]:
 			return fehler(model.URLOptionDoppelt, ort)
-		case idx == optKeine && ausserhalbOption(name):
+		case idx == optKeine && l.p.abgelehnt(name):
 			l.kompat(model.KompatOption, ort)
 			continue
 		case idx == optKeine && !sonstigerName(name):

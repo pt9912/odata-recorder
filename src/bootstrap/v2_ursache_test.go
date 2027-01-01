@@ -374,3 +374,43 @@ func TestV2CursorUrsache(t *testing.T) {
 		}
 	}
 }
+
+// TestV2FremdAmPort prüft Ort und Ursache vor der Methoden-, Workspace- und Mengenauswahl.
+func TestV2FremdAmPort(t *testing.T) {
+	adresse, ws, wache := v2uMock(t)
+	for _, pfad := range []string{"/odata/Products", "/odata/Products(1)", "/odata/Products/$count", "/odata/$metadata", "/odata/NichtDa"} {
+		for _, methode := range []string{"GET", "HEAD", "post"} {
+			for _, raum := range []string{ws, "ws-unbekannt"} {
+				q := pfad + "?sap-client=100&%72ecordStatus=x"
+				a, ok := v2uSendeAmPort(t, adresse, wache, methode, q, raum)
+				if !ok {
+					continue
+				}
+				var k *model.KompatFehler
+				var f *inbound.Fehler
+				if methode == "HEAD" && len(a.body) != 0 {
+					t.Errorf("HEAD %s: %d Bytes", q, len(a.body))
+				}
+				if !errors.As(a.err, &k) || k.Ursache != model.KompatOption || k.Ort != "query/2" ||
+					!errors.As(a.err, &f) || f.Code != model.CodeE6006 {
+					t.Errorf("%s %s %s: %v, %+v", methode, q, raum, a.err, k)
+				}
+			}
+		}
+	}
+	for _, f := range []struct {
+		pfad, raum string
+		code       model.Code
+	}{
+		{"/odata/Products?versionId=x", "", model.CodeE5003},
+		{"/odata/Products", "ws-unbekannt", model.CodeE7001},
+		{"/odata/NichtDa", ws, model.CodeE6008},
+		{"/odata/Products?versionId=x&$top=-1", ws, model.CodeE6005},
+	} {
+		a, ok := v2uSendeAmPort(t, adresse, wache, "GET", f.pfad, f.raum)
+		var fe *inbound.Fehler
+		if ok && (!errors.As(a.err, &fe) || fe.Code != f.code) {
+			t.Errorf("%s mit %q: %v, erwartet %s", f.pfad, f.raum, a.err, f.code)
+		}
+	}
+}
