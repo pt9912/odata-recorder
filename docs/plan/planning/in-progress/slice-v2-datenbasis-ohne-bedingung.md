@@ -97,10 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 | M3 | Schema 2 hält Schlüssel, Pflichtfelder, Status, Verweis, Kaskade und Integrität. | schema-check je Spalte, Status und Schlüsselform auf Neuaufbau und Kopie | Constraint je Art entfernen | andere |
 | M4 | Neu, Alt und Wiederöffnung ergeben Version 2 und bewahren bestehende Daten, für Altbestand ist keine Beziehung bekannt. | TestMigrationVonVersionEins, TestNeueDateiWirdMigriert | Migration 2 bei Version 1 überspringen | andere |
 | M5 | Fremde, neuere und beschädigte Datei werden passend abgelehnt, Abbruch lässt Bestand und Version am Ausgangspunkt. | TestMigrationRollbackJeSchritt und Öffnungsfälle nach SPEC-103 Nr. 4–7 | Versionsschritt vorziehen | andere |
-| M6 | Zwei Öffner derselben Datei wenden den Schritt einmal an. | TestGleichzeitigesOeffnenMigriertEinmal für 0 und 1 | Versionsabfrage vor Sperre ziehen | nebenläufig |
+| M6 | Zwei Öffner derselben Datei wenden den Schritt einmal an. | TestGleichzeitigesOeffnenMigrierteinmal für 0 und 1 und TestMigrationVersionsabfrageUnterSperre | Versionsabfrage vor Sperre ziehen | nebenläufig |
 | L1 | Vier Identitätsfelder und jedes Ziel sind nichtleer und UTF-8. Schlüssel und Tripel sind verschieden. | TestLinkzustandForm über jede Stelle, Gleichheit und gemeinsame Präfixe | ein Identitätsfeld oder Dublette übergehen | andere |
 | L2 | Lesen und Schreiben unterscheiden partial, complete und Abwesenheit. Listen gehören dem Empfänger. | TestLinkVertrag mit nil, leer, einem und mehreren Zielen, Eingabe- und Ausgabemutation | leere Befunde verwerfen | andere |
-| L3 | Entities und Links stammen aus derselben Sicht und folgen der Byteordnung. | TestLinkVertrag und TestLinkVertragInTransaktion mit unsortierten Einträgen, zweitem Leser und Commit | Sicht zwischen beiden Lesungen trennen | nebenläufig |
+| L3 | Entities und Links stammen aus derselben Sicht und folgen der Byteordnung. | TestLinkSicht, TestLinkVertrag und TestLinkVertragInTransaktion mit unsortierten Einträgen, zweitem Leser und Commit | Sicht zwischen beiden Lesungen trennen | nebenläufig |
 | L4 | ReplaceAll ersetzt nur den benannten Workspace und prüft alle Endpunkte vor Wirkung. | TestLinkVertrag mit leeren, gleichen und fremden Mengen sowie Fehler je Listenposition | andere Workspaces mit leeren | andere |
 | L5 | Setze ersetzt genau die benannte Richtung vollständig. Ein erneuter Aufruf ändert daran nichts. | TestLinkVertrag mit Gegenrichtung, Selbstbezug und komplett leerer Liste | bisheriges Ziel behalten | andere |
 | L6 | Loese entfernt genau ein Paar, bewahrt Status und ist idempotent. | TestLinkVertrag für fehlendes Tripel, fehlendes, erstes, mittleres, letztes und einziges Ziel | letzten Link samt Status löschen | andere |
@@ -108,8 +108,8 @@ Aussagen-Berührung steht hier gar nicht.
 | L8 | Defekte Zeile und tote Endpunkte liefern einen Speicherfehler ohne Teilmenge oder Werte. | TestLinkBeschaedigt je Identitätsart, Status, Ziel-JSON und Endpunkt | fehlerhafte Zeile ignorieren | andere |
 | L9 | Tombstones entfernen ausgehende Nachweise und eingehende Ziele einschließlich Schleifen. Lebendes Schreiben und Wiederanlage erzeugen keine Paare. | TestLinkVertrag mit zwei Quellen, zwei Zielen, Selbstbezug und Fremdworkspace | eingehenden Schlüssel stehen lassen | andere |
 | L10 | Entity-Ersatz und Workspace-Löschung entfernen die eigene Linkmenge, Rollback erhält sie. | TestLinkRollback und TestLinkNeustart für Erfolg und Fehler | Linkmenge bei Ersetzung erhalten | andere |
-| L11 | Fehler, Panik und Kontextabbruch rollen Entity- und Linkschritte gemeinsam zurück. | TestTransaktionAbbruchImStatement und TestLinkRollback vor und nach jedem Schreibschritt | Fehler verschlucken | andere |
-| L12 | Der gebundene Port bleibt beim Wiederöffnen verfügbar und verwendet die Transaktion des Aufrufers. | TestLinkNeustart, TestLinkVertragInTransaktion und Bindungsprüfung | Port in WorkspaceStores auslassen | andere |
+| L11 | Fehler, Panik und Kontextabbruch rollen Entity- und Linkschritte gemeinsam zurück. | TestTransaktionAbbruchImStatement, TestTransaktionAbbruchHaltepunkt und TestLinkRollback vor und nach jedem Schreibschritt | Fehler verschlucken | andere |
+| L12 | Der gebundene Port bleibt beim Wiederöffnen verfügbar und verwendet die Transaktion des Aufrufers. | TestLinkNeustart, TestTransaktionVertrag und TestLinkVertragInTransaktion | Port in WorkspaceStores auslassen | andere |
 
 **Randraster vor Code.** Je Operation greift §6. Alle Portfälle laufen direkt und im Transaktionsvertrag. Der Vertragslauf liest Bestand und Revision nach dem Fehler erneut.
 
@@ -129,6 +129,7 @@ pfad: src/hexagon/ports/outbound/outboundtest/vertrag.go
 pfad: src/hexagon/ports/outbound/outboundtest/in_transaktion.go
 pfad: src/hexagon/ports/outbound/outboundtest/link_vertrag.go
 pfad: src/hexagon/ports/outbound/outboundtest/transaktion_operationen.go
+pfad: src/hexagon/ports/outbound/outboundtest/transaktion_vertrag.go
 pfad: src/adapters/driven/sqlite/migrations/0002_workspace_links.sql
 pfad: src/adapters/driven/sqlite/sqlite.go
 pfad: src/adapters/driven/sqlite/migrate.go
@@ -142,12 +143,47 @@ pfad: src/adapters/driven/sqlite/workspace_tx.go
 pfad: src/adapters/driven/sqlite/repositories_test.go
 pfad: src/adapters/driven/sqlite/links_test.go
 pfad: src/adapters/driven/sqlite/transaktion_abbruch_test.go
+pfad: src/adapters/driven/sqlite/aufrufstellen_test.go
+pfad: src/adapters/driven/sqlite/transaktion_haltepunkt_test.go
+pfad: src/adapters/driven/sqlite/transaktion_reihenfolge_test.go
+pfad: src/adapters/driven/sqlite/transaktion_steuerung_test.go
+pfad: src/adapters/driven/sqlite/transaktion_unbrauchbar_test.go
 produktcode: 740
 fakes: 0
 schaetzung: 2190
 marke: 3000
 ~~~
 
+
+**Erster Implementer-Nachweis für L1.** `TestLinkzustandForm` sah je einen grünen Ausgangslauf und dann je einen roten Prozess ohne Detektor mit sieben einzelnen Eingriffen: Tripelprüfung abschalten, Navigation aus der Identität entfernen, mehrfache Ziele annehmen, bei Lösen Status zulassen, mehrere Ziele zulassen, Formprüfung auslassen oder ein fehlendes Ziel-Set ersetzen. Der Test vergleicht auch die Eingabe nach dem Lesen. Das Modell nutzt die Text- und Statusprüfung der aufgezeichneten Beobachtung mit Sammlung, weil die Kardinalität dem Aufrufer gehört.
+
+**Transaktionsraster.** Die gemeinsame Suite bindet den Port direkt und in der Transaktion. `TestLinkSicht` legt den Commit auf jeden erreichten Kontextaufruf der Leseseite und verlangt jeweils nur alten oder neuen Bestand. Die Fehlerproben umfassen auch den neuen Schreibpfad nach der Löschung der Linkmenge. Die Rücknahme prüft beim vorhandenen Schlüssel das UPDATE des Tombstones, bei der Ersetzung das INSERT.
+
+**Nachweis der Portfälle.** Fokussierter Lauf mit `go test -count=1` im Race-Image ohne Detektor. Alle Ausgangstests grün. Die zweite Zeile lief mit 20 Wiederholungen in einem Prozess. Die Kontrolle des Lesefensters benennt die Sperre und die beobachtete Wirkung.
+
+| Zusage | Eingriff in der isolierten Kopie | Roter Test |
+|---|---|---|
+| L2 | `ziele := append([]string{}, l.Zielschluessel...)` in `links.go` durch `if len(l.Zielschluessel) == 0 { return nil }; ziele := append([]string{}, l.Zielschluessel...)` ersetzen | `TestLinkVertrag` 1/1 |
+| L3 | `leseBestand(ctx, c, id)` in `links.go` durch `leseBestand(ctx, r.z, id)` ersetzen | `TestLinkSicht` 20/20 mit Kontrolllauf 20/20 grün |
+| L4 | `DELETE FROM workspace_links WHERE workspace_id = ?", id` in `links.go` durch `DELETE FROM workspace_links WHERE workspace_id <> ? OR workspace_id = ?", id, id` ersetzen | `TestLinkVertrag` 1/1 |
+| L5 | `if l.Status == model.LinkComplete {` in `links.go` durch `if l.Status == model.LinkComplete && alt.QuellSet == "" {` ersetzen | `TestLinkVertrag` 1/1 |
+| L6 | `l.Zielschluessel = slices.Delete(l.Zielschluessel, i, i+1)` in `links.go` durch `if len(l.Zielschluessel) == 1 { return nil }; l.Zielschluessel = slices.Delete(l.Zielschluessel, i, i+1)` ersetzen | `TestLinkVertrag` 1/1 |
+| L7 | `if a.ZielSet != l.ZielSet {` in `links.go` durch `if a.ZielSet != l.ZielSet && false {` ersetzen | `TestLinkVertrag` 1/1 |
+| L8 | `!slices.IsSorted(l.Zielschluessel)` in `links.go` durch `false` ersetzen | `TestLinkBeschaedigt` 1/1 |
+| L9 | `case l.ZielSet == e.EntitySet:` in `links.go` durch `case false && l.ZielSet == e.EntitySet:` ersetzen | `TestLinkVertrag` 1/1 |
+| L10 | `if err := leereLinks(ctx, q, workspaceID); err != nil {` in `entities.go` durch `if err := pruefeWorkspace(ctx, q, workspaceID); err != nil && false {` ersetzen | `TestLinkVertrag` 1/1 |
+| L11 | `if err := entferneBezug(ctx, q, e); err != nil {` in `entities.go` durch `if err := entferneBezug(ctx, q, e); false && err != nil {` ersetzen | `TestLinkRollback` 1/1 |
+| L12 | `&LinkRepository{z: z}` in `workspace_tx.go` durch `nil` ersetzen | `TestLinkNeustart` 1/1 |
+
+Die Form des Endpunkts, das gelesene Tripel und das Schreiben liegen bei Setzen und Lösen unter derselben Schreibsperre. Der Abbruch im Statement deckt die Reihenfolge beider Abbruchauslöser. Das Haltepunktraster enthält den Zustand vor und nach jedem erreichten Statement, auch beim Ersetzen des Entity-Bestands.
+
+**M1, M2 und M4 bis M6.** Der unveränderte Migrationstreiber bestand die 14 Fälle. In isolierten Kopien wurde jede Änderung einmal geprüft. Wegfall von Kopf, Tabellenrumpf oder Index färbte `migration/gleich` rot, der fehlende V1-Vergleich `migration/abweichung-v1`. Das Übergehen der Dateiliste traf `weitere-datei` und `beide-befunde`, das Überspringen der Eingaben beide fehlenden DDLs bzw. beide fehlenden Migrationen und `fehlt-und-abweichung`. Fehlende Argumentprüfung traf beide Aufrufgrenzen, ein vorzeitiger Erfolg die Abweichung. Pro Eingriff ein Prozess ohne Detektor. Nur beim Neuaufbau das zweite DDL ausführen traf `TestMigrationVonVersionEins` an der fehlenden Tabelle. Version 2 vor Abschluss in einer eigenen Transaktion schreiben traf `TestMigrationRollbackJeSchritt` für beide Ausgangsversionen. Vor der Sperre die Version lesen traf `TestMigrationVersionsabfrageUnterSperre` an der schreibbaren zweiten Verbindung. Alle drei gezielten Go-Proben je 1/1 kausal rot nach grüner Nullprobe.
+
+**Sensorkorrekturen.** Für die Abbruchprüfung folgt dem Löschen beim Ersetzen ein Schreibschritt. Das Sichtpaar erhält den eigenen Aufbau in einer Testhilfe. Die Rangprüfung trennt die Endpunktfälle vom Workspace-Raster. Das betrifft die Fänger L3, L7 und L11.
+
+**M3 auf Neubau und befüllter Kopie.** Der unveränderte Prüfer war grün. Je isolierter Gegenprobe änderte der Implementer frisches DDL und zweiten Schritt identisch, sodass die inhaltliche Prüfung beide Wege traf. Je eine der sieben Pflichtspalten nullable machen ergab den NULL-Befund der Spalte. Ein entfernter Verweis traf den fremden Workspace, eine fehlende Kaskade die Löschung. Ein unbeschränkter Status traf den unbekannten Status. Der um das Ziel-Set erweiterte alternative Schlüssel traf den doppelten Schlüssel bei veränderter Nutzlast. 11 Prozesse ohne Detektor, 11/11 rot, je ein Befund auf beiden Wegen, zusammen 22/22.
+
+**Aufbau für die Rücknahme.** Im gemeinsamen Schreibfall liegen Quelle und Ziel in `Products`. Die erste Probe verwendete das nicht belegte Set der kleinen Port-Fixture. Die Endpunktprüfung wies dies schon vor dem beabsichtigten Callback-Fehler ab. `TestTransaktionVertrag` liest den eigenen Bestand und prüft nach Fehler oder Panik alle fünf Repositories. Das Loch im Statement-Raster bei einer leeren Ersetzung schließt der folgende Insert.
 
 ## 4. Trigger
 

@@ -19,7 +19,7 @@ import (
 func erwarteteTabellen() []string {
 	return []string{
 		"baseline_sources", "coverage", "entities", "exchanges", "imports",
-		"replay_cursors", "services", "sessions", "snapshots", "workspaces",
+		"replay_cursors", "services", "sessions", "snapshots", "workspace_links", "workspaces",
 	}
 }
 
@@ -66,7 +66,7 @@ func TestNeueDateiWirdMigriert(t *testing.T) {
 	if got := tabellen(t, d.SQL()); strings.Join(got, ",") != strings.Join(erwarteteTabellen(), ",") {
 		t.Fatalf("Tabellen %v, erwartet %v", got, erwarteteTabellen())
 	}
-	if v := skalar(t, d.SQL(), "PRAGMA user_version"); v != "1" {
+	if v := skalar(t, d.SQL(), "PRAGMA user_version"); v != "2" {
 		t.Fatalf("user_version %s", v)
 	}
 	if v := skalar(t, d.SQL(), "PRAGMA integrity_check"); v != "ok" {
@@ -173,7 +173,7 @@ func zustand(t *testing.T, pfad string) (string, []string) {
 
 func TestNeuereSchemaversionWirdVerweigert(t *testing.T) {
 	pfad := filepath.Join(t.TempDir(), "r.db")
-	roh(t, pfad, "PRAGMA user_version = 2")
+	roh(t, pfad, "PRAGMA user_version = 3")
 	vorher, dateienVorher := zustand(t, pfad)
 	defer func() {
 		nachher, dateien := zustand(t, pfad)
@@ -182,13 +182,13 @@ func TestNeuereSchemaversionWirdVerweigert(t *testing.T) {
 		}
 	}()
 	_, err := sqlite.Open(context.Background(), pfad, sqlite.Options{})
-	if !errors.Is(err, sqlite.ErrSchemaNeuer) || !strings.Contains(err.Error(), "2") || !strings.Contains(err.Error(), "1") {
+	if !errors.Is(err, sqlite.ErrSchemaNeuer) || !strings.Contains(err.Error(), "Datei 3, bekannt 2") {
 		t.Fatalf("Fehler %v", err)
 	}
 	roh(t, pfad, "SELECT 1")
 	db, _ := sql.Open("sqlite", pfad)
 	defer func() { _ = db.Close() }()
-	if v := skalar(t, db, "PRAGMA user_version"); v != "2" {
+	if v := skalar(t, db, "PRAGMA user_version"); v != "3" {
 		t.Fatalf("user_version verändert: %s", v)
 	}
 	if got := tabellen(t, db); len(got) != 0 {
@@ -276,7 +276,16 @@ func TestUngueltigePfade(t *testing.T) {
 }
 
 func TestGleichzeitigesOeffnenMigrierteinmal(t *testing.T) {
-	pfad := filepath.Join(t.TempDir(), "r.db")
+	t.Run("leer", func(t *testing.T) {
+		gleichzeitigOeffnen(t, filepath.Join(t.TempDir(), "r.db"))
+	})
+	t.Run("Version1", func(t *testing.T) {
+		gleichzeitigOeffnen(t, versionEins(t))
+	})
+}
+
+func gleichzeitigOeffnen(t *testing.T, pfad string) {
+	t.Helper()
 	var wg sync.WaitGroup
 	fehler := make([]error, 8)
 	dbs := make([]*sqlite.DB, 8)
@@ -311,10 +320,10 @@ func TestCloseIstIdempotent(t *testing.T) {
 
 func TestMigrationLaeuftInEinerTransaktion(t *testing.T) {
 	o := open(t, filepath.Join(t.TempDir(), "leer.db"))
-	if _, err := o.SQL().Exec("DROP TABLE imports; DROP TABLE coverage; DROP TABLE baseline_sources; DROP TABLE replay_cursors; DROP TABLE entities; DROP TABLE workspaces; DROP TABLE snapshots; DROP TABLE exchanges; DROP TABLE sessions; DROP TABLE services; PRAGMA user_version = 0"); err != nil {
+	if _, err := o.SQL().Exec("DROP TABLE workspace_links; DROP TABLE imports; DROP TABLE coverage; DROP TABLE baseline_sources; DROP TABLE replay_cursors; DROP TABLE entities; DROP TABLE workspaces; DROP TABLE snapshots; DROP TABLE exchanges; DROP TABLE sessions; DROP TABLE services; PRAGMA user_version = 0"); err != nil {
 		t.Fatal(err)
 	}
-	err := o.MigrateWith(context.Background(), "CREATE TABLE a (x INTEGER); CREATE TABLE a (y INTEGER);")
+	err := o.MigrateWith(context.Background(), "CREATE TABLE a (x INTEGER); CREATE TABLE a (y INTEGER);", "")
 	if err == nil {
 		t.Fatal("fehlerhaftes DDL wurde angenommen")
 	}

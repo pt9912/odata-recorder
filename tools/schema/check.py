@@ -1,4 +1,4 @@
-"""Negativtests des generierten SQLite-DDL (SPEC-004). Aufruf: check.py <schema.sql>.
+"""Negativtests des generierten SQLite-DDL (SPEC-004). Aufruf: check.py <v2.sql> <v1.sql> <Migration 2>.
 
 Jeder Fall nennt die Zusage, die das Schema halten muss; ein Fall besteht, wenn die
 Anweisung abgewiesen wird (reject) bzw. durchgeht (accept). Löschfälle sind isoliert:
@@ -8,12 +8,13 @@ Exit 0 nur ohne Abweichung. Nur-transaktionale und JSON-inhaltliche Invarianten
 """
 import sqlite3
 import sys
+from pathlib import Path
 
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 db.executescript(open(sys.argv[1], encoding="utf-8").read())
 
-for sql in [
+bestand = [
     "INSERT INTO services VALUES ('svc','http://x/','4.0',NULL,NULL)",
     "INSERT INTO services VALUES ('svc2','http://y/','4.0',NULL,NULL)",
     "INSERT INTO sessions VALUES ('s1','svc','t','open')",
@@ -21,7 +22,8 @@ for sql in [
     "INSERT INTO snapshots VALUES ('b1','svc','t','{}','h','m','baseline',NULL,NULL)",
     "INSERT INTO snapshots VALUES ('w1','svc','t','{}','h','m','workspace','n1','ws1')",
     "INSERT INTO workspaces VALUES ('ws1','svc','b1','baseline',0,'t')",
-]:
+]
+for sql in bestand:
     db.execute(sql)
 
 COLS = ["id", "session_id", "sequence_no", "method", "path", "raw_query", "match_key", "started_at",
@@ -71,6 +73,87 @@ def ex(name, accept=False, **kw):
 def case(name, sql, accept=False):
     report(name, run(sql) == accept)
 
+
+def links(conn, name):
+    daten = ["ws1", "S", "1", "N", "T", "complete", "[]"]
+    insert = "INSERT INTO workspace_links VALUES (?,?,?,?,?,?,?)"
+    conn.execute("SAVEPOINT links")
+    conn.execute(insert, daten)
+
+    def versuch(fall, werte, erwartet):
+        try:
+            conn.execute(insert, werte)
+            ok = True
+        except sqlite3.IntegrityError:
+            ok = False
+        report(name + ": " + fall, ok == erwartet)
+
+    versuch("Doppelter Schlüssel", daten, False)
+    for i, anderer in enumerate(["T2", "partial", '["2"]'], start=4):
+        werte = daten.copy()
+        werte[i] = anderer
+        versuch("Doppelter Schlüssel mit Nutzlast " + str(i), werte, False)
+    for i, spalte in enumerate(conn.execute("PRAGMA table_info(workspace_links)")):
+        werte = daten.copy()
+        werte[2] = "2"
+        werte[i] = None
+        versuch("NULL " + spalte[1], werte, False)
+    for i in range(4):
+        werte = daten.copy()
+        werte[i] += "2"
+        versuch("Schlüsselstelle " + str(i), werte, True)
+    versuch("Fremder Workspace", ["fremd"] + daten[1:], False)
+    for status in ["partial", "complete", "", "unknown"]:
+        versuch("Status " + status, daten[:2] + [status, "N", "T", status, "[]"],
+                status in ("partial", "complete"))
+    try:
+        conn.execute("DELETE FROM workspaces WHERE id='ws1'")
+        geloescht = not conn.execute("SELECT * FROM workspace_links WHERE workspace_id='ws1'").fetchall()
+    except sqlite3.IntegrityError:
+        geloescht = False
+    report(name + ": Kaskade", geloescht)
+    conn.execute("ROLLBACK TO links")
+    conn.execute("RELEASE links")
+
+
+def migration():
+    alt = sqlite3.connect("/tmp/v1.db")
+    alt.execute("PRAGMA foreign_keys = ON")
+    alt.executescript(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    for sql in bestand:
+        alt.execute(sql)
+    alt.execute("INSERT INTO workspaces VALUES ('ws12','svc','b1','baseline',1,'t')")
+    alt.execute(*exchange(request_body_state="present", request_blob="blob1",
+                          response_body_state="present", response_blob="blob2"))
+    alt.execute("INSERT INTO imports VALUES ('i1','h','b1','svc','t','{}')")
+    alt.execute("INSERT INTO baseline_sources VALUES ('b1','baseline','s1')")
+    alt.execute("INSERT INTO coverage VALUES ('b1','baseline','E','complete','{}')")
+    alt.execute("INSERT INTO entities VALUES ('ws1','E','1','{}','[]','complete',0,0)")
+    alt.execute("INSERT INTO replay_cursors VALUES ('ws1','r','s1','sequential',0,'[]','svc')")
+    alt.execute("PRAGMA user_version = 1")
+    alt.commit()
+    kopie = sqlite3.connect("/tmp/kopie.db")
+    alt.backup(kopie)
+    kopie.execute("PRAGMA foreign_keys = ON")
+    kopie.executescript(Path(sys.argv[3]).read_text(encoding="utf-8"))
+    for (tabelle,) in alt.execute("SELECT name FROM sqlite_schema WHERE type='table'"):
+        sql = f'SELECT * FROM "{tabelle}" ORDER BY rowid'
+        zeilen = alt.execute(sql).fetchall()
+        report("Bestand " + tabelle, bool(zeilen) and zeilen == kopie.execute(sql).fetchall())
+    schema = "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name"
+    report("Schema der Kopie", kopie.execute(schema).fetchall() == db.execute(schema).fetchall())
+    report("Leere Links", not kopie.execute("SELECT * FROM workspace_links").fetchall())
+    links(kopie, "Kopie")
+    report("Kopie: foreign_key_check", not kopie.execute("PRAGMA foreign_key_check").fetchall())
+    report("Kopie: integrity_check", kopie.execute("PRAGMA integrity_check").fetchall() == [("ok",)])
+    kopie.close()
+    alt.close()
+
+
+migration()
+db.execute("INSERT INTO workspaces VALUES ('ws12','svc','b1','baseline',1,'t')")
+links(db, "Neu")
+db.execute("DELETE FROM workspaces WHERE id='ws12'")
 
 ex("Exchange mit konsistentem Body-Zustand", True, request_body_state="present", request_blob="b")
 ex("Request-Body present ohne Blob", request_body_state="present")

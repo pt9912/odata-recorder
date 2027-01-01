@@ -34,6 +34,18 @@ type EntityRepository interface {
 	ReplaceAll(ctx context.Context, workspaceID string, eintraege []model.EntityState) error
 }
 
+// LinkRepository speichert gerichtete Befunde des Workspace (SPEC-108 Nr. 9).
+type LinkRepository interface {
+	// ListMitLinks liest beide Mengen aus derselben Sicht.
+	ListMitLinks(ctx context.Context, workspaceID string) ([]model.EntityState, []model.Linkzustand, error)
+	// ReplaceAll ersetzt die Linkmenge des Workspace.
+	ReplaceAll(ctx context.Context, workspaceID string, links []model.Linkzustand) error
+	// Setze schreibt eine vollständige Zielmenge für ein Tripel.
+	Setze(ctx context.Context, workspaceID string, link model.Linkzustand) error
+	// Loese entfernt ein gerichtetes Paar und erhält den Status.
+	Loese(ctx context.Context, workspaceID string, link model.Linkzustand) error
+}
+
 // CursorRepository speichert die Replay-Cursors eines Workspace (SPEC-108).
 type CursorRepository interface {
 	// Put schreibt oder ersetzt einen Cursor.
@@ -60,6 +72,7 @@ type StorageMaintenance interface {
 type WorkspaceStores struct {
 	Workspaces WorkspaceRepository
 	Entities   EntityRepository
+	Links      LinkRepository
 	Cursors    CursorRepository
 	Snapshots  SnapshotRepository
 }

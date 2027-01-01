@@ -22,6 +22,7 @@ type stellen [3]int
 func aufrufstellen() map[string]stellen {
 	return map[string]stellen{
 		"workspaces.go":          {4, 1, 3},
+		"links.go":               {3, 1, 0},
 		"entities.go":            {2, 1, 1},
 		"cursors.go":             {2, 1, 2},
 		"workspace_snapshots.go": {1, 1, 1},
@@ -110,8 +111,8 @@ func TestAufrufstellenZaehlung(t *testing.T) {
 			summe[i] += got[i]
 		}
 	}
-	if summe != (stellen{9, 5, 10}) {
-		t.Errorf("Summe der Aufrufstellen %v, erwartet [9 5 10]", summe)
+	if summe != (stellen{12, 6, 10}) {
+		t.Errorf("Summe der Aufrufstellen %v, erwartet [12 6 10]", summe)
 	}
 }
 

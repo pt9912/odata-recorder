@@ -47,6 +47,11 @@ func (r *EntityRepository) Put(ctx context.Context, e model.EntityState) error {
 		if err := pruefeWorkspace(ctx, q, e.WorkspaceID); err != nil {
 			return err
 		}
+		if e.Deleted {
+			if err := entferneBezug(ctx, q, e); err != nil {
+				return err
+			}
+		}
 		return schreibeEntity(ctx, q, e)
 	})
 }
@@ -89,7 +94,10 @@ func (r *EntityRepository) ListSet(ctx context.Context, workspaceID, entitySet s
 }
 
 func (r *EntityRepository) liste(ctx context.Context, workspaceID, filter string, args ...any) ([]model.EntityState, error) {
-	q := r.z
+	return listeEntities(ctx, r.z, workspaceID, filter, args...)
+}
+
+func listeEntities(ctx context.Context, q querier, workspaceID, filter string, args ...any) ([]model.EntityState, error) {
 	rows, err := q.QueryContext(ctx, "SELECT "+entitySpalten+" FROM entities WHERE workspace_id = ?"+filter+
 		" ORDER BY entity_set, entity_key", append([]any{workspaceID}, args...)...)
 	if err != nil {
@@ -127,6 +135,9 @@ func (r *EntityRepository) ReplaceAll(ctx context.Context, workspaceID string, e
 	}
 	return r.z.schreibe(ctx, func(q querier) error {
 		if err := pruefeWorkspace(ctx, q, workspaceID); err != nil {
+			return err
+		}
+		if err := leereLinks(ctx, q, workspaceID); err != nil {
 			return err
 		}
 		if _, err := q.ExecContext(ctx, "DELETE FROM entities WHERE workspace_id = ?", workspaceID); err != nil {

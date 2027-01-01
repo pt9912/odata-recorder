@@ -21,7 +21,7 @@ const (
 	ArtQueryRow Art = "QueryRow"
 )
 
-// Operation ist eine Operation der vier Repositories von WorkspaceStores mit dem Aufruf, der
+// Operation ist eine Operation der fünf Repositories von WorkspaceStores mit dem Aufruf, der
 // im Zustand von OperationenBasis gelingt.
 type Operation struct {
 	Name       string
@@ -37,6 +37,7 @@ type Operation struct {
 type Gesamtzustand struct {
 	Workspaces []model.Workspace
 	Entities   []model.EntityState
+	Links      []model.Linkzustand
 	Cursors    []model.ReplayCursor
 	Snapshots  []model.WorkspaceSnapshot
 }
@@ -54,7 +55,7 @@ func LiesGesamtzustand(t *testing.T, v Verbindung) Gesamtzustand {
 		return z
 	}
 	ok(t, err)
-	z.Entities, err = v.Entities.List(ctx, "w")
+	z.Entities, z.Links, err = v.Links.ListMitLinks(ctx, "w")
 	ok(t, err)
 	z.Cursors, err = v.Cursors.List(ctx, "w")
 	ok(t, err)
@@ -71,6 +72,7 @@ func OperationenBasis(t *testing.T, neu Neu) Verbindung {
 	v := wsBasis(t, neu)
 	legeArbeitsraeumeAn(t, v, "w")
 	ok(t, v.Entities.Put(ctx, entity("w", "Products", "alt")))
+	ok(t, v.Links.Setze(ctx, "w", transaktionsLink()))
 	ok(t, v.Cursors.Put(ctx, cursor("w", "r", "s1")))
 	ok(t, v.Snapshots.CreateWorkspace(ctx, arbeitsraumSnapshot("sn", "d", "w", "n", 0)))
 	return v
@@ -83,9 +85,11 @@ func ohneWert[T any](f func(context.Context, outbound.WorkspaceStores) (T, error
 	}
 }
 
-// Operationen sind die 19 Operationen der vier Repositories: 8 schreibend, 6 Listen, 5 einzelne Zeilen.
+// Operationen sind die 23 Operationen der fünf Repositories: 11 schreibend, 7 Listen, 5 einzelne Zeilen.
 func Operationen() []Operation {
-	return append(append(workspaceOperationen(), entityOperationen()...), cursorUndSnapshotOperationen()...)
+	ops := append(workspaceOperationen(), entityOperationen()...)
+	ops = append(ops, cursorUndSnapshotOperationen()...)
+	return append(ops, linkOperationen()...)
 }
 
 func workspaceOperationen() []Operation {
@@ -296,6 +300,15 @@ func UngueltigeAufrufe() map[string]func(context.Context, outbound.WorkspaceStor
 		"Entities.ReplaceAll": func(ctx context.Context, s outbound.WorkspaceStores) error {
 			return s.Entities.ReplaceAll(ctx, "w", []model.EntityState{entity("x", "Products", "neu")})
 		},
+		"Links.ReplaceAll": func(ctx context.Context, s outbound.WorkspaceStores) error {
+			return s.Links.ReplaceAll(ctx, "w", []model.Linkzustand{{}})
+		},
+		"Links.Setze": func(ctx context.Context, s outbound.WorkspaceStores) error {
+			return s.Links.Setze(ctx, "w", model.Linkzustand{})
+		},
+		"Links.Loese": func(ctx context.Context, s outbound.WorkspaceStores) error {
+			return s.Links.Loese(ctx, "w", model.Linkzustand{})
+		},
 		"Cursors.Put": func(ctx context.Context, s outbound.WorkspaceStores) error {
 			return s.Cursors.Put(ctx, cursor("", "r", "s2"))
 		},
@@ -382,12 +395,12 @@ func transaktionKontextVorDatenbankfehler(t *testing.T, neu Neu) {
 			})
 		})
 	}
-	if n != 17 {
-		t.Fatalf("%d Operationen mit Fehler der Datenbank, erwartet 17", n)
+	if n != 21 {
+		t.Fatalf("%d Operationen mit Fehler der Datenbank, erwartet 21", n)
 	}
 }
 
-// transaktionOperationenMenge hält fest, dass Operationen() die Methoden der vier Repositories
+// transaktionOperationenMenge hält fest, dass Operationen() die Methoden der fünf Repositories
 // von WorkspaceStores sind und nur diese.
 func transaktionOperationenMenge(t *testing.T, _ Neu) {
 	soll := map[string]bool{}
@@ -413,8 +426,8 @@ func transaktionOperationenMenge(t *testing.T, _ Neu) {
 	if len(soll) != 0 {
 		t.Errorf("Methoden ohne Eintrag in Operationen(): %v", soll)
 	}
-	if art[ArtExec] != 8 || art[ArtQuery] != 6 || art[ArtQueryRow] != 5 || schreibend != 8 {
-		t.Errorf("Arten %v, schreibend %d, erwartet 8 Exec, 6 Query, 5 QueryRow", art, schreibend)
+	if art[ArtExec] != 11 || art[ArtQuery] != 7 || art[ArtQueryRow] != 5 || schreibend != 11 {
+		t.Errorf("Arten %v, schreibend %d, erwartet 11 Exec, 7 Query, 5 QueryRow", art, schreibend)
 	}
 }
 
@@ -428,4 +441,38 @@ func transaktionVerschluckteFehler(t *testing.T, neu Neu) {
 		erwarte(t, s.Workspaces.Create(context.Background(), arbeitsraum("w", 3)), outbound.ErrBereitsVorhanden)
 	})
 	gleichGesamt(t, "Zustand nach zwei verschluckten Fehlern", OhneWorkspace(LiesGesamtzustand(t, v), "w2"), vorher)
+}
+
+func transaktionsLink() model.Linkzustand {
+	return model.Linkzustand{QuellSet: "Products", Quellschluessel: "alt", Navigation: "related",
+		ZielSet: "Products", Status: model.LinkComplete, Zielschluessel: []string{"alt"}}
+}
+
+func linkOperationen() []Operation {
+	lesen := func(id string) func(context.Context, outbound.WorkspaceStores) error {
+		return func(ctx context.Context, s outbound.WorkspaceStores) error {
+			_, _, err := s.Links.ListMitLinks(ctx, id)
+			return err
+		}
+	}
+	ops := []Operation{{"Links.ListMitLinks", ArtQuery, false, lesen("w"), outbound.ErrNichtGefunden, lesen("x")}}
+	for _, name := range []string{"ReplaceAll", "Setze", "Loese"} {
+		lauf := func(id string) func(context.Context, outbound.WorkspaceStores) error {
+			return func(ctx context.Context, s outbound.WorkspaceStores) error {
+				l := transaktionsLink()
+				switch name {
+				case "ReplaceAll":
+					return s.Links.ReplaceAll(ctx, id, nil)
+				case "Setze":
+					l.Navigation = "neu"
+					return s.Links.Setze(ctx, id, l)
+				default:
+					l.Status = ""
+					return s.Links.Loese(ctx, id, l)
+				}
+			}
+		}
+		ops = append(ops, Operation{"Links." + name, ArtExec, true, lauf("w"), outbound.ErrNichtGefunden, lauf("x")})
+	}
+	return ops
 }

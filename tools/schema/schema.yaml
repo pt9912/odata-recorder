@@ -1,6 +1,6 @@
 schema_format: '1.0'
 name: odata-recorder-storage
-version: 0.8.0
+version: 0.9.0
 description: Normatives neutrales Persistenzschema fuer d-migrate 1.7.1 (SQLite-Ziel); keine parallel
   gepflegte DDL.
 encoding: utf-8
@@ -541,3 +541,40 @@ tables:
       type: unique
       columns:
       - baseline_snapshot_id
+  workspace_links:
+    description: Workspace links
+    columns:
+      workspace_id:
+        type: text
+        required: true
+        references:
+          table: workspaces
+          column: id
+          on_delete: cascade
+      source_entity_set:
+        type: text
+        required: true
+      source_typed_key:
+        type: text
+        required: true
+      navigation:
+        type: text
+        required: true
+      target_entity_set:
+        type: text
+        required: true
+      status:
+        type: text
+        required: true
+      target_typed_keys_json:
+        type: json
+        required: true
+    primary_key:
+    - workspace_id
+    - source_entity_set
+    - source_typed_key
+    - navigation
+    constraints:
+    - name: ck_workspace_links_status
+      type: check
+      expression: status IN ('partial','complete')

@@ -43,13 +43,13 @@ func steuerFaelle() []steuerFall {
 	}
 }
 
-// unbrauchbarSteuerung: Schleife über die 8 schreibenden Operationen und die 5 Fälle (40
+// unbrauchbarSteuerung: Schleife über die 11 schreibenden Operationen und die 5 Fälle (55
 // Elemente). Scheitert ein Steuerstatement, liefern die Operation, jede weitere schreibende
 // Operation und die Transaktion denselben Fehler, und nichts wird bestätigt.
 func unbrauchbarSteuerung(t *testing.T) {
 	ops := operationen(t, func(op outboundtest.Operation) bool { return op.Schreibend })
-	if len(ops) != 8 || len(steuerFaelle()) != 5 {
-		t.Fatalf("%d schreibende Operationen, %d Fälle, erwartet 8 und 5", len(ops), len(steuerFaelle()))
+	if len(ops) != 11 || len(steuerFaelle()) != 5 {
+		t.Fatalf("%d schreibende Operationen, %d Fälle, erwartet 11 und 5", len(ops), len(steuerFaelle()))
 	}
 	for _, op := range ops {
 		if op.Fehler == nil {

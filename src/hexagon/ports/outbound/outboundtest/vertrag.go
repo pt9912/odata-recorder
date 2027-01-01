@@ -26,6 +26,7 @@ type Verbindung struct {
 	// Workspaces, Entities, Cursors, Wartung und Transaktion tragen SPEC-108.
 	Workspaces  outbound.WorkspaceRepository
 	Entities    outbound.EntityRepository
+	Links       outbound.LinkRepository
 	Cursors     outbound.CursorRepository
 	Wartung     outbound.StorageMaintenance
 	Transaktion outbound.WorkspaceTransactor

@@ -22,7 +22,7 @@ import (
 )
 
 // Schemaversion ist die Version, auf die Open eine Datei bringt.
-const Schemaversion = 1
+const Schemaversion = 2
 
 // verpackt ist ein Fehler dieses Pakets, der einen Fehler des Port-Pakets verpackt (SPEC-109
 // Nr. 7): errors.Is trifft ihn selbst und sein Ziel.
@@ -48,6 +48,9 @@ var (
 
 //go:embed migrations/0001_init.sql
 var migration0001 string
+
+//go:embed migrations/0002_workspace_links.sql
+var migration0002 string
 
 // Options steuert Open. Ein Busy-Timeout von 0 bedeutet SQLITE_BUSY_TIMEOUT (SPEC-014).
 type Options struct {
@@ -83,7 +86,7 @@ func Open(ctx context.Context, path string, opt Options) (*DB, error) {
 		return nil, fmt.Errorf("sqlite: öffnen: %w", err)
 	}
 	d := &DB{sql: db}
-	if err := d.migrate(ctx, migration0001); err != nil {
+	if err := d.migrate(ctx, migration0001, migration0002); err != nil {
 		_ = db.Close()
 		return nil, err
 	}

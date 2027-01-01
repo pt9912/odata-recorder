@@ -37,6 +37,7 @@ func neueVerbindung(t *testing.T) outboundtest.Verbindung {
 		Coverage:    d.Coverage(),
 		Workspaces:  d.Workspaces(),
 		Entities:    d.Entities(),
+		Links:       d.Links(),
 		Cursors:     d.Cursors(),
 		Wartung:     d.Maintenance(),
 		Transaktion: d,
@@ -146,4 +147,12 @@ func TestCursorVertragInTransaktion(t *testing.T) {
 }
 func TestWorkspaceSnapshotVertragInTransaktion(t *testing.T) {
 	outboundtest.RunWorkspaceSnapshotVertrag(t, neueVerbindungInTransaktion)
+}
+
+func TestLinkVertrag(t *testing.T) {
+	outboundtest.RunLinkVertrag(t, neueVerbindung)
+}
+
+func TestLinkVertragInTransaktion(t *testing.T) {
+	outboundtest.RunLinkVertrag(t, neueVerbindungInTransaktion)
 }
