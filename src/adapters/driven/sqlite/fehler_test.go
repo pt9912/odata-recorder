@@ -21,7 +21,7 @@ import (
 func TestSqliteFehlerAbbildung(t *testing.T) {
 	dir := t.TempDir()
 	neuer := filepath.Join(dir, "neuer.db")
-	roh(t, neuer, "PRAGMA user_version = 2")
+	roh(t, neuer, "PRAGMA user_version = 3")
 	fremd := filepath.Join(dir, "fremd.db")
 	roh(t, fremd, "CREATE TABLE fremd (a INTEGER)")
 	text := filepath.Join(dir, "text.db")

@@ -156,13 +156,29 @@ func zweitesModul(zusatz string) map[string]string {
 const (
 	binaerName   = "odata-recorder"
 	probeVersion = "gegenprobe"
+	erstesDDL    = "eins.sql"
 	erzeugtesDDL = "erzeugt.sql"
 	migrationen  = "src/adapters/driven/sqlite/migrations"
 )
 
-// migrationKopie legt die Migration als „erzeugtes DDL" neben die Kopie.
-func migrationKopie() map[string]string {
-	return map[string]string{erzeugtesDDL: migrationen + "/0001_init.sql"}
+const (
+	initSQL  = migrationen + "/0001_init.sql"
+	linksSQL = migrationen + "/0002_workspace_links.sql"
+)
+
+func migrationVorlage() map[string]string {
+	const kopfEins = "-- Generator\n-- Version eins\n-- SQLite\n\n"
+	const kopfZwei = "-- Generator zwei\n-- Version zwei\n-- SQLite\n\n"
+	const tabelle = "CREATE TABLE a (x TEXT);\n\n"
+	const zusatz = "CREATE TABLE b (y TEXT);\n\n"
+	const index = "CREATE INDEX ix ON a (x);\n"
+
+	return map[string]string{
+		erstesDDL:    kopfEins + tabelle + index,
+		erzeugtesDDL: kopfZwei + tabelle + zusatz + index,
+		initSQL:      kopfEins + tabelle + index,
+		linksSQL:     kopfZwei + zusatz,
+	}
 }
 
 const regelnKopf = "\n    rules:\n"
@@ -343,37 +359,84 @@ func lintFaelle() []Fall {
 	}
 }
 
+func mitDritter() map[string]string {
+	dateien := migrationVorlage()
+	dateien[migrationen+"/0003_x.sql"] = "-- x\n"
+	return dateien
+}
+
 func migrationFaelle() []Fall {
 	return []Fall{
-		{Name: "migration/gleich", Gate: gateMigration, Kopiere: migrationKopie(), WantText: []string{"migration-check: ok"}},
+		{Name: "migration/gleich", Gate: gateMigration, Neu: migrationVorlage(), WantText: []string{"migration-check: ok"}},
 		{
-			Name: "migration/abweichung", Gate: gateMigration, Kopiere: migrationKopie(),
+			Name: "migration/abweichung", Gate: gateMigration, Neu: migrationVorlage(),
 			Anhang:   map[string]string{erzeugtesDDL: "-- zusätzliche Zeile\n"},
 			WantExit: 1, WantText: []string{"weicht vom erzeugten DDL ab", "< -- zusätzliche Zeile"}, Verboten: []string{"migration-check: ok"},
 		},
 		{
-			Name: "migration/weitere-datei", Gate: gateMigration, Kopiere: migrationKopie(),
-			Neu:      map[string]string{migrationen + "/0002_x.sql": "-- x\n"},
+			Name: "migration/weitere-datei", Gate: gateMigration, Neu: mitDritter(),
 			WantExit: 1, WantText: []string{"ungeprüft"},
 		},
 		{
-			Name: "migration/migration-fehlt", Gate: gateMigration, Kopiere: migrationKopie(),
-			Entferne: []string{migrationen + "/0001_init.sql"},
+			Name: "migration/migration-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Entferne: []string{initSQL},
 			WantExit: 2, WantText: []string{"Migration", "fehlt"}, Verboten: []string{"erzeugtes DDL"},
 		},
 		{
-			Name: "migration/erzeugtes-ddl-fehlt", Gate: gateMigration,
+			Name: "migration/erzeugtes-ddl-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Entferne: []string{erzeugtesDDL},
 			WantExit: 2, WantText: []string{"erzeugtes DDL", "fehlt"}, Verboten: []string{"Migration src"},
 		},
 		{
-			Name: "migration/falsche-aufrufform", Gate: gateMigration, Kopiere: migrationKopie(),
-			Argumente: []string{"nur-eins"},
+			Name: "migration/falsche-aufrufform", Gate: gateMigration, Neu: migrationVorlage(),
+			Argumente: []string{"eins", "zwei"},
 			WantExit:  2, WantText: []string{"Aufruf"},
 		},
 		{
-			Name: "migration/zu-viele-argumente", Gate: gateMigration, Kopiere: migrationKopie(),
-			Argumente: []string{"eins", "zwei", "drei"},
+			Name: "migration/zu-viele-argumente", Gate: gateMigration, Neu: migrationVorlage(),
+			Argumente: []string{"eins", "zwei", "drei", "vier"},
 			WantExit:  2, WantText: []string{"Aufruf"},
+		},
+	}
+}
+
+func weitereMigrationFaelle() []Fall {
+	return []Fall{
+		{
+			Name: "migration/abweichung-v1", Gate: gateMigration, Neu: migrationVorlage(),
+			Anhang:   map[string]string{erstesDDL: "-- Zusatz\n"},
+			WantExit: 1, WantText: []string{"0001_init.sql weicht vom erzeugten DDL ab", "< -- Zusatz"},
+		},
+		{
+			Name: "migration/migration-zwei-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Entferne: []string{linksSQL},
+			WantExit: 2, WantText: []string{"Migration", "0002_workspace_links.sql fehlt"},
+		},
+		{
+			Name: "migration/erzeugtes-ddl-v1-fehlt", Gate: gateMigration, Neu: migrationVorlage(),
+			Entferne: []string{erstesDDL},
+			WantExit: 2, WantText: []string{"erzeugtes DDL", "eins.sql fehlt"},
+		},
+		{
+			Name: "migration/kopf-zwei", Gate: gateMigration, Neu: migrationVorlage(),
+			Ersetze:  []Ersetzung{{linksSQL, "-- Generator zwei", "-- Andere Version"}},
+			WantExit: 1, WantText: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Andere Version"},
+		},
+		{
+			Name: "migration/rumpf-zwei", Gate: gateMigration, Neu: migrationVorlage(),
+			Anhang:   map[string]string{linksSQL: "-- Zusatz\n"},
+			WantExit: 1, WantText: []string{"0002_workspace_links.sql weicht vom erzeugten DDL ab", "> -- Zusatz"},
+		},
+		{
+			Name: "migration/beide-befunde", Gate: gateMigration, Neu: mitDritter(),
+			Anhang:   map[string]string{erzeugtesDDL: "-- Zusatz\n"},
+			WantExit: 1, WantText: []string{"0003_x.sql ist ungeprüft", "0002_workspace_links.sql weicht vom erzeugten DDL ab"},
+		},
+		{
+			Name: "migration/fehlt-und-abweichung", Gate: gateMigration, Neu: mitDritter(),
+			Entferne: []string{linksSQL},
+			Anhang:   map[string]string{erstesDDL: "-- Zusatz\n"},
+			WantExit: 2, WantText: []string{"0002_workspace_links.sql fehlt"}, Verboten: []string{"ungeprüft", "weicht vom erzeugten DDL ab"},
 		},
 	}
 }
@@ -584,5 +647,6 @@ func faelle() []Fall {
 	alle = append(alle, aCheckArbeitsbaeumeFaelle()...)
 	alle = append(alle, arbeitsbaumFaelle()...)
 	alle = append(alle, lasttestFaelle()...)
-	return append(alle, testImageFaelle()...)
+	alle = append(alle, testImageFaelle()...)
+	return append(alle, weitereMigrationFaelle()...)
 }

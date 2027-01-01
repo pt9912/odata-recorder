@@ -1,0 +1,10 @@
+**Vorgang:** slice-v2-datenbasis-ohne-bedingung
+**Fund:** Auf `087f745a` lief `make -k -j1 gates` in einem systemd-Scope mit vier CPU-Anteilen und 4 GiB Speicher. Der Builder war auf vier CPUs und 4 GiB ohne Swap begrenzt. Die Race-Stufe meldete in der Reihenfolge der Läufe:
+
+| Lauf | Bootstrap | Mock | SQLite | SHA-256 des Logs |
+|---|---|---|---|---|
+| 1 | Timeout 600,180 s | Timeout 600,056 s | 182,876 s | `46be0d65a33e8bf867b6609732b74afae66294c99fc9241a457f24de145c2ae0` |
+| 2 | 530,061 s | Timeout 600,053 s | 198,709 s | `6b6bbb45123bbd902eb1d6618e71612db3bdcb9fcf80bc9fe905c6c719f5a5e7` |
+| 3 | 461,551 s | 564,801 s | 159,450 s | `df39351997aea57562119542b6b2a1c15cc09597731c796a599e7eead7504baa` |
+
+Der dritte Gesamtlauf war grün. Die Ausgabe des Detektors enthielt bei den Zeitüberschreitungen keine Rennmeldung. Die Hostlast variierte, ein Laufzeitgewinn ist daraus nicht ableitbar. Der Abstand unter 150 s geht nach `SPEC-122` Nr. 5 an den Planner. Der bestehende [Mock-Plan](../../../open/slice-race-laufzeit-mock-paging.md) hält die Fälle und die Grenze. Bootstrap ist beim nächsten Integrationslauf erneut zu sichten.

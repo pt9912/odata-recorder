@@ -23,6 +23,7 @@ func (d *DB) WithWorkspaceTransaction(ctx context.Context, f func(outbound.Works
 		if err := f(outbound.WorkspaceStores{
 			Workspaces: &WorkspaceRepository{z: z},
 			Entities:   &EntityRepository{z: z},
+			Links:      &LinkRepository{z: z},
 			Cursors:    &CursorRepository{z: z},
 			Snapshots:  &SnapshotRepository{z: z},
 		}); err != nil {

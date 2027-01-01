@@ -72,8 +72,8 @@ func unbrauchbarOperation(t *testing.T) {
 	}
 }
 
-// unbrauchbarWeitere: danach endet jede der 8 schreibenden Operationen mit demselben Fehler,
-// jede der 11 lesenden liefert weiter.
+// unbrauchbarWeitere: danach endet jede der 11 schreibenden Operationen mit demselben Fehler,
+// jede der 12 lesenden liefert weiter.
 func unbrauchbarWeitere(t *testing.T) {
 	v := outboundtest.OperationenBasis(t, neueVerbindung)
 	var schreibend, lesend int
@@ -97,8 +97,8 @@ func unbrauchbarWeitere(t *testing.T) {
 		}
 		return nil
 	})
-	if schreibend != 8 || lesend != 11 {
-		t.Fatalf("%d schreibende und %d lesende Operationen, erwartet 8 und 11", schreibend, lesend)
+	if schreibend != 11 || lesend != 12 {
+		t.Fatalf("%d schreibende und %d lesende Operationen, erwartet 11 und 12", schreibend, lesend)
 	}
 }
 

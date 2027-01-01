@@ -6,9 +6,9 @@ import (
 	"fmt"
 )
 
-// migrate bringt die Datei in einer Transaktion auf Schemaversion 1. BEGIN IMMEDIATE
+// migrate bringt die Datei in einer Transaktion auf Schemaversion 2. BEGIN IMMEDIATE
 // ordnet gleichzeitige Öffnungen: die zweite sieht die fertige Version.
-func (d *DB) migrate(ctx context.Context, ddl string) (err error) {
+func (d *DB) migrate(ctx context.Context, erstesDDL, zweitesDDL string) (err error) {
 	conn, err := d.sql.Conn(ctx)
 	if err != nil {
 		return klassifiziere(err)
@@ -37,14 +37,19 @@ func (d *DB) migrate(ctx context.Context, ddl string) (err error) {
 	case version > Schemaversion:
 		return fmt.Errorf("%w: Datei %d, bekannt %d", ErrSchemaNeuer, version, Schemaversion)
 	}
-	n, err := tabellenzahl(ctx, conn)
-	if err != nil {
-		return klassifiziere(err)
+	if version < 1 {
+		n, err := tabellenzahl(ctx, conn)
+		if err != nil {
+			return klassifiziere(err)
+		}
+		if n > 0 {
+			return fmt.Errorf("%w: %d Tabellen ohne Schemaversion", ErrFremdeDatenbank, n)
+		}
+		if _, err = conn.ExecContext(ctx, erstesDDL); err != nil {
+			return klassifiziere(err)
+		}
 	}
-	if n > 0 {
-		return fmt.Errorf("%w: %d Tabellen ohne Schemaversion", ErrFremdeDatenbank, n)
-	}
-	if _, err = conn.ExecContext(ctx, ddl); err != nil {
+	if _, err = conn.ExecContext(ctx, zweitesDDL); err != nil {
 		return klassifiziere(err)
 	}
 	if _, err = conn.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", Schemaversion)); err != nil {

@@ -7,7 +7,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// InTransaktion liefert die Verbindung, deren Workspace-, Entity-, Cursor- und
+// InTransaktion liefert die Verbindung, deren Workspace-, Entity-, Link-, Cursor- und
 // Snapshot-Repositories jede Operation in einer eigenen WithWorkspaceTransaction auf den
 // Repositories der Transaktion ausführen. Dieselben Verträge laufen so gegen beide Wege. Die
 // Transaktion öffnet ohne den Abbruch des Kontexts, die Operation läuft mit ihm.
@@ -15,6 +15,7 @@ func InTransaktion(v Verbindung) Verbindung {
 	t := txLauf{tx: v.Transaktion}
 	v.Workspaces = txWorkspaces{t}
 	v.Entities = txEntities{t}
+	v.Links = txLinks{t}
 	v.Cursors = txCursors{t}
 	v.Snapshots = txSnapshots{t}
 	return v
@@ -135,4 +136,27 @@ func (r txSnapshots) ListWorkspace(ctx context.Context, workspaceID string) ([]m
 	return lauf(ctx, r.txLauf, func(s outbound.WorkspaceStores) ([]model.WorkspaceSnapshot, error) {
 		return s.Snapshots.ListWorkspace(ctx, workspaceID)
 	})
+}
+
+type txLinks struct{ txLauf }
+
+func (r txLinks) ListMitLinks(ctx context.Context, id string) (es []model.EntityState, links []model.Linkzustand, err error) {
+	err = laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error {
+		var fehler error
+		es, links, fehler = s.Links.ListMitLinks(ctx, id)
+		return fehler
+	})
+	return es, links, err
+}
+
+func (r txLinks) ReplaceAll(ctx context.Context, id string, links []model.Linkzustand) error {
+	return laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error { return s.Links.ReplaceAll(ctx, id, links) })
+}
+
+func (r txLinks) Setze(ctx context.Context, id string, l model.Linkzustand) error {
+	return laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error { return s.Links.Setze(ctx, id, l) })
+}
+
+func (r txLinks) Loese(ctx context.Context, id string, l model.Linkzustand) error {
+	return laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error { return s.Links.Loese(ctx, id, l) })
 }

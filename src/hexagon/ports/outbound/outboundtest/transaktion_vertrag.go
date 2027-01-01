@@ -31,9 +31,9 @@ func RunTransaktionVertrag(t *testing.T, neu Neu) {
 		{"ein beendeter Kontext vor der Operation: jede Operation liefert seinen Fehler ohne Änderung", transaktionKontextVorOperation},
 		{"der Fehler des Kontexts geht dem Fehler der Datenbank vor", transaktionKontextVorDatenbankfehler},
 		{"zwei verschluckte Fehler derselben Transaktion ändern nichts", transaktionVerschluckteFehler},
-		{"die Operationen der Prüfung sind die Methoden der vier Repositories", transaktionOperationenMenge},
+		{"die Operationen der Prüfung sind die Methoden der fünf Repositories", transaktionOperationenMenge},
 		{"f ohne Wert ist ungültig", transaktionOhneF},
-		{"Löschen eines Workspace in f über alle vier Repositories", transaktionLoeschenFall},
+		{"Löschen eines Workspace in f über alle fünf Repositories", transaktionLoeschenFall},
 		{"Reset: ReplaceAll, ResetAll und Advance in einer Transaktion", transaktionResetFall},
 		{"Restore: Entity-State ersetzen, Cursors bleiben", transaktionRestoreFall},
 	} {
@@ -69,18 +69,26 @@ func transaktionFall1(t *testing.T, neu Neu) {
 	}
 }
 
-// schreibeAlles schreibt in jedes der vier Repositories.
+// schreibeAlles schreibt in jedes der fünf Repositories.
 func schreibeAlles(ctx context.Context, t *testing.T, s outbound.WorkspaceStores) {
 	t.Helper()
 	ok(t, s.Workspaces.Create(ctx, arbeitsraum("w", 0)))
 	ok(t, s.Entities.Put(ctx, entity("w", "Products", "1")))
+	link := befund("1", "n", model.LinkComplete, "1")
+	link.QuellSet, link.ZielSet = "Products", "Products"
+	ok(t, s.Links.Setze(ctx, "w", link))
+	es, ls, err := s.Links.ListMitLinks(ctx, "w")
+	ok(t, err)
+	if len(es) != 1 || len(ls) != 1 || len(ls[0].Zielschluessel) != 1 {
+		t.Fatalf("Eigene Änderungen fehlen: %v %v", es, ls)
+	}
 	ok(t, s.Cursors.Put(ctx, cursor("w", "r", "s1")))
 	ok(t, s.Snapshots.CreateWorkspace(ctx, arbeitsraumSnapshot("sn", "d", "w", "n", 0)))
 }
 
 func nichtsVonSchreibeAlles(t *testing.T, v Verbindung) {
 	t.Helper()
-	for _, tabelle := range []string{"workspaces", "entities", "replay_cursors"} {
+	for _, tabelle := range []string{"workspaces", "entities", "workspace_links", "replay_cursors"} {
 		if n := v.Zeilen(t, tabelle); n != 0 {
 			t.Fatalf("%s: %d Zeilen nach dem Zurückrollen", tabelle, n)
 		}
@@ -320,6 +328,7 @@ func transaktionTeilwirkung(t *testing.T, neu Neu) {
 			v := wsBasis(t, neu)
 			legeArbeitsraeumeAn(t, v, "w")
 			ok(t, v.Entities.Put(bg, entity("w", "Products", "alt")))
+			ok(t, v.Links.Setze(bg, "w", transaktionsLink()))
 			ok(t, v.Snapshots.CreateWorkspace(bg, arbeitsraumSnapshot("sn", "d", "w", "n", 0)))
 			ctx, stop := context.WithCancel(bg)
 			v.BrichNachLoeschenAb(t, f.tabelle, stop)
@@ -332,7 +341,7 @@ func transaktionTeilwirkung(t *testing.T, neu Neu) {
 			if _, err := v.Snapshots.GetWorkspace(bg, "w", "sn"); err != nil {
 				t.Fatalf("Snapshot nach verschlucktem Fehler: %v", err)
 			}
-			if l, err := v.Entities.List(bg, "w"); err != nil || !reflect.DeepEqual(entityKeys(l), []string{"Products/alt"}) {
+			if l, links, err := v.Links.ListMitLinks(bg, "w"); err != nil || !reflect.DeepEqual(links, []model.Linkzustand{transaktionsLink()}) || !reflect.DeepEqual(entityKeys(l), []string{"Products/alt"}) {
 				t.Fatalf("State nach verschlucktem Fehler: %v %v", entityKeys(l), err)
 			}
 			if _, err := v.Workspaces.Get(bg, "w2"); err != nil {
@@ -371,9 +380,10 @@ func transaktionAbschluss(t *testing.T, neu Neu) {
 func transaktionLoeschenFall(t *testing.T, neu Neu) {
 	bg := context.Background()
 	v := transaktionBasis(t, neu)
+	ok(t, v.Links.Setze(bg, "w", transaktionsLink()))
 	ok(t, v.Snapshots.CreateWorkspace(bg, arbeitsraumSnapshot("sn", "d", "w", "n", 0)))
-	zaehle := func() [4]int {
-		return [4]int{v.Zeilen(t, "workspaces"), v.Zeilen(t, "entities"), v.Zeilen(t, "replay_cursors"), v.Zeilen(t, "snapshots")}
+	zaehle := func() [5]int {
+		return [5]int{v.Zeilen(t, "workspace_links"), v.Zeilen(t, "workspaces"), v.Zeilen(t, "entities"), v.Zeilen(t, "replay_cursors"), v.Zeilen(t, "snapshots")}
 	}
 	vorher := zaehle()
 	eigener := errors.New("danach gescheitert")
@@ -385,7 +395,7 @@ func transaktionLoeschenFall(t *testing.T, neu Neu) {
 		t.Fatalf("Fehler %v, Zeilen %v, erwartet unverändert %v", err, zaehle(), vorher)
 	}
 	ok(t, v.Transaktion.WithWorkspaceTransaction(bg, func(s outbound.WorkspaceStores) error { return s.Workspaces.Delete(bg, "w") }))
-	if got := zaehle(); got != [4]int{0, 0, 0, 2} {
+	if got := zaehle(); got != [5]int{0, 0, 0, 0, 2} {
 		t.Fatalf("Zeilen nach dem Löschen %v, erwartet nur die 2 Baselines", got)
 	}
 	if b, err := v.Wartung.Check(bg); err != nil || len(b) != 0 {

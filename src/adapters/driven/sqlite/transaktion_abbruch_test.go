@@ -130,11 +130,17 @@ func abbruchDurchlauf(t *testing.T, modus, fall string) abbruchErgebnis {
 	defer stop()
 	funktion := abbruchFunktion(modus, stop)
 	d := abbruchBasis(t)
+	if err := d.Links().Setze(bg, "w", basisLink()); err != nil {
+		t.Fatal(err)
+	}
 	t0 := time.Date(2026, 10, 19, 10, 1, 0, 0, time.UTC)
 	ops := map[string]struct {
 		tabelle string
 		op      func(context.Context, outbound.WorkspaceStores) error
 	}{
+		"Links.ReplaceAll": {"workspace_links", func(ctx context.Context, s outbound.WorkspaceStores) error {
+			return s.Links.ReplaceAll(ctx, "w", []model.Linkzustand{basisLink()})
+		}},
 		"Delete": {"snapshots", func(ctx context.Context, s outbound.WorkspaceStores) error { return s.Workspaces.Delete(ctx, "w") }},
 		"ReplaceAll": {"entities", func(ctx context.Context, s outbound.WorkspaceStores) error {
 			return s.Entities.ReplaceAll(ctx, "w", []model.EntityState{abbruchEntity("w", "neu")})
@@ -161,8 +167,8 @@ func abbruchDurchlauf(t *testing.T, modus, fall string) abbruchErgebnis {
 	})
 	_, errSn := d.Snapshots().GetWorkspace(bg, "w", "sn")
 	r.snapshotDa = errSn == nil
-	liste, errL := d.Entities().List(bg, "w")
-	r.stateAlt = errL == nil && len(liste) == 1 && liste[0].EntityKey == "alt"
+	liste, links, errL := d.Links().ListMitLinks(bg, "w")
+	r.stateAlt = errL == nil && len(links) == 1 && len(links[0].Zielschluessel) == 1 && len(liste) == 1 && liste[0].EntityKey == "alt"
 	return r
 }
 
@@ -177,7 +183,7 @@ func abbruchDurchlauf(t *testing.T, modus, fall string) abbruchErgebnis {
 func TestTransaktionAbbruchImStatement(t *testing.T) {
 	for _, modus := range []string{modusZuerst, modusDanach} {
 		t.Run(modus, func(t *testing.T) {
-			for _, fall := range []string{"Delete", "ReplaceAll"} {
+			for _, fall := range []string{"Delete", "ReplaceAll", "Links.ReplaceAll"} {
 				t.Run(fall, func(t *testing.T) {
 					r := abbruchDurchlauf(t, modus, fall)
 					if a := r.abweichung(); a != "" {

@@ -127,7 +127,7 @@ func befehl(dir string, f Fall) (string, []string, string) {
 	case gateACheck:
 		return "a-check", []string{dir}, ""
 	case gateMigration:
-		args := []string{filepath.Join(dir, erzeugtesDDL), filepath.Join(dir, migrationen)}
+		args := []string{filepath.Join(dir, erstesDDL), filepath.Join(dir, erzeugtesDDL), filepath.Join(dir, migrationen)}
 		if f.Argumente != nil {
 			args = f.Argumente
 		}

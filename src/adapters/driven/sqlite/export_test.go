@@ -22,8 +22,20 @@ func (d *DB) StelleWalSicherMit(ctx context.Context, frist time.Duration, versuc
 	return stelleWalSicher(ctx, frist, versuch)
 }
 
-// MigrateWith wendet ein anderes DDL an, damit Tests den Abbruch mitten in der Migration prüfen.
-func (d *DB) MigrateWith(ctx context.Context, ddl string) error { return d.migrate(ctx, ddl) }
+// MigrationMitFehler prüft den Abbruch im zweiten Schritt ab beiden Ausgangsversionen.
+func MigrationMitFehler(ctx context.Context, db *sql.DB, ddl string) error {
+	return (&DB{sql: db}).migrate(ctx, migration0001, ddl)
+}
+
+// MigriereDatei führt die eingebetteten Schritte auf einer übergebenen Verbindung aus.
+func MigriereDatei(ctx context.Context, db *sql.DB) error {
+	return (&DB{sql: db}).migrate(ctx, migration0001, migration0002)
+}
+
+// MigrateWith prüft den Abbruch im ersten Schritt.
+func (d *DB) MigrateWith(ctx context.Context, erstesDDL, zweitesDDL string) error {
+	return d.migrate(ctx, erstesDDL, zweitesDDL)
+}
 
 // TransaktionAktiv sagt, ob die Verbindung der Stores eine offene Transaktion trägt.
 // Der Treiber bietet kein sqlite3_get_autocommit; die Probe führt BEGIN aus: scheitert es,
