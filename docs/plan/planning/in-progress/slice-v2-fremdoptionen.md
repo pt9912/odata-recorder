@@ -57,17 +57,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Leser V2 verarbeitet die sechs behandelten Namen nach `SPEC-173` Nr. 11 a und weist mit `WithFremdoptionen()` jeden anderen gültigen herstellerspezifischen Namen außerhalb der Ausnahmen nach Nr. 11 b als `option` ab (`LH-FA-17` Negative, `LH-RB-01`). Rang, Ort und Einhängung folgen `SPEC-173` Nr. 6 und 11; gültige `sap-`-Namen und Parameter-Aliase bleiben ohne Wirkung.
-- [ ] Am Binary belegt: jede bereits gelieferte Zeit- und Blätteroption bleibt am V2-Mock wirksam; `recordStatus`, `versionId`, `filterParentDate` und weitere gültige Fremdnamen ergeben `501` mit `ODR-E6006`. Gültige `sap-`-Optionen und Parameter-Aliase sind ohne Wirkung. Dieselben Fremdnamen an Version `4.0` und in Record/Replay folgen der bestehenden Lesart bzw. Aufzeichnung und dem Match-Key.
-- [ ] Kapitel zu V2 im Handbuch nennt die Namen und die Abweichung zur Version `4.0`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Der Leser V2 verarbeitet die sechs behandelten Namen nach `SPEC-173` Nr. 11 a und weist mit `WithFremdoptionen()` jeden anderen gültigen herstellerspezifischen Namen außerhalb der Ausnahmen nach Nr. 11 b als `option` ab (`LH-FA-17` Negative, `LH-RB-01`). Rang, Ort und Einhängung folgen `SPEC-173` Nr. 6 und 11; gültige `sap-`-Namen und Parameter-Aliase bleiben ohne Wirkung.
+- [x] Am Binary belegt: jede bereits gelieferte Zeit- und Blätteroption bleibt am V2-Mock wirksam; `recordStatus`, `versionId`, `filterParentDate` und weitere gültige Fremdnamen ergeben `501` mit `ODR-E6006`. Gültige `sap-`-Optionen und Parameter-Aliase sind ohne Wirkung. Dieselben Fremdnamen an Version `4.0` und in Record/Replay folgen der bestehenden Lesart bzw. Aufzeichnung und dem Match-Key.
+- [x] Kapitel zu V2 im Handbuch nennt die Namen und die Abweichung zur Version `4.0`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -204,19 +204,11 @@ Die integrierte Satzwahl bindet die Zeit- und Blätteroptionen in Version 2. Die
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Lieferung.** W1 bis W8 belegen die Namensprüfung am V2-Leser und an beiden V2-Diensten des Mock. Handbuch und Binärtest zeigen die Abgrenzung zu V4, Aufzeichnung und Replay. Die Größenmessung am Implementierungsstand ergab 464 von 1000 Zeilen.
 
-*Wird bei der Closure gefüllt.*
+**Belege.** [Review](../../../reviews/2027-01-01-slice-v2-fremdoptionen.md) ohne Befund und [Verifikation](../../../reviews/2027-01-01-slice-v2-fremdoptionen-verifikation.md) bestätigen die Lieferung. Die 17 Gegenproben trafen ihre benannten Tests. `make gates` einschließlich Race und aller elf Integrationsstufen war grün. Die Entscheidungen in §6 tragen alle Randformen. Der Vorrang am Funktionsimport ist im Rundlauf belegt. Bei der Registerprüfung fiel keine neue Beobachtung an. Die drei Paarungen prüft die Welle beim Abschluss.
+
+**Lerneintrag.** Beim Prüfen des Fehlerorts einen gültigen Parameter vor den ersten abgewiesenen Namen setzen. Die feste Angabe `query/1` blieb bei zwei konkurrierenden Fehlern in erster Position unentdeckt. `TestFremdRang` prüft deshalb auch `query/2` nach einer gültigen Ausnahme.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
