@@ -26,7 +26,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 Der Workspace macht den gerichteten Baseline-Nachweis über seinen gesamten Lebenslauf für die Auflösung von Navigationen ohne Referenzbedingung nutzbar.
 
-**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../next/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore sowie die ausdrücklich je Satz aktivierte zweite Datenbasis von `model.Beziehungen`. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Vom [Resolver-Geber](../done/slice-expand-bausteine.md) übernimmt er alle Fälle der Version `4.0` einschließlich Paaren, Rang, Binding, Vererbung, Kopien und Fehlerrang sowie den Deklarationsmarker der Version `2.0`.
+**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../in-progress/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore sowie die ausdrücklich je Satz aktivierte zweite Datenbasis von `model.Beziehungen`. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Vom [Resolver-Geber](../done/slice-expand-bausteine.md) übernimmt er alle Fälle der Version `4.0` einschließlich Paaren, Rang, Binding, Vererbung, Kopien und Fehlerrang sowie den Deklarationsmarker der Version `2.0`.
 
 **Ausdrücklich NICHT in diesem Slice**
 
