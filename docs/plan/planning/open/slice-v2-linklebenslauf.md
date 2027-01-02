@@ -1,4 +1,4 @@
-# Slice slice-v2-linklebenslauf: Verknüpfungen aus der Baseline im Workspace erhalten und auflösen
+# Slice slice-v2-linklebenslauf: Verknüpfungen aus der Baseline im Workspace erhalten
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 und 9, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 (Zweig slice-v2-linklebenslauf)
 
 **Autor:** pt9912. **Datum:** 2027-01-01.
 
@@ -28,7 +28,7 @@ Der Workspace macht den gerichteten Baseline-Nachweis über seinen gesamten Lebe
 
 Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a) bis (d). Ein einziges Modell trägt Status, Identität und Ziele. Die Dienste entscheiden anhand des Zustands, die Leser und Schreiber der Version `4.0` benötigen keine zusätzliche Angabe. Ein Snapshot ohne Linkbestand behält seine Bytes. Die Vertragsorte in §6 decken beide Leser, die drei Ersetzungsvorgänge und die Erzeugung ab.
 
-**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore sowie die ausdrücklich je Satz aktivierte zweite Datenbasis von `model.Beziehungen`. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Vom [Resolver-Geber](../done/slice-expand-bausteine.md) übernimmt er alle Fälle der Version `4.0` einschließlich Paaren, Rang, Binding, Vererbung, Kopien und Fehlerrang sowie den Deklarationsmarker der Version `2.0`.
+**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -39,7 +39,7 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a)
 
 - [ ] Anlegen und Reset materialisieren die Baseline atomar, auch ohne optionales Glied. Entfernen berücksichtigt den Linkbestand.
 - [ ] Snapshot und Restore erhalten gerichtete Paare und den Kenntnisstand unbekannt, teilweise oder vollständig.
-- [ ] Der Resolver belegt die ausdrückliche Aktivierung, den Vorrang deklarierter Bedingungen auch bei unbrauchbarer Bedingung und alle bisherigen Fälle der Version `4.0`.
+- [ ] Der Root bindet die gemeinsame Ablage. Ein SQLite-Rundlauf prüft Anlage, Snapshot, Reset, Restore und Löschung.
 
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -58,10 +58,47 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a)
 | `src/hexagon/services/workspace` | update | Manifestfelder nach `SPEC-129` Nr. 6 e und f und 20 f prüfen, bei Anlage, Reset und Restore S9a nach S9 ausführen, Löschkaskade nach `SPEC-108` Nr. 9 d belegen |
 | `src/hexagon/services/snapshot` | update | Entities und Links bei N3 in gemeinsamer Sicht lesen, optionale Liste `links` nach `SPEC-129` Nr. 20 kanonisch schreiben |
 | `src/bootstrap` einschließlich Konstruktoren der Testaufbauten | update | `Links` des Snapshot-Dienstes an `db.Links()` der gemeinsamen Ablage binden, Rundlauf über die Dienste nach `SPEC-139` Nr. 11 c und f |
-| `src/hexagon/model` | update | Satzfähigkeit und Linkbefund nach `SPEC-264` Nr. 5 |
-| Port-Fakes und Tests der drei Pakete | neu / update | `LH-FA-09`, `LH-FA-10`, `LH-FA-16`, `LH-FA-17` einschließlich Abbruch und Altbestand |
+| Port-Fakes und Tests der Dienste und des Root | neu / update | `LH-FA-09`, `LH-FA-10`, `LH-FA-16`, `LH-FA-17` einschließlich Abbruch und Altbestand |
 
-Vor Code prüft der Planner die Schnittfrage erneut und ergänzt Zusage und Fänger je Aufrufstelle, Transaktionsfenster und Resolver-Fall.
+| Nr. | Zusage | Fänger | Mutation | Klasse |
+|---|---|---|---|---|
+| M1 | Baseline und Snapshot ohne Glied liefern eine leere Liste. Anwesend ist das Glied ein nichtleeres Array aus Objekten. | TestManifestLinksWerte, TestManifestLinksForm | leere oder null Liste annehmen | andere |
+| M2 | Pflichttexte und Ziele je Feld und Position haben den vereinbarten Typ und Inhalt. | TestManifestLinksForm | leeren Schlüssel oder falsche Art zulassen | andere |
+| M3 | Status vollständig und teilweise mit null, einem oder mehreren Zielen. Fehlendes Tripel bleibt unbekannt. | TestManifestLinksWerte, TestManifestLinksForm | Status ersetzen, leere Zielliste verwerfen | andere |
+| M4 | Verschiedene Ziele und verschiedene Tripel in Manifestfolge, Vergleich jeder Komponente nach Bytes. | TestManifestLinksWerte, TestManifestLinksForm | Duplikat annehmen oder sortieren | andere |
+| M5 | Quelle und jedes Ziel leben im benannten Set desselben Manifests. | TestManifestLinksForm | Quell- oder Zielprüfung auslassen | andere |
+| M6 | Baseline mit Linknachweis prüft Metadatenbindung. Provenienz und fremde Glieder werden nicht übertragen. | TestManifestLinksHerkunft | Hashvergleich streichen, Zusatzfeld verlangen | andere |
+| M7 | Erst Entities, dann Links. Fehler mit Ort ohne Nutzwerte vor der Transaktion. | TestManifestLinksRang | Reihenfolge oder Ort verändern | andere |
+| W1 | Create, Reset und Restore ersetzen nach S9 genau einmal die gerichteten Tripel auch bei leerem Bestand. | TestLinkbestandDerTransaktion | S9a je Aufruf auslassen oder falsche ID übergeben | andere |
+| W2 | Je S9a derselbe Kontext und Gegenstand Workspace, Fehler vor den Folgeaufrufen. | TestKontextUnveraendertAnJedemPort, TestKontextfehlerDesPorts, TestFehlerAbbildungJedeStelle | Kontext oder Gegenstand je Stelle ändern | andere |
+| W3 | S9 bis S9a und S9a bis zum nächsten Schritt bleiben in derselben Transaktion. | TestLinkfenster | Transaktion am Fenster trennen | nebenläufig |
+| W4 | Ein Fehler beim Ersetzen oder danach lässt den gesamten Vorzustand bestehen. | TestLinkRollback | Fehler verschlucken | andere |
+| S1 | Der Snapshot-Dienst verlangt den Link-Port und liest unter N3 beide Mengen gemeinsam genau einmal. | TestKonfigSnapshot, TestLesenSnapshot, TestLinkSicht | Pflichtprüfung auslassen, zweimal lesen | andere |
+| S2 | N3 behält Kontext, Gegenstand und Fehlerrang, Abbruch vor dem Blob. | TestCodesSnapshot, TestKontextSnapshot, TestRangCreate | Kontext ersetzen oder Fehler umdeuten | andere |
+| S3 | Änderungen nach N3 gehen weder in Entities noch in Links dieses Snapshots ein. | TestFensterLesenAnlegen, TestLinkSicht | nach N3 erneut lesen | nebenläufig |
+| S4 | Ohne Tripel unveränderte Bytes, sonst sechs Zustandsfelder mit Status und Zielarray. | TestManifestLinks | leere Liste schreiben oder Feld entfernen | andere |
+| S5 | Tripel und Ziele ergeben unabhängig von der Eingabefolge kanonische Bytes und Hash ohne Eingabeänderung. | TestManifestLinkfolge | Sortierachse streichen oder Eingabe sortieren | andere |
+| B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus | Link-Port weglassen | andere |
+| B2 | SQLite-Rundlauf hält beide Richtungen getrennt. Reset nimmt die Baseline, Restore den Snapshot. Löschen räumt den Bestand auf. | TestLinklebenslaufSQLite | beim Restore Links weglassen, in Reset den Altbestand verwenden | andere |
+
+**Schnitt und Größenmarke.** Der [Linkresolver](../open/slice-v2-linkresolver.md) übernimmt vor Code die eigenständig prüfbare Wahl der Datenbasis im Modell. Die zwei Schichten hier sind die Dienste und die Verdrahtung. Die Snapshot-Lesung und der Schreiber gehören zusammen, weil sonst Restore einen belegten Bestand verlieren würde. Eine frühere Materialisierung allein würde denselben Verlust bei der ersten Sicherung erzeugen. Die bestehenden Port-Tests decken den Speicher. Die beiden Dienst-Fakes binden den Link-Port. Die Summe der Einfügungen und Löschungen aus `git diff --numstat dcd6aba7..<letzter Commit des Slice>` zählt alle Blockpfade einschließlich Tests.
+
+~~~groessenmarke
+basis: dcd6aba7bdcc3ffa8a8504025fa3080f9544fd43
+pfad: src/hexagon/services/workspace
+pfad: src/hexagon/services/snapshot
+pfad: src/bootstrap/wurzel.go
+pfad: src/bootstrap/m3_wurzel_test.go
+pfad: src/bootstrap/bootstraptest/abnahme.go
+pfad: src/bootstrap/abnahme/absturz_test.go
+pfad: src/bootstrap/ablage/snapshot_sqlite_test.go
+pfad: src/bootstrap/ablage/linklebenslauf_test.go
+produktcode: 460
+fakes: 2
+schaetzung: 2310
+marke: 3200
+schnitt-grund: Resolver vorab getrennt. Anlage und Reset benötigen die Sicherung und Wiederherstellung derselben Daten gegen Verlust beim ersten Restore.
+~~~
 
 ## 4. Trigger
 
@@ -79,7 +116,42 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 - **Gültigkeitsgrenze und Altbestand.** `SPEC-103` Nr. 3, `SPEC-127` Nr. 19 h und i sowie `SPEC-129` Nr. 6 e und f, 17 und 20 f regeln die Bindung an den Hash, fehlende Einträge, leere Ziele, Endpunkte und die Übernahme beim Restore. **Ausgang:** entschieden.
 - **Sicht und Abbruch.** `SPEC-129` Nr. 7, 10 bis 12, 14 bis 16 und 19 und `SPEC-260` Nr. 21 bis 26 regeln die Fenster um S9a und N3 samt Fehlerabbildung, Kontext, Cursor und Wiederholung. **Ausgang:** entschieden.
 
-- Ein fehlender Nachweis könnte als vollständig leere Menge erscheinen. Vor Start prüft der Planner die Randformen je Lebenslaufoperation und den Resolver mit und ohne Aktivierung. **Ausgang:** offen.
+| Operation | Fehlend | Leer | Unbekannt oder fremd | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| Baseline lesen | §6 e unbekannt | §6 f Array unzulässig, Ziele erlaubt | §6 e/f Hash, Status, Endpunkte, Zusatzglieder | §2, 5 und 12 | §4, 5 und 14 |
+| Anlegen | §4 b/c ID | §4 b/c und 7 auch ohne Tripel | §5 a und 7 Baseline und Kollision | §2, 7 und 12 | §7 und 14 |
+| Reset | §10 Workspace und Baseline | §10 d gesamte Menge ersetzen | §10 a–d, §12 | §10 d, 11 und 12 | §10 und 14 Revision |
+| Entfernen | §9 b | §9 b | §9 b sowie SPEC-108 Nr. 9 d Kaskade | §2 und 12 | §9 und 14 |
+| Snapshot erzeugen | S21 Konfig und Name | S21, S22 e und §20 ohne Tripel | S22, S24 und S26 Workspace und Portfehler | S21, S22, S25 | S25 und §20 Kanonform |
+| Workspace-Manifest lesen | §20 f unbekannt | §20 f und §6 f | §20 b–f, fremde ID und tote Endpunkte | §16 e–g, §12 | §16 und 17 |
+| Restore | §16 Workspace und Snapshot | §16 h und 17 leer ersetzen | §16 b–g, §20 | §16 h und 19 | §17 und 19 |
+
+§ bezeichnet die Nummer in `SPEC-129`, S mit Zahl in diesem Raster die Nummer in `SPEC-260`. Die Tests M1 bis M7 führen die zwei Manifestarten getrennt. Das Soll je Paar von Verstößen und je Aufrufstelle folgt dem Rang im Vertrag.
+
+| Verstöße oder Modus | Vorrang | Fänger |
+|---|---|---|
+| Fehlerhafte Entity und Fehler im Linkglied beider Arten | Entity (§6 und §20) | TestManifestLinksRang |
+| Fehlerhafte Entity und falscher Baseline-Hash | Entity (§6 e) | TestManifestLinksRang |
+| Falscher Baseline-Hash und falsche Liste | Hash (§6 e) | TestManifestLinksRang |
+| Zwei fehlerhafte Einträge oder zwei Verstöße in einem Eintrag | erster Index, im Eintrag gleicher Ort (§6 f, §20 f) | TestManifestLinksRang |
+| Kontext und Portfehler je S9a und N3 | §12, S21, S24 und S26 | TestKontextfehlerDesPorts, TestRangCreate |
+| record, replay, mock, hybrid | gleiche Ablage nach SPEC-139 Nr. 11 c | TestM3WahlJeModus |
+
+| Operation | Fenster in der Transaktion | Fänger |
+|---|---|---|
+| Anlage | Create bis S9 | TestLinkfenster |
+| Anlage | S9 bis S9a | TestLinkfenster |
+| Reset | Get bis S9 | TestLinkfenster |
+| Reset | S9 bis S9a | TestLinkfenster |
+| Reset | S9a bis ResetAll | TestLinkfenster |
+| Reset | ResetAll bis Advance | TestLinkfenster |
+| Restore | Get bis S9 | TestLinkfenster |
+| Restore | S9 bis S9a | TestLinkfenster |
+| Restore | S9a bis Advance | TestLinkfenster |
+
+Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den Zugriff des zweiten Schreibers und die zusammen sichtbaren Werte. Der Snapshot hat keine Schreibtransaktion über die Blob-Veröffentlichung. Die Sicht nach N3 prüft der Fake über die Änderung am Rückweg des Lesens (`SPEC-260` Nr. 25 a). Der integrierte SQLite-Lauf prüft die Kopplung der beiden Dienste mit dem Port.
+
+**Fehlerraster.** `TestStellenMenge` und die W2-Tests prüfen die 38 Paare aus Stelle und Operation nach `SPEC-129` Nr. 15 einschließlich der drei Aufrufe von S9a. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
 
 ## 7. Closure-Notiz
 
@@ -94,4 +166,4 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Default `*` aus `harness/conventions.md`, alle berührten Sub-Areas GF.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Start die Register-Sichtung des Gebers für Portbindung und Modelllaufzeit unter dem Detektor aktualisieren.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2027-01-02 gesichtet. Portbindung (2 Belege) über B1/B2 und W2/S2 prüfen, Paketlaufzeit unter Race (15 Belege) im Integrationslauf lesen. Der Resolver folgt getrennt. Die Modelltests des Gebers liefen im Integrationsgate auf `fd0e11d6` grün. Keine weitere aktive Linie berührt die sechs Bootstrap-Pfade oder die beiden Dienste.
