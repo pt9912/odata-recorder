@@ -41,19 +41,19 @@ Replay darf keine der beiden neuen Operationen aufrufen. Sein Test zählt sie be
 
 ## 2. Definition of Done
 
-- [ ] Anlegen und Reset materialisieren die Baseline atomar, auch ohne optionales Glied. Entfernen berücksichtigt den Linkbestand.
-- [ ] Snapshot und Restore erhalten gerichtete Paare und den Kenntnisstand unbekannt, teilweise oder vollständig.
-- [ ] Der Root bindet die gemeinsame Ablage. Ein SQLite-Rundlauf prüft Anlage, Snapshot, Reset, Restore und Löschung.
+- [x] Anlegen und Reset materialisieren die Baseline atomar, auch ohne optionales Glied. Entfernen berücksichtigt den Linkbestand.
+- [x] Snapshot und Restore erhalten gerichtete Paare und den Kenntnisstand unbekannt, teilweise oder vollständig.
+- [x] Der Root bindet die gemeinsame Ablage. Ein SQLite-Rundlauf prüft Anlage, Snapshot, Reset, Restore und Löschung.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update für die betroffenen Workspace- und Snapshot-Aufrufe falls öffentlicher Vertrag berührt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Doku-Update für die betroffenen Workspace- und Snapshot-Aufrufe falls öffentlicher Vertrag berührt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -228,8 +228,8 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 
 ## 6. Risiken und offene Punkte
 
-- **Gültigkeitsgrenze und Altbestand.** `SPEC-103` Nr. 3, `SPEC-127` Nr. 19 h und i sowie `SPEC-129` Nr. 6 e und f, 17 und 20 f regeln die Bindung an den Hash, fehlende Einträge, leere Ziele, Endpunkte und die Übernahme beim Restore. **Ausgang:** entschieden.
-- **Sicht und Abbruch.** `SPEC-129` Nr. 7, 10 bis 12, 14 bis 16 und 19 und `SPEC-260` Nr. 21 bis 26 regeln die Fenster um S9a und N3 samt Fehlerabbildung, Kontext, Cursor und Wiederholung. **Ausgang:** entschieden.
+- **Gültigkeitsgrenze und Altbestand.** `SPEC-103` Nr. 3, `SPEC-127` Nr. 19 h und i sowie `SPEC-129` Nr. 6 e und f, 17 und 20 f regeln die Bindung an den Hash, fehlende Einträge, leere Ziele, Endpunkte und die Übernahme beim Restore. **Ausgang:** entfallen. Die Leser prüfen alte und neue Manifeste auf allen drei Wegen nach M1 bis M7.
+- **Sicht und Abbruch.** `SPEC-129` Nr. 7, 10 bis 12, 14 bis 16 und 19 und `SPEC-260` Nr. 21 bis 26 regeln die Fenster um S9a und N3 samt Fehlerabbildung, Kontext, Cursor und Wiederholung. **Ausgang:** entfallen. Die Fenster- und Rücknahmeprüfungen W3, W4 und S3 decken die gemeinsame Sicht und den Abbruch ab.
 
 | Operation | Fehlend | Leer | Unbekannt oder fremd | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
@@ -270,7 +270,7 @@ Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den 
 
 **Fehlerraster.** Von 38 Paaren nach `SPEC-129` Nr. 15 liefern 33 einen Fehler. `TestStellenMenge` zählt 31 nach Abzug von S17 und S18. `TestKontextUnveraendertAnJedemPort` prüft 28 Paare mit Kontext, S20 prüft `TestRestoreKontext`. Beide Mengen schließen die drei Aufrufe von S9a ein. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
 
-**Wiederanlage derselben Kennung.** Im Review eingetreten. Die prozessweite Obergrenze bleibt auch bei Rücknahme und Verbindungswechsel erhalten. Ihre Deklaration trägt die begründete Profilausnahme nach [ADR-0003](../../adr/0003-lint-profil-golangci.md). Die Instanznummer ist intern und bleibt bei Revisionen stabil. Die Prüfungen schließen auch identische Zeitstempel und unterschiedliche Verbindungen ein. Die vom Verifier gefundene Lücke bei wechselnden Griffen ist mit dem vollständigen Rollenwechsel und dem Öffnen nach dem Schließen behoben (§3).
+**Wiederanlage derselben Kennung.** **Ausgang:** eingetreten und behoben. Die prozessweite Obergrenze bleibt auch bei Rücknahme und Verbindungswechsel erhalten. Ihre Deklaration trägt die begründete Profilausnahme nach [ADR-0003](../../adr/0003-lint-profil-golangci.md). Die Instanznummer ist intern und bleibt bei Revisionen stabil. Die Prüfungen schließen auch identische Zeitstempel und unterschiedliche Verbindungen ein. Die vom Verifier gefundene Lücke bei wechselnden Griffen ist mit dem vollständigen Rollenwechsel und dem Öffnen nach dem Schließen behoben (§3).
 
 | Operation | Fehlend | Leer | Unbekannt oder fremd | Abbruch | Wiederholung |
 |---|---|---|---|---|---|
@@ -282,14 +282,28 @@ Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den 
 
 S11-Fehler gehen dem Vergleich vor, der Vergleich dem Schreiben (TestWorkspaceInstanzwechsel). N10 prüft nach Eingabe und Kontext den Wechsel vor Service und Kollision (TestInstanzVertrag). Die Wirkung einer zwischenzeitlichen Wiederanlage prüft TestSnapshotInstanzwechsel vor und nach dem gemeinsamen Lesen.
 
+**Lücken der Manifestprüfungen.** **Ausgang:** eingetreten und behoben. Die Nachweise zu F-3 bis F-8 stehen mit den verbleibenden Prüfgrenzen in §3.
+
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** —
-- **Was ging anders als geplant:** —
-- **Steering-Loop-Eintrag:** —
-- **Beobachtungs-Register:** —
-- **Folge-Slices:** —
-- **Risiken aus §6:** —
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** Anlage und Reset materialisieren die gerichteten Verknüpfungen der Baseline. Snapshot und Restore erhalten den Kenntnisstand und die Zielmengen. Der SQLite-Rundlauf prüft auch die Löschung. `make -k -j1 gates` endete auf `93e56edd` und nach Ergänzung der Verbindungsprüfung auf `d17a0739` mit Exit 0. Die Größenprüfung maß 2805 von 3200 Zeilen. Alle elf Integrationsstufen waren grün.
+- **Was ging anders als geplant:** Der [Review](../../../reviews/2027-01-02-slice-v2-linklebenslauf-review.md) zeigte zwei Wege zur Übertragung eines alten Zustands nach Wiederanlage und sechs Lücken in den Tests. Die Instanzbindung erforderte Änderungen an Ports, Ablage und Diensten. Die [Verifikation](../../../reviews/2027-01-02-slice-v2-linklebenslauf-verifikation.md) bestätigt die technische DoD und die Korrekturen. Die zusätzliche Verbindungsprüfung erkennt getrennte Obergrenzen und den Verlust der Grenze beim Schließen.
+- **Steering-Loop-Eintrag:** Wenn ein Dienst vor einer Transaktion liest, den Workspace am übergebenen Port löschen und vor dem Schreiben neu anlegen. Gleiche sichtbare Felder decken einen unzureichenden Vergleich auf. Eine andere Baseline macht übernommene Daten sichtbar.
+- **Beobachtungs-Register (`../observations/`):** [BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze](../observations/BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze/state.md), Beleg `evidence/slice-v2-linklebenslauf.md` im Integrationsschritt. Mock und Bootstrap überschritten die Beobachtungsmarke von 450 s. Die drei Paarungen prüft die Welle bei ihrem Abschluss.
+- **Folge-Slices:** [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) übernimmt die Wahl der Datenbasis je Navigation.
+- **Risiken aus §6:** Altbestand und Abbruch entfallen. Die Wiederanlage, die Manifestprüfungen und die Zählung der unerlaubten Replay-Aufrufe sind eingetreten und behoben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
