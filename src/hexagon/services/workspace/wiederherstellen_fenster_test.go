@@ -100,11 +100,11 @@ func reflectGleich(a, b []model.ReplayCursor) bool {
 	})
 }
 
-// TestRestoreFensterTransaktion (T61): kein anderer Schreiber läuft zwischen (1) und (2) und zwischen (2) und (3); es
+// TestRestoreFensterTransaktion (T61): kein anderer Schreiber läuft zwischen den Schritten (1), (2), (2a) und (3); es
 // gibt genau eine Transaktion. Ein Eindringling, der im Haltepunkt eingereiht wird, tritt erst nach Advance ein (das
 // Protokoll nennt seine Stelle), und in einem Wartefenster von 50 ms bleibt er draußen.
 func TestRestoreFensterTransaktion(t *testing.T) {
-	for _, punkt := range []string{"tx Workspaces.Get", "tx Entities.ReplaceAll"} {
+	for _, punkt := range []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"} {
 		w := restoreWelt(t)
 		var eingetreten atomic.Bool
 		var ch <-chan error
@@ -180,6 +180,7 @@ func zweigeRestore() []zweig {
 			}
 		}, "snp-1", "ODR-E7001", 1},
 		{"Z28", inj("tx Entities.ReplaceAll", errPlatte), "snp-1", "ODR-E9001", 1},
+		{"Z28a", inj("tx Links.ReplaceAll", errPlatte), "snp-1", "ODR-E9001", 1},
 		{"Z29", inj("tx Workspaces.Advance", errPlatte), "snp-1", "ODR-E9001", 1},
 		{"Z30", inj(lblTx, errPlatte), "snp-1", "ODR-E9001", 1},
 		{"Z31", func(w *welt, _ context.CancelFunc) { w.p.setzePanik("tx Entities.ReplaceAll", "peng") }, "snp-1", "panik", 1},
@@ -237,25 +238,25 @@ func (z zweig) antwort(ctx context.Context, w *welt) (string, int) {
 // Welten entstehen vor dem Start. Das Abdeckungsprofil unter dem Detektor liegt im Bericht.
 func TestZweigeRestore(t *testing.T) {
 	zs := zweigeRestore()
-	if len(zs) != 17 {
+	if len(zs) != 18 {
 		t.Fatalf("Zählprüfung: %d Zweige", len(zs))
 	}
-	// Z-Liste gegen die Quelle: die innere restore-Funktion (8), baselineStattSnapshot (3), snapshotManifest (4)
+	// Z-Liste gegen die Quelle: die innere restore-Funktion (9), baselineStattSnapshot (3), snapshotManifest (4)
 	// und die öffentliche Restore-Hülle (3: ctx nil, Fehlerrückgabe aus dem Mit-Callback und nach Mit).
-	// Z16 bis Z32 führen die bisherigen Zweige; Z25 (Close) und Z31 (Panik) haben keine Fehlerrückgabe.
+	// Z16 bis Z32 einschließlich Z28a führen die Zweige; Z25 (Close) und Z31 (Panik) haben keine Fehlerrückgabe.
 	// Die aktive Hülle mit S21-Port-/Callbackfehlern führen TestPagingVerwaltungsport und TestPagingVerwaltungCallbackfehler.
-	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 18 {
-		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 18", n)
+	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 19 {
+		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 19", n)
 	}
-	for name, n := range map[string]int{"Restore": 3, "restore": 8, "baselineStattSnapshot": 3, "snapshotManifest": 4} {
+	for name, n := range map[string]int{"Restore": 3, "restore": 9, "baselineStattSnapshot": 3, "snapshotManifest": 4} {
 		if ist := fehlerRueckgaben(t, "wiederherstellen.go", name); ist != n {
 			t.Errorf("%s: %d Fehlerrückgaben, erwartet %d", name, ist, n)
 		}
 	}
-	// Z26 (Verstoß des Manifests) gegen die Quelle: manifest_snapshot.go ruft verstoss an 11 Stellen und hat 16 Rückgaben mit
-	// Fehlerwert; eine weitere Stelle ist eine weitere Regel von SPEC-129 Nr. 20 und braucht einen Fall in M6.
-	if n, r := rufe(t, "manifest_snapshot.go", "verstoss"), fehlerRueckgaben(t, "manifest_snapshot.go"); n != 11 || r != 24 {
-		t.Errorf("manifest_snapshot.go: %d Aufrufe von verstoss (erwartet 11), %d Rückgaben mit Fehlerwert (erwartet 24)", n, r)
+	// Z26 (Verstoß des Manifests) gegen die Quelle: manifest_snapshot.go ruft verstoss an 11 Stellen und hat 25 Rückgaben mit
+	// Fehlerwert. TestManifestLinksForm prüft die Fehler der Linkliste.
+	if n, r := rufe(t, "manifest_snapshot.go", "verstoss"), fehlerRueckgaben(t, "manifest_snapshot.go"); n != 11 || r != 25 {
+		t.Errorf("manifest_snapshot.go: %d Aufrufe von verstoss (erwartet 11), %d Rückgaben mit Fehlerwert (erwartet 25)", n, r)
 	}
 	for _, z := range zs {
 		einzel, closes := z.lauf(t)
@@ -370,7 +371,7 @@ func aufrufstellen(t *testing.T, datei string) map[string]int {
 }
 
 // TestStellenRestore (T74): jede Aufrufstelle eines Ports in wiederherstellen.go steht mit Zahl in der Liste von
-// SPEC-129 Nr. 15 (S4, S5, S6, S7, S9, S10, S11, S13, S19, S20, S21); es gibt weder eine Stelle von Cursors noch ein
+// SPEC-129 Nr. 15 (S4, S5, S6, S7, S9, S9a, S10, S11, S13, S19, S20, S21); es gibt weder eine Stelle von Cursors noch ein
 // Entities.Put, Snapshots.CreateWorkspace oder Delete.
 func TestStellenRestore(t *testing.T) {
 	// Die bisherigen Portstellen und Hilfen der inneren Restore-Arbeit sowie die geordnete Hülle von Restore (S21).
@@ -378,7 +379,7 @@ func TestStellenRestore(t *testing.T) {
 		"Workspaces.Get": 1, "Snapshots.GetWorkspace": 1, "Snapshots.Get": 1,
 		"Blobs.Open": 1, "io.ReadAll": 1, "rc.Close": 1,
 		"v.transaktion":     1,
-		"tx Workspaces.Get": 1, "tx Entities.ReplaceAll": 1, "tx Workspaces.Advance": 1,
+		"tx Workspaces.Get": 1, "tx Entities.ReplaceAll": 1, "tx Links.ReplaceAll": 1, "tx Workspaces.Advance": 1,
 		"v.baselineStattSnapshot": 1, "v.snapshotManifest": 1,
 		"v.mitPaging": 1, "v.restore": 1, "p.VerwirfDienst": 1,
 	}
@@ -400,8 +401,8 @@ func TestStellenRestore(t *testing.T) {
 			}
 		}
 	}
-	// Die neun Paare mit Fehlerrückgabe von Restore (S4, S5, S7, S9, S10, S11, S13, S19, S20) stehen in stellen().
-	if n := len(restoreStellen()); n != 9 {
-		t.Errorf("Stellen von Restore %d, erwartet 9", n)
+	// Die zehn Paare mit Fehlerrückgabe von Restore (S4, S5, S7, S9, S9a, S10, S11, S13, S19, S20) stehen in stellen().
+	if n := len(restoreStellen()); n != 10 {
+		t.Errorf("Stellen von Restore %d, erwartet 10", n)
 	}
 }

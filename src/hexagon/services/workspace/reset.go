@@ -8,7 +8,7 @@ import (
 )
 
 // Reset setzt den Workspace id auf seine Baseline zurück (SPEC-129 Nr. 10): Workspace lesen, Baseline
-// und Manifest lesen, dann eine Transaktion mit Get, ReplaceAll, ResetAll und Advance. Die Revision wächst
+// und Manifest lesen, dann eine Transaktion mit Get, Entities.ReplaceAll, Links.ReplaceAll, ResetAll und Advance. Die Revision wächst
 // bei jedem Aufruf um 1; ein Fehler vor oder in der Transaktion lässt den Zustand unverändert.
 func (v *Verwaltung) Reset(ctx context.Context, id string) (model.Workspace, error) {
 	if ctx == nil {
@@ -34,7 +34,7 @@ func (v *Verwaltung) reset(ctx context.Context, id string) (model.Workspace, err
 	if err != nil {
 		return model.Workspace{}, mitCode(err, outbound.GegenstandWorkspace)
 	}
-	_, eintraege, err := v.baseline(ctx, w.BaselineSnapshotID)
+	_, eintraege, links, err := v.baseline(ctx, w.BaselineSnapshotID)
 	if err != nil {
 		return model.Workspace{}, err
 	}
@@ -46,6 +46,9 @@ func (v *Verwaltung) reset(ctx context.Context, id string) (model.Workspace, err
 			return mitCode(err, outbound.GegenstandWorkspace)
 		}
 		if err := s.Entities.ReplaceAll(ctx, id, state); err != nil {
+			return mitCode(err, outbound.GegenstandWorkspace)
+		}
+		if err := s.Links.ReplaceAll(ctx, id, links); err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)
 		}
 		if err := s.Cursors.ResetAll(ctx, id); err != nil {

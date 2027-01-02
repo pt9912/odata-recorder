@@ -23,7 +23,7 @@ func (w *welt) loescheWorkspace() {
 	w.ent.mu.Unlock()
 }
 
-// TestFensterLesenAnlegen (T67): ein Ereignis nach Entities.List (Änderung, Tombstone, Restore des State) ändert den
+// TestFensterLesenAnlegen (T67): ein Ereignis nach Links.ListMitLinks (Änderung, Tombstone, Restore des State) ändert den
 // Snapshot nicht: das Manifest zeigt den State der Liste (Haltepunkt im Fake, in jedem Lauf).
 func TestFensterLesenAnlegen(t *testing.T) {
 	_, soll, _ := erzeugeMitState(t, standard("ws-1"))
@@ -40,7 +40,7 @@ func TestFensterLesenAnlegen(t *testing.T) {
 	for name, f := range ereignisse {
 		w := neu(t)
 		w.p.nach = func(op string) {
-			if op == "Entities.List" {
+			if op == "Links.ListMitLinks" {
 				w.p.nach = nil
 				w.ent.setze("ws-1", f(standard("ws-1")))
 			}
@@ -49,8 +49,8 @@ func TestFensterLesenAnlegen(t *testing.T) {
 		if err != nil || string(b) != string(soll) {
 			t.Errorf("%s: %v\n%s", name, err, b)
 		}
-		if w.p.anzahl("Entities.List") != 1 {
-			t.Errorf("%s: Entities.List %d mal", name, w.p.anzahl("Entities.List"))
+		if w.p.anzahl("Links.ListMitLinks") != 1 {
+			t.Errorf("%s: Links.ListMitLinks %d mal", name, w.p.anzahl("Links.ListMitLinks"))
 		}
 	}
 	if len(ereignisse) != 3 {
@@ -97,7 +97,7 @@ func zweigeSnapshot() []zweig {
 		{"Z01", nil, "Create", "ws-1", "", "ungueltig"},
 		{"Z02", inj("Workspaces.Get", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z03", inj("Snapshots.Get", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
-		{"Z04", inj("Entities.List", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
+		{"Z04", inj("Links.ListMitLinks", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z05", inj("Blobs.Begin", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z06", inj("Writer.Write", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z07", inj("Writer.Commit", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
@@ -186,11 +186,11 @@ func TestZweigeSnapshot(t *testing.T) {
 		}
 	}
 	// Z-Liste gegen die Quelle: dienst.go hat 13 Rückgaben mit Fehlerwert: 10 tragen die Zweige Z01 bis Z14 (Name; Get, Get,
-	// List; Begin, Write, Commit; CreateWorkspace für Z09, Z10, Z12; ListWorkspace für Z13, Z14), 3 gehören zu New und zu
+	// ListMitLinks; Begin, Write, Commit; CreateWorkspace für Z09, Z10, Z12; ListWorkspace für Z13, Z14), 3 gehören zu New und zu
 	// ctx nil (TestKonfigSnapshot, TestCtxNilSnapshot).
 	// Die übrigen Quelldateien des Pakets: fehler.go bildet den Fehler (mitCode, ctxNil, nameUngueltig) und hat 4 Rückgaben
-	// mit Fehlerwert, manifest.go schreibt Bytes (2 Rückgaben von Aufrufen, kein Fehlerwert; kein verstoss, kein errors).
-	for datei, soll := range map[string]int{"dienst.go": 13, "fehler.go": 4, "manifest.go": 2} {
+	// mit Fehlerwert, manifest.go schreibt Bytes (3 Rückgaben aus den beiden Vergleichen und Bytes, kein Fehlerwert).
+	for datei, soll := range map[string]int{"dienst.go": 13, "fehler.go": 4, "manifest.go": 3} {
 		if n := fehlerRueckgaben(t, datei); n != soll {
 			t.Errorf("%d Rückgaben mit Fehlerwert in %s, erwartet %d", n, datei, soll)
 		}

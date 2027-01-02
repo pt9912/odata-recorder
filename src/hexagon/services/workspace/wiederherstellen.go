@@ -12,7 +12,7 @@ import (
 
 // Restore ersetzt den Entity-State des Workspace workspaceID durch den des Workspace-Snapshots snapshotID
 // (SPEC-129 Nr. 16): Workspace lesen, Snapshot lesen und Art prüfen, Hash gegen Blob, Blob und Manifest
-// prüfen, dann eine Transaktion mit Get, ReplaceAll und Advance. Die Revision wächst bei jedem Aufruf um 1;
+// prüfen, dann eine Transaktion mit Get, Entities.ReplaceAll, Links.ReplaceAll und Advance. Die Revision wächst bei jedem Aufruf um 1;
 // der Dienst ruft keine Operation von Cursors, und ein Fehler vor oder in der Transaktion lässt den Zustand
 // unverändert.
 func (v *Verwaltung) Restore(ctx context.Context, workspaceID, snapshotID string) (model.Workspace, error) {
@@ -46,7 +46,7 @@ func (v *Verwaltung) restore(ctx context.Context, workspaceID, snapshotID string
 		}
 		return model.Workspace{}, v.baselineStattSnapshot(ctx, w, snapshotID, err)
 	}
-	eintraege, err := v.snapshotManifest(ctx, snap, workspaceID)
+	eintraege, links, err := v.snapshotManifest(ctx, snap, workspaceID)
 	if err != nil {
 		return model.Workspace{}, err
 	}
@@ -58,6 +58,9 @@ func (v *Verwaltung) restore(ctx context.Context, workspaceID, snapshotID string
 			return mitCode(err, outbound.GegenstandWorkspace)
 		}
 		if err := s.Entities.ReplaceAll(ctx, workspaceID, state); err != nil {
+			return mitCode(err, outbound.GegenstandWorkspace)
+		}
+		if err := s.Links.ReplaceAll(ctx, workspaceID, links); err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)
 		}
 		revision, err := s.Workspaces.Advance(ctx, workspaceID, aktuell.Revision)
@@ -89,22 +92,22 @@ func (v *Verwaltung) baselineStattSnapshot(ctx context.Context, w model.Workspac
 
 // snapshotManifest liest das Manifest des Workspace-Snapshots snap (SPEC-129 Nr. 16 e bis g): Vergleich von
 // StateHash und StateBlob, Open, Lesen bis zum Ende, Close genau einmal, Prüfung des Manifests.
-func (v *Verwaltung) snapshotManifest(ctx context.Context, snap model.WorkspaceSnapshot, workspaceID string) ([]eintrag, error) {
+func (v *Verwaltung) snapshotManifest(ctx context.Context, snap model.WorkspaceSnapshot, workspaceID string) ([]eintrag, []model.Linkzustand, error) {
 	if snap.StateHash != snap.StateBlob {
-		return nil, mitCode(verstoss("state_hash ungleich state_blob"), outbound.GegenstandSnapshot)
+		return nil, nil, mitCode(verstoss("state_hash ungleich state_blob"), outbound.GegenstandSnapshot)
 	}
 	rc, err := v.k.Blobs.Open(ctx, snap.StateBlob)
 	if err != nil {
-		return nil, mitCode(err, outbound.GegenstandSnapshot)
+		return nil, nil, mitCode(err, outbound.GegenstandSnapshot)
 	}
 	defer func() { _ = rc.Close() }()
 	daten, err := io.ReadAll(rc)
 	if err != nil {
-		return nil, mitCode(err, outbound.GegenstandSnapshot)
+		return nil, nil, mitCode(err, outbound.GegenstandSnapshot)
 	}
-	es, err := leseSnapshotManifest(daten, snap, workspaceID)
+	es, links, err := leseSnapshotManifest(daten, snap, workspaceID)
 	if err != nil {
-		return nil, mitCode(err, outbound.GegenstandSnapshot)
+		return nil, nil, mitCode(err, outbound.GegenstandSnapshot)
 	}
-	return es, nil
+	return es, links, nil
 }

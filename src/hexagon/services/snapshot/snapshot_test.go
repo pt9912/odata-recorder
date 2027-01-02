@@ -21,11 +21,11 @@ import (
 
 var _ inbound.SnapshotUseCase = (*snapshot.Dienst)(nil)
 
-// alleOps nennt jede Operation jedes Fakes (M10): Workspaces 5, Entities 5, Snapshots 5, Blobs 5, Writer 3, Uhr 1, IDs 1.
+// alleOps nennt jede Operation jedes Fakes (M10): Workspaces 5, Links 4, Snapshots 5, Blobs 5, Writer 3, Uhr 1, IDs 1.
 func alleOps() []string {
 	var r []string
 	for p, ops := range map[string][]string{
-		"Workspaces": {"Get", "Create", "List", "Advance", "Delete"}, "Entities": {"List", "Put", "Get", "ListSet", "ReplaceAll"},
+		"Workspaces": {"Get", "Create", "List", "Advance", "Delete"}, "Links": {"ListMitLinks", "Setze", "Loese", "ReplaceAll"},
 		"Snapshots": {"Get", "List", "CreateWorkspace", "GetWorkspace", "ListWorkspace"}, "Blobs": {"Begin", "Open", "Verify", "List", "Remove"},
 		"Writer": {"Write", "Commit", "Abort"},
 	} {
@@ -88,7 +88,7 @@ func TestKonfigSnapshot(t *testing.T) {
 	if _, err := snapshot.New(w.konfig); err != nil || w.p.gesamt() != 0 {
 		t.Errorf("New: %v, Aufrufe %v", err, w.p.ops())
 	}
-	soll := map[string]int{"Workspaces.Get": 1, "Entities.List": 1, "Snapshots.Get": 1, "Snapshots.CreateWorkspace": 1, "Snapshots.ListWorkspace": 1,
+	soll := map[string]int{"Workspaces.Get": 1, "Links.ListMitLinks": 1, "Snapshots.Get": 1, "Snapshots.CreateWorkspace": 1, "Snapshots.ListWorkspace": 1,
 		"Blobs.Begin": 1, "Uhr.Now": 1, "IDs.SnapshotID": 1, "Writer.Write": 1, "Writer.Commit": 1, "Writer.Abort": 2}
 	got := portAufrufe(t)
 	if !reflect.DeepEqual(got, soll) {
@@ -175,8 +175,8 @@ func TestNameForm(t *testing.T) {
 // Paare Z1 bis Z4.
 func TestRangCreate(t *testing.T) {
 	stufen := []struct{ op, code, spaeter string }{
-		{"Workspaces.Get", "ODR-E9001", "Snapshots.Get"}, {"Snapshots.Get", "ODR-E9001", "Entities.List"},
-		{"Entities.List", "ODR-E9001", "Blobs.Begin"}, {"Blobs.Begin", "ODR-E9001", "Writer.Write"},
+		{"Workspaces.Get", "ODR-E9001", "Snapshots.Get"}, {"Snapshots.Get", "ODR-E9001", "Links.ListMitLinks"},
+		{"Links.ListMitLinks", "ODR-E9001", "Blobs.Begin"}, {"Blobs.Begin", "ODR-E9001", "Writer.Write"},
 		{"Writer.Write", "ODR-E9001", "Writer.Commit"}, {"Writer.Commit", "ODR-E9001", "IDs.SnapshotID"},
 		{"Snapshots.CreateWorkspace", "ODR-E9001", ""},
 	}
@@ -264,17 +264,17 @@ func TestArgumenteSnapshot(t *testing.T) {
 	}
 }
 
-// TestLesenSnapshot (T06): Workspaces.Get 1×, Snapshots.Get 1× mit der Baseline des Workspace, Entities.List 1× (ein
-// atomarer Aufruf, nie ListSet je Set), sonst keine Operation; die Fixture hat drei Mengen.
+// TestLesenSnapshot (T06): Workspaces.Get 1×, Snapshots.Get 1× mit der Baseline des Workspace, Links.ListMitLinks 1× (ein
+// atomarer Aufruf für beide Mengen). Die Fixture hat zwei Entity-Sets.
 func TestLesenSnapshot(t *testing.T) {
 	w := neu(t)
 	if _, _, err := w.erzeuge("n"); err != nil {
 		t.Fatal(err)
 	}
-	soll := map[string]int{"Workspaces.Get": 1, "Snapshots.Get": 1, "Entities.List": 1, "Blobs.Begin": 1, "Writer.Write": 1, "Writer.Commit": 1,
+	soll := map[string]int{"Workspaces.Get": 1, "Snapshots.Get": 1, "Links.ListMitLinks": 1, "Blobs.Begin": 1, "Writer.Write": 1, "Writer.Commit": 1,
 		"Snapshots.CreateWorkspace": 1, "IDs.SnapshotID": 1, "Uhr.Now": 1}
 	ops := alleOps()
-	if len(ops) != 25 {
+	if len(ops) != 24 {
 		t.Fatalf("M10: %d Operationen", len(ops))
 	}
 	for _, op := range ops {
@@ -367,7 +367,7 @@ func TestReferenzGleichHash(t *testing.T) {
 // TestKennungZeit (T17): IDs.SnapshotID und Uhr.Now je genau 1× und nach dem Blob; ein Aufruf, der vor diesem Schritt endet,
 // verbraucht keine (Stufe 8); zwei Aufrufe liefern die Kennungen 1 und 2.
 func TestKennungZeit(t *testing.T) {
-	for _, op := range []string{"Workspaces.Get", "Snapshots.Get", "Entities.List", "Blobs.Begin", "Writer.Write", "Writer.Commit"} {
+	for _, op := range []string{"Workspaces.Get", "Snapshots.Get", "Links.ListMitLinks", "Blobs.Begin", "Writer.Write", "Writer.Commit"} {
 		w := neu(t)
 		w.p.setzeFehler(op, errPlatte)
 		_, _ = w.d.Create(context.Background(), "ws-1", "n")
@@ -486,11 +486,11 @@ func TestAbbruchNachCommit(t *testing.T) {
 }
 
 // TestCreateOhneSchreiben (T24): Create ändert weder State noch Cursors noch Revision und öffnet keine Transaktion:
-// die verbotenen Operationen (Entities.Put, ReplaceAll, Get, ListSet, Workspaces.Advance, Create, Delete) zählen 0 bei
+// die verbotenen Operationen (Links.Setze, Loese, ReplaceAll, Workspaces.Advance, Create, Delete) zählen 0 bei
 // Erfolg und bei jedem Fehler von M7; Konfig hat kein Feld für Cursors oder eine Transaktion, der Quelltext nennt weder
 // Cursor noch Transaktion noch Advance.
 func TestCreateOhneSchreiben(t *testing.T) {
-	verboten := []string{"Entities.Put", "Entities.ReplaceAll", "Entities.Get", "Entities.ListSet", "Workspaces.Advance", "Workspaces.Create", "Workspaces.Delete"}
+	verboten := []string{"Links.Setze", "Links.Loese", "Links.ReplaceAll", "Workspaces.Advance", "Workspaces.Create", "Workspaces.Delete"}
 	laeufe := 0
 	pruefe := func(w *welt, was string) {
 		for _, op := range verboten {
@@ -646,7 +646,7 @@ func TestIsolationSnapshot(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"Workspaces.Get", "Entities.List", "Snapshots.ListWorkspace"} {
+	for _, op := range []string{"Workspaces.Get", "Links.ListMitLinks", "Snapshots.ListWorkspace"} {
 		for i, e := range w.p.von(op) {
 			if want := []string{"ws-1", "ws-1", "ws-2", "ws-2"}[i%4]; op != "Snapshots.ListWorkspace" && e.args[0] != want {
 				t.Errorf("%s Aufruf %d: %v", op, i, e.args[0])
@@ -668,7 +668,7 @@ func TestV2Snapshot(t *testing.T) {
 	for i := 0; i < typ.NumField(); i++ {
 		namen = append(namen, typ.Field(i).Name)
 	}
-	if !slices.Equal(namen, []string{"Workspaces", "Entities", "Snapshots", "Blobs", "Uhr", "IDs"}) {
+	if !slices.Equal(namen, []string{"Workspaces", "Links", "Snapshots", "Blobs", "Uhr", "IDs"}) {
 		t.Errorf("Felder %v", namen)
 	}
 	_, v4, _ := erzeugeMitState(t, standard("ws-1"))

@@ -73,13 +73,13 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../
 | W2 | Je S9a derselbe Kontext und Gegenstand Workspace, Fehler vor den Folgeaufrufen. | TestKontextUnveraendertAnJedemPort, TestKontextfehlerDesPorts, TestFehlerAbbildungJedeStelle | Kontext oder Gegenstand je Stelle ändern | andere |
 | W3 | S9 bis S9a und S9a bis zum nächsten Schritt bleiben in derselben Transaktion. | TestLinkfenster | Transaktion am Fenster trennen | nebenläufig |
 | W4 | Ein Fehler beim Ersetzen oder danach lässt den gesamten Vorzustand bestehen. | TestLinkRollback | Fehler verschlucken | andere |
-| S1 | Der Snapshot-Dienst verlangt den Link-Port und liest unter N3 beide Mengen gemeinsam genau einmal. | TestKonfigSnapshot, TestLesenSnapshot, TestLinkSicht | Pflichtprüfung auslassen, zweimal lesen | andere |
-| S2 | N3 behält Kontext, Gegenstand und Fehlerrang, Abbruch vor dem Blob. | TestCodesSnapshot, TestKontextSnapshot, TestRangCreate | Kontext ersetzen oder Fehler umdeuten | andere |
+| S1 | Der Snapshot-Dienst verlangt den Link-Port und liest unter N3 beide Mengen gemeinsam genau einmal. | TestKonfigSnapshot, TestLesenSnapshot, TestIsolationSnapshot, TestLinkSicht | Pflichtprüfung auslassen, zweimal lesen | andere |
+| S2 | N3 behält Kontext, Gegenstand und Fehlerrang, Abbruch vor dem Blob. | TestPortFehlerSnapshot, TestStellenSnapshot, TestKontextSnapshot, TestRangCreate | Kontext ersetzen oder Fehler umdeuten | andere |
 | S3 | Änderungen nach N3 gehen weder in Entities noch in Links dieses Snapshots ein. | TestFensterLesenAnlegen, TestLinkSicht | nach N3 erneut lesen | nebenläufig |
 | S4 | Ohne Tripel unveränderte Bytes, sonst sechs Zustandsfelder mit Status und Zielarray. | TestManifestLinks | leere Liste schreiben oder Feld entfernen | andere |
 | S5 | Tripel und Ziele ergeben unabhängig von der Eingabefolge kanonische Bytes und Hash ohne Eingabeänderung. | TestManifestLinkfolge | Sortierachse streichen oder Eingabe sortieren | andere |
-| B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus, TestM4Lebenszyklus | Link-Port weglassen | andere |
-| B2 | SQLite-Rundlauf hält beide Richtungen getrennt. Reset nimmt die Baseline, Restore den Snapshot. Löschen räumt den Bestand auf. | TestLinklebenslaufSQLite | beim Restore Links weglassen, in Reset den Altbestand verwenden | andere |
+| B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus, TestM4Lebenszyklus | andere Datenbank für Links verwenden | andere |
+| B2 | SQLite-Rundlauf hält beide Richtungen getrennt. Reset nimmt die Baseline, Restore den Snapshot. Löschen räumt den Bestand auf. | TestLinklebenslaufSQLite | jeweils eine leere Linkmenge übergeben | andere |
 
 **Schnitt und Größenmarke.** Der [Linkresolver](../open/slice-v2-linkresolver.md) übernimmt vor Code die eigenständig prüfbare Wahl der Datenbasis im Modell. Die zwei Schichten hier sind die Dienste und die Verdrahtung. Die Snapshot-Lesung und der Schreiber gehören zusammen, weil sonst Restore einen belegten Bestand verlieren würde. Eine frühere Materialisierung allein würde denselben Verlust bei der ersten Sicherung erzeugen. Die bestehenden Port-Tests decken den Speicher. Die beiden Dienst-Fakes binden den Link-Port. Die Summe der Einfügungen und Löschungen aus `git diff --numstat dcd6aba7..<letzter Commit des Slice>` zählt alle Blockpfade einschließlich Tests.
 
@@ -100,6 +100,35 @@ schaetzung: 2310
 marke: 3200
 schnitt-grund: Resolver vorab getrennt. Anlage und Reset benötigen die Sicherung und Wiederherstellung derselben Daten gegen Verlust beim ersten Restore.
 ~~~
+
+**Verdrahtung und Betrieb.** Die gemeinsame Ablage verbindet die Dienste in allen vier Betriebsmodi. `spec/architecture.md` §2 und §4.5 zeigen die gemeinsame Lesesicht und die Reihenfolge der Schreibzugriffe. Das Handbuch beschreibt im Admin-Abschnitt die Wirkung auf Altbestand und die Quelle von Reset und Restore.
+
+**Prüfprotokoll der Implementer.** Die Eingriffe liefen getrennt in netzlosen Docker-Containern mit vier CPUs und 4 GiB unter der Rechnersperre. Jeder Eingriff hat einen eigenen Aufruf von `go test` ohne Detektor. Außer bei den genannten Wiederholungen war das Ergebnis jeweils 1 von 1 rot. Die Lastangaben sind die Ein-Minuten-Werte vor und nach der jeweiligen Reihe. Die Zahlen beschreiben diese Läufe.
+
+| Zusage | Eingriff | Roter Test |
+|---|---|---|
+| M1 | Leeres Array annehmen oder fehlendes Glied als nil liefern (2) | TestManifestLinksForm, TestManifestLinksWerte |
+| M2 | Formprüfung entfernen oder null als Zielliste zulassen (2) | TestManifestLinksForm |
+| M3 | Status immer vollständig oder leere Zielmenge abweisen (2) | TestManifestLinksWerte |
+| M4 | Doppelte Tripel zulassen, Folge umkehren, erstes Ziel ersetzen, Formprüfung ab zwei Zielen auslassen, Zielduplikat zulassen und je eine der drei Identitätsachsen auslassen (8) | TestManifestLinksForm, TestManifestLinksWerte |
+| M5 | Quelle, Ziel oder Löschmarke übergehen (3) | TestManifestLinksForm |
+| M6 | Hashbindung auslassen, Hash immer verlangen oder Provenienz ablehnen (3) | TestManifestLinksHerkunft |
+| M7 | Falscher Index, Nutzwert im Fehler oder null vor dem Hash prüfen (3) | TestManifestLinksRang |
+| W1 | Je Create, Reset und Restore fremde ID und Auslassen bei leerer Menge (6) | TestLinkbestandDerTransaktion |
+| W2 | Je Stelle Kontext ersetzen, Snapshot als Gegenstand oder Kontextfehler als beschädigten Bestand melden (9) | TestKontextUnveraendertAnJedemPort, TestFehlerAbbildungJedeStelle, TestKontextfehlerDesPorts |
+| W3 | Je innerem Fenster aus §6 zwei getrennte Transaktionen (9) | TestLinkfenster je 20 von 20 im selben Prozess mit `-count=20` |
+| W4 | Fehler von S9a je Stelle als Erfolg behandeln (3) | TestLinkRollback |
+| S1 | Pflichtprüfung auslassen, N3 doppelt oder fremde ID (3) | TestKonfigSnapshot, TestLesenSnapshot, TestIsolationSnapshot |
+| S2 | Kontext ersetzen, Gegenstand Snapshot, Abbruch übergehen oder Blob nach Fehler (4) | TestStellenSnapshot, TestPortFehlerSnapshot, TestKontextSnapshot, TestRangCreate |
+| S3 | Zweites Lesen nach Zustandswechsel (1) | TestLinkSicht 20 von 20 im selben Prozess mit `-count=20` |
+| S4 | Leere Liste ausgeben, Einzellink auslassen, null schreiben, konstanter Status, Feldname oder eines von fünf weiteren Feldern verfälscht (10) | TestManifestLinks |
+| S5 | Eine von drei Tripelachsen auslassen, Ziele unsortiert lassen, Tripel oder Ziele am Ort sortieren (6) | TestManifestLinkfolge |
+
+Implementer Manifestleser, 23 von 23 Prozessen rot. Implementer Workspace, Last 27,67 und 23,70, 27 von 27 Prozessen rot. Implementer Snapshot, Last 28,74 und 27,67, 24 von 24 Prozessen rot. Die unveränderten Paketläufe und je 20 Wiederholungen von TestLinkfenster und TestLinkSicht waren grün.
+
+**Root und Rundlauf.** Der Implementer der Verdrahtung prüfte B1 durch einen zweiten Datenbankgriff anstelle der gemeinsamen Ablage. TestM3WahlJeModus meldete die drei Modi und TestM4Lebenszyklus den Hybrid-Modus, jeweils wegen der fremden Ablage. Bei B2 ersetzte jeder der drei Eingriffe die übergebene Linkmenge in genau einem Schreibweg durch die leere Menge. TestLinklebenslaufSQLite wurde bei Anlage, Reset und Restore jeweils mit drei Entities und fehlenden Links rot. Vier von vier Prozessen rot, vorab beide Pakete mit diesen Tests grün. Die zusätzliche Probe ohne Pflichtport scheiterte beim Aufbau und zählt nicht. Es gibt keine Schätzung einer Rate unter anderen Lastbedingungen.
+
+**Messung vor der Übergabe.** Die Blockpfade zählen 1368 Zeilen bei einer Marke von 3200. Die Implementer lasen die geänderten Workspace- und Snapshot-Dateien einschließlich der Escape-Fixtures auf Rohbytes zurück. Die Integration las zusätzlich die Bootstrap-Dateien, die Architektursicht, das Handbuch und diesen Plan gegen die vorgemerkten Bytes.
 
 ## 4. Trigger
 
@@ -135,7 +164,7 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 | Fehlerhafte Entity und falscher Baseline-Hash | Entity (§6 e) | TestManifestLinksRang |
 | Falscher Baseline-Hash und falsche Liste | Hash (§6 e) | TestManifestLinksRang |
 | Zwei fehlerhafte Einträge oder zwei Verstöße in einem Eintrag | erster Index, im Eintrag gleicher Ort (§6 f, §20 f) | TestManifestLinksRang |
-| Kontext und Portfehler je S9a und N3 | §12, S21, S24 und S26 | TestKontextfehlerDesPorts, TestRangCreate |
+| Kontext und Portfehler je S9a und N3 | §12, S21, S24 und S26 | TestKontextfehlerDesPorts, TestKontextSnapshot, TestRangCreate |
 | record, replay, mock, hybrid | gleiche Ablage nach SPEC-139 Nr. 11 c | TestM3WahlJeModus, TestM4Lebenszyklus |
 
 | Operation | Fenster in der Transaktion | Fänger |
@@ -152,7 +181,7 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 
 Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den Zugriff des zweiten Schreibers und die zusammen sichtbaren Werte. Der Snapshot hat keine Schreibtransaktion über die Blob-Veröffentlichung. Die Sicht nach N3 prüft der Fake über die Änderung am Rückweg des Lesens (`SPEC-260` Nr. 25 a). Der integrierte SQLite-Lauf prüft die Kopplung der beiden Dienste mit dem Port.
 
-**Fehlerraster.** `TestStellenMenge` und die W2-Tests prüfen die 38 Paare aus Stelle und Operation nach `SPEC-129` Nr. 15 einschließlich der drei Aufrufe von S9a. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
+**Fehlerraster.** Von 38 Paaren nach `SPEC-129` Nr. 15 liefern 33 einen Fehler. `TestStellenMenge` zählt 31 nach Abzug von S17 und S18. `TestKontextUnveraendertAnJedemPort` prüft 28 Paare mit Kontext, S20 prüft `TestRestoreKontext`. Beide Mengen schließen die drei Aufrufe von S9a ein. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
 
 ## 7. Closure-Notiz
 

@@ -192,31 +192,33 @@ func (f *wsFake) Delete(ctx context.Context, id string) error {
 	return f.p.verbot("Workspaces.Delete", ctx, id)
 }
 
-// entFake ist der Fake von EntityRepository: allein List ist erlaubt; es liefert eine Kopie des State in der Folge,
+// zustandFake ist der Fake von LinkRepository. ListMitLinks liefert beide Mengen in der Reihenfolge,
 // die der Test gesetzt hat.
-type entFake struct {
+type zustandFake struct {
 	p       *prot
 	mu      sync.Mutex
 	ent     map[string][]model.EntityState
+	links   map[string][]model.Linkzustand
 	nilLeer bool
-	// ausgegeben hält die Listen, die List geliefert hat (dieselben Speicher, die der Dienst sieht), damit ein Test
+	// ausgegeben hält die Listen, die ListMitLinks geliefert hat (dieselben Speicher, die der Dienst sieht), damit ein Test
 	// prüft, ob der Dienst sie verändert hat.
-	ausgegeben [][]model.EntityState
+	ausgegeben  [][]model.EntityState
+	linkAusgabe [][]model.Linkzustand
 }
 
-func (f *entFake) List(ctx context.Context, wid string) ([]model.EntityState, error) {
-	defer f.p.haltepunkt("Entities.List")
-	if err := f.p.beginn("Entities.List", ctx, wid); err != nil {
-		return nil, err
+func (f *zustandFake) ListMitLinks(ctx context.Context, wid string) ([]model.EntityState, []model.Linkzustand, error) {
+	defer f.p.haltepunkt("Links.ListMitLinks")
+	if err := f.p.beginn("Links.ListMitLinks", ctx, wid); err != nil {
+		return nil, nil, err
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	es, da := f.ent[wid]
 	if !da {
-		return nil, outbound.ErrNichtGefunden
+		return nil, nil, outbound.ErrNichtGefunden
 	}
 	if len(es) == 0 && f.nilLeer {
-		return nil, nil
+		return nil, nil, nil
 	}
 	r := make([]model.EntityState, len(es))
 	for i, e := range es {
@@ -224,29 +226,30 @@ func (f *entFake) List(ctx context.Context, wid string) ([]model.EntityState, er
 		r[i] = e
 	}
 	f.ausgegeben = append(f.ausgegeben, r)
-	return r, nil
+	links := slices.Clone(f.links[wid])
+	for i := range links {
+		links[i].Zielschluessel = slices.Clone(links[i].Zielschluessel)
+	}
+	f.linkAusgabe = append(f.linkAusgabe, links)
+	return r, links, nil
 }
 
-func (f *entFake) setze(wid string, es []model.EntityState) {
+func (f *zustandFake) setze(wid string, es []model.EntityState) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.ent[wid] = es
 }
 
-func (f *entFake) Put(ctx context.Context, e model.EntityState) error {
-	return f.p.verbot("Entities.Put", ctx, e)
+func (f *zustandFake) Setze(ctx context.Context, wid string, l model.Linkzustand) error {
+	return f.p.verbot("Links.Setze", ctx, wid, l)
 }
 
-func (f *entFake) Get(ctx context.Context, wid, set, key string) (model.EntityState, error) {
-	return model.EntityState{}, f.p.verbot("Entities.Get", ctx, wid, set, key)
+func (f *zustandFake) Loese(ctx context.Context, wid string, l model.Linkzustand) error {
+	return f.p.verbot("Links.Loese", ctx, wid, l)
 }
 
-func (f *entFake) ListSet(ctx context.Context, wid, set string) ([]model.EntityState, error) {
-	return nil, f.p.verbot("Entities.ListSet", ctx, wid, set)
-}
-
-func (f *entFake) ReplaceAll(ctx context.Context, wid string, es []model.EntityState) error {
-	return f.p.verbot("Entities.ReplaceAll", ctx, wid, es)
+func (f *zustandFake) ReplaceAll(ctx context.Context, wid string, links []model.Linkzustand) error {
+	return f.p.verbot("Links.ReplaceAll", ctx, wid, links)
 }
 
 // snapFake ist der Fake von SnapshotRepository: Get, CreateWorkspace und ListWorkspace sind erlaubt. CreateWorkspace
@@ -451,7 +454,7 @@ func (g zaehlIDs) SnapshotID() string {
 // Bindung der Fakes an die Ports.
 var (
 	_ outbound.WorkspaceRepository = (*wsFake)(nil)
-	_ outbound.EntityRepository    = (*entFake)(nil)
+	_ outbound.LinkRepository      = (*zustandFake)(nil)
 	_ outbound.SnapshotRepository  = (*snapFake)(nil)
 	_ outbound.BlobRepository      = (*blobFake)(nil)
 	_ outbound.CaptureWriter       = (*schreiber)(nil)

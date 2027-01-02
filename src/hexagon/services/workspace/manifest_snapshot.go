@@ -12,36 +12,40 @@ import (
 // leseSnapshotManifest prüft das Manifest b des Workspace-Snapshots snap und liefert seine Einträge in der
 // Folge des Manifests (SPEC-129 Nr. 20): Syntax, Kopf, Einträge, Eindeutigkeit und die Invarianten von
 // EntityState. Glieder, die Nr. 20 nicht nennt, bleiben ungelesen; jeder Verstoß nennt den Ort, nie einen Wert.
-func leseSnapshotManifest(b []byte, snap model.WorkspaceSnapshot, workspaceID string) ([]eintrag, error) {
+func leseSnapshotManifest(b []byte, snap model.WorkspaceSnapshot, workspaceID string) ([]eintrag, []model.Linkzustand, error) {
 	if !utf8.Valid(b) || !json.Valid(b) {
-		return nil, verstoss("kein JSON-Wert in gültigem UTF-8")
+		return nil, nil, verstoss("kein JSON-Wert in gültigem UTF-8")
 	}
 	kopf, err := objekt(b[firstNonSpace(b):], "Manifest")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	elemente, err := leseSnapshotKopf(kopf, snap)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	ergebnis := make([]eintrag, 0, len(elemente))
-	gesehen := make(map[[2]string]bool, len(elemente))
+	lebend := make(map[[2]string]bool, len(elemente))
 	for i, raw := range elemente {
 		e, err := leseSnapshotEintrag(raw, i)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		k := [2]string{e.set, e.key}
-		if gesehen[k] {
-			return nil, verstoss("entities[%d] doppelt", i)
+		if _, vorhanden := lebend[k]; vorhanden {
+			return nil, nil, verstoss("entities[%d] doppelt", i)
 		}
-		gesehen[k] = true
+		lebend[k] = !e.deleted
 		if err := abbildenEintrag(workspaceID, e).Validate(); err != nil {
-			return nil, verstoss("entities[%d] verletzt die Invarianten des Eintrags", i)
+			return nil, nil, verstoss("entities[%d] verletzt die Invarianten des Eintrags", i)
 		}
 		ergebnis = append(ergebnis, e)
 	}
-	return ergebnis, nil
+	links, err := leseLinks(kopf["links"], "links", lebend)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ergebnis, links, nil
 }
 
 // leseSnapshotKopf prüft den Kopf (SPEC-129 Nr. 20 b) und liefert die Elemente von entities.

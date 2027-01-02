@@ -38,7 +38,7 @@ type snDatei struct {
 func snDienst(t *testing.T, d *wsDatei, blobs outbound.BlobRepository) (*snapshot.Dienst, *supporttest.FestIDs) {
 	t.Helper()
 	ids := supporttest.NewFestIDs()
-	s, err := snapshot.New(snapshot.Konfig{Workspaces: d.db.Workspaces(), Entities: d.db.Entities(), Snapshots: d.db.Snapshots(), Blobs: blobs,
+	s, err := snapshot.New(snapshot.Konfig{Workspaces: d.db.Workspaces(), Links: d.db.Links(), Snapshots: d.db.Snapshots(), Blobs: blobs,
 		Uhr: d.uhr, IDs: ids})
 	if err != nil {
 		t.Fatal(err)
@@ -793,7 +793,7 @@ func TestCreateGegenLoeschen(t *testing.T) {
 		vorher := d.blobListe()
 		if punkt == "Get" {
 			var err error
-			s, err = snapshot.New(snapshot.Konfig{Workspaces: hakenWorkspaces{d.db.Workspaces(), loesche}, Entities: d.db.Entities(), Snapshots: d.db.Snapshots(),
+			s, err = snapshot.New(snapshot.Konfig{Workspaces: hakenWorkspaces{d.db.Workspaces(), loesche}, Links: d.db.Links(), Snapshots: d.db.Snapshots(),
 				Blobs: d.waechter, Uhr: d.uhr, IDs: d.ids})
 			if err != nil {
 				t.Fatal(err)

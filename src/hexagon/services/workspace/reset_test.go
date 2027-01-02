@@ -77,7 +77,7 @@ func equalState(a, b []model.EntityState) bool {
 	}()
 }
 
-// TestTransaktionDesReset (Z40): genau eine Transaktion; darin Get, ReplaceAll, ResetAll, Advance(revision aus
+// TestTransaktionDesReset (Z40): genau eine Transaktion; darin Get, Entities.ReplaceAll, Links.ReplaceAll, ResetAll, Advance(revision aus
 // Get) je genau einmal in dieser Folge, sonst keine Operation; die Revision ist die der Transaktion, auch wenn
 // ein Schreiber zwischen dem Lesen des Workspace und der Transaktion die Revision ändert.
 func TestTransaktionDesReset(t *testing.T) {
@@ -92,7 +92,7 @@ func TestTransaktionDesReset(t *testing.T) {
 				folge = append(folge, op)
 			}
 		}
-		want := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
+		want := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
 		if !slices.Equal(folge, want) || w.p.anzahl(lblTx) != 1 {
 			t.Errorf("Revision %d: Folge %v, Transaktionen %d", rev, folge, w.p.anzahl(lblTx))
 		}
@@ -123,10 +123,10 @@ func TestTransaktionDesReset(t *testing.T) {
 	}
 }
 
-// TestFehlerInDerTransaktionDesReset (Z41): ein Fehler an jedem der vier Schritte, in der Menge der Tabelle
+// TestFehlerInDerTransaktionDesReset (Z41): ein Fehler an jedem der fünf Schritte, in der Menge der Tabelle
 // und als Kontextfehler, und ein Abbruch nach jedem Schritt lassen State, Cursors und Revision wie vorher.
 func TestFehlerInDerTransaktionDesReset(t *testing.T) {
-	schritte := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
+	schritte := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
 	faelle := 0
 	for _, label := range schritte {
 		var fehler []error
@@ -164,7 +164,7 @@ func TestFehlerInDerTransaktionDesReset(t *testing.T) {
 		}
 		faelle++
 	}
-	if faelle != 4*(30+4+1) {
+	if faelle != 5*(30+4+1) {
 		t.Errorf("Fälle %d", faelle)
 	}
 }
@@ -213,6 +213,7 @@ func nurWorkspace(z zustand, id string) zustand {
 	if w, da := z.ws[id]; da {
 		r.ws[id] = w
 	}
+	r.links[id] = z.links[id]
 	r.ent[id], r.cur[id], r.snaps[id] = z.ent[id], z.cur[id], z.snaps[id]
 	return r.kopie()
 }

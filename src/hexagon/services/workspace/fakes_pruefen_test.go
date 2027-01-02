@@ -27,6 +27,7 @@ func (w *welt) fakePorts() []fakePort {
 	return []fakePort{
 		{"Workspaces", w.st.workspaces(), typ[outbound.WorkspaceRepository]()},
 		{"Entities", entRepo{w.st, false}, typ[outbound.EntityRepository]()},
+		{"Links", linkRepo{w.st, false}, typ[outbound.LinkRepository]()},
 		{"Cursors", curRepo{w.st, false}, typ[outbound.CursorRepository]()},
 		{"Snapshots", w.snaps, typ[outbound.SnapshotRepository]()},
 		{"Blobs", w.blobs, typ[outbound.BlobRepository]()},
@@ -102,7 +103,7 @@ func TestFakesZaehlenJedeOperation(t *testing.T) {
 				t.Errorf("%s: Kontext nicht festgehalten", op)
 			}
 			// Der Haltepunkt gehört dem Store, Snapshots.Get, Snapshots.GetWorkspace und Blobs.Open, den Ports, an denen ein Test einen Schreiber einreiht.
-			mitHaltepunkt := p.name == "Workspaces" || p.name == "Entities" || p.name == "Cursors" || op == "Snapshots.Get" ||
+			mitHaltepunkt := p.name == "Workspaces" || p.name == "Entities" || p.name == "Links" || p.name == "Cursors" || op == "Snapshots.Get" ||
 				op == "Snapshots.GetWorkspace" || op == "Blobs.Open"
 			if (gerufen[op] == 1) != mitHaltepunkt {
 				t.Errorf("%s: Haltepunkt %d mal gerufen", op, gerufen[op])
@@ -122,11 +123,11 @@ func TestFakesZaehlenJedeOperation(t *testing.T) {
 			methoden++
 		}
 	}
-	if methoden != 5+5+4+5+5+4+2+1+1+5 {
+	if methoden != 5+5+4+4+5+5+4+2+1+1+5 {
 		t.Errorf("Methoden %d", methoden)
 	}
-	if w.p.verboten.Load() != 9 {
-		t.Errorf("verbotene Aufrufe %d, erwartet 9 (drei Operationen außer Get und GetWorkspace, je dreimal gerufen)", w.p.verboten.Load())
+	if w.p.verboten.Load() != 15 {
+		t.Errorf("verbotene Aufrufe %d, erwartet 15 (drei Snapshot- und zwei Linkoperationen, je dreimal gerufen)", w.p.verboten.Load())
 	}
 	w.p.verboten.Store(0)
 }
@@ -138,6 +139,7 @@ func TestFakesInDerTransaktion(t *testing.T) {
 	err := w.st.WithWorkspaceTransaction(context.Background(), func(s outbound.WorkspaceStores) error {
 		for _, sicht := range []fakePort{
 			{"Workspaces", s.Workspaces, typ[outbound.WorkspaceRepository]()}, {"Entities", s.Entities, typ[outbound.EntityRepository]()},
+			{"Links", s.Links, typ[outbound.LinkRepository]()},
 			{"Cursors", s.Cursors, typ[outbound.CursorRepository]()}, {"Snapshots", s.Snapshots, typ[outbound.SnapshotRepository]()},
 		} {
 			for i := 0; i < sicht.iface.NumMethod(); i++ {
@@ -153,7 +155,7 @@ func TestFakesInDerTransaktion(t *testing.T) {
 		return nil
 	})
 	w.p.verboten.Store(0)
-	if err != nil || zahl != 5+5+4+5 {
+	if err != nil || zahl != 5+5+4+4+5 {
 		t.Errorf("%v, Methoden %d", err, zahl)
 	}
 }

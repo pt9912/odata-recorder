@@ -26,7 +26,7 @@ type welt struct {
 	t       *testing.T
 	p       *prot
 	ws      *wsFake
-	ent     *entFake
+	ent     *zustandFake
 	snaps   *snapFake
 	blobs   *blobFake
 	festUhr *supporttest.FestUhr
@@ -48,13 +48,13 @@ func neu(t *testing.T) *welt {
 		"ws-1": {ID: "ws-1", ServiceID: "svc", BaselineSnapshotID: "bsl-1", Revision: 5, CreatedAt: t0()},
 		"ws-2": {ID: "ws-2", ServiceID: "svc", BaselineSnapshotID: "bsl-1", Revision: 0, CreatedAt: t0()},
 	}}
-	w.ent = &entFake{p: p, ent: map[string][]model.EntityState{"ws-1": standard("ws-1"), "ws-2": {}}}
+	w.ent = &zustandFake{p: p, links: make(map[string][]model.Linkzustand), ent: map[string][]model.EntityState{"ws-1": standard("ws-1"), "ws-2": {}}}
 	ref := "sha256:" + strings.Repeat("a", 64)
 	w.snaps = &snapFake{p: p, ws: w.ws, baselines: map[string]model.BaselineSnapshot{
 		"bsl-1": {ID: "bsl-1", ServiceID: "svc", CreatedAt: t0(), StateBlob: ref, StateHash: ref, MetadataHash: metadatenHash()},
 	}}
 	w.blobs = &blobFake{p: p, inhalt: map[string][]byte{}}
-	w.konfig = snapshot.Konfig{Workspaces: w.ws, Entities: w.ent, Snapshots: w.snaps, Blobs: w.blobs,
+	w.konfig = snapshot.Konfig{Workspaces: w.ws, Links: w.ent, Snapshots: w.snaps, Blobs: w.blobs,
 		Uhr: zaehlUhr{p: p, u: w.festUhr}, IDs: zaehlIDs{p: p, g: w.festIDs}}
 	d, err := snapshot.New(w.konfig)
 	if err != nil {

@@ -257,7 +257,7 @@ func TestErgebnisVonCreate(t *testing.T) {
 	}
 }
 
-// TestTransaktionDerAnlage (Z29): genau eine Transaktion; darin Create und danach ReplaceAll je genau
+// TestTransaktionDerAnlage (Z29): genau eine Transaktion; darin Create, Entities.ReplaceAll und Links.ReplaceAll je genau
 // einmal, sonst nichts; scheitert Create, läuft ReplaceAll nicht.
 func TestTransaktionDerAnlage(t *testing.T) {
 	w := neu(t)
@@ -270,7 +270,7 @@ func TestTransaktionDerAnlage(t *testing.T) {
 			folge = append(folge, op)
 		}
 	}
-	want := []string{"Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll"}
+	want := []string{"Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"}
 	if !slices.Equal(folge, want) {
 		t.Errorf("Folge %v, erwartet %v", folge, want)
 	}
@@ -282,10 +282,10 @@ func TestTransaktionDerAnlage(t *testing.T) {
 }
 
 // TestFehlerInDerAnlage (Z30): ein Fehler an Create oder ReplaceAll und ein Abbruch des Kontexts nach
-// jedem der beiden Schritte hinterlassen keinen Workspace und keinen State; der Fehler erreicht den Aufrufer
+// jedem der drei Schritte hinterlassen keinen Workspace und keinen State; der Fehler erreicht den Aufrufer
 // abgebildet.
 func TestFehlerInDerAnlage(t *testing.T) {
-	for _, label := range []string{"tx Workspaces.Create", "tx Entities.ReplaceAll"} {
+	for _, label := range []string{"tx Workspaces.Create", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"} {
 		w := neu(t)
 		vorher := w.st.stand()
 		w.p.setzeFehler(label, errPlatte)

@@ -3,6 +3,7 @@ package workspace_test
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"sync"
@@ -29,14 +30,19 @@ func gleichzeitig(n int, f func(i int)) {
 }
 
 // TestGleichzeitigesCreateGleicheID (Z46): zwei bis acht gleichzeitige Create mit derselben id und zwei
-// Baselines verschiedenen Inhalts: genau eines gelingt, die übrigen sind ODR-E7007, ReplaceAll läuft einmal, jedes
+// Baselines verschiedenen Inhalts: genau eines gelingt, die übrigen sind ODR-E7007, beide ReplaceAll laufen je einmal, jedes
 // Create bleibt bei einer Transaktion, der State ist der der Baseline des Gewinners.
 func TestGleichzeitigesCreateGleicheID(t *testing.T) {
 	for n := 2; n <= 8; n++ {
 		w := neu(t)
 		a, b := genEnts(3, 1), genEnts(5, 2)
-		w.baseline("bsl-a", "svc", a)
-		w.baseline("bsl-b", "svc", b)
+		links := map[string][]model.Linkzustand{}
+		for id, es := range map[string][]ent{"bsl-a": a, "bsl-b": b} {
+			link := model.Linkzustand{QuellSet: es[0].set, Quellschluessel: es[0].key,
+				Navigation: id, ZielSet: es[1].set, Zielschluessel: []string{es[1].key}, Status: model.LinkComplete}
+			w.baselineMitLink(id, es, link)
+			links[id] = []model.Linkzustand{link}
+		}
 		w.p.leeren()
 		fehler := make([]error, n)
 		gleichzeitig(n, func(i int) {
@@ -60,6 +66,9 @@ func TestGleichzeitigesCreateGleicheID(t *testing.T) {
 		default:
 			t.Fatalf("n=%d: kein Workspace", n)
 		}
+		if w.p.anzahl(linkSchritt) != 1 || !reflect.DeepEqual(z.links["ws-neu"], links[z.ws["ws-neu"].BaselineSnapshotID]) {
+			t.Errorf("n=%d: Links des Gewinners %v", n, z.links["ws-neu"])
+		}
 		if gelungen != 1 || w.p.anzahl("tx Entities.ReplaceAll") != 1 || w.p.anzahl(lblTx) != n || !equalState(z.ent["ws-neu"], soll) {
 			t.Errorf("n=%d: gelungen %d, ReplaceAll %d, Transaktionen %d, State des Gewinners %v",
 				n, gelungen, w.p.anzahl("tx Entities.ReplaceAll"), w.p.anzahl(lblTx), equalState(z.ent["ws-neu"], soll))
@@ -70,12 +79,22 @@ func TestGleichzeitigesCreateGleicheID(t *testing.T) {
 // TestGleichzeitigesCreateGetrennterSpeicher (Z47): zwei gleichzeitige Create mit verschiedener id aus derselben
 // Baseline gelingen; die Argumente von ReplaceAll teilen keinen Speicher.
 func TestGleichzeitigesCreateGetrennterSpeicher(t *testing.T) {
-	w := neu(t)
+	w, sollLinks := (linkOperation{name: "Create"}).vorbereiten(t, true)
 	gleichzeitig(2, func(i int) {
 		if _, err := w.v.Create(context.Background(), "bsl-1", fmt.Sprint("ws-", i)); err != nil {
 			t.Error(err)
 		}
 	})
+	links := w.p.von(linkSchritt)
+	if len(links) != 2 || !reflect.DeepEqual(links[0].args[1], sollLinks) || !reflect.DeepEqual(links[1].args[1], sollLinks) {
+		t.Fatalf("Links %v", links)
+	}
+	la, lb := links[0].args[1].([]model.Linkzustand), links[1].args[1].([]model.Linkzustand)
+	la[0].Navigation = "Andere"
+	la[0].Zielschluessel[0] = "Id=anderes"
+	if !reflect.DeepEqual(lb, sollLinks) {
+		t.Fatal("Geteilte Links oder Zielschlüssel")
+	}
 	ev := w.p.von("tx Entities.ReplaceAll")
 	if len(ev) != 2 {
 		t.Fatalf("ReplaceAll %d mal", len(ev))
@@ -102,6 +121,8 @@ func TestGleichzeitigesCreateGetrennterSpeicher(t *testing.T) {
 // auch wenn beide den Workspace lesen, bevor eine Transaktion läuft; State und Cursors sind die der Baseline.
 func TestGleichzeitigeReset(t *testing.T) {
 	w := resetWelt(t, 4, true)
+	link := linkBeispiele()[1]
+	w.baselineMitLink("bsl-1", standardEnts(), link)
 	var sperre sync.WaitGroup
 	sperre.Add(2)
 	w.p.nach = func(op string) {
@@ -123,6 +144,9 @@ func TestGleichzeitigeReset(t *testing.T) {
 		t.Errorf("Revisionen %v", revisionen)
 	}
 	z := w.st.stand()
+	if w.p.anzahl(linkSchritt) != 2 || !reflect.DeepEqual(z.links["ws-1"], []model.Linkzustand{link}) {
+		t.Fatalf("Links %v", z.links["ws-1"])
+	}
 	if !equalState(z.ent["ws-1"], erwarteterState("ws-1", standardEnts())) || z.ws["ws-1"].Revision != 6 {
 		t.Errorf("State oder Revision: %+v", z.ws["ws-1"])
 	}
@@ -253,8 +277,8 @@ func beobachter(w *welt, aus *beobachtung) <-chan error {
 	})
 }
 
-// TestFensterDerTransaktionen (Z51 bis Z54): zwischen den Schritten der Anlage (Create, ReplaceAll) und des Reset
-// (Get, ReplaceAll, ResetAll, Advance) läuft kein anderer Schreiber: ein Eindringling, der der Schlange nach dem
+// TestFensterDerTransaktionen (Z51 bis Z54): zwischen den Schritten der Anlage (Create, Entities.ReplaceAll, Links.ReplaceAll) und des Reset
+// (Get, Entities.ReplaceAll, Links.ReplaceAll, ResetAll, Advance) läuft kein anderer Schreiber: ein Eindringling, der der Schlange nach dem
 // Schritt k beitritt, sieht den Zustand nach der ganzen Transaktion.
 func TestFensterDerTransaktionen(t *testing.T) {
 	t.Run("Z51 Anlage nach Create", func(t *testing.T) {
@@ -284,7 +308,7 @@ func TestFensterDerTransaktionen(t *testing.T) {
 	})
 	for _, k := range []struct{ nr, label string }{
 		{"Z52 Reset nach Get", "tx Workspaces.Get"}, {"Z53 Reset nach ReplaceAll", "tx Entities.ReplaceAll"},
-		{"Z54 Reset nach ResetAll", "tx Cursors.ResetAll"},
+		{"Z53a Reset nach Links", "tx Links.ReplaceAll"}, {"Z54 Reset nach ResetAll", "tx Cursors.ResetAll"},
 	} {
 		t.Run(k.nr, func(t *testing.T) {
 			w := resetWelt(t, 3, true)

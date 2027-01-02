@@ -140,13 +140,14 @@ func (p *prot) leeren() {
 type zustand struct {
 	ws    map[string]model.Workspace
 	ent   map[string][]model.EntityState
+	links map[string][]model.Linkzustand
 	cur   map[string][]model.ReplayCursor
 	snaps map[string][]string
 }
 
 func leererZustand() zustand {
 	return zustand{ws: map[string]model.Workspace{}, ent: map[string][]model.EntityState{},
-		cur: map[string][]model.ReplayCursor{}, snaps: map[string][]string{}}
+		links: map[string][]model.Linkzustand{}, cur: map[string][]model.ReplayCursor{}, snaps: map[string][]string{}}
 }
 
 func kopiereEntities(es []model.EntityState) []model.EntityState {
@@ -166,6 +167,9 @@ func (z zustand) kopie() zustand {
 	for id, es := range z.ent {
 		k.ent[id] = kopiereEntities(es)
 	}
+	for id, links := range z.links {
+		k.links[id] = kopiereLinks(links)
+	}
 	for id, cs := range z.cur {
 		l := make([]model.ReplayCursor, len(cs))
 		for i, c := range cs {
@@ -183,7 +187,7 @@ func (z zustand) kopie() zustand {
 // karte ist ein Platz in der FIFO-Schlange des Stores: los wird geschlossen, wenn sie an der Reihe ist.
 type karte struct{ los chan struct{} }
 
-// store ist der Fake von WorkspaceRepository, EntityRepository, CursorRepository und
+// store ist der Fake von WorkspaceRepository, EntityRepository, LinkRepository, CursorRepository und
 // WorkspaceTransactor auf demselben Zustand (F1). Die Transaktion nimmt eine Kopie des Zustands und gibt
 // sie bei Fehler, Panik und Kontextabbruch zurück; wartende Transaktionen und schreibende Operationen
 // außerhalb einer Transaktion ordnet eine FIFO-Schlange nach dem Eintritt.
@@ -289,7 +293,7 @@ func (s *store) laufe(ctx context.Context, k *karte, f func(outbound.WorkspaceSt
 			s.mu.Unlock()
 		}
 	}()
-	err = f(outbound.WorkspaceStores{Workspaces: wsRepo{s, true}, Entities: entRepo{s, true}, Cursors: curRepo{s, true}, Snapshots: &snapshots{p: s.p, tx: true}})
+	err = f(outbound.WorkspaceStores{Workspaces: wsRepo{s, true}, Entities: entRepo{s, true}, Links: linkRepo{s, true}, Cursors: curRepo{s, true}, Snapshots: &snapshots{p: s.p, tx: true}})
 	if err == nil && ctx != nil {
 		err = ctx.Err()
 	}
@@ -392,6 +396,7 @@ func (r wsRepo) Delete(ctx context.Context, id string) error {
 		}
 		delete(r.s.z.ws, id)
 		delete(r.s.z.ent, id)
+		delete(r.s.z.links, id)
 		delete(r.s.z.cur, id)
 		delete(r.s.z.snaps, id)
 		return nil
@@ -458,6 +463,48 @@ func (r entRepo) ReplaceAll(ctx context.Context, wid string, es []model.EntitySt
 		r.s.z.ent[wid] = kopiereEntities(es)
 		return nil
 	})
+}
+
+type linkRepo struct {
+	s  *store
+	tx bool
+}
+
+func kopiereLinks(links []model.Linkzustand) []model.Linkzustand {
+	kopie := slices.Clone(links)
+	for i, l := range kopie {
+		kopie[i].Zielschluessel = slices.Clone(l.Zielschluessel)
+	}
+	return kopie
+}
+
+func (r linkRepo) ReplaceAll(ctx context.Context, id string, links []model.Linkzustand) error {
+	return r.s.ausf(r.tx, "Links.ReplaceAll", ctx, []any{id, links}, true, func() error {
+		if _, ok := r.s.z.ws[id]; !ok {
+			return outbound.ErrNichtGefunden
+		}
+		r.s.z.links[id] = kopiereLinks(links)
+		return nil
+	})
+}
+
+func (r linkRepo) ListMitLinks(ctx context.Context, id string) (es []model.EntityState, links []model.Linkzustand, err error) {
+	err = r.s.ausf(r.tx, "Links.ListMitLinks", ctx, []any{id}, false, func() error {
+		es = kopiereEntities(r.s.z.ent[id])
+		links = kopiereLinks(r.s.z.links[id])
+		return nil
+	})
+	return es, links, err
+}
+
+func (r linkRepo) Setze(ctx context.Context, id string, link model.Linkzustand) error {
+	r.s.p.verboten.Add(1)
+	return r.s.ausf(r.tx, "Links.Setze", ctx, []any{id, link}, true, func() error { return nil })
+}
+
+func (r linkRepo) Loese(ctx context.Context, id string, link model.Linkzustand) error {
+	r.s.p.verboten.Add(1)
+	return r.s.ausf(r.tx, "Links.Loese", ctx, []any{id, link}, true, func() error { return nil })
 }
 
 type curRepo struct {

@@ -69,14 +69,14 @@ func TestNewRuftKeinenPort(t *testing.T) {
 func erlaubt() map[string][]string {
 	baseline := []string{"Snapshots.Get", "Blobs.Open", "Strom.Read", "Strom.Close"}
 	return map[string][]string{
-		"Create": append([]string{"Uhr.Now", "IDs.WorkspaceID", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll"}, baseline...),
+		"Create": append([]string{"Uhr.Now", "IDs.WorkspaceID", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"}, baseline...),
 		"Get":    {"Workspaces.Get"},
 		"List":   {"Dienste.List", "Workspaces.List"},
 		"Delete": {"Workspaces.Delete", "Wartung.CleanupBlobs"},
-		"Reset": append([]string{"Workspaces.Get", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Cursors.ResetAll",
+		"Reset": append([]string{"Workspaces.Get", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll",
 			"tx Workspaces.Advance"}, baseline...),
 		"Restore": {"Workspaces.Get", "Snapshots.GetWorkspace", "Snapshots.Get", "Blobs.Open", "Strom.Read", "Strom.Close", lblTx,
-			"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Workspaces.Advance"},
+			"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"},
 	}
 }
 

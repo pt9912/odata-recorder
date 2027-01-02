@@ -54,8 +54,8 @@ const (
 	lblTx = "Transaktion.WithWorkspaceTransaction"
 )
 
-// stellen sind die Paare aus Stelle und Operation mit Fehlerrückgabe (S3 bis S5, S7 bis S16, S19, S20); 28 Paare,
-// mit S17 (die Bereinigung gibt ihren Fehler nicht zurück, Z36 und Z37) die 29 aus Nr. 15. S20 liegt allein auf
+// stellen sind die Paare aus Stelle und Operation mit Fehlerrückgabe (S3 bis S5, S7 bis S16, S19, S20); 31 Paare,
+// mit S17 und S18 (Fehler ohne Rückgabe an den Aufrufer) die 33 aus Nr. 15. S20 liegt allein auf
 // dem Weg einer Baseline-Kennung; vorbereitet ruft Restore dann mit ihr.
 func stellen() []stelle {
 	return []stelle{
@@ -67,6 +67,7 @@ func stellen() []stelle {
 		{"S7", "Restore", lblTx, outbound.GegenstandSonstiges},
 		{"S11", "Restore", "tx Workspaces.Get", outbound.GegenstandWorkspace},
 		{"S9", "Restore", "tx Entities.ReplaceAll", outbound.GegenstandWorkspace},
+		{"S9a", "Restore", "tx Links.ReplaceAll", outbound.GegenstandWorkspace},
 		{"S13", "Restore", "tx Workspaces.Advance", outbound.GegenstandWorkspace},
 		{"S3", "Create", "Snapshots.Get", outbound.GegenstandSnapshot},
 		{"S4", "Create", "Blobs.Open", outbound.GegenstandSnapshot},
@@ -74,6 +75,7 @@ func stellen() []stelle {
 		{"S7", "Create", lblTx, outbound.GegenstandSonstiges},
 		{"S8", "Create", "tx Workspaces.Create", outbound.GegenstandWorkspace},
 		{"S9", "Create", "tx Entities.ReplaceAll", outbound.GegenstandWorkspace},
+		{"S9a", "Create", "tx Links.ReplaceAll", outbound.GegenstandWorkspace},
 		{"S10", "Reset", "Workspaces.Get", outbound.GegenstandWorkspace},
 		{"S3", "Reset", "Snapshots.Get", outbound.GegenstandSnapshot},
 		{"S4", "Reset", "Blobs.Open", outbound.GegenstandSnapshot},
@@ -81,6 +83,7 @@ func stellen() []stelle {
 		{"S7", "Reset", lblTx, outbound.GegenstandSonstiges},
 		{"S11", "Reset", "tx Workspaces.Get", outbound.GegenstandWorkspace},
 		{"S9", "Reset", "tx Entities.ReplaceAll", outbound.GegenstandWorkspace},
+		{"S9a", "Reset", "tx Links.ReplaceAll", outbound.GegenstandWorkspace},
 		{"S12", "Reset", "tx Cursors.ResetAll", outbound.GegenstandWorkspace},
 		{"S13", "Reset", "tx Workspaces.Advance", outbound.GegenstandWorkspace},
 		{"S10", "Get", "Workspaces.Get", outbound.GegenstandWorkspace},
@@ -115,7 +118,7 @@ func (s stelle) vorbereitet(t *testing.T) (*welt, operation) {
 
 func TestStellenMenge(t *testing.T) {
 	st := stellen()
-	if len(st) != 28 {
+	if len(st) != 31 {
 		t.Errorf("Stellen %d", len(st))
 	}
 	paare := map[string]bool{}

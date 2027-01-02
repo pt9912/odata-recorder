@@ -246,7 +246,7 @@ func absturzWorkspace(ctx context.Context, u *abUmgebung, op string, tx outbound
 func absturzErzeuge(ctx context.Context, u *abUmgebung, halt absturzAusloeser) error {
 	u.ids.SnapshotID()
 	u.uhr.Advance(time.Hour)
-	d, err := snapshot.New(snapshot.Konfig{Workspaces: u.db.Workspaces(), Entities: u.db.Entities(),
+	d, err := snapshot.New(snapshot.Konfig{Workspaces: u.db.Workspaces(), Links: u.db.Links(),
 		Snapshots: absturzSnapshots{SnapshotRepository: u.db.Snapshots(), halt: halt},
 		Blobs:     absturzBlobs{BlobRepository: u.waechter, halt: halt}, Uhr: u.uhr, IDs: u.ids})
 	if err != nil {
