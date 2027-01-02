@@ -25,11 +25,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Ziel:** Das Modell bestimmt je Navigation die Datenbasis und macht bei ausdrücklich gebundener Fähigkeit den gerichteten Linkbefund für Aufrufer auswertbar.
 
-**Übernimmt:** von [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) die Erweiterung von `model.Beziehungen` um die Wahl der zweiten Datenbasis und die Unterscheidung der Kenntnisstände. Die [gemeinsamen Bausteine](../done/slice-expand-bausteine.md) liefern den Resolver mit Paaren aus Referenzbedingungen und den Deklarationsmarker.
+**Übernimmt:** von [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) die Erweiterung von `model.Beziehungen` um die Wahl der zweiten Datenbasis und die Unterscheidung der Kenntnisstände. Die [gemeinsamen Bausteine](../done/slice-expand-bausteine.md) liefern den Resolver mit Paaren aus Referenzbedingungen und den Deklarationsmarker.
 
 **Ausdrücklich NICHT in diesem Slice**
 
-- Anlage, Reset, Snapshot und Restore gehören zum [Linklebenslauf](../next/slice-v2-linklebenslauf.md), weil dort die Dienste die Daten einer Transaktion verwalten.
+- Anlage, Reset, Snapshot und Restore gehören zum [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md), weil dort die Dienste die Daten einer Transaktion verwalten.
 - Die Bindung an V2-Metadaten übernehmen die [V2-Bausteine](slice-v2-expand-bausteine.md). Die Protokollaufrufe und ihre Antworten gehören zu [V2-Expand](slice-v2-expand.md) und [V2-Links](slice-v2-links.md). Das Modell ist unabhängig vom Protokoll direkt prüfbar.
 
 ## 2. Definition of Done
@@ -59,7 +59,7 @@ Vor dem Start ergänzt der Planner die Tabelle Zusage · Fänger und das Raster 
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): [Linklebenslauf](../next/slice-v2-linklebenslauf.md) und [gemeinsame Bausteine](../done/slice-expand-bausteine.md) in `done/`, vollständiger Resolver-Vertrag auf `main`, Raster und Größenmarke nach `SPEC-128` Nr. 1 vor Code festgelegt.
+**Start** (`next` → `in-progress`): [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md) und [gemeinsame Bausteine](../done/slice-expand-bausteine.md) in `done/`, vollständiger Resolver-Vertrag auf `main`, Raster und Größenmarke nach `SPEC-128` Nr. 1 vor Code festgelegt.
 
 - `in-progress` → `next`, wenn die Größenprüfung einen eigenständig lieferbaren Teil zum Schnitt ergibt.
 - `in-progress` → `open`, wenn eine Randform ohne Vertragsort bleibt.

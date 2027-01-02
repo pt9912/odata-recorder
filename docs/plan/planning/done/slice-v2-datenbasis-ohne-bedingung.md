@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- [Linklebenslauf](../next/slice-v2-linklebenslauf.md) übernimmt die Übertragung aus Manifesten beim Anlegen und Reset, Snapshot und Restore sowie die Resolver-Zusage von [Expand-Bausteine](../done/slice-expand-bausteine.md). Diese Vorgänge besitzen die Baseline-, Snapshot- und Metadatenprüfung.
+- [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md) übernimmt die Übertragung aus Manifesten beim Anlegen und Reset, Snapshot und Restore sowie die Resolver-Zusage von [Expand-Bausteine](../done/slice-expand-bausteine.md). Diese Vorgänge besitzen die Baseline-, Snapshot- und Metadatenprüfung.
 - [V2-Expand-Bausteine](../open/slice-v2-expand-bausteine.md) und [V2-Expand](../open/slice-v2-expand.md) binden die V2-Protokollseite ein. Der neue Port kennt nur gerichtete Identitäten.
 - [V2-Links](../open/slice-v2-links.md) prüft beim Schreiben die Navigation und Multiplizität, führt die Revision und bindet die Nutzlast an den Port. Ohne diese Angaben erzeugt der Speicher keine Gegenrichtung.
 - Die Baseline bleibt unveränderlich. Die Migration liest keine Aufzeichnungen nach, weil ein früher gelöschter Link sonst wieder auftreten könnte.
@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `src/hexagon/model`, `ports/outbound` und `outboundtest` | neu / update | Linkzustand und Form, Bestand und Vertragslauf direkt und in der Transaktion |
 | `src/adapters/driven/sqlite` | neu / update | Versionswechsel, gerichtete Änderungen und atomare Löschpflege |
 
-**Schnitt vor Code** nach `SPEC-128` Nr. 1 und Modul 05. Der Gesamtauftrag umfasst bereits für die Ablage das unten stehende Raster. Manifest, Reset, Snapshot, Restore und Resolver bringen je mindestens eine weitere Zusage und die Dienste als dritte Schicht. Die übernommene Naht aus §4 liefert den vollständigen gerichteten Bestand über den Port, einschließlich der Pflege durch bestehende Entity-Aufrufe. [Linklebenslauf](../next/slice-v2-linklebenslauf.md) nimmt die Verbraucher in §1 und in seiner DoD an.
+**Schnitt vor Code** nach `SPEC-128` Nr. 1 und Modul 05. Der Gesamtauftrag umfasst bereits für die Ablage das unten stehende Raster. Manifest, Reset, Snapshot, Restore und Resolver bringen je mindestens eine weitere Zusage und die Dienste als dritte Schicht. Die übernommene Naht aus §4 liefert den vollständigen gerichteten Bestand über den Port, einschließlich der Pflege durch bestehende Entity-Aufrufe. [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md) nimmt die Verbraucher in §1 und in seiner DoD an.
 
 **Reihenfolge.** Erst die unveränderte Version 1 und die generierte Erweiterung gegen neue und befüllte Dateien prüfen. Dann den Modellvertrag, dieselben Operationen einzeln und in der Workspace-Transaktion, zuletzt die Lebensdauer bei Änderungen beider Enden belegen. Die Fänger unterscheiden bei Fehlern den Zustand vor und nach Wiederöffnung.
 
@@ -222,7 +222,7 @@ dasteht.
 
 - **Unveränderliche Baseline** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 h und i). [`slice-v2-linknachweis-baseline`](../done/slice-v2-linknachweis-baseline.md) liefert kanonische Identitäten, Kenntnisstand und Provenienz.
 - **Veränderlicher Linkzustand und Port** — **Ausgang:** entschieden in `SPEC-108` Nr. 9. Die Prüfung umfasst beide Richtungen auch bei Selbstbezug, die drei Kenntnisstände und das Löschen des letzten Ziels.
-- **Altbestand** — **Ausgang:** entschieden in `SPEC-103` Nr. 2 und 3. Die zweite Version beginnt für vorhandene Workspaces ohne Eintrag. Den Snapshot-Vertrag und die Modellwahl nach `SPEC-264` Nr. 5 übernimmt [Linklebenslauf](../next/slice-v2-linklebenslauf.md) in §1 und §6.
+- **Altbestand** — **Ausgang:** entschieden in `SPEC-103` Nr. 2 und 3. Die zweite Version beginnt für vorhandene Workspaces ohne Eintrag. Den Snapshot-Vertrag und die Modellwahl nach `SPEC-264` Nr. 5 übernimmt [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md) in §1 und §6.
 - **Konsistenz** — **Ausgang:** entschieden in `SPEC-108` Nr. 1 und 9. Das Raster in §3 benennt die Formen, die Fehlerpaare und die Beobachtungspunkte. Die Aufrufer binden Set, Navigation und Kardinalität vor dem Schreiben.
 - **Schema** — **Ausgang:** entschieden in `SPEC-004`, `SPEC-103` und `SPEC-104`. Die erste Migration bleibt bytegleich. Das Gate vergleicht die zweite mit der Generierung und migriert eine befüllte Kopie.
 
@@ -242,7 +242,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Lieferung.** Zwei reale Öffnungen unter der Schreibsperre decken Version 1 und den Neuaufbau ab. Die Port-Suite zeigt mit beiden Aufrufwegen den Unterschied zwischen unbekannt und vollständig leer. Nach abgebrochenem Entity-Ersatz sind die bisherigen Ziele wieder lesbar. Die Anwendung des Ports auf Import und Wiederherstellung ist in [Linklebenslauf](../next/slice-v2-linklebenslauf.md) angenommen.
+**Lieferung.** Zwei reale Öffnungen unter der Schreibsperre decken Version 1 und den Neuaufbau ab. Die Port-Suite zeigt mit beiden Aufrufwegen den Unterschied zwischen unbekannt und vollständig leer. Nach abgebrochenem Entity-Ersatz sind die bisherigen Ziele wieder lesbar. Die Anwendung des Ports auf Import und Wiederherstellung ist in [Linklebenslauf](../in-progress/slice-v2-linklebenslauf.md) angenommen.
 
 **Belege.** Der [Review](../../../reviews/2027-01-01-slice-v2-datenbasis-ohne-bedingung-review.md) führte zu zwei Korrekturen. Die [Verifikation](../../../reviews/2027-01-01-slice-v2-datenbasis-ohne-bedingung-verifikation.md) bestätigt F-1 und F-2 ohne offenen HIGH- oder MEDIUM-Befund. `make -k -j1 gates` endete auf `087f745a` mit Exit 0. Die Größenprüfung maß 2196 von 3000 Zeilen. Die Registeradresse [BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze](../observations/BEO-REPO/paketlaufzeit-unter-race-naehert-sich-der-zeitgrenze/evidence/slice-v2-datenbasis-ohne-bedingung.md) trägt die Race-Laufzeiten. Der Planner ordnet die Befunde dem vorhandenen Zeitbudget zu. Die drei Paarungen prüft die Welle bei ihrem Abschluss.
 

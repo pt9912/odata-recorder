@@ -37,11 +37,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Nimmt an** (Sendung aus [`slice-expand-schreiber`](../done/slice-expand-schreiber.md) und [`slice-v2-paging-modi`](../done/slice-v2-paging-modi.md)): Die technische Kopiergrenze von `SPEC-177` Nr. 6 i wird erst bei der verbundenen W8-Expand-/Snapshot-Ausführung erweitert. Dann darf die direkte W eine gültige Erweiterungsebene tragen; jede Erweiterungs- und Kind-Entity-Liste samt den strukturellen Listen ist bei Veröffentlichung und Seitenübernahme eigenständig zu kopieren. Tiefere Formen bleiben vor Publikation/Verdrängung ungültig. Die vorhandene offene Frage zur konkreten Ausführung, Projektion, Coverage und Rang entscheidet der Ausführungsvertrag vor Code (§6); die Datenform allein schaltet keine Ausführungsfähigkeit ein.
 
-**Nimmt an** (Port aus [`slice-v2-datenbasis-ohne-bedingung`](../done/slice-v2-datenbasis-ohne-bedingung.md), Materialisierung aus [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md), Resolver aus [`slice-v2-linkresolver`](slice-v2-linkresolver.md), `AGENTS.md` §3.13): Dieser Slice liest je Ausführung Entities und Linkzustände derselben Sicht über `ListMitLinks` und wertet genau die gewählte Richtung mit gebundenem Ziel-Set aus. Er prüft fehlenden, teilweisen und vollständigen Befund auch bei leerer Zielmenge und führt die Navigation mit Bedingung nach der bestehenden Vorrangregel aus (`SPEC-108` Nr. 9 a bis d, `SPEC-264` Nr. 5).
+**Nimmt an** (Port aus [`slice-v2-datenbasis-ohne-bedingung`](../done/slice-v2-datenbasis-ohne-bedingung.md), Materialisierung aus [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md), Resolver aus [`slice-v2-linkresolver`](slice-v2-linkresolver.md), `AGENTS.md` §3.13): Dieser Slice liest je Ausführung Entities und Linkzustände derselben Sicht über `ListMitLinks` und wertet genau die gewählte Richtung mit gebundenem Ziel-Set aus. Er prüft fehlenden, teilweisen und vollständigen Befund auch bei leerer Zielmenge und führt die Navigation mit Bedingung nach der bestehenden Vorrangregel aus (`SPEC-108` Nr. 9 a bis d, `SPEC-264` Nr. 5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Datenbasis selbst — Referenzbedingungen aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md), Paare ohne Bedingung aus [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) mit Auflösung durch [`slice-v2-linkresolver`](slice-v2-linkresolver.md); dieser Slice führt `$expand` über beide aus (W6, Antwort des Users vom 2026-12-01) und liefert keine eigene.
+- Die Datenbasis selbst — Referenzbedingungen aus [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md), Paare ohne Bedingung aus [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) mit Auflösung durch [`slice-v2-linkresolver`](slice-v2-linkresolver.md); dieser Slice führt `$expand` über beide aus (W6, Antwort des Users vom 2026-12-01) und liefert keine eigene.
 - Mehr als eine Ebene, Optionen innerhalb der Erweiterung, Blättern in eingebetteten Collections — Out-of-Scope der Welle.
 - Änderungen an der Ausführung für Version `4.0` — [`slice-expand-ausfuehrung`](slice-expand-ausfuehrung.md) liefert sie, dieser Slice setzt sie in `done/` voraus.
 
@@ -100,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-expand-ausfuehrung` und alle anderen Slices der [Welle](../welle-odata-v2-iam.md) liegen in `done/`, der Vertrag liegt auf `main`. Zusätzlich liegen [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md) in `done/`.
+**Start** (`next` → `in-progress`): `slice-expand-ausfuehrung` und alle anderen Slices der [Welle](../welle-odata-v2-iam.md) liegen in `done/`, der Vertrag liegt auf `main`. Zusätzlich liegen [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md) in `done/`.
 
 **Marke und Schnitt:** Die Größenmarke setzt der Planner beim Start (`SPEC-128` Nr. 1). Vorab benannter Teil (`AGENTS.md` §3.14): der Rundlauf der Welle (Liefer-Punkt 2), ein Test ohne Produktcode, zuletzt in eigenem Commit.
 
@@ -119,7 +119,7 @@ DoD vollständig, Review und Verifikation ohne offenes HIGH oder MEDIUM, `make g
 
 ## 6. Risiken und offene Punkte
 
-- **Übernahme der gerichteten Ablage** — **Ausgang:** Port entschieden in `SPEC-108` Nr. 9 a bis d. Die Anbindung nach `SPEC-264` Nr. 5 setzt [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md) voraus.
+- **Übernahme der gerichteten Ablage** — **Ausgang:** Port entschieden in `SPEC-108` Nr. 9 a bis d. Die Anbindung nach `SPEC-264` Nr. 5 setzt [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md) voraus.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
@@ -129,10 +129,10 @@ dasteht.
 - Die Ausführung für Version `4.0` legt für `2.0` ein `501` fest (`SPEC-265` Nr. 1); die Änderung braucht den Architect und die dortigen Tests — **Ausgang:** offen; Architect.
 - `$expand` zusammen mit Blättern und `$select` — **Ausgang:** offen; Architect, im Raster. Zum `$select` mit Navigationspfad: W8 in [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6.
 - **W9, Aufnahmerezept** — **Ausgang:** entschieden (`SPEC-127` Nr. 19 a–c). Gewöhnliche vollständige Quell-/Ziel-Collections und `$expand`-Ketten getrennt aufnehmen, alle obersten `__next` verfolgen. Im Rundlauf die Set-Coverage getrennt vom Kenntnisstand je Navigation belegen.
-- **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: Die zweite Datenbasis liefern [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md). §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
+- **W6 beantwortet** (User, 2026-12-01; [`slice-v2-expand-bausteine`](slice-v2-expand-bausteine.md) §6): `$expand` gilt mit und ohne Referenzbedingung. Der Ausschluss „eine andere Datenbasis“ in §1 und die Navigation „mit Referenzbedingung“ im Closure-Trigger der [Welle](../welle-odata-v2-iam.md) §3 stehen dagegen — **Ausgang:** beantwortet, Planner 2026-12-01: Die zweite Datenbasis liefern [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) und [`slice-v2-linkresolver`](slice-v2-linkresolver.md). §1 und Liefer-Punkt 1 dieses Slice und der Closure-Trigger der Welle nennen beide Navigationen, der Rundlauf führt je eine.
 - Eine Folge im Betrieb fehlt im Handbuch (`BEO-REPO/folge-im-betrieb-steht-im-vertrag-nicht-im-handbuch`) — **Ausgang:** offen.
 - Randformen (`AGENTS.md` §3.12, §3.16): das Raster schreibt der Architect vor dem ersten Code-Commit; Operationen: Collection und Entity mit `$expand` lesen, `/$count`, Folgeseite; Argumentarten: leere Navigation, unvollständige Zielmenge, unbekannte Navigation, Abbruch und Wiederholung — **Ausgang:** offen; Architect.
-- **Importnachweis** (`LH-FA-17` g, `LH-FA-11`) — **Ausgang:** entschieden für Beobachtung, Ketten, Abgleich und Widerspruch (`SPEC-127` Nr. 19). Der Laufzeitvertrag muss die Kenntnisstände der Datenbasis aus [`slice-v2-linklebenslauf`](../next/slice-v2-linklebenslauf.md) unterscheiden. Die Ablage folgt `SPEC-108` Nr. 9 a bis d.
+- **Importnachweis** (`LH-FA-17` g, `LH-FA-11`) — **Ausgang:** entschieden für Beobachtung, Ketten, Abgleich und Widerspruch (`SPEC-127` Nr. 19). Der Laufzeitvertrag muss die Kenntnisstände der Datenbasis aus [`slice-v2-linklebenslauf`](../in-progress/slice-v2-linklebenslauf.md) unterscheiden. Die Ablage folgt `SPEC-108` Nr. 9 a bis d.
 
 - **Einplanung** ([Roadmap](../in-progress/roadmap.md)): Der Architect kann den Vertrag zur Aufnahme und zum Import parallel zum Bedarfspfad vorbereiten. Der Start der Implementierung folgt §4. Die Entscheidung zum Umfang steht unter W8, die Aufnahmeschritte unter W9.
 
