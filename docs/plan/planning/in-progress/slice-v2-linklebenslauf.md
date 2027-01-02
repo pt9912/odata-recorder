@@ -12,9 +12,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), W6 und W9.
 
-**Bezug:** `LH-FA-09`, `LH-FA-10`, `LH-FA-11`, `LH-FA-16`, `LH-FA-17` g, [ADR-0003](../../adr/0003-lint-profil-golangci.md), `LH-FA-18`, `LH-QA-02`, `LH-QA-03`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
+**Bezug:** `LH-FA-04`, `LH-FA-09`, `LH-FA-10`, `LH-FA-11`, `LH-FA-16`, `LH-FA-17` g, [ADR-0003](../../adr/0003-lint-profil-golangci.md), `LH-FA-18`, `LH-QA-02`, `LH-QA-03`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** [SPEC-101](../../../../harness/vertraege/SPEC-101-lint-profil.md), `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 bis 5, 9 und 13, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
+**Berührte Spec-Stellen:** [SPEC-101](../../../../harness/vertraege/SPEC-101-lint-profil.md), `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 bis 5, 9 und 13, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-135` Nr. 8, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-linklebenslauf)
 
@@ -31,6 +31,8 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../
 **Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
 
 **Schutz bei erneuter Vergabe derselben Kennung.** Alle SQLite-Verbindungen des Prozesses teilen die Obergrenze der Instanznummern. Der Speicher liest die Instanznummer mit dem Workspace und prüft sie vor der Veröffentlichung eines Snapshots. Die drei Operationen Reset, Restore und Snapshot-Erzeugung binden die Schreibwirkung an die zuerst gelesene Instanz. Auch nach Löschen und sofortiger Wiederanlage mit identischen sichtbaren Feldern dürfen alte Entities oder Verknüpfungen nie in die neue Instanz gelangen.
+
+Replay darf keine der beiden neuen Operationen aufrufen. Sein Test zählt sie bei allen vier Strategien und im Fehlerfall mit.
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -124,6 +126,7 @@ pfad: src/hexagon/services/mock/schreiben_antwort_test.go
 pfad: src/hexagon/services/replay/fakes_pruefen_test.go
 pfad: src/hexagon/services/replay/fakes_test.go
 pfad: src/hexagon/services/replay/konfig_test.go
+pfad: src/hexagon/services/replay/nebenlaeufig_test.go
 produktcode: 460
 fakes: 2
 schaetzung: 2310
@@ -206,7 +209,9 @@ Der Implementer Workspace beobachtete 28 von 28 roten Prozessen bei Last 21,54 u
 | Bestehende Werte einschließlich null und negativer Nummern, alter Port ohne Bindung | Nur positive Nummern prüfen, alten Port an null binden | TestWorkspaceInstanzAltbestand |
 | Kontext der zusätzlichen Abfrage beim Anlegen | Abbruch beim Lesen des Maximums abkoppeln | TestTransaktionAbbruchHaltepunkt, Position Workspaces.Create |
 
-**Messung nach der Fixrunde.** Die Blockpfade zählen 2732 von 3200 Zeilen einschließlich der Port- und Adaptertests und der einzelnen Profilausnahme. Der Implementer der Verdrahtung verglich alle geänderten Dateien einschließlich Plan, Handbuch, Sicht und Profil mit den vorgemerkten Bytes. Die Implementer lasen die Escape-Fixtures der Dienste auf Rohbytes zurück.
+**Replay.** Im Pakettest auf `c374f368` zählte TestNurDieAchtOperationen die beiden neuen verbotenen Aufrufe, der Sollwert enthielt sie noch nicht. Bei vier Strategien und einem Fehlerlauf prüft der Test je 30 verbotene Portoperationen und CountError, zusammen 155 Prüfungen. Der Implementer der Verdrahtung entfernte aus der Operationsliste einzeln GetMitInstanz und CreateWorkspaceFuerInstanz. Beide Eingriffe machten TestNurDieAchtOperationen mit 29 Operationen und 150 Prüfungen rot, je ein Prozess ohne Detektor, ein Treffer von einem Versuch. Vorher war das vollständige Replay-Paket grün.
+
+**Messung nach der Fixrunde.** Die Blockpfade zählen 2740 von 3200 Zeilen einschließlich der Port- und Adaptertests und der einzelnen Profilausnahme. Der Implementer der Verdrahtung verglich alle geänderten Dateien einschließlich Plan, Handbuch, Sicht und Profil mit den vorgemerkten Bytes. Die Implementer lasen die Escape-Fixtures der Dienste auf Rohbytes zurück.
 
 ## 4. Trigger
 
@@ -258,6 +263,8 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 | Restore | S9a bis Advance | TestLinkfenster |
 
 Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den Zugriff des zweiten Schreibers und die zusammen sichtbaren Werte. Der Snapshot hat keine Schreibtransaktion über die Blob-Veröffentlichung. Die Sicht nach N3 prüft der Fake über die Änderung am Rückweg des Lesens (`SPEC-260` Nr. 25 a). Der integrierte SQLite-Lauf prüft die Kopplung der beiden Dienste mit dem Port.
+
+**Unerlaubte Aufrufe bei Replay.** Die neuen Methoden bleiben nach `SPEC-135` Nr. 8 unzulässig. Ausgang eingetreten und behoben, die Zählung in §3 umfasst beide Methoden.
 
 **Fehlerraster.** Von 38 Paaren nach `SPEC-129` Nr. 15 liefern 33 einen Fehler. `TestStellenMenge` zählt 31 nach Abzug von S17 und S18. `TestKontextUnveraendertAnJedemPort` prüft 28 Paare mit Kontext, S20 prüft `TestRestoreKontext`. Beide Mengen schließen die drei Aufrufe von S9a ein. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
 
