@@ -11,7 +11,7 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
-// stelle ist eine Aufrufstelle von SnapshotUseCase (SPEC-129 Nr. 26): Nummer, Operation, Name der Operation des Fakes,
+// stelle ist eine Aufrufstelle von SnapshotUseCase (SPEC-260 Nr. 26): Nummer, Operation, Name der Operation des Fakes,
 // Gegenstand der Abbildung und ob sie eine Fehlerrückgabe und ein ctx hat.
 type stelle struct {
 	nr, op, label string
@@ -21,16 +21,16 @@ type stelle struct {
 
 func stellenSnapshot() []stelle {
 	return []stelle{
-		{"N1", "Create", "Workspaces.Get", outbound.GegenstandWorkspace, true, true},
+		{"N1", "Create", "Workspaces.GetMitInstanz", outbound.GegenstandWorkspace, true, true},
 		{"N2", "Create", "Snapshots.Get", outbound.GegenstandSnapshot, true, true},
-		{"N3", "Create", "Entities.List", outbound.GegenstandWorkspace, true, true},
+		{"N3", "Create", "Links.ListMitLinks", outbound.GegenstandWorkspace, true, true},
 		{"N4", "Create", "Blobs.Begin", outbound.GegenstandSonstiges, true, true},
 		{"N5", "Create", "Writer.Write", outbound.GegenstandSonstiges, true, false},
 		{"N6", "Create", "Writer.Commit", outbound.GegenstandSonstiges, true, false},
 		{"N7", "Create", "Writer.Abort", outbound.GegenstandSonstiges, true, false},
 		{"N8", "Create", "IDs.SnapshotID", outbound.GegenstandSonstiges, false, false},
 		{"N9", "Create", "Uhr.Now", outbound.GegenstandSonstiges, false, false},
-		{"N10", "Create", "Snapshots.CreateWorkspace", outbound.GegenstandWorkspace, true, true},
+		{"N10", "Create", "Snapshots.CreateWorkspaceFuerInstanz", outbound.GegenstandWorkspace, true, true},
 		{"N11", "List", "Snapshots.ListWorkspace", outbound.GegenstandWorkspace, true, true},
 	}
 }
@@ -105,7 +105,7 @@ func TestStellenSnapshot(t *testing.T) {
 		}
 	}
 	slices.Sort(mit)
-	want := []string{"Blobs.Begin", "Entities.List", "Snapshots.CreateWorkspace", "Snapshots.Get", "Snapshots.ListWorkspace", "Workspaces.Get"}
+	want := []string{"Blobs.Begin", "Links.ListMitLinks", "Snapshots.CreateWorkspaceFuerInstanz", "Snapshots.Get", "Snapshots.ListWorkspace", "Workspaces.GetMitInstanz"}
 	if !slices.Equal(mit, want) {
 		t.Errorf("Aufrufe mit ctx %v, erwartet %v", mit, want)
 	}

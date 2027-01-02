@@ -64,33 +64,42 @@ func ganzzahl(raw json.RawMessage) (int, bool) {
 
 // leseManifest prüft das Manifest b der Baseline snap und liefert seine Einträge in der Folge des
 // Manifests (SPEC-129 Nr. 6). Glieder, die Nr. 6 nicht nennt, bleiben ungelesen.
-func leseManifest(b []byte, snap model.BaselineSnapshot) ([]eintrag, error) {
+func leseManifest(b []byte, snap model.BaselineSnapshot) ([]eintrag, []model.Linkzustand, error) {
 	if !utf8.Valid(b) || !json.Valid(b) {
-		return nil, verstoss("kein JSON-Wert in gültigem UTF-8")
+		return nil, nil, verstoss("kein JSON-Wert in gültigem UTF-8")
 	}
 	kopf, err := objekt(b[firstNonSpace(b):], "Manifest")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	elemente, err := leseKopf(kopf, snap)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	ergebnis := make([]eintrag, 0, len(elemente))
 	gesehen := make(map[[2]string]bool, len(elemente))
 	for i, raw := range elemente {
 		e, err := leseEintrag(raw, i)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		k := [2]string{e.set, e.key}
 		if gesehen[k] {
-			return nil, verstoss("entities[%d] doppelt", i)
+			return nil, nil, verstoss("entities[%d] doppelt", i)
 		}
 		gesehen[k] = true
 		ergebnis = append(ergebnis, e)
 	}
-	return ergebnis, nil
+	if _, vorhanden := kopf["link_evidence"]; vorhanden {
+		if err := gliedGleich(kopf, "metadata_hash", snap.MetadataHash); err != nil {
+			return nil, nil, err
+		}
+	}
+	links, err := leseLinks(kopf["link_evidence"], "link_evidence", gesehen)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ergebnis, links, nil
 }
 
 // leseKopf prüft den Kopf des Manifests (SPEC-129 Nr. 6 b) und liefert die Elemente von entities.

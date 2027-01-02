@@ -240,7 +240,7 @@ func TestFakesZaehlenAlles(t *testing.T) {
 		methode int
 	}{
 		{"Metadaten", u.md, reflect.TypeFor[outbound.MetadataRepository](), 4},
-		{"Workspaces", u.ws, reflect.TypeFor[outbound.WorkspaceRepository](), 5},
+		{"Workspaces", u.ws, reflect.TypeFor[outbound.WorkspaceRepository](), 6},
 		{"Entities", u.en, reflect.TypeFor[outbound.EntityRepository](), 5},
 		{"Coverage", u.co, reflect.TypeFor[outbound.CoverageRepository](), 2},
 		{"Blobs", u.bl, reflect.TypeFor[outbound.BlobRepository](), 5},
@@ -301,8 +301,8 @@ func TestFakesZaehlenAlles(t *testing.T) {
 			u.p.setzeFehler(name, nil)
 		}
 	}
-	if gesamt != 28 {
-		t.Errorf("%d Operationen, Z21 nennt 28", gesamt)
+	if gesamt != 29 {
+		t.Errorf("%d Operationen, Z21 nennt 29", gesamt)
 	}
 }
 

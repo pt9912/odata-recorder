@@ -43,10 +43,10 @@ func TestResetLiestZuerstDenWorkspace(t *testing.T) {
 			continue
 		}
 		ops := w.p.ops()
-		if ops[0] != "Workspaces.Get" || slices.Index(ops, "Snapshots.Get") < 1 {
+		if ops[0] != "Workspaces.GetMitInstanz" || slices.Index(ops, "Snapshots.Get") < 1 {
 			t.Errorf("id %q: Folge %v", id, ops)
 		}
-		if a := w.p.von("Workspaces.Get")[0].args[0]; a != id {
+		if a := w.p.von("Workspaces.GetMitInstanz")[0].args[0]; a != id {
 			t.Errorf("id %q: Get mit %q", id, a)
 		}
 		if a := w.p.von("Snapshots.Get")[0].args[0]; a != "bsl-2" {
@@ -58,7 +58,7 @@ func TestResetLiestZuerstDenWorkspace(t *testing.T) {
 		w.p.leeren()
 		_, err := w.v.Reset(context.Background(), id+"x")
 		pruefeCode(t, err, model.CodeE7001, outbound.ErrNichtGefunden)
-		if !slices.Equal(w.p.ops(), []string{"Workspaces.Get"}) {
+		if !slices.Equal(w.p.ops(), []string{"Workspaces.GetMitInstanz"}) {
 			t.Errorf("id %q: unbekannt, Folge %v", id, w.p.ops())
 		}
 	}
@@ -77,8 +77,8 @@ func equalState(a, b []model.EntityState) bool {
 	}()
 }
 
-// TestTransaktionDesReset (Z40): genau eine Transaktion; darin Get, ReplaceAll, ResetAll, Advance(revision aus
-// Get) je genau einmal in dieser Folge, sonst keine Operation; die Revision ist die der Transaktion, auch wenn
+// TestTransaktionDesReset (Z40): genau eine Transaktion; darin GetMitInstanz, Entities.ReplaceAll, Links.ReplaceAll, ResetAll, Advance(revision aus
+// GetMitInstanz) je genau einmal in dieser Folge, sonst keine Operation; die Revision ist die der Transaktion, auch wenn
 // ein Schreiber zwischen dem Lesen des Workspace und der Transaktion die Revision ändert.
 func TestTransaktionDesReset(t *testing.T) {
 	for _, rev := range []int64{0, 1, 7} {
@@ -92,7 +92,7 @@ func TestTransaktionDesReset(t *testing.T) {
 				folge = append(folge, op)
 			}
 		}
-		want := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
+		want := []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
 		if !slices.Equal(folge, want) || w.p.anzahl(lblTx) != 1 {
 			t.Errorf("Revision %d: Folge %v, Transaktionen %d", rev, folge, w.p.anzahl(lblTx))
 		}
@@ -109,7 +109,7 @@ func TestTransaktionDesReset(t *testing.T) {
 	// Ein Schreiber ändert die Revision zwischen dem Lesen des Workspace und der Transaktion.
 	w := resetWelt(t, 2, false)
 	w.p.nach = func(op string) {
-		if op == "Workspaces.Get" {
+		if op == "Workspaces.GetMitInstanz" {
 			w.p.nach = nil
 			w.st.eindringling(context.Background(), func(s outbound.WorkspaceStores) error {
 				_, err := s.Workspaces.Advance(context.Background(), "ws-1", 2)
@@ -123,10 +123,10 @@ func TestTransaktionDesReset(t *testing.T) {
 	}
 }
 
-// TestFehlerInDerTransaktionDesReset (Z41): ein Fehler an jedem der vier Schritte, in der Menge der Tabelle
+// TestFehlerInDerTransaktionDesReset (Z41): ein Fehler an jedem der fünf Schritte, in der Menge der Tabelle
 // und als Kontextfehler, und ein Abbruch nach jedem Schritt lassen State, Cursors und Revision wie vorher.
 func TestFehlerInDerTransaktionDesReset(t *testing.T) {
-	schritte := []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
+	schritte := []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll", "tx Workspaces.Advance"}
 	faelle := 0
 	for _, label := range schritte {
 		var fehler []error
@@ -164,7 +164,7 @@ func TestFehlerInDerTransaktionDesReset(t *testing.T) {
 		}
 		faelle++
 	}
-	if faelle != 4*(30+4+1) {
+	if faelle != 5*(30+4+1) {
 		t.Errorf("Fälle %d", faelle)
 	}
 }
@@ -212,7 +212,9 @@ func nurWorkspace(z zustand, id string) zustand {
 	r := leererZustand()
 	if w, da := z.ws[id]; da {
 		r.ws[id] = w
+		r.instanz[id] = z.instanz[id]
 	}
+	r.links[id] = z.links[id]
 	r.ent[id], r.cur[id], r.snaps[id] = z.ent[id], z.cur[id], z.snaps[id]
 	return r.kopie()
 }
@@ -242,7 +244,7 @@ func TestZweiResetHintereinander(t *testing.T) {
 	}
 }
 
-// TestErgebnisVonReset (Z44): das Ergebnis ist der Workspace aus Get der Transaktion mit der neuen Revision; ID,
+// TestErgebnisVonReset (Z44): das Ergebnis ist der Workspace aus GetMitInstanz der Transaktion mit der neuen Revision; ID,
 // Service, Baseline und CreatedAt bleiben.
 func TestErgebnisVonReset(t *testing.T) {
 	w := resetWelt(t, 4, true)

@@ -46,7 +46,7 @@ func pruefeLiteral(t *testing.T, err error, code string, status int, text string
 	}
 }
 
-// restoreStellen sind die neun Stellen mit Fehlerrückgabe von Restore (SPEC-129 Nr. 15: S4, S5, S7, S9, S10, S11, S13,
+// restoreStellen sind die zehn Stellen mit Fehlerrückgabe von Restore (SPEC-129 Nr. 15: S4, S5, S7, S9, S9a, S10, S11, S13,
 // S19, S20).
 func restoreStellen() []stelle {
 	var r []stelle
@@ -76,7 +76,7 @@ func TestRestoreArgumente(t *testing.T) {
 		w := restoreWelt(t)
 		_, err := w.v.Restore(context.Background(), v, "snp-1")
 		pruefeCode(t, err, model.CodeE7001, outbound.ErrNichtGefunden)
-		if ev := w.p.von("Workspaces.Get"); len(ev) != 1 || ev[0].args[0] != v {
+		if ev := w.p.von("Workspaces.GetMitInstanz"); len(ev) != 1 || ev[0].args[0] != v {
 			t.Errorf("Workspace-Kennung %q: %v", v, ev)
 		}
 		if w.p.anzahl("Snapshots.GetWorkspace") != 0 {
@@ -100,10 +100,11 @@ func alleOps() []string {
 		ops  []string
 		tx   bool
 	}{
-		{"Workspaces", []string{"Create", "Get", "List", "Advance", "Delete"}, true},
+		{"Workspaces", []string{"Create", "Get", "GetMitInstanz", "List", "Advance", "Delete"}, true},
 		{"Entities", []string{"Put", "Get", "List", "ListSet", "ReplaceAll"}, true},
+		{"Links", []string{"ListMitLinks", "ReplaceAll", "Setze", "Loese"}, true},
 		{"Cursors", []string{"Put", "Get", "List", "ResetAll"}, true},
-		{"Snapshots", []string{"Get", "List", "CreateWorkspace", "GetWorkspace", "ListWorkspace"}, false},
+		{"Snapshots", []string{"Get", "List", "CreateWorkspace", "CreateWorkspaceFuerInstanz", "GetWorkspace", "ListWorkspace"}, false},
 		{"Blobs", []string{"Begin", "Open", "Verify", "List", "Remove"}, false},
 		{"Dienste", []string{"List", "Create", "Get", "SetMetadata"}, false},
 		{"Wartung", []string{"Startup", "CleanupBlobs"}, false},
@@ -119,17 +120,17 @@ func alleOps() []string {
 	return append(r, lblTx, "Uhr.Now", "IDs.WorkspaceID", "IDs.SnapshotID")
 }
 
-// TestRestoreAblauf (T30): Workspaces.Get, Snapshots.GetWorkspace, Blobs.Open (mit StateBlob), Lesen, Close und die
-// Transaktion mit Get, ReplaceAll und Advance je genau einmal, sonst keine Operation eines Fakes.
+// TestRestoreAblauf (T30): Workspaces.GetMitInstanz, Snapshots.GetWorkspace, Blobs.Open (mit StateBlob), Lesen, Close und die
+// Transaktion mit GetMitInstanz, Entities.ReplaceAll, Links.ReplaceAll und Advance je genau einmal, sonst keine Operation eines Fakes.
 func TestRestoreAblauf(t *testing.T) {
 	w := restoreWelt(t)
 	if _, err := restoreLauf(w); err != nil {
 		t.Fatal(err)
 	}
-	soll := map[string]int{"Workspaces.Get": 1, "Snapshots.GetWorkspace": 1, "Blobs.Open": 1, lblTx: 1, "tx Workspaces.Get": 1,
-		"tx Entities.ReplaceAll": 1, "tx Workspaces.Advance": 1}
+	soll := map[string]int{"Workspaces.GetMitInstanz": 1, "Snapshots.GetWorkspace": 1, "Blobs.Open": 1, lblTx: 1, "tx Workspaces.GetMitInstanz": 1,
+		"tx Entities.ReplaceAll": 1, "tx Links.ReplaceAll": 1, "tx Workspaces.Advance": 1}
 	ops := alleOps()
-	if len(ops) != 48 {
+	if len(ops) != 59 {
 		t.Fatalf("Zählprüfung: %d Operationen", len(ops))
 	}
 	for _, op := range ops {
@@ -138,8 +139,8 @@ func TestRestoreAblauf(t *testing.T) {
 		}
 	}
 	folge := slices.DeleteFunc(w.p.ops(), func(op string) bool { return op == "Strom.Read" })
-	want := []string{"Workspaces.Get", "Snapshots.GetWorkspace", "Blobs.Open", "Strom.Close", lblTx, "tx Workspaces.Get",
-		"tx Entities.ReplaceAll", "tx Workspaces.Advance"}
+	want := []string{"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Blobs.Open", "Strom.Close", lblTx, "tx Workspaces.GetMitInstanz",
+		"tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"}
 	if !slices.Equal(folge, want) {
 		t.Errorf("Folge %v, erwartet %v", folge, want)
 	}
@@ -294,7 +295,7 @@ func TestRestoreCursorNull(t *testing.T) {
 			t.Errorf("%v %s: Fehler %v, Cursor-Aufrufe %d", s, fe.name, err, w.cursorAufrufe())
 		}
 	})
-	if n != 9*len(tabellenFehlerListe())-1 {
+	if n != 10*len(tabellenFehlerListe())-1 {
 		t.Errorf("%d Fehlerläufe", n)
 	}
 }
@@ -394,14 +395,14 @@ func TestRestoreRang(t *testing.T) {
 	}
 	kaputt := func(w *welt) { w.snapshotBytesAblegen("ws-1", "snp-1", []byte("kein json")) }
 	faelle := []fall{
-		{"Stufe 2 Workspace unbekannt", nil, "nope", "snp-1", "ODR-E7001", "Workspaces.Get"},
+		{"Stufe 2 Workspace unbekannt", nil, "nope", "snp-1", "ODR-E7001", "Workspaces.GetMitInstanz"},
 		{"Stufe 3 Snapshot unbekannt", nil, "ws-1", "nope", "ODR-E7002", "Snapshots.GetWorkspace"},
 		{"Stufe 4 Baseline eines anderen Service", func(w *welt) { w.baseline("bsl-x", "svc2", standardEnts()) }, "ws-1", "bsl-x", "ODR-E5004", "Snapshots.Get"},
 		{"Stufe 4 Baseline desselben Service", nil, "ws-1", "bsl-1", "ODR-E7008", "Snapshots.Get"},
 		{"Stufe 5 Hash ungleich Blob", hashFalsch, "ws-1", "snp-1", "ODR-E3001", "Snapshots.GetWorkspace"},
 		{"Stufe 6 Blob fehlt", func(w *welt) { clear(w.blobs.inhalt) }, "ws-1", "snp-1", "ODR-E3001", "Blobs.Open"},
 		{"Stufe 7 Manifest", kaputt, "ws-1", "snp-1", "ODR-E3001", "Strom.Close"},
-		{"Z7 Workspace unbekannt und Baseline", nil, "nope", "bsl-1", "ODR-E7001", "Workspaces.Get"},
+		{"Z7 Workspace unbekannt und Baseline", nil, "nope", "bsl-1", "ODR-E7001", "Workspaces.GetMitInstanz"},
 		{"Z9 Hash ungleich Blob und Manifest-Verstoß", func(w *welt) { kaputt(w); hashFalsch(w) }, "ws-1", "snp-1", "ODR-E3001", "Snapshots.GetWorkspace"},
 	}
 	for _, f := range faelle {
@@ -445,7 +446,7 @@ func TestRestoreRang(t *testing.T) {
 		t.Errorf("Z11: ReplaceAll %d mal", got)
 	}
 	// Stufe 8 und 9: Fehler in der Transaktion lassen die späteren Schritte ungerufen.
-	for _, st := range []struct{ op, spaeter string }{{"tx Workspaces.Get", "tx Entities.ReplaceAll"}, {"tx Entities.ReplaceAll", "tx Workspaces.Advance"}} {
+	for _, st := range []struct{ op, spaeter string }{{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll"}, {"tx Entities.ReplaceAll", "tx Links.ReplaceAll"}, {"tx Links.ReplaceAll", "tx Workspaces.Advance"}} {
 		w := restoreWelt(t)
 		w.p.setzeFehler(st.op, errPlatte)
 		_, err := restoreLauf(w)
@@ -560,10 +561,10 @@ func TestRestoreMaske(t *testing.T) {
 }
 
 // TestRestoreAtomar (T48): scheitert ein Schritt von f (Fehler, Kontext, Panik), rollt die Transaktion zurück: State,
-// Revision und Cursors wie vor dem Aufruf (3 Fehlerstellen × 3 Fehler = 9).
+// Revision und Cursors wie vor dem Aufruf (4 Fehlerstellen × 3 Fehler = 12).
 func TestRestoreAtomar(t *testing.T) {
 	n := 0
-	for _, op := range []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Workspaces.Advance"} {
+	for _, op := range []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"} {
 		for _, art := range []string{"roh", "kontext", "panik"} {
 			w := restoreWelt(t)
 			vorher := w.st.stand()
@@ -592,7 +593,7 @@ func TestRestoreAtomar(t *testing.T) {
 			n++
 		}
 	}
-	if n != 9 {
+	if n != 12 {
 		t.Errorf("%d Elemente", n)
 	}
 }
@@ -614,7 +615,7 @@ func m7Oracle(fe string, g outbound.Gegenstand) string {
 	return ""
 }
 
-// TestRestorePortFehler (T49): M7, Stelle 9 × Fehler 8 × Form 2 = 144, Orakel die Tabelle von Hand mit dem Gegenstand
+// TestRestorePortFehler (T49): M7, Stelle 10 × Fehler 8 × Form 2 = 160, Orakel die Tabelle von Hand mit dem Gegenstand
 // je Stelle; ErrFalscheArt an S19 führt zu S20 (vier eigene Fälle am Ende).
 func TestRestorePortFehler(t *testing.T) {
 	fehler := []tabellenFehler{{"ErrNichtGefunden", outbound.ErrNichtGefunden}, {"ErrBereitsVorhanden", outbound.ErrBereitsVorhanden},
@@ -645,7 +646,7 @@ func TestRestorePortFehler(t *testing.T) {
 			}
 		}
 	}
-	if n != 144 {
+	if n != 160 {
 		t.Errorf("M7: %d Elemente", n)
 	}
 	// ErrFalscheArt an S19 führt zu S20: eigene Baseline E7008, fremde E5004, S20 unbekannt E7002, S20 roh E9001.
@@ -675,9 +676,9 @@ func TestRestorePortFehler(t *testing.T) {
 	}
 }
 
-// TestRestoreKontext (T50): ein Kontextfehler in vier Formen an jeder der neun Stellen kehrt unverändert und ohne Code
+// TestRestoreKontext (T50): ein Kontextfehler in vier Formen an jeder der zehn Stellen kehrt unverändert und ohne Code
 // zurück, auch neben ErrNichtGefunden (der Code gewinnt nicht), und danach wird kein Port mehr gerufen; das ctx des
-// Aufrufs erreicht jeden Port per Identität, auch S20 (M8: 4 × 9 = 36).
+// Aufrufs erreicht jeden Port per Identität, auch S20 (M8: 4 × 10 = 40).
 func TestRestoreKontext(t *testing.T) {
 	formen := map[string]func(error) error{
 		"nackt":       func(e error) error { return e },
@@ -706,7 +707,7 @@ func TestRestoreKontext(t *testing.T) {
 			n++
 		}
 	}
-	if n != 36 {
+	if n != 40 {
 		t.Errorf("M8: %d Elemente", n)
 	}
 	w := restoreWelt(t)
@@ -714,7 +715,7 @@ func TestRestoreKontext(t *testing.T) {
 	if _, err := w.v.Restore(ctx, "ws-1", "bsl-1"); err == nil {
 		t.Fatal("Baseline als Erfolg")
 	}
-	for _, op := range []string{"Workspaces.Get", "Snapshots.GetWorkspace", "Snapshots.Get"} {
+	for _, op := range []string{"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Snapshots.Get"} {
 		ev := w.p.von(op)
 		if len(ev) != 1 || ev[0].ctx != context.Context(ctx) {
 			t.Errorf("%s: ctx nicht per Identität weitergereicht", op)
@@ -725,7 +726,7 @@ func TestRestoreKontext(t *testing.T) {
 // TestRestorePanik (T51): eine Panik in einem Port oder in f kommt beim Aufrufer an; der Dienst fängt sie nicht, und der
 // Zustand bleibt unverändert.
 func TestRestorePanik(t *testing.T) {
-	ops := []string{"Workspaces.Get", "Snapshots.GetWorkspace", "Blobs.Open", "tx Entities.ReplaceAll", "tx Workspaces.Advance"}
+	ops := []string{"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Blobs.Open", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"}
 	for _, op := range ops {
 		w := restoreWelt(t)
 		vorher := w.st.stand()
@@ -741,7 +742,7 @@ func TestRestorePanik(t *testing.T) {
 	}
 }
 
-// TestRestoreKeinAudit (T52): Restore schreibt kein Audit und kein Protokoll, bei Erfolg und bei den neun Fehlern der
+// TestRestoreKeinAudit (T52): Restore schreibt kein Audit und kein Protokoll, bei Erfolg und bei den zehn Fehlern der
 // Stellen.
 func TestRestoreKeinAudit(t *testing.T) {
 	var puffer bytes.Buffer
@@ -777,7 +778,7 @@ func TestRestoreKeinAudit(t *testing.T) {
 			t.Errorf("%v: Audit", s)
 		}
 	}
-	if puffer.Len() != 0 || n != 10 {
+	if puffer.Len() != 0 || n != 11 {
 		t.Errorf("Protokoll %q, Läufe %d", puffer.String(), n)
 	}
 }
@@ -802,7 +803,7 @@ func TestRestoreIsolation(t *testing.T) {
 		}
 		geprueft := 0
 		for _, e := range w.p.ev {
-			for _, pre := range []string{"Workspaces.", "Entities.", "Snapshots.GetWorkspace"} {
+			for _, pre := range []string{"Workspaces.", "Entities.", "Links.", "Snapshots.GetWorkspace"} {
 				if strings.Contains(e.op, pre) {
 					if e.args[0] != ziel {
 						t.Errorf("%s: Argument %v, erwartet %s", e.op, e.args[0], ziel)
@@ -811,11 +812,11 @@ func TestRestoreIsolation(t *testing.T) {
 				}
 			}
 		}
-		if geprueft != 5 {
+		if geprueft != 6 {
 			t.Errorf("%s: %d geprüfte Aufrufe", ziel, geprueft)
 		}
 		nachher := w.st.stand()
-		if !equalState(nachher.ent[andere], vorher.ent[andere]) || nachher.ws[andere] != vorher.ws[andere] {
+		if !zustaendeGleich(nurWorkspace(vorher, andere), nurWorkspace(nachher, andere)) {
 			t.Errorf("%s berührt %s", ziel, andere)
 		}
 	}

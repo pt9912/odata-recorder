@@ -344,7 +344,7 @@ func (h *Handle) verdrahte(db *sqlite.DB, v vorlaeufig) error {
 		return err
 	}
 	h.snapshots, err = b.NeuerSnapshot(snapshot.Konfig{
-		Workspaces: r.workspaces, Entities: r.entities, Snapshots: r.snapshots, Blobs: waechter, Uhr: h.uhr, IDs: h.ids,
+		Workspaces: r.workspaces, Links: db.Links(), Snapshots: r.snapshots, Blobs: waechter, Uhr: h.uhr, IDs: h.ids,
 	})
 	if err != nil {
 		return err

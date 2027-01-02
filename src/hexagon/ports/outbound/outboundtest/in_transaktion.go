@@ -160,3 +160,16 @@ func (r txLinks) Setze(ctx context.Context, id string, l model.Linkzustand) erro
 func (r txLinks) Loese(ctx context.Context, id string, l model.Linkzustand) error {
 	return laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error { return s.Links.Loese(ctx, id, l) })
 }
+
+func (r txWorkspaces) GetMitInstanz(ctx context.Context, id string) (w model.Workspace, nr int64, err error) {
+	err = laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error {
+		var fehler error
+		w, nr, fehler = s.Workspaces.GetMitInstanz(ctx, id)
+		return fehler
+	})
+	return w, nr, err
+}
+
+func (r txSnapshots) CreateWorkspaceFuerInstanz(ctx context.Context, snap model.WorkspaceSnapshot, nr int64) error {
+	return laufOhne(ctx, r.txLauf, func(s outbound.WorkspaceStores) error { return s.Snapshots.CreateWorkspaceFuerInstanz(ctx, snap, nr) })
+}

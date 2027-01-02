@@ -96,6 +96,10 @@ func createVerstoesse() []verstossFall {
 			pruefeCode(t, err, model.CodeE9001, errPlatte)
 			zaehler(t, w, map[string]int{lblTx: 1, "tx Workspaces.Create": 1, "tx Entities.ReplaceAll": 1})
 		}},
+		{"V10a Links", 11, func(w *welt, a *aufruf) { w.p.setzeFehler("tx Links.ReplaceAll", outbound.ErrNichtGefunden) }, func(t *testing.T, w *welt, err error) {
+			pruefeCode(t, err, model.CodeE7001, outbound.ErrNichtGefunden)
+			zaehler(t, w, map[string]int{lblTx: 1, "tx Entities.ReplaceAll": 1, "tx Links.ReplaceAll": 1})
+		}},
 	}
 }
 
@@ -121,13 +125,13 @@ func resetVerstoesse() []verstossFall {
 		{"R1 ctx nil", 1, func(w *welt, a *aufruf) { a.ctx = nil }, ohnePort},
 		{"K Kontext abgebrochen", 2, func(w *welt, a *aufruf) { a.ctx = abgebrochen() }, func(t *testing.T, w *welt, err error) {
 			pruefeOhneCode(t, err, context.Canceled)
-			if !slices.Equal(w.p.ops(), []string{"Workspaces.Get"}) {
+			if !slices.Equal(w.p.ops(), []string{"Workspaces.GetMitInstanz"}) {
 				t.Errorf("Aufrufe %v", w.p.ops())
 			}
 		}},
 		{"R2 Workspace unbekannt", 3, func(w *welt, a *aufruf) { a.id = "unbekannt" }, func(t *testing.T, w *welt, err error) {
 			pruefeCode(t, err, model.CodeE7001, outbound.ErrNichtGefunden)
-			if !slices.Equal(w.p.ops(), []string{"Workspaces.Get"}) {
+			if !slices.Equal(w.p.ops(), []string{"Workspaces.GetMitInstanz"}) {
 				t.Errorf("Aufrufe %v", w.p.ops())
 			}
 		}},
@@ -158,10 +162,11 @@ func resetVerstoesse() []verstossFall {
 			}
 			zaehler(t, w, map[string]int{"Blobs.Open": 1, "Strom.Close": 1, lblTx: 0})
 		}},
-		schritt("tx Workspaces.Get", 9, "R8 erster Schritt"),
+		schritt("tx Workspaces.GetMitInstanz", 9, "R8 erster Schritt"),
 		schritt("tx Entities.ReplaceAll", 10, "R9 zweiter Schritt"),
-		schritt("tx Cursors.ResetAll", 11, "R10 dritter Schritt"),
-		schritt("tx Workspaces.Advance", 12, "R11 vierter Schritt"),
+		schritt("tx Links.ReplaceAll", 11, "R9a Linkbestand"),
+		schritt("tx Cursors.ResetAll", 12, "R10 Cursors"),
+		schritt("tx Workspaces.Advance", 13, "R11 Revision"),
 	}
 }
 
@@ -184,11 +189,11 @@ func paareNachRang(vs []verstossFall) [][2]verstossFall {
 	return r
 }
 
-// TestRangfolgeCreate (Z32): jedes Paar von Verstößen bei Create ergibt den früheren; 54 Paare.
+// TestRangfolgeCreate (Z32): jedes Paar von Verstößen bei Create ergibt den früheren; 65 Paare.
 func TestRangfolgeCreate(t *testing.T) {
 	paare := paareNachRang(createVerstoesse())
-	if len(paare) != 54 {
-		t.Fatalf("Paare %d, erwartet 54 (45 der Verstöße, 9 mit abgebrochenem Kontext)", len(paare))
+	if len(paare) != 65 {
+		t.Fatalf("Paare %d, erwartet 65 (55 der Verstöße, 10 mit abgebrochenem Kontext)", len(paare))
 	}
 	for _, p := range paare {
 		frueh, spaet := p[0], p[1]
@@ -209,11 +214,11 @@ func TestRangfolgeCreate(t *testing.T) {
 	}
 }
 
-// TestRangfolgeReset (Z45): jedes Paar von Verstößen bei Reset ergibt den früheren; 65 Paare.
+// TestRangfolgeReset (Z45): jedes Paar von Verstößen bei Reset ergibt den früheren; 77 Paare.
 func TestRangfolgeReset(t *testing.T) {
 	paare := paareNachRang(resetVerstoesse())
-	if len(paare) != 65 {
-		t.Fatalf("Paare %d, erwartet 65 (55 der Verstöße, 10 mit abgebrochenem Kontext)", len(paare))
+	if len(paare) != 77 {
+		t.Fatalf("Paare %d, erwartet 77 (66 der Verstöße, 11 mit abgebrochenem Kontext)", len(paare))
 	}
 	for _, p := range paare {
 		frueh, spaet := p[0], p[1]

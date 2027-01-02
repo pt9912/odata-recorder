@@ -12,13 +12,35 @@ import (
 
 // CreateWorkspace legt einen Snapshot der Art workspace an. Die Prüfungen folgen SPEC-108 Nr. 13.
 func (r *SnapshotRepository) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error {
+	return r.anlegen(ctx, s, nil)
+}
+
+// CreateWorkspaceFuerInstanz bindet den Snapshot an die zuvor gelesene Instanz.
+func (r *SnapshotRepository) CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error {
+	return r.anlegen(ctx, s, &instanz)
+}
+
+func workspaceInstanz(ctx context.Context, q querier, id string) (string, int64, error) {
+	var dienst string
+	var nr int64
+	err := q.QueryRowContext(ctx, "SELECT service_id, rowid FROM workspaces WHERE id = ?", id).Scan(&dienst, &nr)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, outbound.ErrNichtGefunden
+	}
+	return dienst, nr, klassifiziere(err)
+}
+
+func (r *SnapshotRepository) anlegen(ctx context.Context, s model.WorkspaceSnapshot, instanz *int64) error {
 	if err := s.Validate(); err != nil {
 		return err
 	}
 	return r.z.schreibe(ctx, func(q querier) error {
-		dienst, err := dienstDesWorkspace(ctx, q, s.WorkspaceID)
+		dienst, nr, err := workspaceInstanz(ctx, q, s.WorkspaceID)
 		if err != nil {
 			return err
+		}
+		if instanz != nil && *instanz != nr {
+			return outbound.ErrNichtGefunden
 		}
 		if dienst != s.ServiceID {
 			return fmt.Errorf("%w: Snapshot trägt Service %s, Workspace %s", outbound.ErrFremderService, s.ServiceID, dienst)

@@ -36,7 +36,7 @@ func ohneUngueltigesArgument() map[string]bool {
 	return map[string]bool{"Workspaces.Delete": true, "Cursors.ResetAll": true}
 }
 
-// unbrauchbarArgument: Schleife über die 11 schreibenden Operationen. Bei den 9 mit erkennbar
+// unbrauchbarArgument: Schleife über die 12 schreibenden Operationen. Bei den 10 mit erkennbar
 // ungültigem Argument liefert die Operation in der unbrauchbaren Transaktion ErrUngueltig und
 // nicht deren Fehler, und der Zustand bleibt gesetzt; mit lebender Transaktion liefert derselbe
 // Aufruf ErrUngueltig ebenso (der Aufruf ist wirklich ungültig).
@@ -44,8 +44,8 @@ func unbrauchbarArgument(t *testing.T) {
 	ungueltig := outboundtest.UngueltigeAufrufe()
 	ohne := ohneUngueltigesArgument()
 	ops := operationen(t, func(op outboundtest.Operation) bool { return op.Schreibend })
-	if len(ops) != 11 || len(ungueltig) != 9 || len(ohne) != 2 {
-		t.Fatalf("%d schreibende Operationen, %d ungültige Aufrufe, %d benannte Negative, erwartet 11, 9 und 2", len(ops), len(ungueltig), len(ohne))
+	if len(ops) != 12 || len(ungueltig) != 10 || len(ohne) != 2 {
+		t.Fatalf("%d schreibende Operationen, %d ungültige Aufrufe, %d benannte Negative, erwartet 12, 10 und 2", len(ops), len(ungueltig), len(ohne))
 	}
 	for _, op := range ops {
 		lauf, hat := ungueltig[op.Name]
@@ -76,14 +76,14 @@ func unbrauchbarArgument(t *testing.T) {
 	}
 }
 
-// unbrauchbarKontext: Schleife über die 11 schreibenden Operationen und die 3 Arten des
-// Kontextfehlers (33 Elemente). Eine weitere schreibende Operation mit gültigem Argument und
+// unbrauchbarKontext: Schleife über die 12 schreibenden Operationen und die 3 Arten des
+// Kontextfehlers (36 Elemente). Eine weitere schreibende Operation mit gültigem Argument und
 // beendetem Kontext liefert den Fehler der Transaktion und nicht den des Kontexts.
 func unbrauchbarKontext(t *testing.T) {
 	ops := operationen(t, func(op outboundtest.Operation) bool { return op.Schreibend })
 	arten := outboundtest.KontextArten()
-	if len(ops) != 11 || len(arten) != 3 {
-		t.Fatalf("%d schreibende Operationen, %d Arten, erwartet 11 und 3", len(ops), len(arten))
+	if len(ops) != 12 || len(arten) != 3 {
+		t.Fatalf("%d schreibende Operationen, %d Arten, erwartet 12 und 3", len(ops), len(arten))
 	}
 	for _, op := range ops {
 		t.Run(op.Name, func(t *testing.T) {

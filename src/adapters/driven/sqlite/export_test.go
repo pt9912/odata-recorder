@@ -3,8 +3,10 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"sync/atomic"
 	"time"
 
+	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
 )
 
@@ -75,4 +77,14 @@ func ScheitereBei(s outbound.WorkspaceStores, scheitern map[string]error) {
 func StatementAufVerbindung(ctx context.Context, s outbound.WorkspaceStores, query string) error {
 	_, err := s.Workspaces.(*WorkspaceRepository).z.conn.conn.ExecContext(ctx, query)
 	return err
+}
+
+// ErstelleMitGrenze isoliert die Erschöpfungsprobe vom Zähler des Prozesses.
+func (r *WorkspaceRepository) ErstelleMitGrenze(ctx context.Context, w model.Workspace, grenze *atomic.Int64) error {
+	return r.erstelle(ctx, w, grenze)
+}
+
+// LoescheMitGrenze isoliert die Sicherung der letzten Nummer.
+func (r *WorkspaceRepository) LoescheMitGrenze(ctx context.Context, id string, grenze *atomic.Int64) error {
+	return r.loesche(ctx, id, grenze)
 }

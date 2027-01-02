@@ -223,11 +223,13 @@ Redigierte Bodies sind als eingeschränkt replayfähig gekennzeichnet.
 **Replay-Zuordnung:** Die Zuordnung wird an der HTTP-Grenze entgegengenommen und im Replay-Service gegen die Spezifikation validiert (`LH-FA-04.b`, `SPEC-052`).
 Der Cursor gehört zum Tupel `(workspace, replay_session, recording_session)` und liegt hinter `CursorRepository`.
 
-**Reset vs. Restore:** Die Wirkung auf Entity-State und Cursor legen `LH-FA-09` und `LH-FA-10` fest; Reset greift auf `EntityRepository` und `CursorRepository` zu, Restore nur auf `EntityRepository`. Wer einen Cursor fortschreibt (Replay), liest, wählt und schreibt ihn in derselben Transaktion; ein Reset liegt dann vollständig davor oder danach, und kein Cursor trägt einen Stand, den ein Reset überholt hat.
+**Reset und Restore** (`LH-FA-09`, `LH-FA-10`). Beide ersetzen Entities und gerichtete Verknüpfungen in derselben Transaktion über `EntityRepository` und `LinkRepository`. Reset nimmt den Stand der Baseline und setzt über `CursorRepository` die Cursor zurück. Restore übernimmt den Stand des Workspace-Snapshots und erhält die Cursor. Für einen Snapshot liest der Dienst beide Mengen über `LinkRepository` aus einer gemeinsamen Sicht. Wer einen Cursor fortschreibt (Replay), liest, wählt und schreibt ihn in derselben Transaktion; ein Reset liegt dann vollständig davor oder danach, und kein Cursor trägt einen Stand, den ein Reset überholt hat.
+
+Bei einer Wiederanlage unter gleicher Kennung unterscheidet der Speicher die Instanzen des Workspace. Reset und Restore vergleichen die zuerst gelesene Instanz innerhalb ihrer Schreibtransaktion. Die Veröffentlichung eines Snapshots prüft die Instanz beim Einfügen. Beim Wechsel scheitert die Operation mit `ODR-E7001`.
 
 **Port-Design:** Die Transaktionsgrenze ist fachlich (`WithWorkspaceTransaction` oder äquivalentes Unit-of-Work-Konzept), nicht als offene SQL-Connection exponiert.
-Reset (Entity-State und Cursor) und Löschen eines Workspace laufen in einer solchen Transaktion über `WorkspaceRepository`, `EntityRepository`, `CursorRepository` und `SnapshotRepository`;
-ebenso die Import-Publikation (Snapshot, Import-Eintrag, Baseline-Quellen, Coverage über `SnapshotRepository`, `ImportRepository`, `CoverageRepository`) und das Löschen einer Session (Prüfung der Baseline-Quellen, Exchanges und Cursor in einer Transaktion allein von `SessionRepository`; den Status `open` prüft `SessionUseCase` vorher);
+Anlage, Reset und Restore binden die Ersetzung der Entities und Links an die Workspace-Transaktion. Beim Löschen des Workspace entfernt die Ablage dessen Linkbestand mit dem Workspace.
+Eine eigene Transaktion umfasst jeweils die Import-Publikation (Snapshot, Import-Eintrag, Baseline-Quellen, Coverage über `SnapshotRepository`, `ImportRepository`, `CoverageRepository`) und das Löschen einer Session (Prüfung der Baseline-Quellen, Exchanges und Cursor in einer Transaktion allein von `SessionRepository`; den Status `open` prüft `SessionUseCase` vorher);
 die Blob-Bereinigung folgt dem Commit über `MaintenanceUseCase`; ein Wächter vor dem `BlobRepository`, den jeder Schreiber von Blobs und die Wartung teilen, ordnet `Commit` und Entfernen gleicher Bytes und schützt einen eben committeten, noch nicht referenzierten Blob.
 Für große Bodies existiert ein Streaming-Port mit begrenztem Puffer und explizitem Abschluss.
 
@@ -420,16 +422,19 @@ sequenceDiagram
     participant S as Snapshot Repository
     participant B as Blob Repository
     participant E as Entity Repository
+    participant L as Link Repository
     participant K as Cursor Repository
     T->>A: POST /__admin/workspaces/{id}/reset
     A->>W: Reset(workspace)
-    W->>R: Read workspace
+    W->>R: Read workspace and instance
     W->>S: Read baseline snapshot
     S-->>W: Reference of the immutable state
     W->>B: Read manifest of the baseline
     B-->>W: Baseline state
     Note over W,K: one unit of work
-    W->>E: Replace state
+    W->>R: Check workspace instance
+    W->>E: Replace entities
+    W->>L: Replace directed links
     W->>K: Reset all cursors of workspace
     W->>R: Advance revision
     R-->>W: New revision
@@ -437,7 +442,7 @@ sequenceDiagram
     A-->>T: 200 + revision
 ```
 
-Restore verwendet denselben Weg ohne den Schritt zum `CursorRepository`:
+Bei Restore bleiben die Cursor erhalten.
 
 ```mermaid
 %%{init: {'themeVariables': {'lineColor': '#8b949e', 'signalColor': '#8b949e', 'signalTextColor': '#8b949e', 'actorLineColor': '#8b949e', 'loopTextColor': '#8b949e', 'textColor': '#c9d1d9', 'primaryTextColor': '#1f2328', 'nodeTextColor': '#1f2328', 'actorTextColor': '#1f2328', 'noteTextColor': '#1f2328', 'edgeLabelBackground': '#30363d'}}}%%
@@ -445,13 +450,20 @@ sequenceDiagram
     participant T as Test Runner
     participant A as Admin Adapter
     participant W as Workspace Service
+    participant R as Workspace Repository
     participant S as Snapshot Repository
     participant E as Entity Repository
+    participant L as Link Repository
     T->>A: POST /__admin/workspaces/{id}/restore
     A->>W: Restore(workspace, snapshot_id)
+    W->>R: Read workspace instance
     W->>S: Read snapshot
     S-->>W: Immutable state or unknown snapshot
-    W->>E: Replace state atomically (new revision)
+    Note over W,L: one unit of work
+    W->>R: Check workspace instance
+    W->>E: Replace entities
+    W->>L: Replace directed links
+    W->>R: Advance revision
     W-->>A: Restore complete
     A-->>T: 200 + revision
 ```

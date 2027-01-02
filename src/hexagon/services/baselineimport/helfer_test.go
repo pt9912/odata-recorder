@@ -457,6 +457,11 @@ func (f *fakeSnapshots) List(ctx context.Context, serviceID string) ([]model.Bas
 	return nil, err
 }
 
+func (f *fakeSnapshots) CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error {
+	_, err := f.p.betrete("Snapshots.CreateWorkspaceFuerInstanz", ctx, s, instanz)
+	return err
+}
+
 func (f *fakeSnapshots) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error {
 	_, err := f.p.betrete("Snapshots.CreateWorkspace", ctx, s)
 	return err

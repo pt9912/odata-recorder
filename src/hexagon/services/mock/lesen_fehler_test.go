@@ -425,8 +425,8 @@ func TestAufrufzahlen(t *testing.T) {
 			ops = append(ops, p.praefix+"."+p.typ.Method(i).Name)
 		}
 	}
-	if len(ops) != 5+4+5+5+2+1+1+5 {
-		t.Fatalf("%d Methoden der acht Ports, erwartet 28", len(ops))
+	if len(ops) != 6+4+5+5+2+1+1+5 {
+		t.Fatalf("%d Methoden der acht Ports, erwartet 29", len(ops))
 	}
 	kern := map[string]int{"URL.ParseURL": 1, "Workspaces.Get": 1, "Metadaten.Get": 1}
 	mit := func(zusatz map[string]int) map[string]int {

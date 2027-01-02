@@ -16,6 +16,8 @@ type SnapshotRepository interface {
 	List(ctx context.Context, serviceID string) ([]model.BaselineSnapshot, error)
 	// CreateWorkspace legt einen Snapshot der Art workspace an.
 	CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error
+	// CreateWorkspaceFuerInstanz prüft die Instanz in derselben Transaktion wie das Anlegen.
+	CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error
 	// GetWorkspace liest einen Workspace-Snapshot des Workspace.
 	GetWorkspace(ctx context.Context, workspaceID, id string) (model.WorkspaceSnapshot, error)
 	// ListWorkspace liefert die Snapshots eines Workspace nach Erzeugungszeit und Kennung.

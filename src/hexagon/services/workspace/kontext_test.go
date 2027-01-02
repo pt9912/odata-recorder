@@ -15,13 +15,13 @@ type ctxSchluessel struct{}
 // paareMitCtx sind die Paare aus Operation und Aufruf, die ein ctx erhalten (SPEC-129 Nr. 15).
 func paareMitCtx() map[string][]string {
 	return map[string][]string{
-		"Create": {"Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll"},
+		"Create": {"Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Create", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"},
 		"Get":    {"Workspaces.Get"},
 		"List":   {"Dienste.List", "Workspaces.List"},
 		"Delete": {"Workspaces.Delete", "Wartung.CleanupBlobs"},
-		"Reset": {"Workspaces.Get", "Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll",
+		"Reset": {"Workspaces.GetMitInstanz", "Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
 			"tx Cursors.ResetAll", "tx Workspaces.Advance"},
-		"Restore": {"Workspaces.Get", "Snapshots.GetWorkspace", "Blobs.Open", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll",
+		"Restore": {"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Blobs.Open", lblTx, "tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
 			"tx Workspaces.Advance"},
 	}
 }
@@ -56,8 +56,8 @@ func TestKontextUnveraendertAnJedemPort(t *testing.T) {
 		}
 		paare += len(got)
 	}
-	if paare != 25 {
-		t.Errorf("Paare mit ctx %d, erwartet 25 (18 und 7 von Restore ohne S20)", paare)
+	if paare != 28 {
+		t.Errorf("Paare mit ctx %d, erwartet 28 (20 und 8 von Restore ohne S20)", paare)
 	}
 }
 
@@ -91,7 +91,7 @@ func TestKontextfehlerDesPorts(t *testing.T) {
 			faelle++
 		}
 	}
-	if faelle != 28*4 {
+	if faelle != 31*4 {
 		t.Errorf("Fälle %d", faelle)
 	}
 }
@@ -119,7 +119,7 @@ func TestFehlerAbbildungJedeStelle(t *testing.T) {
 			faelle++
 		}
 	}
-	if uebersprungen != 1 || faelle+uebersprungen != 28*30 {
+	if uebersprungen != 1 || faelle+uebersprungen != 31*30 {
 		t.Errorf("Fälle %d", faelle)
 	}
 }

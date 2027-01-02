@@ -130,6 +130,17 @@ func mockKonfig(dir string) bootstrap.Konfiguration {
 	return k
 }
 
+func (m *m3Haken) pruefeSnapshotAblage(t *testing.T) {
+	t.Helper()
+	if len(m.snapshot) != 1 {
+		t.Fatalf("NeuerSnapshot %d-mal", len(m.snapshot))
+	}
+	links, ok := m.snapshot[0].Links.(*sqlite.LinkRepository)
+	if !ok || links == nil || *links != *m.db.Links() {
+		t.Errorf("Snapshot liest Links nicht aus der gemeinsamen Ablage: %T", m.snapshot[0].Links)
+	}
+}
+
 // TestM3WahlJeModus fängt A07: Modus × Zugang des Handle mit `== nil` auf der Schnittstelle, im Modus mock kein Aufruf eines
 // Konstruktors für Upstream, Pipeline, Recorder, Import und Replay, genau einer für Session und Telemetrie, und `Verarbeiten`
 // des Listeners ist der Mock (SPEC-139 Nr. 1, 3, 5, 11).
@@ -155,9 +166,7 @@ func TestM3WahlJeModus(t *testing.T) {
 		if got != soll || hd.Workspaces() == nil || hd.Snapshots() == nil || hd.Wartung() == nil {
 			t.Errorf("%s: Zugänge %+v, erwartet %+v, Workspaces/Snapshots/Wartung gesetzt", modus, got, soll)
 		}
-		if len(m.snapshot) != 1 {
-			t.Errorf("%s: NeuerSnapshot %d-mal", modus, len(m.snapshot))
-		}
+		m.pruefeSnapshotAblage(t)
 		if modus != "mock" {
 			continue
 		}
@@ -258,8 +267,12 @@ func TestM3KonfigDesMock(t *testing.T) {
 		if len(blobs) != 4 {
 			t.Errorf("%d Verbraucher der Blobs", len(blobs))
 		}
+		entities, ok := mk.Entities.(*sqlite.EntityRepository)
+		if !ok || entities == nil || *entities != *m.db.Entities() {
+			t.Errorf("Mock liest Entities nicht aus der gemeinsamen Ablage: %T", mk.Entities)
+		}
 		repos := map[string][2]any{
-			"Workspaces mock/snapshot": {mk.Workspaces, sk.Workspaces}, "Entities mock/snapshot": {mk.Entities, sk.Entities},
+			"Workspaces mock/snapshot":      {mk.Workspaces, sk.Workspaces},
 			"Workspaces snapshot/workspace": {sk.Workspaces, wk.Workspaces}, "Snapshots snapshot/workspace": {sk.Snapshots, wk.Snapshots},
 			"Transaktion mock/workspace": {mk.Transaktion, wk.Transaktion}, "Transaktion mock/Ablage": {mk.Transaktion, m.db},
 		}

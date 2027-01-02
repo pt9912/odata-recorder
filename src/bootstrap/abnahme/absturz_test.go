@@ -176,8 +176,8 @@ type absturzSnapshots struct {
 	halt absturzAusloeser
 }
 
-func (d absturzSnapshots) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error {
-	err := d.SnapshotRepository.CreateWorkspace(ctx, s)
+func (d absturzSnapshots) CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error {
+	err := d.SnapshotRepository.CreateWorkspaceFuerInstanz(ctx, s, instanz)
 	if err == nil {
 		d.halt.an(absturzNachCreate, s.ID)
 	}
@@ -246,7 +246,7 @@ func absturzWorkspace(ctx context.Context, u *abUmgebung, op string, tx outbound
 func absturzErzeuge(ctx context.Context, u *abUmgebung, halt absturzAusloeser) error {
 	u.ids.SnapshotID()
 	u.uhr.Advance(time.Hour)
-	d, err := snapshot.New(snapshot.Konfig{Workspaces: u.db.Workspaces(), Entities: u.db.Entities(),
+	d, err := snapshot.New(snapshot.Konfig{Workspaces: u.db.Workspaces(), Links: u.db.Links(),
 		Snapshots: absturzSnapshots{SnapshotRepository: u.db.Snapshots(), halt: halt},
 		Blobs:     absturzBlobs{BlobRepository: u.waechter, halt: halt}, Uhr: u.uhr, IDs: u.ids})
 	if err != nil {

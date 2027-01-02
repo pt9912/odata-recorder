@@ -70,11 +70,11 @@ func (h *haltepunkt) aufrufe() int64 { return h.n.Load() }
 // Probelauf in haltepunktPosition und haltepunktLesen bestätigt sie.
 func pruefungsZahl() map[string]int {
 	return map[string]int{
-		"Workspaces.Create": 5, "Workspaces.Get": 1, "Workspaces.List": 1, "Workspaces.Advance": 3, "Workspaces.Delete": 4,
+		"Workspaces.Create": 6, "Workspaces.GetMitInstanz": 1, "Workspaces.Get": 1, "Workspaces.List": 1, "Workspaces.Advance": 3, "Workspaces.Delete": 4,
 		"Entities.Put": 3, "Entities.Get": 1, "Entities.List": 1, "Entities.ListSet": 1, "Entities.ReplaceAll": 5,
 		"Links.ListMitLinks": 2, "Links.ReplaceAll": 3, "Links.Setze": 4, "Links.Loese": 4,
 		"Cursors.Put": 4, "Cursors.Get": 1, "Cursors.List": 1, "Cursors.ResetAll": 3,
-		"Snapshots.Get": 1, "Snapshots.List": 1, "Snapshots.CreateWorkspace": 5, "Snapshots.GetWorkspace": 1, "Snapshots.ListWorkspace": 1,
+		"Snapshots.Get": 1, "Snapshots.List": 1, "Snapshots.CreateWorkspace": 5, "Snapshots.CreateWorkspaceFuerInstanz": 5, "Snapshots.GetWorkspace": 1, "Snapshots.ListWorkspace": 1,
 	}
 }
 
@@ -82,8 +82,8 @@ func pruefungen(t *testing.T, op outboundtest.Operation) int {
 	t.Helper()
 	zahlen := pruefungsZahl()
 	n, ok := zahlen[op.Name]
-	if !ok || len(zahlen) != 23 {
-		t.Fatalf("Zahl der Prüfungen von %s unbekannt (%d Einträge, erwartet 23)", op.Name, len(zahlen))
+	if !ok || len(zahlen) != 25 {
+		t.Fatalf("Zahl der Prüfungen von %s unbekannt (%d Einträge, erwartet 25)", op.Name, len(zahlen))
 	}
 	return n
 }
@@ -151,7 +151,7 @@ func TestTransaktionAbbruchHaltepunkt(t *testing.T) {
 // nicht (SPEC-108 Nr. 1 c); jede Liste und jede einzelne Zeile ist ein Element der Schleife.
 func haltepunktLesen(t *testing.T, art outboundtest.Art) {
 	ops := operationen(t, func(op outboundtest.Operation) bool { return op.Art == art })
-	if len(ops) != map[outboundtest.Art]int{outboundtest.ArtQuery: 7, outboundtest.ArtQueryRow: 5}[art] {
+	if len(ops) != map[outboundtest.Art]int{outboundtest.ArtQuery: 7, outboundtest.ArtQueryRow: 6}[art] {
 		t.Fatalf("%d Operationen der Art %s", len(ops), art)
 	}
 	for _, op := range ops {
@@ -173,8 +173,8 @@ func haltepunktLesen(t *testing.T, art outboundtest.Art) {
 // letzten Statement Fehler des Kontexts und keine Änderung, beim letzten gelungen samt Wirkung.
 func haltepunktPosition(t *testing.T) {
 	ops := operationen(t, func(op outboundtest.Operation) bool { return op.Schreibend })
-	if len(ops) != 11 {
-		t.Fatalf("%d schreibende Operationen, erwartet 11", len(ops))
+	if len(ops) != 12 {
+		t.Fatalf("%d schreibende Operationen, erwartet 12", len(ops))
 	}
 	for _, op := range ops {
 		t.Run(op.Name, func(t *testing.T) {

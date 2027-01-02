@@ -58,8 +58,8 @@ func portsDerFakes(u *umg, st outbound.WorkspaceStores, tx bool) []struct {
 	}
 }
 
-// TestFakesZaehlenJedeOperation hält Z55: über die Methodenmengen der Ports (Reflexion) zählt jede der 35
-// Operationen, hält ihre Argumente fest und speist einen Fehler ein; mit den fünf der Telemetrie sind es 40.
+// TestFakesZaehlenJedeOperation hält Z55: über die Methodenmengen der Ports (Reflexion) zählt jede der 37
+// Operationen, hält ihre Argumente fest und speist einen Fehler ein; mit den fünf der Telemetrie sind es 42.
 func TestFakesZaehlenJedeOperation(t *testing.T) {
 	ctx := context.Background()
 	gesamt := 0
@@ -97,8 +97,8 @@ func TestFakesZaehlenJedeOperation(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Transaktion: %v", err)
 	}
-	if gesamt+1 != len(alleOps()) || gesamt != 34 {
-		t.Errorf("%d Operationen der Ports, erwartet 34 plus die Transaktion", gesamt)
+	if gesamt+1 != len(alleOps()) || gesamt != 36 {
+		t.Errorf("%d Operationen der Ports, erwartet 36 plus die Transaktion", gesamt)
 	}
 }
 

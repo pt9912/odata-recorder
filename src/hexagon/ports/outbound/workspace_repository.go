@@ -12,6 +12,8 @@ type WorkspaceRepository interface {
 	Create(ctx context.Context, w model.Workspace) error
 	// Get liest einen Workspace.
 	Get(ctx context.Context, id string) (model.Workspace, error)
+	// GetMitInstanz liest zusätzlich die bis zum Löschen stabile Instanznummer.
+	GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error)
 	// List liefert die Workspaces eines Service nach Erzeugungszeit und Kennung.
 	List(ctx context.Context, serviceID string) ([]model.Workspace, error)
 	// Advance erhöht die Revision von erwartet auf erwartet+1 und liefert die neue.

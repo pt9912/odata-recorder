@@ -325,6 +325,8 @@ func zustaendeGleich(a, b zustand) bool {
 // vorbelegen legt den Workspace id der Baseline bsl-1 mit Revision rev und dem State der Baseline an.
 func (w *welt) vorbelegen(id string, rev int64) {
 	z := w.st.stand()
+	w.st.naechsteInstanz++
+	z.instanz[id] = w.st.naechsteInstanz
 	z.ws[id] = model.Workspace{ID: id, ServiceID: "svc", BaselineSnapshotID: "bsl-1", Revision: rev, CreatedAt: t0()}
 	z.ent[id] = erwarteterState(id, standardEnts())
 	w.st.setze(z)

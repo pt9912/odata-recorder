@@ -156,3 +156,8 @@ func TestLinkVertrag(t *testing.T) {
 func TestLinkVertragInTransaktion(t *testing.T) {
 	outboundtest.RunLinkVertrag(t, neueVerbindungInTransaktion)
 }
+
+func TestInstanzVertrag(t *testing.T) { outboundtest.RunInstanzVertrag(t, neueVerbindung) }
+func TestInstanzVertragInTransaktion(t *testing.T) {
+	outboundtest.RunInstanzVertrag(t, neueVerbindungInTransaktion)
+}

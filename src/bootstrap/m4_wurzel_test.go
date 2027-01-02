@@ -247,6 +247,7 @@ func TestM4Lebenszyklus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Build im Modus hybrid: %v", err)
 	}
+	m.pruefeSnapshotAblage(t)
 	if err := ohnePanik(func() error { return hd.Hochfahren(ctx) }); err != nil {
 		t.Fatalf("Hochfahren im Modus hybrid (kein Session-Dienst, keine Session): %v", err)
 	}

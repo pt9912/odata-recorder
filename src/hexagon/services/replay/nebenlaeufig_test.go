@@ -289,8 +289,8 @@ func TestReplayGegenLoeschen(t *testing.T) {
 	}
 }
 
-// TestNurDieAchtOperationen hält Z57: Menge 145 (29 verbotene Operationen × 5 Läufe: Erfolg je Strategie und
-// ein Fehlerlauf); keine der 28 Operationen der Ports, ListBySession eingeschlossen (SPEC-135 Nr. 8), und kein CountError; von
+// TestNurDieAchtOperationen hält Z57: Menge 155 (31 verbotene Operationen × 5 Läufe: Erfolg je Strategie und
+// ein Fehlerlauf); keine der 30 Operationen der Ports, ListBySession eingeschlossen (SPEC-135 Nr. 8), und kein CountError; von
 // der Telemetrie ruft der Dienst StartSpan, Set, End und Log (SPEC-296 Nr. 6).
 func TestNurDieAchtOperationen(t *testing.T) {
 	erlaubt := []string{"Sessions.Get", "Exchanges.ListByMatchKey", "Transaktion.WithWorkspaceTransaction",
@@ -335,7 +335,7 @@ func TestNurDieAchtOperationen(t *testing.T) {
 		}
 		nurErlaubt(t, l.name, u.p)
 	}
-	if len(verboten) != 28 || n != 145 {
-		t.Errorf("Menge: %d verbotene Ports, %d Prüfungen; erwartet 28 und 145", len(verboten), n)
+	if len(verboten) != 30 || n != 155 {
+		t.Errorf("Menge: %d verbotene Ports, %d Prüfungen; erwartet 30 und 155", len(verboten), n)
 	}
 }

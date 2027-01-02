@@ -90,7 +90,7 @@ func TestAufrufzahlenUndFolge(t *testing.T) {
 // TestKeineVerbotenenOperationen (W46): die Operationen, die der Dienst nie rufen darf, bleiben bei jeder Mutation 0; die Liste
 // der Operationen kommt aus den Methoden der Interfaces, nicht aus einer festen Zahl.
 func TestKeineVerbotenenOperationen(t *testing.T) {
-	verboten := []string{"Cursors.Put", "Cursors.Get", "Cursors.List", "Cursors.ResetAll", "Snapshots.Get", "Snapshots.List", "Snapshots.CreateWorkspace",
+	verboten := []string{"Workspaces.GetMitInstanz", "Snapshots.CreateWorkspaceFuerInstanz", "Cursors.Put", "Cursors.Get", "Cursors.List", "Cursors.ResetAll", "Snapshots.Get", "Snapshots.List", "Snapshots.CreateWorkspace",
 		"Snapshots.GetWorkspace", "Snapshots.ListWorkspace", "Entities.List", "Entities.ListSet", "Entities.ReplaceAll", "Workspaces.Create", "Workspaces.List",
 		"Workspaces.Delete", "Coverage.List", "Schreiber.SchreibeCollection", "Schreiber.SchreibeFehler", "Blobs.Begin", "Blobs.Verify", "Blobs.List", "Blobs.Remove",
 		"Metadaten.Create", "Metadaten.List", "Metadaten.SetMetadata"}

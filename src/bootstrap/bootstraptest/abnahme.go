@@ -141,7 +141,7 @@ func Oeffne(t TB, dbPfad, blobPfad string) *Umgebung {
 	u.WS, err = workspace.New(workspace.Konfig{Workspaces: db.Workspaces(), Transaktion: db, Snapshots: db.Snapshots(), Blobs: u.Waechter,
 		Dienste: db.Metadata(), Wartung: wartung, Uhr: u.Uhr, IDs: u.IDs, Log: log, Audit: audit})
 	Must(t, err)
-	u.Snap, err = snapshot.New(snapshot.Konfig{Workspaces: db.Workspaces(), Entities: db.Entities(), Snapshots: db.Snapshots(), Blobs: u.Waechter,
+	u.Snap, err = snapshot.New(snapshot.Konfig{Workspaces: db.Workspaces(), Links: db.Links(), Snapshots: db.Snapshots(), Blobs: u.Waechter,
 		Uhr: u.Uhr, IDs: u.IDs})
 	Must(t, err)
 	u.Mock, u.Strikt = u.BaueMock(nil, nil)
