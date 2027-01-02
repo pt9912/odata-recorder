@@ -26,7 +26,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 Der Workspace macht den gerichteten Baseline-Nachweis über seinen gesamten Lebenslauf für die Auflösung von Navigationen ohne Referenzbedingung nutzbar. Anlage und Reset verwenden die eigene Baseline. Das Wiederherstellen übernimmt ausschließlich den Bestand des Workspace-Snapshots, auch wenn er keine Links enthält. Altbestand bleibt bis zu einer ausdrücklichen Zustandsänderung unbekannt.
 
-Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a) bis (d). Ein einziges Modell trägt Status, Identität und Ziele. Die Dienste entscheiden anhand des Zustands, die Leser und Schreiber der Version `4.0` benötigen keine zusätzliche Angabe. Ein Snapshot ohne Linkbestand behält seine Bytes. Die Vertragsorte in §6 decken beide Leser, die drei Ersetzungsvorgänge und die Erzeugung ab.
+Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (a) bis (d). Ein einziges Modell trägt Status, Identität und Ziele. Die Dienste entscheiden anhand des Zustands, die Leser und Schreiber der Version `4.0` benötigen keine zusätzliche Angabe. Ein Snapshot ohne Linkbestand behält seine Bytes. Die Vertragsorte in §6 decken beide Leser, die drei Ersetzungsvorgänge und die Erzeugung ab.
 
 **Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
 
@@ -78,7 +78,7 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a)
 | S3 | Änderungen nach N3 gehen weder in Entities noch in Links dieses Snapshots ein. | TestFensterLesenAnlegen, TestLinkSicht | nach N3 erneut lesen | nebenläufig |
 | S4 | Ohne Tripel unveränderte Bytes, sonst sechs Zustandsfelder mit Status und Zielarray. | TestManifestLinks | leere Liste schreiben oder Feld entfernen | andere |
 | S5 | Tripel und Ziele ergeben unabhängig von der Eingabefolge kanonische Bytes und Hash ohne Eingabeänderung. | TestManifestLinkfolge | Sortierachse streichen oder Eingabe sortieren | andere |
-| B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus | Link-Port weglassen | andere |
+| B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus, TestM4Lebenszyklus | Link-Port weglassen | andere |
 | B2 | SQLite-Rundlauf hält beide Richtungen getrennt. Reset nimmt die Baseline, Restore den Snapshot. Löschen räumt den Bestand auf. | TestLinklebenslaufSQLite | beim Restore Links weglassen, in Reset den Altbestand verwenden | andere |
 
 **Schnitt und Größenmarke.** Der [Linkresolver](../open/slice-v2-linkresolver.md) übernimmt vor Code die eigenständig prüfbare Wahl der Datenbasis im Modell. Die zwei Schichten hier sind die Dienste und die Verdrahtung. Die Snapshot-Lesung und der Schreiber gehören zusammen, weil sonst Restore einen belegten Bestand verlieren würde. Eine frühere Materialisierung allein würde denselben Verlust bei der ersten Sicherung erzeugen. Die bestehenden Port-Tests decken den Speicher. Die beiden Dienst-Fakes binden den Link-Port. Die Summe der Einfügungen und Löschungen aus `git diff --numstat dcd6aba7..<letzter Commit des Slice>` zählt alle Blockpfade einschließlich Tests.
@@ -89,6 +89,7 @@ pfad: src/hexagon/services/workspace
 pfad: src/hexagon/services/snapshot
 pfad: src/bootstrap/wurzel.go
 pfad: src/bootstrap/m3_wurzel_test.go
+pfad: src/bootstrap/m4_wurzel_test.go
 pfad: src/bootstrap/bootstraptest/abnahme.go
 pfad: src/bootstrap/abnahme/absturz_test.go
 pfad: src/bootstrap/ablage/snapshot_sqlite_test.go
@@ -135,7 +136,7 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 | Falscher Baseline-Hash und falsche Liste | Hash (§6 e) | TestManifestLinksRang |
 | Zwei fehlerhafte Einträge oder zwei Verstöße in einem Eintrag | erster Index, im Eintrag gleicher Ort (§6 f, §20 f) | TestManifestLinksRang |
 | Kontext und Portfehler je S9a und N3 | §12, S21, S24 und S26 | TestKontextfehlerDesPorts, TestRangCreate |
-| record, replay, mock, hybrid | gleiche Ablage nach SPEC-139 Nr. 11 c | TestM3WahlJeModus |
+| record, replay, mock, hybrid | gleiche Ablage nach SPEC-139 Nr. 11 c | TestM3WahlJeModus, TestM4Lebenszyklus |
 
 | Operation | Fenster in der Transaktion | Fänger |
 |---|---|---|
@@ -166,4 +167,4 @@ Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den 
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Default `*` aus `harness/conventions.md`, alle berührten Sub-Areas GF.
 
-**Vorgelagert — offene Beobachtungen sichten:** Am 2027-01-02 gesichtet. Portbindung (2 Belege) über B1/B2 und W2/S2 prüfen, Paketlaufzeit unter Race (15 Belege) im Integrationslauf lesen. Der Resolver folgt getrennt. Die Modelltests des Gebers liefen im Integrationsgate auf `fd0e11d6` grün. Keine weitere aktive Linie berührt die sechs Bootstrap-Pfade oder die beiden Dienste.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2027-01-02 gesichtet. Portbindung (2 Belege) über B1/B2 und W2/S2 prüfen, Paketlaufzeit unter Race (15 Belege) im Integrationslauf lesen. Der Resolver folgt getrennt. Die Modelltests des Gebers liefen im Integrationsgate auf `fd0e11d6` grün. Keine weitere aktive Linie berührt die sieben Bootstrap-Pfade oder die beiden Dienste.
