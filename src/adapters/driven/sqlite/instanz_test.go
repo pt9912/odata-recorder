@@ -3,6 +3,7 @@ package sqlite_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"sync/atomic"
 	"testing"
@@ -47,29 +48,93 @@ func TestWorkspaceInstanzAltbestand(t *testing.T) {
 	}
 }
 
-func TestWorkspaceInstanzZweiHandles(t *testing.T) {
-	ctx := context.Background()
-	d := abbruchBasis(t)
+func instanzPfad(t *testing.T, d *sqlite.DB) string {
+	t.Helper()
 	var pfad, name string
 	var nr int
 	instanzFehler(t, d.SQL().QueryRow("PRAGMA database_list").Scan(&nr, &name, &pfad))
-	b := open(t, pfad)
-	w, alt, err := d.Workspaces().GetMitInstanz(ctx, "w")
+	return pfad
+}
+
+func TestWorkspaceInstanzZweiHandles(t *testing.T) {
+	for anlage := range 2 {
+		for loeschen := range 2 {
+			for wieder := range 2 {
+				for _, schliessen := range []bool{false, true} {
+					t.Run(fmt.Sprintf("%d-%d-%d/neu=%t", anlage, loeschen, wieder, schliessen), func(t *testing.T) {
+						pruefeGriffe(t, anlage, loeschen, wieder, schliessen)
+					})
+				}
+			}
+		}
+	}
+}
+
+func pruefeGriffe(t *testing.T, anlage, loeschen, wieder int, schliessen bool) {
+	t.Helper()
+	ctx := t.Context()
+	d := abbruchBasis(t)
+	pfad := instanzPfad(t, d)
+	w, err := d.Workspaces().Get(ctx, "w")
 	instanzFehler(t, err)
 	s, err := d.Snapshots().GetWorkspace(ctx, "w", "sn")
 	instanzFehler(t, err)
-	instanzFehler(t, b.Workspaces().Delete(ctx, "w"))
-	instanzFehler(t, d.Workspaces().Create(ctx, w))
-
-	if err := b.Snapshots().CreateWorkspaceFuerInstanz(ctx, s, alt); !errors.Is(err, outbound.ErrNichtGefunden) {
-		t.Fatal(err)
+	instanzFehler(t, d.Workspaces().Delete(ctx, "w"))
+	instanzFehler(t, d.Close())
+	griff := [2]*sqlite.DB{open(t, pfad), open(t, pfad)}
+	instanzFehler(t, griff[anlage].Workspaces().Create(ctx, w))
+	_, alt, err := griff[1-anlage].Workspaces().GetMitInstanz(ctx, "w")
+	instanzFehler(t, err)
+	instanzFehler(t, griff[loeschen].Workspaces().Delete(ctx, "w"))
+	if schliessen {
+		for _, g := range griff {
+			instanzFehler(t, g.Close())
+		}
+		for i := range griff {
+			griff[i] = open(t, pfad)
+		}
 	}
-	got, neu, err := b.Workspaces().GetMitInstanz(ctx, "w")
+	instanzFehler(t, griff[wieder].Workspaces().Create(ctx, w))
+	leser := griff[1-wieder]
+	if err := leser.Snapshots().CreateWorkspaceFuerInstanz(ctx, s, alt); !errors.Is(err, outbound.ErrNichtGefunden) {
+		t.Fatalf("Snapshot mit alter Instanz %d: %v", alt, err)
+	}
+	got, neu, err := leser.Workspaces().GetMitInstanz(ctx, "w")
 	instanzFehler(t, err)
 	if got != w || neu <= alt {
 		t.Fatal(got, neu, alt)
 	}
-	instanzFehler(t, b.Snapshots().CreateWorkspaceFuerInstanz(ctx, s, neu))
+	instanzFehler(t, leser.Snapshots().CreateWorkspaceFuerInstanz(ctx, s, neu))
+}
+
+func TestWorkspaceInstanzNachRollbackAufAndererVerbindung(t *testing.T) {
+	ctx := t.Context()
+	d := abbruchBasis(t)
+	b := open(t, instanzPfad(t, d))
+	w, err := d.Workspaces().Get(ctx, "w")
+	instanzFehler(t, err)
+	w.ID = "probe"
+	stop := errors.New("stop")
+	var reserviert int64
+	err = d.WithWorkspaceTransaction(ctx, func(s outbound.WorkspaceStores) error {
+		instanzFehler(t, s.Workspaces.Create(ctx, w))
+		_, nr, err := s.Workspaces.GetMitInstanz(ctx, w.ID)
+		instanzFehler(t, err)
+		reserviert = nr
+		return stop
+	})
+	if err != stop {
+		t.Fatal(err)
+	}
+	instanzFehler(t, b.Workspaces().Create(ctx, w))
+	_, neu, err := b.Workspaces().GetMitInstanz(ctx, w.ID)
+	instanzFehler(t, err)
+	andere := abbruchBasis(t)
+	_, fremd, err := andere.Workspaces().GetMitInstanz(ctx, "w")
+	instanzFehler(t, err)
+	if neu <= reserviert || fremd <= neu {
+		t.Fatalf("reserviert %d, zweiter Griff %d, zweite Datei %d", reserviert, neu, fremd)
+	}
 }
 
 func TestWorkspaceInstanzGrenze(t *testing.T) {
