@@ -225,6 +225,8 @@ Der Cursor gehört zum Tupel `(workspace, replay_session, recording_session)` un
 
 **Reset und Restore** (`LH-FA-09`, `LH-FA-10`). Beide ersetzen Entities und gerichtete Verknüpfungen in derselben Transaktion über `EntityRepository` und `LinkRepository`. Reset nimmt den Stand der Baseline und setzt über `CursorRepository` die Cursor zurück. Restore übernimmt den Stand des Workspace-Snapshots und erhält die Cursor. Für einen Snapshot liest der Dienst beide Mengen über `LinkRepository` aus einer gemeinsamen Sicht. Wer einen Cursor fortschreibt (Replay), liest, wählt und schreibt ihn in derselben Transaktion; ein Reset liegt dann vollständig davor oder danach, und kein Cursor trägt einen Stand, den ein Reset überholt hat.
 
+Bei einer Wiederanlage unter gleicher Kennung unterscheidet der Speicher die Instanzen des Workspace. Reset und Restore vergleichen die zuerst gelesene Instanz innerhalb ihrer Schreibtransaktion. Die Veröffentlichung eines Snapshots prüft die Instanz beim Einfügen. Beim Wechsel scheitert die Operation mit `ODR-E7001`.
+
 **Port-Design:** Die Transaktionsgrenze ist fachlich (`WithWorkspaceTransaction` oder äquivalentes Unit-of-Work-Konzept), nicht als offene SQL-Connection exponiert.
 Anlage, Reset und Restore binden die Ersetzung der Entities und Links an die Workspace-Transaktion. Beim Löschen des Workspace entfernt die Ablage dessen Linkbestand mit dem Workspace.
 Eine eigene Transaktion umfasst jeweils die Import-Publikation (Snapshot, Import-Eintrag, Baseline-Quellen, Coverage über `SnapshotRepository`, `ImportRepository`, `CoverageRepository`) und das Löschen einer Session (Prüfung der Baseline-Quellen, Exchanges und Cursor in einer Transaktion allein von `SessionRepository`; den Status `open` prüft `SessionUseCase` vorher);
@@ -424,12 +426,13 @@ sequenceDiagram
     participant K as Cursor Repository
     T->>A: POST /__admin/workspaces/{id}/reset
     A->>W: Reset(workspace)
-    W->>R: Read workspace
+    W->>R: Read workspace and instance
     W->>S: Read baseline snapshot
     S-->>W: Reference of the immutable state
     W->>B: Read manifest of the baseline
     B-->>W: Baseline state
     Note over W,K: one unit of work
+    W->>R: Check workspace instance
     W->>E: Replace entities
     W->>L: Replace directed links
     W->>K: Reset all cursors of workspace
@@ -453,9 +456,11 @@ sequenceDiagram
     participant L as Link Repository
     T->>A: POST /__admin/workspaces/{id}/restore
     A->>W: Restore(workspace, snapshot_id)
+    W->>R: Read workspace instance
     W->>S: Read snapshot
     S-->>W: Immutable state or unknown snapshot
     Note over W,L: one unit of work
+    W->>R: Check workspace instance
     W->>E: Replace entities
     W->>L: Replace directed links
     W->>R: Advance revision

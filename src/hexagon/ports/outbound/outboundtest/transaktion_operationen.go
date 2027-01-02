@@ -85,7 +85,7 @@ func ohneWert[T any](f func(context.Context, outbound.WorkspaceStores) (T, error
 	}
 }
 
-// Operationen sind die 23 Operationen der fünf Repositories: 11 schreibend, 7 Listen, 5 einzelne Zeilen.
+// Operationen sind die 25 Operationen der fünf Repositories: 12 schreibend, 7 Listen, 6 einzelne Zeilen.
 func Operationen() []Operation {
 	ops := append(workspaceOperationen(), entityOperationen()...)
 	ops = append(ops, cursorUndSnapshotOperationen()...)
@@ -102,6 +102,8 @@ func workspaceOperationen() []Operation {
 			func(ctx context.Context, s outbound.WorkspaceStores) error {
 				return s.Workspaces.Create(ctx, arbeitsraum("w", 5))
 			}},
+		{"Workspaces.GetMitInstanz", ArtQueryRow, false,
+			instanzLesen("w"), outbound.ErrNichtGefunden, instanzLesen("x")},
 		{"Workspaces.Get", ArtQueryRow, false,
 			ohneWert(func(ctx context.Context, s outbound.WorkspaceStores) (model.Workspace, error) {
 				return s.Workspaces.Get(ctx, "w")
@@ -219,6 +221,8 @@ func cursorUndSnapshotOperationen() []Operation {
 				return s.Snapshots.List(ctx, "d")
 			}),
 			nil, nil},
+		{"Snapshots.CreateWorkspaceFuerInstanz", ArtExec, true,
+			instanzSchreiben("sn2"), outbound.ErrBereitsVorhanden, instanzSchreiben("sn")},
 		{"Snapshots.CreateWorkspace", ArtExec, true,
 			func(ctx context.Context, s outbound.WorkspaceStores) error {
 				return s.Snapshots.CreateWorkspace(ctx, arbeitsraumSnapshot("sn2", "d", "w", "n2", 1))
@@ -312,6 +316,9 @@ func UngueltigeAufrufe() map[string]func(context.Context, outbound.WorkspaceStor
 		"Cursors.Put": func(ctx context.Context, s outbound.WorkspaceStores) error {
 			return s.Cursors.Put(ctx, cursor("", "r", "s2"))
 		},
+		"Snapshots.CreateWorkspaceFuerInstanz": func(ctx context.Context, s outbound.WorkspaceStores) error {
+			return s.Snapshots.CreateWorkspaceFuerInstanz(ctx, model.WorkspaceSnapshot{}, 0)
+		},
 		"Snapshots.CreateWorkspace": func(ctx context.Context, s outbound.WorkspaceStores) error {
 			return s.Snapshots.CreateWorkspace(ctx, arbeitsraumSnapshot("", "d", "w", "n2", 1))
 		},
@@ -395,8 +402,8 @@ func transaktionKontextVorDatenbankfehler(t *testing.T, neu Neu) {
 			})
 		})
 	}
-	if n != 21 {
-		t.Fatalf("%d Operationen mit Fehler der Datenbank, erwartet 21", n)
+	if n != 23 {
+		t.Fatalf("%d Operationen mit Fehler der Datenbank, erwartet 23", n)
 	}
 }
 
@@ -426,8 +433,8 @@ func transaktionOperationenMenge(t *testing.T, _ Neu) {
 	if len(soll) != 0 {
 		t.Errorf("Methoden ohne Eintrag in Operationen(): %v", soll)
 	}
-	if art[ArtExec] != 11 || art[ArtQuery] != 7 || art[ArtQueryRow] != 5 || schreibend != 11 {
-		t.Errorf("Arten %v, schreibend %d, erwartet 11 Exec, 7 Query, 5 QueryRow", art, schreibend)
+	if art[ArtExec] != 12 || art[ArtQuery] != 7 || art[ArtQueryRow] != 6 || schreibend != 12 {
+		t.Errorf("Arten %v, schreibend %d, erwartet 12 Exec, 7 Query, 6 QueryRow", art, schreibend)
 	}
 }
 
@@ -475,4 +482,21 @@ func linkOperationen() []Operation {
 		ops = append(ops, Operation{"Links." + name, ArtExec, true, lauf("w"), outbound.ErrNichtGefunden, lauf("x")})
 	}
 	return ops
+}
+
+func instanzLesen(id string) func(context.Context, outbound.WorkspaceStores) error {
+	return func(ctx context.Context, s outbound.WorkspaceStores) error {
+		_, _, err := s.Workspaces.GetMitInstanz(ctx, id)
+		return err
+	}
+}
+
+func instanzSchreiben(id string) func(context.Context, outbound.WorkspaceStores) error {
+	return func(ctx context.Context, s outbound.WorkspaceStores) error {
+		_, nr, err := s.Workspaces.GetMitInstanz(context.WithoutCancel(ctx), "w")
+		if err != nil {
+			return err
+		}
+		return s.Snapshots.CreateWorkspaceFuerInstanz(ctx, arbeitsraumSnapshot(id, "d", "w", "n2", 1), nr)
+	}
 }

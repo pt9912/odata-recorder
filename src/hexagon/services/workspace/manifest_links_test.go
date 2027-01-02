@@ -2,10 +2,12 @@ package workspace_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 )
@@ -35,9 +37,9 @@ func linkWege() []linkWeg {
 
 func linkBeispiele() []model.Linkzustand {
 	return []model.Linkzustand{
-		{QuellSet: "Products", Quellschluessel: "Id=2", Navigation: "Z", ZielSet: "Products", Status: model.LinkPartial, Zielschluessel: []string{"Id=2", "id=1", "Id=1"}},
-		{QuellSet: "Categories", Quellschluessel: "Id=1", Navigation: "Z", ZielSet: "Products", Status: model.LinkComplete, Zielschluessel: []string{"Id=1"}},
-		{QuellSet: "Products", Quellschluessel: "Id=1", Navigation: "Z", ZielSet: "Categories", Status: model.LinkComplete, Zielschluessel: []string{}},
+		{QuellSet: "Products", Quellschluessel: "Id=2", Navigation: "Zeta", ZielSet: "Products", Status: model.LinkPartial, Zielschluessel: []string{"Id=2", "id=1", "Id=1"}},
+		{QuellSet: "Categories", Quellschluessel: "Id=1", Navigation: "Zeta", ZielSet: "Products", Status: model.LinkComplete, Zielschluessel: []string{"Id=1"}},
+		{QuellSet: "Products", Quellschluessel: "Id=1", Navigation: "Zeta", ZielSet: "Categories", Status: model.LinkComplete, Zielschluessel: []string{}},
 	}
 }
 
@@ -102,8 +104,41 @@ func (weg linkWeg) abgewiesen(t *testing.T, m obj, ort string) {
 		t.Fatalf("%s: Ursache fehlt bei %s", weg.operation, ort)
 	}
 	text := f.Ursache.Error()
-	if !strings.Contains(text, ort) || strings.Contains(text+err.Error(), kanarienWert) {
+	weg.ohneWerte(t, m, err)
+	if !strings.Contains(text, ort) {
 		t.Errorf("%s: Ort %s ohne Eingabewert erwartet, erhalten %s", weg.operation, ort, text)
+	}
+}
+
+// Jede Stufe der Fehlerkette bleibt frei von übergebenen Textwerten.
+// Die Fixtures trennen Eingabewerte und Ortsangaben.
+func (weg linkWeg) ohneWerte(t *testing.T, m obj, err error) {
+	t.Helper()
+	werte := []string{kanarienWert}
+	if hash, ok := m["metadata_hash"].(string); ok && hash != "" {
+		werte = append(werte, hash)
+	}
+	liste, _ := m[weg.glied].([]any)
+	for _, eintrag := range liste {
+		felder, _ := eintrag.(obj)
+		for _, wert := range felder {
+			if s, ok := wert.(string); ok && s != "" {
+				werte = append(werte, s)
+			}
+		}
+		ziele, _ := felder["target_typed_keys"].([]any)
+		for _, ziel := range ziele {
+			if s, ok := ziel.(string); ok && s != "" {
+				werte = append(werte, s)
+			}
+		}
+	}
+	for u := err; u != nil; u = errors.Unwrap(u) {
+		for _, wert := range werte {
+			if strings.Contains(u.Error(), wert) {
+				t.Fatalf("%s: Wert %q im Fehler %q", weg.operation, wert, u)
+			}
+		}
 	}
 }
 
@@ -121,7 +156,7 @@ func TestManifestLinksWerte(t *testing.T) {
 			}
 		}
 		a := links[2]
-		a.Navigation = "z"
+		a.Navigation = "zeta"
 		b := links[2]
 		b.Quellschluessel = "id=1"
 		a.ZielSet = "NichtBelegt"
@@ -288,4 +323,150 @@ func (weg linkWeg) gleichrangigeFehler(t *testing.T) {
 			weg.abgewiesen(t, m, weg.glied+"[1]")
 		}
 	}
+}
+
+// Ein einzelnes Zeichen an jeder Stelle beider Wörter. Neben dem gesamten
+// ASCII-Bereich stehen alle Unicode-Leerzeichen und die Grenzen der UTF-8-Längen.
+func statusAlphabet() []rune {
+	zeichen := []rune{0x80, 0x7ff, 0x800, 0xd7ff, 0xe000, 0xfffd, 0xffff, 0x10000, 0x10ffff}
+	for r := rune(0); r <= unicode.MaxRune; r++ {
+		if r < 128 || unicode.IsSpace(r) {
+			zeichen = append(zeichen, r)
+		}
+	}
+	return zeichen
+}
+
+func TestManifestLinksStatus(t *testing.T) {
+	alphabet := statusAlphabet()
+	if len(alphabet) != 156 {
+		t.Fatalf("Statusalphabet: %d Zeichen", len(alphabet))
+	}
+	for _, weg := range linkWege() {
+		for _, wort := range []string{"complete", "partial"} {
+			t.Run(weg.operation+"/"+wort, func(t *testing.T) {
+				m := weg.baum(linkBeispiele()[:1])
+				e := m[weg.glied].([]any)[0].(obj)
+				abweisen := func(s string) {
+					t.Helper()
+					e["status"] = s
+					weg.abgewiesen(t, m, weg.glied+"[0]")
+				}
+				for i := 0; i <= len(wort); i++ {
+					if i < len(wort) {
+						abweisen(wort[:i] + wort[i+1:])
+					}
+					for _, r := range alphabet {
+						abweisen(wort[:i] + string(r) + wort[i:])
+						if i < len(wort) && r != rune(wort[i]) {
+							abweisen(wort[:i] + string(r) + wort[i+1:])
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestManifestLinksHash(t *testing.T) {
+	for _, weg := range linkWege() {
+		t.Run(weg.operation, func(t *testing.T) {
+			m := weg.baum(linkBeispiele()[:1])
+			hash := m["metadata_hash"].(string)
+			for i := len("sha256:"); i < len(hash); i++ {
+				for _, z := range "0123456789abcdefABCDEF" {
+					if rune(hash[i]) != z {
+						m["metadata_hash"] = hash[:i] + string(z) + hash[i+1:]
+						weg.abgewiesen(t, m, "metadata_hash")
+					}
+				}
+			}
+			for i := range "sha256:" {
+				m["metadata_hash"] = hash[:i] + "-" + hash[i+1:]
+				weg.abgewiesen(t, m, "metadata_hash")
+			}
+		})
+	}
+}
+
+// Auch der erste gelöschte Eintrag belegt das Paar aus Set und Schlüssel.
+// Der spätere Index entscheidet vor einem Fehler bei der Linkprüfung.
+func TestManifestLinksDuplikate(t *testing.T) {
+	for _, weg := range linkWege() {
+		if weg.operation != "Restore" {
+			continue
+		}
+		for _, links := range [][]model.Linkzustand{nil, linkBeispiele()} {
+			for i := range eintraege(weg.baum(links)) {
+				for j := range i {
+					weg.doppelteEntity(t, links, j, i)
+				}
+			}
+		}
+	}
+}
+
+func (weg linkWeg) doppelteEntity(t *testing.T, links []model.Linkzustand, i, j int) {
+	t.Helper()
+	for _, vorher := range []bool{false, true} {
+		for _, nachher := range []bool{false, true} {
+			m := weg.baum(links)
+			es := eintraege(m)
+			a, b := es[i].(obj), es[j].(obj)
+			b["entity_set"], b["typed_key"] = a["entity_set"], a["typed_key"]
+			a["deleted"], b["deleted"] = vorher, nachher
+			weg.abgewiesen(t, m, fmt.Sprintf("entities[%d] doppelt", j))
+		}
+	}
+}
+
+// Ein gültiger erster Eintrag ermöglicht ein Tripeldoppel an jeder der
+// nächsten drei Stellen. Alle Fehlerklassen treten in beiden Rollen auf.
+func TestManifestLinksEintragsrang(t *testing.T) {
+	for _, weg := range linkWege() {
+		links := linkBeispiele()[:1]
+		for _, name := range []string{"Eins", "Zwei", "Drei"} {
+			l := links[0]
+			l.Navigation = name
+			links = append(links, l)
+		}
+		for i := 1; i < len(links); i++ {
+			for j := i + 1; j < len(links); j++ {
+				weg.fehlerpaar(t, links, i, j)
+			}
+		}
+	}
+}
+
+func (weg linkWeg) fehlerpaar(t *testing.T, links []model.Linkzustand, i, j int) {
+	t.Helper()
+	m := weg.baum(links)
+	liste := m[weg.glied].([]any)
+	for _, erster := range linkFehler(links[i], links[0]) {
+		for _, zweiter := range linkFehler(links[j], links[0]) {
+			liste[i], liste[j] = erster, zweiter
+			weg.abgewiesen(t, m, fmt.Sprintf("%s[%d]", weg.glied, i))
+		}
+	}
+}
+
+func linkFehler(l, doppel model.Linkzustand) []any {
+	faelle := []any{nil, linkObjekt(doppel)}
+	for name := range linkObjekt(l) {
+		ohne, leer := linkObjekt(l), linkObjekt(l)
+		delete(ohne, name)
+		leer[name] = ""
+		faelle = append(faelle, ohne, leer)
+	}
+	for name, wert := range map[string]any{
+		"source_typed_key":  kanarienWert,
+		"target_typed_keys": []any{"Id=2", kanarienWert},
+	} {
+		e := linkObjekt(l)
+		e[name] = wert
+		faelle = append(faelle, e)
+	}
+	e := linkObjekt(l)
+	e["target_typed_keys"] = []any{"Id=1", "Id=1"}
+	return append(faelle, e)
 }

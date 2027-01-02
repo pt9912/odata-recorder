@@ -19,9 +19,9 @@ import (
 	"github.com/pt9912/odata-recorder/src/hexagon/services/replay"
 )
 
-// alleOps sind die 35 Operationen der Ports Sessions (6), Exchanges (4), Blobs (5), Workspaces (5),
-// Entities (5), Cursors (4), Snapshots (5) und Transaktion (1), wie das Protokoll sie nennt; die Telemetrie
-// zählt der FakeTelemetry (fünf Operationen), zusammen 40.
+// alleOps sind die 37 Operationen der Ports Sessions (6), Exchanges (4), Blobs (5), Workspaces (6),
+// Entities (5), Cursors (4), Snapshots (6) und Transaktion (1), wie das Protokoll sie nennt; die Telemetrie
+// zählt der FakeTelemetry (fünf Operationen), zusammen 42.
 func alleOps() []string {
 	var ops []string
 	for _, n := range []string{"Create", "Get", "SetStatus", "List", "FindOpen", "Delete"} {
@@ -33,7 +33,7 @@ func alleOps() []string {
 	for _, n := range []string{"Begin", "Open", "Verify", "List", "Remove"} {
 		ops = append(ops, "Blobs."+n)
 	}
-	for _, n := range []string{"Create", "Get", "List", "Advance", "Delete"} {
+	for _, n := range []string{"Create", "Get", "GetMitInstanz", "List", "Advance", "Delete"} {
 		ops = append(ops, "tx Workspaces."+n)
 	}
 	for _, n := range []string{"Put", "Get", "List", "ListSet", "ReplaceAll"} {
@@ -42,7 +42,7 @@ func alleOps() []string {
 	for _, n := range []string{"Put", "Get", "List", "ResetAll"} {
 		ops = append(ops, "tx Cursors."+n)
 	}
-	for _, n := range []string{"Get", "List", "CreateWorkspace", "GetWorkspace", "ListWorkspace"} {
+	for _, n := range []string{"Get", "List", "CreateWorkspace", "CreateWorkspaceFuerInstanz", "GetWorkspace", "ListWorkspace"} {
 		ops = append(ops, "tx Snapshots."+n)
 	}
 	return append(ops, "Transaktion.WithWorkspaceTransaction")
@@ -107,13 +107,13 @@ func TestNewKonfig(t *testing.T) {
 	}
 }
 
-// TestNewRuftKeinenPort hält Z2: nach New zählt keine der 40 Operationen.
+// TestNewRuftKeinenPort hält Z2: nach New zählt keine der 42 Operationen.
 func TestNewRuftKeinenPort(t *testing.T) {
 	u := neu(t)
 	u.replayer()
 	ops := alleOps()
-	if len(ops) != 35 {
-		t.Fatalf("%d Protokoll-Operationen, erwartet 35", len(ops))
+	if len(ops) != 37 {
+		t.Fatalf("%d Protokoll-Operationen, erwartet 37", len(ops))
 	}
 	for _, op := range ops {
 		if n := u.p.anzahl(op); n != 0 {

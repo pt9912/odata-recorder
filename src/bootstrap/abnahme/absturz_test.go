@@ -176,8 +176,8 @@ type absturzSnapshots struct {
 	halt absturzAusloeser
 }
 
-func (d absturzSnapshots) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error {
-	err := d.SnapshotRepository.CreateWorkspace(ctx, s)
+func (d absturzSnapshots) CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error {
+	err := d.SnapshotRepository.CreateWorkspaceFuerInstanz(ctx, s, instanz)
 	if err == nil {
 		d.halt.an(absturzNachCreate, s.ID)
 	}

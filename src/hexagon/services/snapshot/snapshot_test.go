@@ -21,12 +21,12 @@ import (
 
 var _ inbound.SnapshotUseCase = (*snapshot.Dienst)(nil)
 
-// alleOps nennt jede Operation jedes Fakes (M10): Workspaces 5, Links 4, Snapshots 5, Blobs 5, Writer 3, Uhr 1, IDs 1.
+// alleOps nennt jede Operation jedes Fakes (M10): Workspaces 6, Links 4, Snapshots 6, Blobs 5, Writer 3, Uhr 1, IDs 1.
 func alleOps() []string {
 	var r []string
 	for p, ops := range map[string][]string{
-		"Workspaces": {"Get", "Create", "List", "Advance", "Delete"}, "Links": {"ListMitLinks", "Setze", "Loese", "ReplaceAll"},
-		"Snapshots": {"Get", "List", "CreateWorkspace", "GetWorkspace", "ListWorkspace"}, "Blobs": {"Begin", "Open", "Verify", "List", "Remove"},
+		"Workspaces": {"Get", "GetMitInstanz", "Create", "List", "Advance", "Delete"}, "Links": {"ListMitLinks", "Setze", "Loese", "ReplaceAll"},
+		"Snapshots": {"Get", "List", "CreateWorkspace", "CreateWorkspaceFuerInstanz", "GetWorkspace", "ListWorkspace"}, "Blobs": {"Begin", "Open", "Verify", "List", "Remove"},
 		"Writer": {"Write", "Commit", "Abort"},
 	} {
 		for _, o := range ops {
@@ -88,7 +88,7 @@ func TestKonfigSnapshot(t *testing.T) {
 	if _, err := snapshot.New(w.konfig); err != nil || w.p.gesamt() != 0 {
 		t.Errorf("New: %v, Aufrufe %v", err, w.p.ops())
 	}
-	soll := map[string]int{"Workspaces.Get": 1, "Links.ListMitLinks": 1, "Snapshots.Get": 1, "Snapshots.CreateWorkspace": 1, "Snapshots.ListWorkspace": 1,
+	soll := map[string]int{"Workspaces.GetMitInstanz": 1, "Links.ListMitLinks": 1, "Snapshots.Get": 1, "Snapshots.CreateWorkspaceFuerInstanz": 1, "Snapshots.ListWorkspace": 1,
 		"Blobs.Begin": 1, "Uhr.Now": 1, "IDs.SnapshotID": 1, "Writer.Write": 1, "Writer.Commit": 1, "Writer.Abort": 2}
 	got := portAufrufe(t)
 	if !reflect.DeepEqual(got, soll) {
@@ -175,10 +175,10 @@ func TestNameForm(t *testing.T) {
 // Paare Z1 bis Z4.
 func TestRangCreate(t *testing.T) {
 	stufen := []struct{ op, code, spaeter string }{
-		{"Workspaces.Get", "ODR-E9001", "Snapshots.Get"}, {"Snapshots.Get", "ODR-E9001", "Links.ListMitLinks"},
+		{"Workspaces.GetMitInstanz", "ODR-E9001", "Snapshots.Get"}, {"Snapshots.Get", "ODR-E9001", "Links.ListMitLinks"},
 		{"Links.ListMitLinks", "ODR-E9001", "Blobs.Begin"}, {"Blobs.Begin", "ODR-E9001", "Writer.Write"},
 		{"Writer.Write", "ODR-E9001", "Writer.Commit"}, {"Writer.Commit", "ODR-E9001", "IDs.SnapshotID"},
-		{"Snapshots.CreateWorkspace", "ODR-E9001", ""},
+		{"Snapshots.CreateWorkspaceFuerInstanz", "ODR-E9001", ""},
 	}
 	for _, s := range stufen {
 		w := neu(t)
@@ -220,8 +220,8 @@ func TestRangCreate(t *testing.T) {
 		w.p.setzeFehler(op, errPlatte)
 		_, err := w.d.Create(context.Background(), "ws-1", "n")
 		pruefeCode(t, err, "ODR-E9001", errPlatte)
-		if w.p.anzahl("Snapshots.CreateWorkspace") != 0 {
-			t.Errorf("Z3 %s: CreateWorkspace gerufen", op)
+		if w.p.anzahl("Snapshots.CreateWorkspaceFuerInstanz") != 0 {
+			t.Errorf("Z3 %s: CreateWorkspaceFuerInstanz gerufen", op)
 		}
 	}
 	// Z4 Name vergeben und Workspace inzwischen gelöscht: ODR-E7001 geht dem Namen voraus.
@@ -230,7 +230,7 @@ func TestRangCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.p.nach = func(op string) {
-		if op == "Workspaces.Get" {
+		if op == "Workspaces.GetMitInstanz" {
 			w.p.nach = nil
 			w.ws.loeschen("ws-1")
 		}
@@ -248,7 +248,7 @@ func TestArgumenteSnapshot(t *testing.T) {
 		w := neu(t)
 		_, err := w.d.Create(context.Background(), v, "n")
 		pruefeCode(t, err, "ODR-E7001", outbound.ErrNichtGefunden)
-		if ev := w.p.von("Workspaces.Get"); len(ev) != 1 || ev[0].args[0] != v {
+		if ev := w.p.von("Workspaces.GetMitInstanz"); len(ev) != 1 || ev[0].args[0] != v {
 			t.Errorf("Create %q: %v", v, ev)
 		}
 		w = neu(t)
@@ -264,17 +264,17 @@ func TestArgumenteSnapshot(t *testing.T) {
 	}
 }
 
-// TestLesenSnapshot (T06): Workspaces.Get 1×, Snapshots.Get 1× mit der Baseline des Workspace, Links.ListMitLinks 1× (ein
+// TestLesenSnapshot (T06): Workspaces.GetMitInstanz 1×, Snapshots.Get 1× mit der Baseline des Workspace, Links.ListMitLinks 1× (ein
 // atomarer Aufruf für beide Mengen). Die Fixture hat zwei Entity-Sets.
 func TestLesenSnapshot(t *testing.T) {
 	w := neu(t)
 	if _, _, err := w.erzeuge("n"); err != nil {
 		t.Fatal(err)
 	}
-	soll := map[string]int{"Workspaces.Get": 1, "Snapshots.Get": 1, "Links.ListMitLinks": 1, "Blobs.Begin": 1, "Writer.Write": 1, "Writer.Commit": 1,
-		"Snapshots.CreateWorkspace": 1, "IDs.SnapshotID": 1, "Uhr.Now": 1}
+	soll := map[string]int{"Workspaces.GetMitInstanz": 1, "Snapshots.Get": 1, "Links.ListMitLinks": 1, "Blobs.Begin": 1, "Writer.Write": 1, "Writer.Commit": 1,
+		"Snapshots.CreateWorkspaceFuerInstanz": 1, "IDs.SnapshotID": 1, "Uhr.Now": 1}
 	ops := alleOps()
-	if len(ops) != 24 {
+	if len(ops) != 26 {
 		t.Fatalf("M10: %d Operationen", len(ops))
 	}
 	for _, op := range ops {
@@ -285,7 +285,7 @@ func TestLesenSnapshot(t *testing.T) {
 	if got := w.p.von("Snapshots.Get")[0].args[0]; got != "bsl-1" {
 		t.Errorf("Baseline %v", got)
 	}
-	if got := w.p.von("Workspaces.Get")[0].args[0]; got != "ws-1" {
+	if got := w.p.von("Workspaces.GetMitInstanz")[0].args[0]; got != "ws-1" {
 		t.Errorf("Workspace %v", got)
 	}
 	sets := map[string]bool{}
@@ -367,7 +367,7 @@ func TestReferenzGleichHash(t *testing.T) {
 // TestKennungZeit (T17): IDs.SnapshotID und Uhr.Now je genau 1× und nach dem Blob; ein Aufruf, der vor diesem Schritt endet,
 // verbraucht keine (Stufe 8); zwei Aufrufe liefern die Kennungen 1 und 2.
 func TestKennungZeit(t *testing.T) {
-	for _, op := range []string{"Workspaces.Get", "Snapshots.Get", "Links.ListMitLinks", "Blobs.Begin", "Writer.Write", "Writer.Commit"} {
+	for _, op := range []string{"Workspaces.GetMitInstanz", "Snapshots.Get", "Links.ListMitLinks", "Blobs.Begin", "Writer.Write", "Writer.Commit"} {
 		w := neu(t)
 		w.p.setzeFehler(op, errPlatte)
 		_, _ = w.d.Create(context.Background(), "ws-1", "n")
@@ -400,7 +400,7 @@ func TestKennungZeit(t *testing.T) {
 	}
 }
 
-// TestCreateWorkspaceArgumente (T18): CreateWorkspace 1× mit {ID, Service des Workspace, Workspace, Name wie geliefert,
+// TestCreateWorkspaceArgumente (T18): CreateWorkspaceFuerInstanz 1× mit {ID, Service des Workspace, Workspace, Name wie geliefert,
 // Zeit, StateBlob, StateHash, MetadataHash}; das Ergebnis ist der übergebene Wert; die Fixture trägt für jedes Feld einen
 // anderen Wert (Service des Workspace und der Baseline verschieden).
 func TestCreateWorkspaceArgumente(t *testing.T) {
@@ -420,9 +420,9 @@ func TestCreateWorkspaceArgumente(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev := w.p.von("Snapshots.CreateWorkspace")
-	if len(ev) != 1 || !reflect.DeepEqual(ev[0].args[0], s) {
-		t.Fatalf("CreateWorkspace: %v", ev)
+	ev := w.p.von("Snapshots.CreateWorkspaceFuerInstanz")
+	if len(ev) != 1 || !reflect.DeepEqual(ev[0].args, []any{s, w.ws.instanz["ws-1"]}) {
+		t.Fatalf("CreateWorkspaceFuerInstanz: %v", ev)
 	}
 	soll := model.WorkspaceSnapshot{ID: "snp-" + strings.Repeat("0", 31) + "1", ServiceID: "svc-w", WorkspaceID: "ws-1", Name: " Name mit Rand ",
 		CreatedAt: t0().Add(time.Hour), StateBlob: s.StateBlob, StateHash: s.StateHash, MetadataHash: metadatenHash()}
@@ -467,7 +467,7 @@ func TestNameVergeben(t *testing.T) {
 	}
 }
 
-// TestAbbruchNachCommit (T23): der Abbruch nach Commit vor CreateWorkspace lässt keinen Snapshot, Abort 0 und den Blob;
+// TestAbbruchNachCommit (T23): der Abbruch nach Commit vor CreateWorkspaceFuerInstanz lässt keinen Snapshot, Abort 0 und den Blob;
 // die Antwort ist der Kontextfehler ohne Code.
 func TestAbbruchNachCommit(t *testing.T) {
 	w := neu(t)
@@ -479,9 +479,9 @@ func TestAbbruchNachCommit(t *testing.T) {
 	}
 	_, err := w.d.Create(ctx, "ws-1", "n")
 	pruefeOhneCode(t, err, context.Canceled)
-	if len(w.snaps.alle()) != 0 || w.p.anzahl("Writer.Abort") != 0 || w.p.anzahl("Snapshots.CreateWorkspace") != 1 || len(w.blobs.inhalt) != 1 {
-		t.Errorf("Snapshots %d, Abort %d, CreateWorkspace %d, Blobs %d", len(w.snaps.alle()), w.p.anzahl("Writer.Abort"),
-			w.p.anzahl("Snapshots.CreateWorkspace"), len(w.blobs.inhalt))
+	if len(w.snaps.alle()) != 0 || w.p.anzahl("Writer.Abort") != 0 || w.p.anzahl("Snapshots.CreateWorkspaceFuerInstanz") != 1 || len(w.blobs.inhalt) != 1 {
+		t.Errorf("Snapshots %d, Abort %d, CreateWorkspaceFuerInstanz %d, Blobs %d", len(w.snaps.alle()), w.p.anzahl("Writer.Abort"),
+			w.p.anzahl("Snapshots.CreateWorkspaceFuerInstanz"), len(w.blobs.inhalt))
 	}
 }
 
@@ -549,14 +549,14 @@ func identifikatoren(t *testing.T, dateien ...string) []string {
 	return r
 }
 
-// TestUnveraenderlich (T25): ein Snapshot ändert sich nie: der Dienst ruft von Snapshots nur Get, CreateWorkspace und
+// TestUnveraenderlich (T25): ein Snapshot ändert sich nie: der Dienst ruft von Snapshots nur Get, CreateWorkspaceFuerInstanz und
 // ListWorkspace, je an genau einer Stelle; GetWorkspace und List (verbotene Operationen) zählen 0.
 func TestUnveraenderlich(t *testing.T) {
 	got := portAufrufe(t)
 	n := 0
 	for k, c := range got {
 		if strings.HasPrefix(k, "Snapshots.") {
-			if !slices.Contains([]string{"Snapshots.Get", "Snapshots.CreateWorkspace", "Snapshots.ListWorkspace"}, k) || c != 1 {
+			if !slices.Contains([]string{"Snapshots.Get", "Snapshots.CreateWorkspaceFuerInstanz", "Snapshots.ListWorkspace"}, k) || c != 1 {
 				t.Errorf("Stelle %s: %d", k, c)
 			}
 			n++
@@ -568,7 +568,7 @@ func TestUnveraenderlich(t *testing.T) {
 	w := neu(t)
 	_, _, _ = w.erzeuge("a")
 	_, _ = w.d.List(context.Background(), "ws-1")
-	for _, op := range []string{"Snapshots.GetWorkspace", "Snapshots.List"} {
+	for _, op := range []string{"Snapshots.GetWorkspace", "Snapshots.List", "Snapshots.CreateWorkspace"} {
 		if w.p.anzahl(op) != 0 {
 			t.Errorf("%s gerufen", op)
 		}
@@ -646,16 +646,16 @@ func TestIsolationSnapshot(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"Workspaces.Get", "Links.ListMitLinks", "Snapshots.ListWorkspace"} {
+	for _, op := range []string{"Workspaces.GetMitInstanz", "Links.ListMitLinks", "Snapshots.ListWorkspace"} {
 		for i, e := range w.p.von(op) {
 			if want := []string{"ws-1", "ws-1", "ws-2", "ws-2"}[i%4]; op != "Snapshots.ListWorkspace" && e.args[0] != want {
 				t.Errorf("%s Aufruf %d: %v", op, i, e.args[0])
 			}
 		}
 	}
-	for i, e := range w.p.von("Snapshots.CreateWorkspace") {
+	for i, e := range w.p.von("Snapshots.CreateWorkspaceFuerInstanz") {
 		if e.args[0].(model.WorkspaceSnapshot).WorkspaceID != []string{"ws-1", "ws-1", "ws-2", "ws-2"}[i] {
-			t.Errorf("CreateWorkspace %d: %v", i, e.args[0])
+			t.Errorf("CreateWorkspaceFuerInstanz %d: %v", i, e.args[0])
 		}
 	}
 }

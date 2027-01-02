@@ -21,7 +21,7 @@ type stelle struct {
 
 func stellenSnapshot() []stelle {
 	return []stelle{
-		{"N1", "Create", "Workspaces.Get", outbound.GegenstandWorkspace, true, true},
+		{"N1", "Create", "Workspaces.GetMitInstanz", outbound.GegenstandWorkspace, true, true},
 		{"N2", "Create", "Snapshots.Get", outbound.GegenstandSnapshot, true, true},
 		{"N3", "Create", "Links.ListMitLinks", outbound.GegenstandWorkspace, true, true},
 		{"N4", "Create", "Blobs.Begin", outbound.GegenstandSonstiges, true, true},
@@ -30,7 +30,7 @@ func stellenSnapshot() []stelle {
 		{"N7", "Create", "Writer.Abort", outbound.GegenstandSonstiges, true, false},
 		{"N8", "Create", "IDs.SnapshotID", outbound.GegenstandSonstiges, false, false},
 		{"N9", "Create", "Uhr.Now", outbound.GegenstandSonstiges, false, false},
-		{"N10", "Create", "Snapshots.CreateWorkspace", outbound.GegenstandWorkspace, true, true},
+		{"N10", "Create", "Snapshots.CreateWorkspaceFuerInstanz", outbound.GegenstandWorkspace, true, true},
 		{"N11", "List", "Snapshots.ListWorkspace", outbound.GegenstandWorkspace, true, true},
 	}
 }
@@ -105,7 +105,7 @@ func TestStellenSnapshot(t *testing.T) {
 		}
 	}
 	slices.Sort(mit)
-	want := []string{"Blobs.Begin", "Links.ListMitLinks", "Snapshots.CreateWorkspace", "Snapshots.Get", "Snapshots.ListWorkspace", "Workspaces.Get"}
+	want := []string{"Blobs.Begin", "Links.ListMitLinks", "Snapshots.CreateWorkspaceFuerInstanz", "Snapshots.Get", "Snapshots.ListWorkspace", "Workspaces.GetMitInstanz"}
 	if !slices.Equal(mit, want) {
 		t.Errorf("Aufrufe mit ctx %v, erwartet %v", mit, want)
 	}

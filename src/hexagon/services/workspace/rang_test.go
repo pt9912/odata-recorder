@@ -125,13 +125,13 @@ func resetVerstoesse() []verstossFall {
 		{"R1 ctx nil", 1, func(w *welt, a *aufruf) { a.ctx = nil }, ohnePort},
 		{"K Kontext abgebrochen", 2, func(w *welt, a *aufruf) { a.ctx = abgebrochen() }, func(t *testing.T, w *welt, err error) {
 			pruefeOhneCode(t, err, context.Canceled)
-			if !slices.Equal(w.p.ops(), []string{"Workspaces.Get"}) {
+			if !slices.Equal(w.p.ops(), []string{"Workspaces.GetMitInstanz"}) {
 				t.Errorf("Aufrufe %v", w.p.ops())
 			}
 		}},
 		{"R2 Workspace unbekannt", 3, func(w *welt, a *aufruf) { a.id = "unbekannt" }, func(t *testing.T, w *welt, err error) {
 			pruefeCode(t, err, model.CodeE7001, outbound.ErrNichtGefunden)
-			if !slices.Equal(w.p.ops(), []string{"Workspaces.Get"}) {
+			if !slices.Equal(w.p.ops(), []string{"Workspaces.GetMitInstanz"}) {
 				t.Errorf("Aufrufe %v", w.p.ops())
 			}
 		}},
@@ -162,7 +162,7 @@ func resetVerstoesse() []verstossFall {
 			}
 			zaehler(t, w, map[string]int{"Blobs.Open": 1, "Strom.Close": 1, lblTx: 0})
 		}},
-		schritt("tx Workspaces.Get", 9, "R8 erster Schritt"),
+		schritt("tx Workspaces.GetMitInstanz", 9, "R8 erster Schritt"),
 		schritt("tx Entities.ReplaceAll", 10, "R9 zweiter Schritt"),
 		schritt("tx Links.ReplaceAll", 11, "R9a Linkbestand"),
 		schritt("tx Cursors.ResetAll", 12, "R10 Cursors"),

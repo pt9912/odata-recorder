@@ -73,10 +73,10 @@ func erlaubt() map[string][]string {
 		"Get":    {"Workspaces.Get"},
 		"List":   {"Dienste.List", "Workspaces.List"},
 		"Delete": {"Workspaces.Delete", "Wartung.CleanupBlobs"},
-		"Reset": append([]string{"Workspaces.Get", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll",
+		"Reset": append([]string{"Workspaces.GetMitInstanz", lblTx, "tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Cursors.ResetAll",
 			"tx Workspaces.Advance"}, baseline...),
-		"Restore": {"Workspaces.Get", "Snapshots.GetWorkspace", "Snapshots.Get", "Blobs.Open", "Strom.Read", "Strom.Close", lblTx,
-			"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"},
+		"Restore": {"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Snapshots.Get", "Blobs.Open", "Strom.Read", "Strom.Close", lblTx,
+			"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll", "tx Workspaces.Advance"},
 	}
 }
 

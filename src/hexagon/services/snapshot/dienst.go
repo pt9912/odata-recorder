@@ -18,8 +18,8 @@ import (
 // MaxNameLaenge ist die größte Länge eines Snapshotnamens in Bytes (SPEC-260 Nr. 21).
 const MaxNameLaenge = 128
 
-// Konfig ist die Konfiguration des Dienstes (SPEC-260 Nr. 21). Workspaces dient allein Get, Links allein ListMitLinks,
-// Snapshots Get (die Baseline), CreateWorkspace und ListWorkspace, Blobs allein Begin, Uhr und IDs allein Create.
+// Konfig ist die Konfiguration des Dienstes (SPEC-260 Nr. 21). Workspaces dient allein GetMitInstanz, Links allein ListMitLinks,
+// Snapshots Get (die Baseline), CreateWorkspaceFuerInstanz und ListWorkspace, Blobs allein Begin, Uhr und IDs allein Create.
 type Konfig struct {
 	Workspaces outbound.WorkspaceRepository
 	Links      outbound.LinkRepository
@@ -61,7 +61,7 @@ func nameGueltig(name string) bool {
 
 // Create erfasst den Entity-State des Workspace workspaceID unter dem Namen name (SPEC-260 Nr. 22): Name,
 // Workspace, Baseline, State in einem atomaren Aufruf, Manifest, Blob, erst dann Kennung und Zeit und die eine
-// atomare Anlage. Die Eindeutigkeit des Namens entscheidet allein CreateWorkspace.
+// atomare Anlage. CreateWorkspaceFuerInstanz prüft die Instanz aus der ersten Lesung und den Namen.
 func (d *Dienst) Create(ctx context.Context, workspaceID, name string) (model.WorkspaceSnapshot, error) {
 	if ctx == nil {
 		return model.WorkspaceSnapshot{}, ctxNil()
@@ -69,7 +69,7 @@ func (d *Dienst) Create(ctx context.Context, workspaceID, name string) (model.Wo
 	if !nameGueltig(name) {
 		return model.WorkspaceSnapshot{}, nameUngueltig()
 	}
-	w, err := d.k.Workspaces.Get(ctx, workspaceID)
+	w, instanz, err := d.k.Workspaces.GetMitInstanz(ctx, workspaceID)
 	if err != nil {
 		return model.WorkspaceSnapshot{}, mitCode(err, outbound.GegenstandWorkspace)
 	}
@@ -91,7 +91,7 @@ func (d *Dienst) Create(ctx context.Context, workspaceID, name string) (model.Wo
 		ID: id, ServiceID: w.ServiceID, WorkspaceID: workspaceID, Name: name, CreatedAt: jetzt,
 		StateBlob: ref, StateHash: ref, MetadataHash: baseline.MetadataHash,
 	}
-	if err := d.k.Snapshots.CreateWorkspace(ctx, s); err != nil {
+	if err := d.k.Snapshots.CreateWorkspaceFuerInstanz(ctx, s, instanz); err != nil {
 		g := outbound.GegenstandWorkspace
 		if errors.Is(err, outbound.ErrBereitsVorhanden) {
 			g = outbound.GegenstandSnapshotname

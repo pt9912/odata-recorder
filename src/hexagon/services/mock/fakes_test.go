@@ -178,6 +178,10 @@ func (w *workspaces) entferne(id string) {
 	delete(w.m, id)
 }
 
+func (w *workspaces) GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error) {
+	return model.Workspace{}, 0, w.p.beginn(ctx, "Workspaces.GetMitInstanz", id)
+}
+
 func (w *workspaces) Get(ctx context.Context, id string) (model.Workspace, error) {
 	if err := w.p.beginn(ctx, "Workspaces.Get", id); err != nil {
 		return model.Workspace{}, err

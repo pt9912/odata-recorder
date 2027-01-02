@@ -104,7 +104,7 @@ func reflectGleich(a, b []model.ReplayCursor) bool {
 // gibt genau eine Transaktion. Ein Eindringling, der im Haltepunkt eingereiht wird, tritt erst nach Advance ein (das
 // Protokoll nennt seine Stelle), und in einem Wartefenster von 50 ms bleibt er draußen.
 func TestRestoreFensterTransaktion(t *testing.T) {
-	for _, punkt := range []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"} {
+	for _, punkt := range []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll"} {
 		w := restoreWelt(t)
 		var eingetreten atomic.Bool
 		var ch <-chan error
@@ -160,7 +160,7 @@ func zweigeRestore() []zweig {
 		return func(w *welt, _ context.CancelFunc) { w.p.setzeFehler(op, err) }
 	}
 	return []zweig{
-		{"Z16", inj("Workspaces.Get", errPlatte), "snp-1", "ODR-E9001", 0},
+		{"Z16", inj("Workspaces.GetMitInstanz", errPlatte), "snp-1", "ODR-E9001", 0},
 		{"Z17", nil, "unbekannt", "ODR-E7002", 0},
 		{"Z18", inj("Snapshots.GetWorkspace", errPlatte), "snp-1", "ODR-E9001", 0},
 		{"Z19", func(w *welt, _ context.CancelFunc) { w.baseline("bsl-x", "svc2", standardEnts()) }, "bsl-x", "ODR-E5004", 0},
@@ -176,6 +176,15 @@ func zweigeRestore() []zweig {
 				if op == "Blobs.Open" {
 					w.p.nach = nil
 					_ = wsRepo{w.st, false}.Delete(context.Background(), "ws-1")
+				}
+			}
+		}, "snp-1", "ODR-E7001", 1},
+		{"Z27a", func(w *welt, _ context.CancelFunc) {
+			w.p.nach = func(op string) {
+				if op == "Blobs.Open" {
+					z := w.st.stand()
+					z.instanz["ws-1"]++
+					w.st.setze(z)
 				}
 			}
 		}, "snp-1", "ODR-E7001", 1},
@@ -238,17 +247,17 @@ func (z zweig) antwort(ctx context.Context, w *welt) (string, int) {
 // Welten entstehen vor dem Start. Das Abdeckungsprofil unter dem Detektor liegt im Bericht.
 func TestZweigeRestore(t *testing.T) {
 	zs := zweigeRestore()
-	if len(zs) != 18 {
+	if len(zs) != 19 {
 		t.Fatalf("Zählprüfung: %d Zweige", len(zs))
 	}
-	// Z-Liste gegen die Quelle: die innere restore-Funktion (9), baselineStattSnapshot (3), snapshotManifest (4)
+	// Z-Liste gegen die Quelle: die innere restore-Funktion (10), baselineStattSnapshot (3), snapshotManifest (4)
 	// und die öffentliche Restore-Hülle (3: ctx nil, Fehlerrückgabe aus dem Mit-Callback und nach Mit).
-	// Z16 bis Z32 einschließlich Z28a führen die Zweige; Z25 (Close) und Z31 (Panik) haben keine Fehlerrückgabe.
+	// Z16 bis Z32 einschließlich Z27a und Z28a führen die Zweige; Z25 (Close) und Z31 (Panik) haben keine Fehlerrückgabe.
 	// Die aktive Hülle mit S21-Port-/Callbackfehlern führen TestPagingVerwaltungsport und TestPagingVerwaltungCallbackfehler.
-	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 19 {
-		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 19", n)
+	if n := fehlerRueckgaben(t, "wiederherstellen.go"); n != 20 {
+		t.Errorf("%d Rückgaben mit Fehlerwert in wiederherstellen.go, erwartet 20", n)
 	}
-	for name, n := range map[string]int{"Restore": 3, "restore": 9, "baselineStattSnapshot": 3, "snapshotManifest": 4} {
+	for name, n := range map[string]int{"Restore": 3, "restore": 10, "baselineStattSnapshot": 3, "snapshotManifest": 4} {
 		if ist := fehlerRueckgaben(t, "wiederherstellen.go", name); ist != n {
 			t.Errorf("%s: %d Fehlerrückgaben, erwartet %d", name, ist, n)
 		}
@@ -376,10 +385,10 @@ func aufrufstellen(t *testing.T, datei string) map[string]int {
 func TestStellenRestore(t *testing.T) {
 	// Die bisherigen Portstellen und Hilfen der inneren Restore-Arbeit sowie die geordnete Hülle von Restore (S21).
 	soll := map[string]int{
-		"Workspaces.Get": 1, "Snapshots.GetWorkspace": 1, "Snapshots.Get": 1,
+		"Workspaces.GetMitInstanz": 1, "Snapshots.GetWorkspace": 1, "Snapshots.Get": 1,
 		"Blobs.Open": 1, "io.ReadAll": 1, "rc.Close": 1,
-		"v.transaktion":     1,
-		"tx Workspaces.Get": 1, "tx Entities.ReplaceAll": 1, "tx Links.ReplaceAll": 1, "tx Workspaces.Advance": 1,
+		"v.transaktion":               1,
+		"tx Workspaces.GetMitInstanz": 1, "tx Entities.ReplaceAll": 1, "tx Links.ReplaceAll": 1, "tx Workspaces.Advance": 1,
 		"v.baselineStattSnapshot": 1, "v.snapshotManifest": 1,
 		"v.mitPaging": 1, "v.restore": 1, "p.VerwirfDienst": 1,
 	}
@@ -395,7 +404,7 @@ func TestStellenRestore(t *testing.T) {
 				t.Errorf("%s: %d Aufrufstellen, erwartet %d", k, got[k], n)
 			}
 		}
-		for _, verboten := range []string{"Entities.Put", "tx Entities.Put", "Snapshots.CreateWorkspace", "Workspaces.Delete", "Workspaces.Create", "tx Workspaces.Create"} {
+		for _, verboten := range []string{"Entities.Put", "tx Entities.Put", "Snapshots.CreateWorkspace", "Snapshots.CreateWorkspaceFuerInstanz", "Workspaces.Get", "tx Workspaces.Get", "Workspaces.Delete", "Workspaces.Create", "tx Workspaces.Create"} {
 			if got[verboten] != 0 {
 				t.Errorf("verbotene Aufrufstelle %s", verboten)
 			}

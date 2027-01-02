@@ -126,7 +126,7 @@ func TestGleichzeitigeReset(t *testing.T) {
 	var sperre sync.WaitGroup
 	sperre.Add(2)
 	w.p.nach = func(op string) {
-		if op == "Workspaces.Get" {
+		if op == "Workspaces.GetMitInstanz" {
 			sperre.Done()
 			sperre.Wait()
 		}
@@ -168,9 +168,9 @@ func loeschenAlsEindringling(w *welt) <-chan error {
 func TestResetGegenLoeschen(t *testing.T) {
 	for _, vorher := range []bool{true, false} {
 		w := resetWelt(t, 2, true)
-		label := "tx Workspaces.Get"
+		label := "tx Workspaces.GetMitInstanz"
 		if vorher {
-			label = "Workspaces.Get"
+			label = "Workspaces.GetMitInstanz"
 		}
 		var ch <-chan error
 		w.p.nach = func(op string) {
@@ -219,9 +219,9 @@ func fortschreiben(w *welt) <-chan error {
 func TestResetGegenFortschreibenDesCursors(t *testing.T) {
 	for _, vorher := range []bool{true, false} {
 		w := resetWelt(t, 2, true)
-		label := "tx Workspaces.Get"
+		label := "tx Workspaces.GetMitInstanz"
 		if vorher {
-			label = "Workspaces.Get"
+			label = "Workspaces.GetMitInstanz"
 		}
 		var ch <-chan error
 		w.p.nach = func(op string) {
@@ -278,7 +278,7 @@ func beobachter(w *welt, aus *beobachtung) <-chan error {
 }
 
 // TestFensterDerTransaktionen (Z51 bis Z54): zwischen den Schritten der Anlage (Create, Entities.ReplaceAll, Links.ReplaceAll) und des Reset
-// (Get, Entities.ReplaceAll, Links.ReplaceAll, ResetAll, Advance) läuft kein anderer Schreiber: ein Eindringling, der der Schlange nach dem
+// (GetMitInstanz, Entities.ReplaceAll, Links.ReplaceAll, ResetAll, Advance) läuft kein anderer Schreiber: ein Eindringling, der der Schlange nach dem
 // Schritt k beitritt, sieht den Zustand nach der ganzen Transaktion.
 func TestFensterDerTransaktionen(t *testing.T) {
 	t.Run("Z51 Anlage nach Create", func(t *testing.T) {
@@ -307,7 +307,7 @@ func TestFensterDerTransaktionen(t *testing.T) {
 		}
 	})
 	for _, k := range []struct{ nr, label string }{
-		{"Z52 Reset nach Get", "tx Workspaces.Get"}, {"Z53 Reset nach ReplaceAll", "tx Entities.ReplaceAll"},
+		{"Z52 Reset nach GetMitInstanz", "tx Workspaces.GetMitInstanz"}, {"Z53 Reset nach ReplaceAll", "tx Entities.ReplaceAll"},
 		{"Z53a Reset nach Links", "tx Links.ReplaceAll"}, {"Z54 Reset nach ResetAll", "tx Cursors.ResetAll"},
 	} {
 		t.Run(k.nr, func(t *testing.T) {

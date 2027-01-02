@@ -804,6 +804,8 @@ Beim Anlegen und beim Reset übernimmt der Workspace die gerichteten Verknüpfun
 
 Bei älteren Workspaces und Snapshots ohne gespeicherte Verknüpfungen ist der Linkzustand unbekannt. Um die in einer Baseline belegten Verknüpfungen zu übernehmen, lege einen neuen Workspace an oder setze den vorhandenen zurück. Beim Reset gehen die Änderungen im Workspace verloren.
 
+Wird ein Workspace während eines Resets, einer Wiederherstellung oder einer Sicherung gelöscht und unter derselben Kennung neu angelegt, schützt der Dienst den neuen Workspace. Erkennt er beim Schreiben den Wechsel, bricht er den laufenden Aufruf mit `ODR-E7001` ab. Prüfe vor einem erneuten Aufruf, ob die neue Instanz die gewünschte Baseline hat.
+
 Ergebnis: Jede Antwort trägt den Header `X-Correlation-Id`, ein Fehler dazu ein Objekt mit `code`, `message` und `target`. Eine Anfrage ohne gültiges Token ist `401` mit `ODR-E2101`. In die Datei `audit.jsonl` in `DATA_DIR` schreibt der Dienst dazu höchstens 20 Zeilen `admin_abgewiesen` je 60 Sekunden, gerechnet ab der ersten dieser Zeilen; jede weitere Anfrage in dieser Zeit erhält dieselbe Antwort ohne Zeile. Der Zähler von `ODR-E2101` (`GET /__admin/diagnostics`) zählt jede abgewiesene Anfrage, auch die ohne Zeile. Ein unbekannter Pfad, eine falsche Methode oder ein ungültiger Wert ist `ODR-E2102`. In den Modi `replay`, `mock` und `hybrid` gibt es die beiden Pfade des Imports nicht, und eine dort angelegte Session nimmt keinen Austausch an; sie bleibt `open`, bis sie jemand beendet, und der nächste Start setzt sie `incomplete`. Beim Beenden nimmt die Schnittstelle keine Verbindung mehr an, und eine Anfrage auf einer offenen Verbindung ist `503` mit `ODR-E5010`.
 
 ## TLS

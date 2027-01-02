@@ -55,6 +55,10 @@ func (s *snapshots) List(ctx context.Context, id string) ([]model.BaselineSnapsh
 	return nil, s.p.beginn(ctx, "Snapshots.List", id)
 }
 
+func (s *snapshots) CreateWorkspaceFuerInstanz(ctx context.Context, x model.WorkspaceSnapshot, instanz int64) error {
+	return s.p.beginn(ctx, "Snapshots.CreateWorkspaceFuerInstanz", x, instanz)
+}
+
 func (s *snapshots) CreateWorkspace(ctx context.Context, x model.WorkspaceSnapshot) error {
 	return s.p.beginn(ctx, "Snapshots.CreateWorkspace", x)
 }

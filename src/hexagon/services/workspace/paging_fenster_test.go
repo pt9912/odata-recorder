@@ -121,7 +121,7 @@ func TestPagingVerwaltungsverfall(t *testing.T) {
 					if len(ops) == 0 || ops[0] != "Paging.Mit" || w.p.anzahl("Paging.Mit") != 1 || w.p.von("Paging.Mit")[0].ctx != ctx {
 						t.Errorf("S21 %v", ops)
 					}
-					if op == "Delete" && w.p.anzahl("Workspaces.Get") != 0 {
+					if op == "Delete" && (w.p.anzahl("Workspaces.Get") != 0 || w.p.anzahl("Workspaces.GetMitInstanz") != 0) {
 						t.Errorf("Delete las Workspace %v", ops)
 					}
 					want := func(f model.PagingFolge) bool {
@@ -184,7 +184,7 @@ func TestPagingBestaetigteDienstkennung(t *testing.T) {
 		w, p := pagingWelt(t, op, true)
 		folgen := pagingFolgenFixture(t, p)
 		w.p.nach = func(stelle string) {
-			if stelle == "Workspaces.Get" {
+			if stelle == "Workspaces.GetMitInstanz" {
 				z := w.st.stand()
 				ws := z.ws["ws-1"]
 				ws.ServiceID = "fremd"

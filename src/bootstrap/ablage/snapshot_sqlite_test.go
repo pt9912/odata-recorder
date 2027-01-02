@@ -819,16 +819,16 @@ func TestCreateGegenLoeschen(t *testing.T) {
 	}
 }
 
-// hakenWorkspaces ruft nach Get den Haken.
+// hakenWorkspaces ruft nach GetMitInstanz den Haken.
 type hakenWorkspaces struct {
 	outbound.WorkspaceRepository
 	nachGet func()
 }
 
-func (h hakenWorkspaces) Get(ctx context.Context, id string) (model.Workspace, error) {
-	w, err := h.WorkspaceRepository.Get(ctx, id)
+func (h hakenWorkspaces) GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error) {
+	w, instanz, err := h.WorkspaceRepository.GetMitInstanz(ctx, id)
 	h.nachGet()
-	return w, err
+	return w, instanz, err
 }
 
 // TestIsolationSnapshotSqlite (T70): 20 Workspaces mit je einer Folge aus Create, Mutation, Restore und List gleichzeitig,

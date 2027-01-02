@@ -326,7 +326,8 @@ func TestVergebeneIDNachDerBaseline(t *testing.T) {
 	w.p.leeren()
 	_, err := w.v.Create(context.Background(), "bsl-1", "ws-1")
 	pruefeCode(t, err, model.CodeE7007, outbound.ErrBereitsVorhanden)
-	zaehler(t, w, map[string]int{"Blobs.Open": 1, "Workspaces.Get": 0, "tx Workspaces.Get": 0, "tx Entities.ReplaceAll": 0, lblTx: 1})
+	zaehler(t, w, map[string]int{"Blobs.Open": 1, "Workspaces.Get": 0, "tx Workspaces.Get": 0,
+		"Workspaces.GetMitInstanz": 0, "tx Workspaces.GetMitInstanz": 0, "tx Entities.ReplaceAll": 0, lblTx: 1})
 	if !zustaendeGleich(vorher, w.st.stand()) {
 		t.Error("der vorhandene Workspace wurde geändert")
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 // Reset setzt den Workspace id auf seine Baseline zurück (SPEC-129 Nr. 10): Workspace lesen, Baseline
-// und Manifest lesen, dann eine Transaktion mit Get, Entities.ReplaceAll, Links.ReplaceAll, ResetAll und Advance. Die Revision wächst
+// und Manifest lesen, dann eine Transaktion mit GetMitInstanz, Entities.ReplaceAll, Links.ReplaceAll, ResetAll und Advance. Die Revision wächst
 // bei jedem Aufruf um 1; ein Fehler vor oder in der Transaktion lässt den Zustand unverändert.
 func (v *Verwaltung) Reset(ctx context.Context, id string) (model.Workspace, error) {
 	if ctx == nil {
@@ -30,7 +30,7 @@ func (v *Verwaltung) Reset(ctx context.Context, id string) (model.Workspace, err
 }
 
 func (v *Verwaltung) reset(ctx context.Context, id string) (model.Workspace, error) {
-	w, err := v.k.Workspaces.Get(ctx, id)
+	w, instanz, err := v.k.Workspaces.GetMitInstanz(ctx, id)
 	if err != nil {
 		return model.Workspace{}, mitCode(err, outbound.GegenstandWorkspace)
 	}
@@ -41,9 +41,12 @@ func (v *Verwaltung) reset(ctx context.Context, id string) (model.Workspace, err
 	state := abbilden(id, eintraege)
 	var ergebnis model.Workspace
 	err = v.transaktion(ctx, func(s outbound.WorkspaceStores) error {
-		aktuell, err := s.Workspaces.Get(ctx, id)
+		aktuell, jetzigeInstanz, err := s.Workspaces.GetMitInstanz(ctx, id)
 		if err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)
+		}
+		if jetzigeInstanz != instanz {
+			return mitCode(outbound.ErrNichtGefunden, outbound.GegenstandWorkspace)
 		}
 		if err := s.Entities.ReplaceAll(ctx, id, state); err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)

@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +21,7 @@ func (w *welt) loescheWorkspace() {
 	w.ws.loeschen("ws-1")
 	w.ent.mu.Lock()
 	delete(w.ent.ent, "ws-1")
+	delete(w.ent.links, "ws-1")
 	w.ent.mu.Unlock()
 }
 
@@ -61,7 +63,7 @@ func TestFensterLesenAnlegen(t *testing.T) {
 // TestCreateGegenLoeschen (T69): ein Löschen des Workspace zwischen N1 und N10 und nach Commit ist ODR-E7001, es entsteht
 // kein Snapshot, und der Blob bleibt ohne Referenz (nach Commit) bzw. entsteht nicht (nach N1); Abort wird nie gerufen.
 func TestCreateGegenLoeschen(t *testing.T) {
-	for _, punkt := range []string{"Workspaces.Get", "Writer.Commit"} {
+	for _, punkt := range []string{"Workspaces.GetMitInstanz", "Writer.Commit"} {
 		w := neu(t)
 		w.p.nach = func(op string) {
 			if op == punkt {
@@ -72,10 +74,72 @@ func TestCreateGegenLoeschen(t *testing.T) {
 		_, err := w.d.Create(context.Background(), "ws-1", "n")
 		pruefeCode(t, err, "ODR-E7001", outbound.ErrNichtGefunden)
 		blobs := len(w.blobs.inhalt)
-		wantBlobs := map[string]int{"Workspaces.Get": 0, "Writer.Commit": 1}[punkt]
+		wantBlobs := map[string]int{"Workspaces.GetMitInstanz": 0, "Writer.Commit": 1}[punkt]
 		if len(w.snaps.alle()) != 0 || blobs != wantBlobs || w.p.anzahl("Writer.Abort") != 0 {
 			t.Errorf("%s: Snapshots %d, Blobs %d, Abort %d", punkt, len(w.snaps.alle()), blobs, w.p.anzahl("Writer.Abort"))
 		}
+	}
+}
+
+// TestSnapshotInstanzwechsel erfasst jeden erfolgreichen Schritt zwischen N1 und N10.
+// Auch eine Wiederanlage mit denselben sichtbaren Workspace-Feldern trennt die beiden Instanzen.
+func TestSnapshotInstanzwechsel(t *testing.T) {
+	fenster := []string{"Workspaces.GetMitInstanz", "Snapshots.Get", "Links.ListMitLinks", "Blobs.Begin",
+		"Writer.Write", "Writer.Commit", "IDs.SnapshotID", "Uhr.Now"}
+	for _, nr := range []int64{math.MinInt64, -1, 0, 1, 1<<32 + 1, math.MaxInt64} {
+		w := neu(t)
+		w.ws.instanz["ws-1"] = nr
+		if _, _, err := w.erzeuge("stabil"); err != nil {
+			t.Fatalf("Instanz %d: %v", nr, err)
+		}
+		pruefeInstanzargument(t, w, nr)
+		for _, punkt := range fenster {
+			for _, variante := range []string{"identisch", "andere Baseline", "anderer Service"} {
+				pruefeWiederanlage(t, punkt, variante, nr)
+			}
+		}
+	}
+}
+
+func pruefeInstanzargument(t *testing.T, w *welt, nr int64) {
+	t.Helper()
+	ev := w.p.von("Snapshots.CreateWorkspaceFuerInstanz")
+	if w.p.anzahl("Workspaces.GetMitInstanz") != 1 || len(ev) != 1 || ev[0].args[1] != nr {
+		t.Fatalf("Instanz %d, Aufrufe %v, N10 %v", nr, w.p.ops(), ev)
+	}
+}
+
+func pruefeWiederanlage(t *testing.T, punkt, variante string, nr int64) {
+	t.Helper()
+	w := neu(t)
+	w.ws.instanz["ws-1"] = nr
+	w.ent.links["ws-1"] = []model.Linkzustand{{
+		QuellSet: "Products", Quellschluessel: "Id=1", Navigation: "Category",
+		ZielSet: "Categories", Status: model.LinkPartial, Zielschluessel: []string{"Id=1"},
+	}}
+	w.p.nach = func(op string) {
+		if op != punkt {
+			return
+		}
+		w.p.nach = nil
+		ws := w.ws.ws["ws-1"]
+		w.loescheWorkspace()
+		if variante != "identisch" {
+			ws.BaselineSnapshotID = "bsl-2"
+		}
+		if variante == "anderer Service" {
+			ws.ServiceID = "svc-2"
+		}
+		w.ws.ws[ws.ID] = ws
+		w.ws.instanz[ws.ID] = nr ^ (1 << 32)
+		w.ent.setze(ws.ID, standard(ws.ID))
+	}
+	s, _, err := w.erzeuge("n")
+	pruefeCode(t, err, "ODR-E7001", outbound.ErrNichtGefunden)
+	pruefeInstanzargument(t, w, nr)
+	if w.p.nach != nil || s != (model.WorkspaceSnapshot{}) || len(w.snaps.alle()) != 0 ||
+		len(w.blobs.inhalt) != 1 || w.p.anzahl("Writer.Abort") != 0 {
+		t.Fatalf("%s, %s, Instanz %d: Snapshot %+v, Aufrufe %v", punkt, variante, nr, s, w.p.ops())
 	}
 }
 
@@ -95,7 +159,7 @@ func zweigeSnapshot() []zweig {
 	}
 	return []zweig{
 		{"Z01", nil, "Create", "ws-1", "", "ungueltig"},
-		{"Z02", inj("Workspaces.Get", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
+		{"Z02", inj("Workspaces.GetMitInstanz", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z03", inj("Snapshots.Get", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z04", inj("Links.ListMitLinks", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z05", inj("Blobs.Begin", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
@@ -121,7 +185,7 @@ func zweigeSnapshot() []zweig {
 				}
 			}
 		}, "Create", "ws-1", "n", "kontext"},
-		{"Z12", inj("Snapshots.CreateWorkspace", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
+		{"Z12", inj("Snapshots.CreateWorkspaceFuerInstanz", errPlatte), "Create", "ws-1", "n", "ODR-E9001"},
 		{"Z13", nil, "List", "nope", "", "ODR-E7001"},
 		{"Z14", inj("Snapshots.ListWorkspace", errPlatte), "List", "ws-1", "", "ODR-E9001"},
 		{"Z15", func(w *welt, _ context.CancelFunc) { w.ent.setze("ws-1", []model.EntityState{}) }, "Create", "ws-1", "n", "ok"},
@@ -185,8 +249,8 @@ func TestZweigeSnapshot(t *testing.T) {
 			}
 		}
 	}
-	// Z-Liste gegen die Quelle: dienst.go hat 13 Rückgaben mit Fehlerwert: 10 tragen die Zweige Z01 bis Z14 (Name; Get, Get,
-	// ListMitLinks; Begin, Write, Commit; CreateWorkspace für Z09, Z10, Z12; ListWorkspace für Z13, Z14), 3 gehören zu New und zu
+	// Z-Liste gegen die Quelle: dienst.go hat 13 Rückgaben mit Fehlerwert: 10 tragen die Zweige Z01 bis Z14 (Name; GetMitInstanz, Get,
+	// ListMitLinks; Begin, Write, Commit; CreateWorkspaceFuerInstanz für Z09, Z10, Z12; ListWorkspace für Z13, Z14), 3 gehören zu New und zu
 	// ctx nil (TestKonfigSnapshot, TestCtxNilSnapshot).
 	// Die übrigen Quelldateien des Pakets: fehler.go bildet den Fehler (mitCode, ctxNil, nameUngueltig) und hat 4 Rückgaben
 	// mit Fehlerwert, manifest.go schreibt Bytes (3 Rückgaben aus den beiden Vergleichen und Bytes, kein Fehlerwert).

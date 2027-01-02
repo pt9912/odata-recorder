@@ -21,8 +21,8 @@ type linkOperation struct {
 func linkOperationen() []linkOperation {
 	return []linkOperation{
 		{"Create", []string{"tx Workspaces.Create", "tx Entities.ReplaceAll", linkSchritt}},
-		{"Reset", []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", linkSchritt, "tx Cursors.ResetAll", "tx Workspaces.Advance"}},
-		{"Restore", []string{"tx Workspaces.Get", "tx Entities.ReplaceAll", linkSchritt, "tx Workspaces.Advance"}},
+		{"Reset", []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", linkSchritt, "tx Cursors.ResetAll", "tx Workspaces.Advance"}},
+		{"Restore", []string{"tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", linkSchritt, "tx Workspaces.Advance"}},
 	}
 }
 

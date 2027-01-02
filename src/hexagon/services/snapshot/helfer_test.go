@@ -44,7 +44,7 @@ func neu(t *testing.T) *welt {
 			t.Errorf("%d Operationen gerufen, die der Dienst nie rufen darf", n)
 		}
 	})
-	w.ws = &wsFake{p: p, ws: map[string]model.Workspace{
+	w.ws = &wsFake{p: p, instanz: map[string]int64{"ws-1": 47, "ws-2": 18}, ws: map[string]model.Workspace{
 		"ws-1": {ID: "ws-1", ServiceID: "svc", BaselineSnapshotID: "bsl-1", Revision: 5, CreatedAt: t0()},
 		"ws-2": {ID: "ws-2", ServiceID: "svc", BaselineSnapshotID: "bsl-1", Revision: 0, CreatedAt: t0()},
 	}}

@@ -540,6 +540,10 @@ func (r wsRepo) Create(ctx context.Context, w model.Workspace) error {
 	return r.s.ausf("Workspaces.Create", ctx, []any{w}, func() error { return nil })
 }
 
+func (r wsRepo) GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error) {
+	return model.Workspace{}, 0, r.s.ausf("Workspaces.GetMitInstanz", ctx, []any{id}, func() error { return nil })
+}
+
 func (r wsRepo) Get(ctx context.Context, id string) (w model.Workspace, err error) {
 	err = r.s.ausf("Workspaces.Get", ctx, []any{id}, func() error {
 		var da bool
@@ -654,6 +658,10 @@ func (r snapRepo) Get(ctx context.Context, id string) (model.BaselineSnapshot, e
 
 func (r snapRepo) List(ctx context.Context, serviceID string) ([]model.BaselineSnapshot, error) {
 	return nil, r.s.ausf("Snapshots.List", ctx, []any{serviceID}, func() error { return nil })
+}
+
+func (r snapRepo) CreateWorkspaceFuerInstanz(ctx context.Context, w model.WorkspaceSnapshot, instanz int64) error {
+	return r.s.ausf("Snapshots.CreateWorkspaceFuerInstanz", ctx, []any{w, instanz}, func() error { return nil })
 }
 
 func (r snapRepo) CreateWorkspace(ctx context.Context, w model.WorkspaceSnapshot) error {

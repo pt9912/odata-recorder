@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
+	"sync/atomic"
 
 	"github.com/pt9912/odata-recorder/src/hexagon/model"
 	"github.com/pt9912/odata-recorder/src/hexagon/ports/outbound"
@@ -22,8 +24,37 @@ func (d *DB) Workspaces() *WorkspaceRepository { return &WorkspaceRepository{z: 
 
 const workspaceSpalten = "id, service_id, baseline_snapshot_id, revision, created_at"
 
+// Alle Handles teilen die Obergrenze auch über Rollbacks hinweg.
+var instanzGrenze atomic.Int64
+
+func reserviereInstanz(grenze *atomic.Int64, groesste int64) (int64, error) {
+	for {
+		alt := grenze.Load()
+		basis := max(alt, groesste)
+		if basis == math.MaxInt64 {
+			return 0, errors.New("sqlite: Workspace-Instanznummern erschöpft")
+		}
+		if grenze.CompareAndSwap(alt, basis+1) {
+			return basis + 1, nil
+		}
+	}
+}
+
+func sichereInstanz(grenze *atomic.Int64, nr int64) {
+	for {
+		alt := grenze.Load()
+		if nr <= alt || grenze.CompareAndSwap(alt, nr) {
+			return
+		}
+	}
+}
+
 // Create legt einen Workspace mit Revision 0 an. Die Prüfungen folgen SPEC-108 Nr. 2.
 func (r *WorkspaceRepository) Create(ctx context.Context, w model.Workspace) error {
+	return r.erstelle(ctx, w, &instanzGrenze)
+}
+
+func (r *WorkspaceRepository) erstelle(ctx context.Context, w model.Workspace, grenze *atomic.Int64) error {
 	if err := w.Validate(); err != nil {
 		return err
 	}
@@ -41,8 +72,16 @@ func (r *WorkspaceRepository) Create(ctx context.Context, w model.Workspace) err
 		if err := pruefeBaseline(ctx, q, w); err != nil {
 			return err
 		}
-		_, err = q.ExecContext(ctx, "INSERT INTO workspaces(id, service_id, baseline_snapshot_id, baseline_kind, revision, created_at)"+
-			" VALUES (?, ?, ?, 'baseline', 0, ?)", w.ID, w.ServiceID, w.BaselineSnapshotID, zeitText(w.CreatedAt))
+		var groesste int64
+		if err := q.QueryRowContext(ctx, "SELECT coalesce(max(rowid), 0) FROM workspaces").Scan(&groesste); err != nil {
+			return klassifiziere(err)
+		}
+		nr, err := reserviereInstanz(grenze, groesste)
+		if err != nil {
+			return err
+		}
+		_, err = q.ExecContext(ctx, "INSERT INTO workspaces(rowid, id, service_id, baseline_snapshot_id, baseline_kind, revision, created_at)"+
+			" VALUES (?, ?, ?, ?, 'baseline', 0, ?)", nr, w.ID, w.ServiceID, w.BaselineSnapshotID, zeitText(w.CreatedAt))
 		return klassifiziere(err)
 	})
 }
@@ -74,10 +113,16 @@ func pruefeBaseline(ctx context.Context, q querier, w model.Workspace) error {
 	return nil
 }
 
-func leseWorkspace(row zeile) (model.Workspace, error) {
+func leseWorkspace(row zeile) (model.Workspace, error) { return leseWorkspaceMitNummer(row, nil) }
+
+func leseWorkspaceMitNummer(row zeile, nr *int64) (model.Workspace, error) {
 	var w model.Workspace
 	var created string
-	if err := row.Scan(&w.ID, &w.ServiceID, &w.BaselineSnapshotID, &w.Revision, &created); err != nil {
+	felder := []any{&w.ID, &w.ServiceID, &w.BaselineSnapshotID, &w.Revision, &created}
+	if nr != nil {
+		felder = append(felder, nr)
+	}
+	if err := row.Scan(felder...); err != nil {
 		return model.Workspace{}, err
 	}
 	t, err := zeitAus(created)
@@ -90,11 +135,21 @@ func leseWorkspace(row zeile) (model.Workspace, error) {
 
 // Get liest einen Workspace.
 func (r *WorkspaceRepository) Get(ctx context.Context, id string) (model.Workspace, error) {
-	w, err := leseWorkspace(r.z.QueryRowContext(ctx, "SELECT "+workspaceSpalten+" FROM workspaces WHERE id = ?", id))
+	w, _, err := r.GetMitInstanz(ctx, id)
+	return w, err
+}
+
+// GetMitInstanz liest Daten und Zeilennummer aus derselben Zeile.
+func (r *WorkspaceRepository) GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error) {
+	var nr int64
+	w, err := leseWorkspaceMitNummer(r.z.QueryRowContext(ctx, "SELECT "+workspaceSpalten+", rowid FROM workspaces WHERE id = ?", id), &nr)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Workspace{}, fmt.Errorf("%w: Workspace %s", outbound.ErrNichtGefunden, id)
+		return model.Workspace{}, 0, fmt.Errorf("%w: Workspace %s", outbound.ErrNichtGefunden, id)
 	}
-	return w, klassifiziere(err)
+	if err != nil {
+		return model.Workspace{}, 0, klassifiziere(err)
+	}
+	return w, nr, nil
 }
 
 // List liefert die Workspaces eines Service nach Erzeugungszeit und Kennung.
@@ -140,14 +195,20 @@ func (r *WorkspaceRepository) Advance(ctx context.Context, id string, erwartet i
 // Delete löscht den Workspace mit seinen Workspace-Snapshots; Entity-State und Cursors
 // folgen dem CASCADE des Schemas (SPEC-004).
 func (r *WorkspaceRepository) Delete(ctx context.Context, id string) error {
+	return r.loesche(ctx, id, &instanzGrenze)
+}
+
+func (r *WorkspaceRepository) loesche(ctx context.Context, id string, grenze *atomic.Int64) error {
 	return r.z.schreibe(ctx, func(q querier) error {
-		if err := pruefeWorkspace(ctx, q, id); err != nil {
+		_, nr, err := workspaceInstanz(ctx, q, id)
+		if err != nil {
 			return err
 		}
+		sichereInstanz(grenze, nr)
 		if _, err := q.ExecContext(ctx, "DELETE FROM snapshots WHERE snapshot_kind = 'workspace' AND workspace_id = ?", id); err != nil {
 			return klassifiziere(err)
 		}
-		_, err := q.ExecContext(ctx, "DELETE FROM workspaces WHERE id = ?", id)
+		_, err = q.ExecContext(ctx, "DELETE FROM workspaces WHERE id = ?", id)
 		return klassifiziere(err)
 	})
 }

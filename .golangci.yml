@@ -159,6 +159,14 @@ linters:
   exclusions:
     warn-unused: true
     rules:
+      # Why: SPEC-108 Nr. 2 und 5 binden alle SQLite-Verbindungen des Prozesses
+      # an dieselbe Obergrenze, auch nach Rollback oder Schließen einer Verbindung.
+      - linters:
+          - gochecknoglobals
+        path: ^src/adapters/driven/sqlite/workspaces\.go$
+        text: ^instanzGrenze is a global variable$
+        source: ^var instanzGrenze atomic\.Int64$
+
       # Why: Tabellengetriebene Tests haben höhere Komplexität ohne Entwurfsmangel.
       - linters:
           - cyclop

@@ -12,9 +12,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [welle-odata-v2-iam](../welle-odata-v2-iam.md), W6 und W9.
 
-**Bezug:** `LH-FA-09`, `LH-FA-10`, `LH-FA-11`, `LH-FA-16`, `LH-FA-17` g, `LH-FA-18`, `LH-QA-02`, `LH-QA-03`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
+**Bezug:** `LH-FA-09`, `LH-FA-10`, `LH-FA-11`, `LH-FA-16`, `LH-FA-17` g, [ADR-0003](../../adr/0003-lint-profil-golangci.md), `LH-FA-18`, `LH-QA-02`, `LH-QA-03`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 bis 5, 9 und 13, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
+**Berührte Spec-Stellen:** [SPEC-101](../../../../harness/vertraege/SPEC-101-lint-profil.md), `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 bis 5, 9 und 13, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-linklebenslauf)
 
@@ -30,7 +30,7 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../
 
 **Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
 
-**Schutz bei erneuter Vergabe derselben Kennung.** Die drei Operationen Reset, Restore und Snapshot-Erzeugung binden die Schreibwirkung an die zuerst gelesene Instanz. Auch nach Löschen und sofortiger Wiederanlage mit identischen sichtbaren Feldern dürfen alte Entities oder Verknüpfungen nie in die neue Instanz gelangen.
+**Schutz bei erneuter Vergabe derselben Kennung.** Alle SQLite-Verbindungen des Prozesses teilen die Obergrenze der Instanznummern. Der Speicher liest die Instanznummer mit dem Workspace und prüft sie vor der Veröffentlichung eines Snapshots. Die drei Operationen Reset, Restore und Snapshot-Erzeugung binden die Schreibwirkung an die zuerst gelesene Instanz. Auch nach Löschen und sofortiger Wiederanlage mit identischen sichtbaren Feldern dürfen alte Entities oder Verknüpfungen nie in die neue Instanz gelangen.
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -60,6 +60,8 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../
 | `src/hexagon/services/workspace` | update | Manifestfelder nach `SPEC-129` Nr. 6 e und f und 20 f prüfen, bei Anlage, Reset und Restore S9a nach S9 ausführen, Löschkaskade nach `SPEC-108` Nr. 9 d belegen |
 | `src/hexagon/services/snapshot` | update | Entities und Links bei N3 in gemeinsamer Sicht lesen, optionale Liste `links` nach `SPEC-129` Nr. 20 kanonisch schreiben |
 | `src/bootstrap` einschließlich Konstruktoren der Testaufbauten | update | `Links` des Snapshot-Dienstes an `db.Links()` der gemeinsamen Ablage binden, Rundlauf über die Dienste nach `SPEC-139` Nr. 11 c und f |
+| `src/hexagon/ports/outbound` und `src/adapters/driven/sqlite` | update | `GetMitInstanz` an S10, S11 und N1, `CreateWorkspaceFuerInstanz` an N10 und gemeinsame Vergabe der Nummern nach SPEC-108 Nr. 2, 3, 5 und 13 |
+| `.golangci.yml` | update | Ausnahme nach [ADR-0003](../../adr/0003-lint-profil-golangci.md) und SPEC-101 für die exakte Deklaration von `instanzGrenze` in der SQLite-Ablage. `make lint` meldete an dieser Stelle `gochecknoglobals`. Pfad, Meldung und Quellzeile begrenzen die Regel. |
 | Port-Fakes und Tests der Dienste und des Root | neu / update | `LH-FA-09`, `LH-FA-10`, `LH-FA-16`, `LH-FA-17` einschließlich Abbruch und Altbestand |
 
 | Nr. | Zusage | Fänger | Mutation | Klasse |
@@ -83,10 +85,11 @@ Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../
 | B1 | Der Root übergibt den Link-Port derselben Ablage an den Snapshot-Dienst. | TestM3KonfigDesMock, TestM3WahlJeModus, TestM4Lebenszyklus | andere Datenbank für Links verwenden | andere |
 | B2 | SQLite-Rundlauf hält beide Richtungen getrennt. Reset nimmt die Baseline, Restore den Snapshot. Löschen räumt den Bestand auf. | TestLinklebenslaufSQLite | jeweils eine leere Linkmenge übergeben | andere |
 
-**Schnitt und Größenmarke.** Der [Linkresolver](../open/slice-v2-linkresolver.md) übernimmt vor Code die eigenständig prüfbare Wahl der Datenbasis im Modell. Die zwei Schichten hier sind die Dienste und die Verdrahtung. Die Snapshot-Lesung und der Schreiber gehören zusammen, weil sonst Restore einen belegten Bestand verlieren würde. Eine frühere Materialisierung allein würde denselben Verlust bei der ersten Sicherung erzeugen. Die bestehenden Port-Tests decken den Speicher. Die beiden Dienst-Fakes binden den Link-Port. Die Summe der Einfügungen und Löschungen aus `git diff --numstat dcd6aba7..<letzter Commit des Slice>` zählt alle Blockpfade einschließlich Tests.
+**Schnitt und Größenmarke.** Der [Linkresolver](../open/slice-v2-linkresolver.md) übernimmt vor Code die eigenständig prüfbare Wahl der Datenbasis im Modell. Der Zuschnitt vor dem Review umfasst Dienste und Verdrahtung. Den zusätzlichen Zugriff auf die Ablage für die Instanzprüfung begründet die Fixrunde unten. Die Snapshot-Lesung und der Schreiber gehören zusammen, weil sonst Restore einen belegten Bestand verlieren würde. Eine frühere Materialisierung allein würde denselben Verlust bei der ersten Sicherung erzeugen. Die bestehenden Port-Tests decken den Linkbestand im Speicher. Die beiden Dienst-Fakes binden den Link-Port. Die Summe der Einfügungen und Löschungen aus `git diff --numstat dcd6aba7..<letzter Commit des Slice>` zählt alle Blockpfade einschließlich Tests.
 
 ~~~groessenmarke
 basis: dcd6aba7bdcc3ffa8a8504025fa3080f9544fd43
+pfad: .golangci.yml
 pfad: src/hexagon/services/workspace
 pfad: src/hexagon/services/snapshot
 pfad: src/bootstrap/wurzel.go
@@ -96,11 +99,31 @@ pfad: src/bootstrap/bootstraptest/abnahme.go
 pfad: src/bootstrap/abnahme/absturz_test.go
 pfad: src/bootstrap/ablage/snapshot_sqlite_test.go
 pfad: src/bootstrap/ablage/linklebenslauf_test.go
-pfad: src/adapters/driven/sqlite
-pfad: src/hexagon/ports/outbound
-pfad: src/hexagon/services/mock
-pfad: src/hexagon/services/replay
-pfad: src/hexagon/services/baselineimport
+pfad: src/adapters/driven/sqlite/aufrufstellen_test.go
+pfad: src/adapters/driven/sqlite/export_test.go
+pfad: src/adapters/driven/sqlite/instanz_test.go
+pfad: src/adapters/driven/sqlite/repositories_test.go
+pfad: src/adapters/driven/sqlite/transaktion_haltepunkt_test.go
+pfad: src/adapters/driven/sqlite/transaktion_reihenfolge_test.go
+pfad: src/adapters/driven/sqlite/transaktion_steuerung_test.go
+pfad: src/adapters/driven/sqlite/transaktion_unbrauchbar_test.go
+pfad: src/adapters/driven/sqlite/workspace_snapshots.go
+pfad: src/adapters/driven/sqlite/workspaces.go
+pfad: src/hexagon/ports/outbound/baseline_repository.go
+pfad: src/hexagon/ports/outbound/outboundtest/in_transaktion.go
+pfad: src/hexagon/ports/outbound/outboundtest/instanz_vertrag.go
+pfad: src/hexagon/ports/outbound/outboundtest/transaktion_operationen.go
+pfad: src/hexagon/ports/outbound/workspace_repository.go
+pfad: src/hexagon/services/baselineimport/fakes_test.go
+pfad: src/hexagon/services/baselineimport/helfer_test.go
+pfad: src/hexagon/services/mock/fakes_schreiben_test.go
+pfad: src/hexagon/services/mock/fakes_test.go
+pfad: src/hexagon/services/mock/konfig_test.go
+pfad: src/hexagon/services/mock/lesen_fehler_test.go
+pfad: src/hexagon/services/mock/schreiben_antwort_test.go
+pfad: src/hexagon/services/replay/fakes_pruefen_test.go
+pfad: src/hexagon/services/replay/fakes_test.go
+pfad: src/hexagon/services/replay/konfig_test.go
 produktcode: 460
 fakes: 2
 schaetzung: 2310
@@ -135,18 +158,55 @@ Implementer Manifestleser, 23 von 23 Prozessen rot. Implementer Workspace, Last 
 
 **Root und Rundlauf.** Der Implementer der Verdrahtung prüfte B1 durch einen zweiten Datenbankgriff anstelle der gemeinsamen Ablage. TestM3WahlJeModus meldete die drei Modi und TestM4Lebenszyklus den Hybrid-Modus, jeweils wegen der fremden Ablage. Bei B2 ersetzte jeder der drei Eingriffe die übergebene Linkmenge in genau einem Schreibweg durch die leere Menge. TestLinklebenslaufSQLite wurde bei Anlage, Reset und Restore jeweils mit drei Entities und fehlenden Links rot. Vier von vier Prozessen rot, vorab beide Pakete mit diesen Tests grün. Die zusätzliche Probe ohne Pflichtport scheiterte beim Aufbau und zählt nicht. Es gibt keine Schätzung einer Rate unter anderen Lastbedingungen.
 
-**Messung vor der Übergabe.** Die Blockpfade zählen 1368 Zeilen bei einer Marke von 3200. Die Implementer lasen die geänderten Workspace- und Snapshot-Dateien einschließlich der Escape-Fixtures auf Rohbytes zurück. Die Integration las zusätzlich die Bootstrap-Dateien, die Architektursicht, das Handbuch und diesen Plan gegen die vorgemerkten Bytes.
+**Messung bei der Übergabe an den Reviewer auf `27bdd1cb`.** Die Blockpfade zählen 1368 Zeilen bei einer Marke von 3200. Die Implementer lasen die geänderten Workspace- und Snapshot-Dateien einschließlich der Escape-Fixtures auf Rohbytes zurück. Die Integration las zusätzlich die Bootstrap-Dateien, die Architektursicht, das Handbuch und diesen Plan gegen die vorgemerkten Bytes.
 
 **Fixrunde nach dem Review.** Die Identität betrifft den gesamten Lebenslauf. Die direkte SQLite-Ablage stellt die Instanz bereit, der Dienst und der Port prüfen sie beim Schreiben. Das Verfahren braucht die gleiche Transaktion wie das Ersetzen beziehungsweise die Veröffentlichung. Ein separater Vorabvergleich ließe dasselbe Fenster offen. Die Schätzung und die Marke vor Code bleiben als Messbasis stehen. Gezählt werden zusätzlich alle betroffenen Port-, Adapter- und Testpfade. Die Fakes von Import, Replay und Mock zählen auch die beiden neuen, dort unzulässigen Methoden. Die ursprüngliche Fängertabelle und ihre Messung stehen oben.
 
 | Zusage der Fixrunde | Fänger | Eingriff |
 |---|---|---|
-| Instanz beim Anlegen, auch nach Löschung, Rollback und über mehrere Verbindungen | TestWorkspaceInstanzAltbestand, TestWorkspaceInstanzZweiHandles, TestWorkspaceInstanzGrenze, TestWorkspaceInstanzRollback | Vergabe, Sicherung oder Überlaufprüfung entfernen |
+| Instanz beim Anlegen, auch nach Löschung, Rollback und über mehrere Verbindungen | TestWorkspaceInstanzAltbestand, TestWorkspaceInstanzZweiHandles, TestWorkspaceInstanzGrenze, TestWorkspaceInstanzRollback, TestWorkspaceInstanzSavepoint, TestWorkspaceInstanzSicherung | Vergabe, Sicherung oder Überlaufprüfung entfernen |
 | Alte und neue Portmethoden, Kontext und Fehler, direkter und transaktionaler Zugriff | TestInstanzVertrag, TestInstanzVertragInTransaktion, TestTransaktionAbbruchHaltepunkt | falsche Nummer liefern oder Prüfung übergehen |
-| Reset und Restore an S10 und S11 | TestWorkspaceInstanzwechsel, TestWorkspaceWiederanlageSQLite | Vergleich auslassen, kürzen oder sichtbare Werte vergleichen |
+| Reset und Restore an S10 und S11 | TestWorkspaceInstanzwechsel, TestInstanzvergleich, TestWorkspaceWiederanlageSQLite | Vergleich auslassen, kürzen oder sichtbare Werte vergleichen |
 | Snapshot an N1 und N10 | TestSnapshotInstanzwechsel, TestWorkspaceWiederanlageSQLite | Nummer austauschen oder Wechsel ignorieren |
-| Leser M3/M6/M7 und doppelte Entities mit Tombstones | TestManifestLinksStatus, TestManifestLinksHash, TestManifestLinksRang, TestManifestLinksDuplikate | zusätzlichen Status, gleich langen fremden Hash oder spätere Fehler zulassen, Werte nennen oder tote Einträge übergehen |
+| Leser M3/M6/M7 und doppelte Entities mit Tombstones | TestManifestLinksStatus, TestManifestLinksHash, TestManifestLinksRang, TestManifestLinksEintragsrang, TestManifestLinksForm, TestManifestLinksDuplikate | zusätzlichen Status, gleich langen fremden Hash oder spätere Fehler zulassen, Werte nennen oder tote Einträge übergehen |
 | Ziele je Tripel | TestManifestLinkfolge | Zielliste zwischen Tripeln übernehmen |
+
+**Gegenproben nach dem [Review](../../../reviews/2027-01-02-slice-v2-linklebenslauf-review.md).** Die Implementer maßen je Mutation in einem eigenen Prozess ohne Detektor. Die Haltepunkte liegen an übergebenen Ports oder Strömen. Eine Angabe 20 von 20 bezeichnet die beobachtete Wirkung bei `-count=20`. Alle übrigen Mutationen wurden je einmal ausgeführt und erkannt.
+
+| Befund und Klasse | Mutation und Messung | Roter Test |
+|---|---|---|
+| F-1, je Reset und Restore mit oder ohne Glied, vier Haltepunkte und zwei Baselines, 32 Wechsel und zwei Rangfälle | Je Weg Vergleich auslassen, nur sichtbare Änderungen werten, falscher Gegenstand oder Vergleich vor Portfehler, je 20 von 20 | TestWorkspaceInstanzwechsel |
+| F-1, je Operation alle 36 geordneten Paare aus Minimum, −1, 0, 1, 1 + 2³² und Maximum bei steigender Revision | Je Weg auf 32 Bit kürzen, null ausnehmen, nur positive Nummern prüfen, Revision vergleichen, je 20 von 20 | TestInstanzvergleich |
+| F-1, vier Aufrufstellen von S10 und S11 | Je Stelle Kontext ersetzen, Gegenstand Snapshot, Kontextfehler umdeuten, zwölf Eingriffe | TestKontextUnveraendertAnJedemPort, TestFehlerAbbildungJedeStelle, TestKontextfehlerDesPorts |
+| F-2, sechs Instanzen an acht Haltepunkten mit identischen Feldern, anderer Baseline oder anderem Dienst, 144 Wechsel und sechs stabile Instanzen | Alte Methode, erneute Lesung, Kürzung auf 32 Bit, Bit 32 umkehren, 0 auf 1 setzen, Wechsel als Erfolg oder erneute Veröffentlichung nach Wechsel, je 20 von 20 | TestSnapshotInstanzwechsel |
+| F-2, N1 und N10, Fake mit 26 Operationen | Je Stelle Kontext und Gegenstand vertauschen, nach Fehler von N1 fortfahren, Abbruch an N10 verschlucken, sechs Eingriffe | TestStellenSnapshot, TestPortFehlerSnapshot, TestRangCreate, TestKontextSnapshot |
+| F-3, drei Wege, jede der 64 Hexstellen gegen alle 21 anderen Hexzeichen und jeder der sieben Präfixplätze gegen einen Bindestrich, 4053 Fälle | Gleich langen fremden Wert zulassen oder erstes Präfixbyte ignorieren | TestManifestLinksHash |
+| F-4, beide Statuswerte auf allen drei Wegen mit Einfügung, Ersetzung oder Löschung an jeder Position, 14976 Fälle | Nachgestelltes Leerzeichen bei `partial` oder `cOmplete` akzeptieren | TestManifestLinksStatus |
+| F-5, alle drei Wege, fünf Textfelder, Zielwerte und Metadatenbindung in der Fehlerkette | Navigation im Zielfehler und Zielset im Quellfehler ausgeben | TestManifestLinksForm |
+| F-6, zehn Positionspaare mal vier Kombinationen der Löschmarken mit und ohne Linkglied, 80 Fälle | Erste gelöschte Entity übergehen oder zwei gelöschte zulassen | TestManifestLinksDuplikate |
+| F-7, 17 Fehlerarten an beiden Stellen über drei Positionspaare und drei Wege, 2601 Fälle | Doppeltes Tripel oder fehlende Quelle erst am Ende melden | TestManifestLinksEintragsrang |
+| F-8, zwei Tripel mit je 16 Zielfolgen in beiden Reihenfolgen mit vier Statuspaaren und vier Tripel in 24 Permutationen mit 16 Statuskombinationen, 2432 Fälle | Erste oder benachbarte Mehrzielliste verwenden, letztes Array statt Einzelziel, Vertauschung nur bei Länge zwei und alle sechs Eingriffe von S5 | TestManifestLinkfolge |
+
+Der Implementer Workspace beobachtete 28 von 28 roten Prozessen bei Last 21,54 und 34,25, davon 16 mit Wiederholung. Der Implementer Snapshot beobachtete 21 von 21 bei Last 52,52 und 52,17, davon fünf mit Wiederholung. Die beiden weiteren Eingriffe in die Wirkung bei N10 trafen bei Last 36,62 und 36,62 in beiden Prozessen je 20 von 20. Der Implementer Manifestleser beobachtete zehn von zehn roten Prozessen. Alle drei Pakete und die wiederholten Instanztests waren ohne Eingriff grün.
+
+**Prüfgrenzen.** Die Statusprobe umfasst 156 von 1112064 Unicode-Skalarwerten, alle 128 ASCII-Zeichen, 19 weitere Leerzeichen und neun Randwerte. Die übrigen 1111908 Zeichen und Mehrfachänderungen am Wort bleiben wegen der Paketfrist ungeprüft. Sie könnten einen ungültigen Status durchlassen. Beim Hash sind Änderungen an mehr als einer Stelle und andere Präfixersetzungen jenseits der Prüfgrenze. Ein nur dort gelockerter Vergleich könnte fremde Metadaten binden. Bei F-8 genügen drei Schlüssel einschließlich eines Präfixpaares für alle 16 injektiven Folgen bis Länge drei und vier Tripel für die Positionswechsel. Wegen des kombinatorischen Aufwands bleiben Verwechslungen erst bei größeren Längen ungeprüft, die dort fremde Ziele erzeugen könnten.
+
+**Wiederanlage in SQLite.** Der Implementer der Verdrahtung prüfte Reset und Restore unmittelbar vor Transaktionsbeginn, die Snapshot-Erzeugung nach der Blob-Veröffentlichung. Jede Operation lief mit einer Neuanlage unter derselben Kennung sowohl mit identischen sichtbaren Feldern als auch mit anderer Baseline. `TestWorkspaceWiederanlageSQLite` prüft Fehlercode, Revision, Entities, Verknüpfungen und die leere Snapshot-Liste. Alle sechs Fälle liefen im Original je 20 Mal grün. Entfernen des Vergleichs im jeweiligen Schreibweg machte in drei Prozessen ohne Detektor beide Fälle je 20 von 20 Mal rot. Die Last vor und nach der Reihe betrug 36,62 und 24,31.
+
+**Instanzvertrag im Speicher.** Der Implementer der SQLite-Ablage prüfte die alten und gebundenen Methoden direkt und in der Transaktion. Die isolierte Obergrenze im Test erlaubt Grenzwerte ohne Auswirkung auf andere Tests. Die Reihe umfasst 16 verschiedene Eingriffe in 17 Prozessen ohne Detektor, jeweils einmal kausal rot. Der nicht kompilierende Vorversuch ohne Verwendung der Nummer zählt nicht. Gemeinsame Handles, Rücknahme und Fehler am Savepoint sind geordnete Folgen. Die Proben erzwingen keine bestimmte Verschachtelung konkurrierender atomarer Operationen.
+
+| Zusage | Eingriff | Roter Test |
+|---|---|---|
+| Vergabe bei leerem oder gefülltem Bestand, Obergrenze einschließlich Maximalwert | Datenbankmaximum weglassen, Überlaufgrenze um eins vorziehen | TestWorkspaceInstanzGrenze |
+| Reservierung bei Abbruch der gesamten Transaktion oder eines Schreibschritts erhalten | Prozessgrenze ignorieren oder neue Grenze im Schreibschritt erzeugen | TestWorkspaceInstanzRollback, TestWorkspaceInstanzSavepoint |
+| Löschen berücksichtigt auch eine zurückgenommene Altzeile und eine höhere Grenze | Null sichern (zweimal), größere Grenze überschreiben | TestWorkspaceInstanzSicherung |
+| Zwei Öffnungen derselben Datei teilen die Grenze | Grenze je Anlage neu erzeugen | TestWorkspaceInstanzZweiHandles |
+| Leseergebnis, Abgleich über alle 64 Bit, Rang bei fremder Instanz und Dienst, Erfolg für passende Instanz | Null liefern, Vergleich entfernen, auf 32 Bit kürzen, fremden Dienst zulassen, gebundene Aufrufe stets ablehnen | TestInstanzVertrag |
+| Auch null ist eine konkrete Instanz | Null als Platzhalter behandeln | TestInstanzVertragInTransaktion |
+| Bestehende Werte einschließlich null und negativer Nummern, alter Port ohne Bindung | Nur positive Nummern prüfen, alten Port an null binden | TestWorkspaceInstanzAltbestand |
+| Kontext der zusätzlichen Abfrage beim Anlegen | Abbruch beim Lesen des Maximums abkoppeln | TestTransaktionAbbruchHaltepunkt, Position Workspaces.Create |
+
+**Messung nach der Fixrunde.** Die Blockpfade zählen 2732 von 3200 Zeilen einschließlich der Port- und Adaptertests und der einzelnen Profilausnahme. Der Implementer der Verdrahtung verglich alle geänderten Dateien einschließlich Plan, Handbuch, Sicht und Profil mit den vorgemerkten Bytes. Die Implementer lasen die Escape-Fixtures der Dienste auf Rohbytes zurück.
 
 ## 4. Trigger
 
@@ -181,7 +241,7 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 | Fehlerhafte Entity und Fehler im Linkglied beider Arten | Entity (§6 und §20) | TestManifestLinksRang |
 | Fehlerhafte Entity und falscher Baseline-Hash | Entity (§6 e) | TestManifestLinksRang |
 | Falscher Baseline-Hash und falsche Liste | Hash (§6 e) | TestManifestLinksRang |
-| Zwei fehlerhafte Einträge oder zwei Verstöße in einem Eintrag | erster Index, im Eintrag gleicher Ort (§6 f, §20 f) | TestManifestLinksRang |
+| Zwei fehlerhafte Einträge oder zwei Verstöße in einem Eintrag | erster Index, im Eintrag gleicher Ort (§6 f, §20 f) | TestManifestLinksRang, TestManifestLinksEintragsrang |
 | Kontext und Portfehler je S9a und N3 | §12, S21, S24 und S26 | TestKontextfehlerDesPorts, TestKontextSnapshot, TestRangCreate |
 | record, replay, mock, hybrid | gleiche Ablage nach SPEC-139 Nr. 11 c | TestM3WahlJeModus, TestM4Lebenszyklus |
 
@@ -189,11 +249,11 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 |---|---|---|
 | Anlage | Create bis S9 | TestLinkfenster |
 | Anlage | S9 bis S9a | TestLinkfenster |
-| Reset | Get bis S9 | TestLinkfenster |
+| Reset | GetMitInstanz bis S9 | TestLinkfenster |
 | Reset | S9 bis S9a | TestLinkfenster |
 | Reset | S9a bis ResetAll | TestLinkfenster |
 | Reset | ResetAll bis Advance | TestLinkfenster |
-| Restore | Get bis S9 | TestLinkfenster |
+| Restore | GetMitInstanz bis S9 | TestLinkfenster |
 | Restore | S9 bis S9a | TestLinkfenster |
 | Restore | S9a bis Advance | TestLinkfenster |
 
@@ -201,7 +261,7 @@ Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den 
 
 **Fehlerraster.** Von 38 Paaren nach `SPEC-129` Nr. 15 liefern 33 einen Fehler. `TestStellenMenge` zählt 31 nach Abzug von S17 und S18. `TestKontextUnveraendertAnJedemPort` prüft 28 Paare mit Kontext, S20 prüft `TestRestoreKontext`. Beide Mengen schließen die drei Aufrufe von S9a ein. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
 
-**Wiederanlage derselben Kennung.** Im Review eingetreten. Die Instanznummer ist intern und bleibt bei Revisionen stabil. Die Prüfungen schließen auch identische Zeitstempel und unterschiedliche Verbindungen ein.
+**Wiederanlage derselben Kennung.** Im Review eingetreten. Die prozessweite Obergrenze bleibt auch bei Rücknahme und Verbindungswechsel erhalten. Ihre Deklaration trägt die begründete Profilausnahme nach [ADR-0003](../../adr/0003-lint-profil-golangci.md). Die Instanznummer ist intern und bleibt bei Revisionen stabil. Die Prüfungen schließen auch identische Zeitstempel und unterschiedliche Verbindungen ein.
 
 | Operation | Fehlend | Leer | Unbekannt oder fremd | Abbruch | Wiederholung |
 |---|---|---|---|---|---|

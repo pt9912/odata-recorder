@@ -142,25 +142,30 @@ func (p *prot) verbot(op string, ctx ctxMethoden, args ...any) error {
 	return p.beginn(op, ctx, args...)
 }
 
-// wsFake ist der Fake von WorkspaceRepository: allein Get ist erlaubt.
+// wsFake ist der Fake von WorkspaceRepository: allein GetMitInstanz ist erlaubt.
 type wsFake struct {
-	p  *prot
-	mu sync.Mutex
-	ws map[string]model.Workspace
+	p       *prot
+	mu      sync.Mutex
+	ws      map[string]model.Workspace
+	instanz map[string]int64
 }
 
 func (f *wsFake) Get(ctx context.Context, id string) (model.Workspace, error) {
-	defer f.p.haltepunkt("Workspaces.Get")
-	if err := f.p.beginn("Workspaces.Get", ctx, id); err != nil {
-		return model.Workspace{}, err
+	return model.Workspace{}, f.p.verbot("Workspaces.Get", ctx, id)
+}
+
+func (f *wsFake) GetMitInstanz(ctx context.Context, id string) (model.Workspace, int64, error) {
+	defer f.p.haltepunkt("Workspaces.GetMitInstanz")
+	if err := f.p.beginn("Workspaces.GetMitInstanz", ctx, id); err != nil {
+		return model.Workspace{}, 0, err
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	w, da := f.ws[id]
 	if !da {
-		return model.Workspace{}, outbound.ErrNichtGefunden
+		return model.Workspace{}, 0, outbound.ErrNichtGefunden
 	}
-	return w, nil
+	return w, f.instanz[id], nil
 }
 
 func (f *wsFake) existiert(id string) bool {
@@ -174,6 +179,7 @@ func (f *wsFake) loeschen(id string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	delete(f.ws, id)
+	delete(f.instanz, id)
 }
 
 func (f *wsFake) Create(ctx context.Context, w model.Workspace) error {
@@ -252,7 +258,7 @@ func (f *zustandFake) ReplaceAll(ctx context.Context, wid string, links []model.
 	return f.p.verbot("Links.ReplaceAll", ctx, wid, links)
 }
 
-// snapFake ist der Fake von SnapshotRepository: Get, CreateWorkspace und ListWorkspace sind erlaubt. CreateWorkspace
+// snapFake ist der Fake von SnapshotRepository: Get, CreateWorkspaceFuerInstanz und ListWorkspace sind erlaubt. CreateWorkspaceFuerInstanz
 // prüft Validate, den Workspace, die Eindeutigkeit der Kennung und des Namens im Workspace (bytegleich).
 type snapFake struct {
 	p         *prot
@@ -280,8 +286,12 @@ func (f *snapFake) Get(ctx context.Context, id string) (model.BaselineSnapshot, 
 }
 
 func (f *snapFake) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapshot) error {
-	defer f.p.haltepunkt("Snapshots.CreateWorkspace")
-	if err := f.p.beginn("Snapshots.CreateWorkspace", ctx, s); err != nil {
+	return f.p.verbot("Snapshots.CreateWorkspace", ctx, s)
+}
+
+func (f *snapFake) CreateWorkspaceFuerInstanz(ctx context.Context, s model.WorkspaceSnapshot, instanz int64) error {
+	defer f.p.haltepunkt("Snapshots.CreateWorkspaceFuerInstanz")
+	if err := f.p.beginn("Snapshots.CreateWorkspaceFuerInstanz", ctx, s, instanz); err != nil {
 		return err
 	}
 	if err := s.Validate(); err != nil {
@@ -289,7 +299,9 @@ func (f *snapFake) CreateWorkspace(ctx context.Context, s model.WorkspaceSnapsho
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if !f.ws.existiert(s.WorkspaceID) {
+	f.ws.mu.Lock()
+	defer f.ws.mu.Unlock()
+	if _, ok := f.ws.ws[s.WorkspaceID]; !ok || f.ws.instanz[s.WorkspaceID] != instanz {
 		return outbound.ErrNichtGefunden
 	}
 	for _, x := range f.snaps {
@@ -427,6 +439,7 @@ type zaehlUhr struct {
 }
 
 func (u zaehlUhr) Now() time.Time {
+	defer u.p.haltepunkt("Uhr.Now")
 	_ = u.p.beginn("Uhr.Now", nil)
 	return u.u.Now()
 }
@@ -447,6 +460,7 @@ func (g zaehlIDs) WorkspaceID() string {
 	return g.g.WorkspaceID()
 }
 func (g zaehlIDs) SnapshotID() string {
+	defer g.p.haltepunkt("IDs.SnapshotID")
 	_ = g.p.beginn("IDs.SnapshotID", nil)
 	return g.g.SnapshotID()
 }

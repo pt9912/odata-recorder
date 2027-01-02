@@ -138,15 +138,16 @@ func (p *prot) leeren() {
 
 // zustand ist der Inhalt des Stores.
 type zustand struct {
-	ws    map[string]model.Workspace
-	ent   map[string][]model.EntityState
-	links map[string][]model.Linkzustand
-	cur   map[string][]model.ReplayCursor
-	snaps map[string][]string
+	ws      map[string]model.Workspace
+	instanz map[string]int64
+	ent     map[string][]model.EntityState
+	links   map[string][]model.Linkzustand
+	cur     map[string][]model.ReplayCursor
+	snaps   map[string][]string
 }
 
 func leererZustand() zustand {
-	return zustand{ws: map[string]model.Workspace{}, ent: map[string][]model.EntityState{},
+	return zustand{ws: map[string]model.Workspace{}, instanz: map[string]int64{}, ent: map[string][]model.EntityState{},
 		links: map[string][]model.Linkzustand{}, cur: map[string][]model.ReplayCursor{}, snaps: map[string][]string{}}
 }
 
@@ -163,6 +164,7 @@ func (z zustand) kopie() zustand {
 	k := leererZustand()
 	for id, w := range z.ws {
 		k.ws[id] = w
+		k.instanz[id] = z.instanz[id]
 	}
 	for id, es := range z.ent {
 		k.ent[id] = kopiereEntities(es)
@@ -192,12 +194,13 @@ type karte struct{ los chan struct{} }
 // sie bei Fehler, Panik und Kontextabbruch zurück; wartende Transaktionen und schreibende Operationen
 // außerhalb einer Transaktion ordnet eine FIFO-Schlange nach dem Eintritt.
 type store struct {
-	p     *prot
-	mu    sync.Mutex
-	z     zustand
-	qmu   sync.Mutex
-	q     []*karte
-	aktiv atomic.Bool
+	p               *prot
+	mu              sync.Mutex
+	z               zustand
+	qmu             sync.Mutex
+	q               []*karte
+	aktiv           atomic.Bool
+	naechsteInstanz int64
 }
 
 func neuerStore(p *prot) *store { return &store{p: p, z: leererZustand()} }
@@ -329,6 +332,8 @@ func (r wsRepo) Create(ctx context.Context, w model.Workspace) error {
 			return outbound.ErrBereitsVorhanden
 		}
 		r.s.z.ws[w.ID] = w
+		r.s.naechsteInstanz++
+		r.s.z.instanz[w.ID] = r.s.naechsteInstanz
 		return nil
 	})
 }
@@ -345,6 +350,19 @@ func (r wsRepo) Get(ctx context.Context, id string) (w model.Workspace, err erro
 		return model.Workspace{}, err
 	}
 	return w, nil
+}
+
+func (r wsRepo) GetMitInstanz(ctx context.Context, id string) (w model.Workspace, instanz int64, err error) {
+	err = r.s.ausf(r.tx, "Workspaces.GetMitInstanz", ctx, []any{id}, false, func() error {
+		var da bool
+		w, da = r.s.z.ws[id]
+		if !da {
+			return outbound.ErrNichtGefunden
+		}
+		instanz = r.s.z.instanz[id]
+		return nil
+	})
+	return w, instanz, err
 }
 
 func (r wsRepo) List(ctx context.Context, serviceID string) (l []model.Workspace, err error) {
@@ -395,6 +413,7 @@ func (r wsRepo) Delete(ctx context.Context, id string) error {
 			return outbound.ErrNichtGefunden
 		}
 		delete(r.s.z.ws, id)
+		delete(r.s.z.instanz, id)
 		delete(r.s.z.ent, id)
 		delete(r.s.z.links, id)
 		delete(r.s.z.cur, id)
@@ -607,6 +626,10 @@ func (s *snapshots) CreateWorkspace(ctx context.Context, w model.WorkspaceSnapsh
 	return s.verboten("CreateWorkspace", ctx, w)
 }
 
+func (s *snapshots) CreateWorkspaceFuerInstanz(ctx context.Context, w model.WorkspaceSnapshot, instanz int64) error {
+	return s.verboten("CreateWorkspaceFuerInstanz", ctx, w, instanz)
+}
+
 // GetWorkspace liefert den Snapshot des Workspace wid; die Kennung einer Baseline ist ErrFalscheArt, jede andere
 // unbekannte oder zu einem anderen Workspace gehörige ErrNichtGefunden (SPEC-108 Nr. 14).
 func (s *snapshots) GetWorkspace(ctx context.Context, wid, id string) (model.WorkspaceSnapshot, error) {
@@ -700,6 +723,7 @@ func (s *strom) Close() error {
 	s.restBeiClose = s.Len()
 	s.mu.Unlock()
 	_ = s.p.beginn("Strom.Close", nil)
+	s.p.haltepunkt("Strom.Close")
 	return s.closeFehler
 }
 

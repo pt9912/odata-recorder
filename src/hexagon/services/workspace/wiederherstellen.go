@@ -12,7 +12,7 @@ import (
 
 // Restore ersetzt den Entity-State des Workspace workspaceID durch den des Workspace-Snapshots snapshotID
 // (SPEC-129 Nr. 16): Workspace lesen, Snapshot lesen und Art prüfen, Hash gegen Blob, Blob und Manifest
-// prüfen, dann eine Transaktion mit Get, Entities.ReplaceAll, Links.ReplaceAll und Advance. Die Revision wächst bei jedem Aufruf um 1;
+// prüfen, dann eine Transaktion mit GetMitInstanz, Entities.ReplaceAll, Links.ReplaceAll und Advance. Die Revision wächst bei jedem Aufruf um 1;
 // der Dienst ruft keine Operation von Cursors, und ein Fehler vor oder in der Transaktion lässt den Zustand
 // unverändert.
 func (v *Verwaltung) Restore(ctx context.Context, workspaceID, snapshotID string) (model.Workspace, error) {
@@ -35,7 +35,7 @@ func (v *Verwaltung) Restore(ctx context.Context, workspaceID, snapshotID string
 }
 
 func (v *Verwaltung) restore(ctx context.Context, workspaceID, snapshotID string) (model.Workspace, error) {
-	w, err := v.k.Workspaces.Get(ctx, workspaceID)
+	w, instanz, err := v.k.Workspaces.GetMitInstanz(ctx, workspaceID)
 	if err != nil {
 		return model.Workspace{}, mitCode(err, outbound.GegenstandWorkspace)
 	}
@@ -53,9 +53,12 @@ func (v *Verwaltung) restore(ctx context.Context, workspaceID, snapshotID string
 	state := abbildenSnapshot(workspaceID, eintraege)
 	var ergebnis model.Workspace
 	err = v.transaktion(ctx, func(s outbound.WorkspaceStores) error {
-		aktuell, err := s.Workspaces.Get(ctx, workspaceID)
+		aktuell, jetzigeInstanz, err := s.Workspaces.GetMitInstanz(ctx, workspaceID)
 		if err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)
+		}
+		if jetzigeInstanz != instanz {
+			return mitCode(outbound.ErrNichtGefunden, outbound.GegenstandWorkspace)
 		}
 		if err := s.Entities.ReplaceAll(ctx, workspaceID, state); err != nil {
 			return mitCode(err, outbound.GegenstandWorkspace)

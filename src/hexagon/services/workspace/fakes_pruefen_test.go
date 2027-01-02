@@ -123,11 +123,11 @@ func TestFakesZaehlenJedeOperation(t *testing.T) {
 			methoden++
 		}
 	}
-	if methoden != 5+5+4+4+5+5+4+2+1+1+5 {
+	if methoden != 6+5+4+4+6+5+4+2+1+1+5 {
 		t.Errorf("Methoden %d", methoden)
 	}
-	if w.p.verboten.Load() != 15 {
-		t.Errorf("verbotene Aufrufe %d, erwartet 15 (drei Snapshot- und zwei Linkoperationen, je dreimal gerufen)", w.p.verboten.Load())
+	if w.p.verboten.Load() != 18 {
+		t.Errorf("verbotene Aufrufe %d, erwartet 18 (vier Snapshot- und zwei Linkoperationen, je dreimal gerufen)", w.p.verboten.Load())
 	}
 	w.p.verboten.Store(0)
 }
@@ -155,7 +155,7 @@ func TestFakesInDerTransaktion(t *testing.T) {
 		return nil
 	})
 	w.p.verboten.Store(0)
-	if err != nil || zahl != 5+5+4+4+5 {
+	if err != nil || zahl != 6+5+4+4+6 {
 		t.Errorf("%v, Methoden %d", err, zahl)
 	}
 }

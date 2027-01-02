@@ -19,9 +19,9 @@ func paareMitCtx() map[string][]string {
 		"Get":    {"Workspaces.Get"},
 		"List":   {"Dienste.List", "Workspaces.List"},
 		"Delete": {"Workspaces.Delete", "Wartung.CleanupBlobs"},
-		"Reset": {"Workspaces.Get", "Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
+		"Reset": {"Workspaces.GetMitInstanz", "Snapshots.Get", "Blobs.Open", lblTx, "tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
 			"tx Cursors.ResetAll", "tx Workspaces.Advance"},
-		"Restore": {"Workspaces.Get", "Snapshots.GetWorkspace", "Blobs.Open", lblTx, "tx Workspaces.Get", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
+		"Restore": {"Workspaces.GetMitInstanz", "Snapshots.GetWorkspace", "Blobs.Open", lblTx, "tx Workspaces.GetMitInstanz", "tx Entities.ReplaceAll", "tx Links.ReplaceAll",
 			"tx Workspaces.Advance"},
 	}
 }
