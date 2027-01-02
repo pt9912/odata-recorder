@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** `LH-FA-09`, `LH-FA-10`, `LH-FA-11`, `LH-FA-16`, `LH-FA-17` g, `LH-FA-18`, `LH-QA-02`, `LH-QA-03`, `LH-RB-01`, [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md)
 
-**Berührte Spec-Stellen:** `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 und 9, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
+**Berührte Spec-Stellen:** `SPEC-103` Nr. 3, `SPEC-108` Nr. 1 bis 5, 9 und 13, `SPEC-109` Nr. 5 und 6, `SPEC-129` Nr. 4 bis 20, `SPEC-139` Nr. 11 c und f, `SPEC-260` Nr. 21 bis 26, `SPEC-264` Nr. 1 bis 5, `SPEC-127` Nr. 19 h und i.
 
 **Verantwortlich:** pt9912 (Zweig slice-v2-linklebenslauf)
 
@@ -29,6 +29,8 @@ Der Workspace macht den gerichteten Baseline-Nachweis über seinen gesamten Lebe
 Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß [ADR-0014](../../adr/0014-versionsneutrale-erweiterung-des-modells-fuer-odata-v2.md) (a) bis (d). Ein einziges Modell trägt Status, Identität und Ziele. Die Dienste entscheiden anhand des Zustands, die Leser und Schreiber der Version `4.0` benötigen keine zusätzliche Angabe. Ein Snapshot ohne Linkbestand behält seine Bytes. Die Vertragsorte in §6 decken beide Leser, die drei Ersetzungsvorgänge und die Erzeugung ab.
 
 **Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
+
+**Schutz bei erneuter Vergabe derselben Kennung.** Die drei Operationen Reset, Restore und Snapshot-Erzeugung binden die Schreibwirkung an die zuerst gelesene Instanz. Auch nach Löschen und sofortiger Wiederanlage mit identischen sichtbaren Feldern dürfen alte Entities oder Verknüpfungen nie in die neue Instanz gelangen.
 
 **Ausdrücklich NICHT in diesem Slice**
 
@@ -94,6 +96,11 @@ pfad: src/bootstrap/bootstraptest/abnahme.go
 pfad: src/bootstrap/abnahme/absturz_test.go
 pfad: src/bootstrap/ablage/snapshot_sqlite_test.go
 pfad: src/bootstrap/ablage/linklebenslauf_test.go
+pfad: src/adapters/driven/sqlite
+pfad: src/hexagon/ports/outbound
+pfad: src/hexagon/services/mock
+pfad: src/hexagon/services/replay
+pfad: src/hexagon/services/baselineimport
 produktcode: 460
 fakes: 2
 schaetzung: 2310
@@ -129,6 +136,17 @@ Implementer Manifestleser, 23 von 23 Prozessen rot. Implementer Workspace, Last 
 **Root und Rundlauf.** Der Implementer der Verdrahtung prüfte B1 durch einen zweiten Datenbankgriff anstelle der gemeinsamen Ablage. TestM3WahlJeModus meldete die drei Modi und TestM4Lebenszyklus den Hybrid-Modus, jeweils wegen der fremden Ablage. Bei B2 ersetzte jeder der drei Eingriffe die übergebene Linkmenge in genau einem Schreibweg durch die leere Menge. TestLinklebenslaufSQLite wurde bei Anlage, Reset und Restore jeweils mit drei Entities und fehlenden Links rot. Vier von vier Prozessen rot, vorab beide Pakete mit diesen Tests grün. Die zusätzliche Probe ohne Pflichtport scheiterte beim Aufbau und zählt nicht. Es gibt keine Schätzung einer Rate unter anderen Lastbedingungen.
 
 **Messung vor der Übergabe.** Die Blockpfade zählen 1368 Zeilen bei einer Marke von 3200. Die Implementer lasen die geänderten Workspace- und Snapshot-Dateien einschließlich der Escape-Fixtures auf Rohbytes zurück. Die Integration las zusätzlich die Bootstrap-Dateien, die Architektursicht, das Handbuch und diesen Plan gegen die vorgemerkten Bytes.
+
+**Fixrunde nach dem Review.** Die Identität betrifft den gesamten Lebenslauf. Die direkte SQLite-Ablage stellt die Instanz bereit, der Dienst und der Port prüfen sie beim Schreiben. Das Verfahren braucht die gleiche Transaktion wie das Ersetzen beziehungsweise die Veröffentlichung. Ein separater Vorabvergleich ließe dasselbe Fenster offen. Die Schätzung und die Marke vor Code bleiben als Messbasis stehen. Gezählt werden zusätzlich alle betroffenen Port-, Adapter- und Testpfade. Die Fakes von Import, Replay und Mock zählen auch die beiden neuen, dort unzulässigen Methoden. Die ursprüngliche Fängertabelle und ihre Messung stehen oben.
+
+| Zusage der Fixrunde | Fänger | Eingriff |
+|---|---|---|
+| Instanz beim Anlegen, auch nach Löschung, Rollback und über mehrere Verbindungen | TestWorkspaceInstanzAltbestand, TestWorkspaceInstanzZweiHandles, TestWorkspaceInstanzGrenze, TestWorkspaceInstanzRollback | Vergabe, Sicherung oder Überlaufprüfung entfernen |
+| Alte und neue Portmethoden, Kontext und Fehler, direkter und transaktionaler Zugriff | TestInstanzVertrag, TestInstanzVertragInTransaktion, TestTransaktionAbbruchHaltepunkt | falsche Nummer liefern oder Prüfung übergehen |
+| Reset und Restore an S10 und S11 | TestWorkspaceInstanzwechsel, TestWorkspaceWiederanlageSQLite | Vergleich auslassen, kürzen oder sichtbare Werte vergleichen |
+| Snapshot an N1 und N10 | TestSnapshotInstanzwechsel, TestWorkspaceWiederanlageSQLite | Nummer austauschen oder Wechsel ignorieren |
+| Leser M3/M6/M7 und doppelte Entities mit Tombstones | TestManifestLinksStatus, TestManifestLinksHash, TestManifestLinksRang, TestManifestLinksDuplikate | zusätzlichen Status, gleich langen fremden Hash oder spätere Fehler zulassen, Werte nennen oder tote Einträge übergehen |
+| Ziele je Tripel | TestManifestLinkfolge | Zielliste zwischen Tripeln übernehmen |
 
 ## 4. Trigger
 
@@ -182,6 +200,18 @@ DoD erfüllt, Änderung auf `main` integriert und Lerneintrag in §7 dokumentier
 Der FIFO-Fake hält den Schreiber am übergebenen Port. Der Test beobachtet den Zugriff des zweiten Schreibers und die zusammen sichtbaren Werte. Der Snapshot hat keine Schreibtransaktion über die Blob-Veröffentlichung. Die Sicht nach N3 prüft der Fake über die Änderung am Rückweg des Lesens (`SPEC-260` Nr. 25 a). Der integrierte SQLite-Lauf prüft die Kopplung der beiden Dienste mit dem Port.
 
 **Fehlerraster.** Von 38 Paaren nach `SPEC-129` Nr. 15 liefern 33 einen Fehler. `TestStellenMenge` zählt 31 nach Abzug von S17 und S18. `TestKontextUnveraendertAnJedemPort` prüft 28 Paare mit Kontext, S20 prüft `TestRestoreKontext`. Beide Mengen schließen die drei Aufrufe von S9a ein. Die Reihenfolge von Entity- und Linkprüfung, die Hashbindung der Baseline bei vorhandenem Glied und den ersten fehlerhaften Eintrag prüft M7. Je Eintrag gilt derselbe Ort für alle Verstöße. Für N3 prüft `TestStellenSnapshot` den Kontext. Der Fake erfasst alle vier Operationen des Link-Ports, auch die unzulässigen.
+
+**Wiederanlage derselben Kennung.** Im Review eingetreten. Die Instanznummer ist intern und bleibt bei Revisionen stabil. Die Prüfungen schließen auch identische Zeitstempel und unterschiedliche Verbindungen ein.
+
+| Operation | Fehlend | Leer | Unbekannt oder fremd | Abbruch | Wiederholung |
+|---|---|---|---|---|---|
+| Instanz vergeben und sichern | SPEC-108 Nr. 2 und 5 | leere Tabelle Nr. 2 | Altbestand und Zahlengrenze Nr. 2 und 5 | Nr. 1 und 2 | Nr. 2 und 5 auch nach Rücknahme |
+| Instanz lesen | SPEC-108 Nr. 3 | Nr. 3 | alle int64 nach Nr. 3 | Nr. 1 und 3 | Nr. 2 und 3 |
+| S10 bis S11 bei Reset | SPEC-129 Nr. 10 | Nr. 10 b | Nr. 11 d | Nr. 12 | Nr. 14 |
+| S10 bis S11 bei Restore | SPEC-129 Nr. 16 | Nr. 16 | Nr. 19 f | Nr. 18 | Nr. 17 |
+| N1 bis N10 bei Snapshot | SPEC-260 Nr. 22 | Nr. 21 und 22 | Nr. 25 c, SPEC-108 Nr. 13 | SPEC-260 Nr. 24 | Nr. 25 |
+
+S11-Fehler gehen dem Vergleich vor, der Vergleich dem Schreiben (TestWorkspaceInstanzwechsel). N10 prüft nach Eingabe und Kontext den Wechsel vor Service und Kollision (TestInstanzVertrag). Die Wirkung einer zwischenzeitlichen Wiederanlage prüft TestSnapshotInstanzwechsel vor und nach dem gemeinsamen Lesen.
 
 ## 7. Closure-Notiz
 
