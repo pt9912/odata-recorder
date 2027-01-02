@@ -28,12 +28,12 @@ Der Workspace macht den gerichteten Baseline-Nachweis über seinen gesamten Lebe
 
 Die Dienste verarbeiten den versionsneutralen Linkzustand gemäß `ADR-0014` (a) bis (d). Ein einziges Modell trägt Status, Identität und Ziele. Die Dienste entscheiden anhand des Zustands, die Leser und Schreiber der Version `4.0` benötigen keine zusätzliche Angabe. Ein Snapshot ohne Linkbestand behält seine Bytes. Die Vertragsorte in §6 decken beide Leser, die drei Ersetzungsvorgänge und die Erzeugung ab.
 
-**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
+**Übernimmt** von [slice-v2-datenbasis-ohne-bedingung](../done/slice-v2-datenbasis-ohne-bedingung.md) die Materialisierung beim Anlegen und Reset, Snapshot und Restore. Er nimmt den transaktionalen Port samt Löschpflege und SQLite-Schema v2 an. Vom [Baseline-Geber](../done/slice-v2-linknachweis-baseline.md) übernimmt er das optionale Manifestglied und seine Gültigkeitsgrenze. Die Wahl der Datenbasis im Modell übernimmt [slice-v2-linkresolver](../open/slice-v2-linkresolver.md) mit den bisherigen Resolver-Fällen.
 
 **Ausdrücklich NICHT in diesem Slice**
 
 - Migration und Einzeloperationen am Linkbestand liefert `slice-v2-datenbasis-ohne-bedingung` als direkt prüfbaren Port.
-- [V2-Expand-Bausteine](slice-v2-expand-bausteine.md) und [V2-Links](slice-v2-links.md) binden die Datenbasis ein, weil sie die jeweiligen Protokollaufrufe besitzen.
+- [V2-Expand-Bausteine](../open/slice-v2-expand-bausteine.md) und [V2-Links](../open/slice-v2-links.md) binden die Datenbasis ein, weil sie die jeweiligen Protokollaufrufe besitzen.
 
 ## 2. Definition of Done
 
